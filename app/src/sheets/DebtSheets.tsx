@@ -71,7 +71,8 @@ function DebtForm({ old, dir0, friend, name0, lastAcct, onDone }: { old?: Debt; 
   const [due, setDue] = useState(old?.due ?? '');
   const v = roundAmt(num(amt)), a = d.accounts.find(x => x.id === acct);
   const paid = old ? paidOf(old) : 0;
-  const draft: Debt = { id: old?.id ?? uid('debt'), ts: old?.ts ?? Date.now(), dir, name: name.trim(), friend: fr, amt: v, date: date || today, due: due || undefined, acct: acct || undefined, note: note.trim() || undefined, pays: old?.pays ?? [] };
+  // Keep the old debt's share/sync marks: without `sync`, the next sync thinks the cloud copy is newer and undoes the edit.
+  const draft: Debt = { ...old, id: old?.id ?? uid('debt'), ts: old?.ts ?? Date.now(), dir, name: name.trim(), friend: fr, amt: v, date: date || today, due: due || undefined, acct: acct || undefined, note: note.trim() || undefined, pays: old?.pays ?? [] };
   const bad = !name.trim() || !(v > 0) || v < paid - 0.004 || (!!due && due < draft.date);
   const save = () => {
     if (bad) return;

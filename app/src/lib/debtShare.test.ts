@@ -79,4 +79,12 @@ describe('shared debts', () => {
     expect(planDebtSync([betoSide], [], beto, 'Beto', fAna, 300).local[0].share).toBe('gone');
     expect(planDebtSync([{ ...betoSide, share: 'gone' }], [], beto, 'Beto', fAna, 400).creates).toHaveLength(0);
   });
+
+  it('an edit that keeps the sync mark is sent, not undone by the older cloud copy', () => {
+    const synced = { ...lent, share: 'accepted' as const, sync: 300 };
+    const edited = { ...synced, due: '2026-12-15' };
+    const p = planDebtSync([edited], [docOf(lent, 'accepted', 300)], ana, 'Ana', fBeto, 400);
+    expect(p.updates[0]?.fields.due).toBe('2026-12-15');
+    expect(p.local[0].due).toBe('2026-12-15');
+  });
 });
