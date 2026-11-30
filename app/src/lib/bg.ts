@@ -32,7 +32,6 @@ export function dimmed(hex: string, k = 0.3): string {
 }
 
 let topBand: string | null = null;
-const standalone = () => typeof window !== 'undefined' && (matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
 /**
  * Home's band colour (null when Home isn't showing). It's remembered per light/dark, and the next start paints the
  * status bar with it (index.html), because the home-screen app only reads the status bar colour at start-up. In a
@@ -47,7 +46,7 @@ export function setTopBand(color: string | null) {
 function paintTop() {
   const mode: Mode = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
   const c = topBand ?? (document.documentElement.style.getPropertyValue('--page') || DEFAULT_BG[mode]);
-  if (standalone()) return; // the iPhone keeps the start-up colour; --status stays with it
+  // The iPhone reads it when the app starts (index.html sets it from the saved colour); elsewhere it follows right away.
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c);
   document.documentElement.style.setProperty('--status', c);
 }

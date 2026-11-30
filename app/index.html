@@ -14,7 +14,7 @@
       document.documentElement.dataset.theme = t;
       document.querySelector('meta[name="color-scheme"]').setAttribute('content', t);
       // The status bar starts in the colour of Home's top band from last time (iOS only reads it now, at start-up);
-      // --status lets the screens join that same colour under it.
+      // --status is the page's own background (html, body), which iOS paints under the status bar.
       var bar = JSON.parse(localStorage.getItem('pockets-top') || '{}')[t] || (t === 'dark' ? '#072614' : '#aee8c1');
       document.documentElement.style.setProperty('--status', bar);
       document.querySelector('meta[name="theme-color"]').setAttribute('content', bar);

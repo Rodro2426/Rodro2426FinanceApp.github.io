@@ -31,10 +31,9 @@
      website adds rows of microtext and a line screen; the app leaves them out so screens stay calm. Dark values are in the dark block. */
   /* Savings tip card in Insights (dark values in the dark block, so it never glares on a dark screen). */
   --tip-bg: oklch(0.95 0.04 160); --tip-ink: oklch(0.32 0.07 160); --tip-icon-bg: var(--surface); --tip-icon: oklch(0.42 0.09 160); --tip-btn: oklch(0.42 0.09 160); --tip-btn-ink: #fff;
-  /* The status bar's colour (set at start-up from Home's band, see index.html). Screens start in it under the
-     status bar and fade into the page, so the top never looks cut in two. */
+  /* The status bar's colour: Home's band (set at start-up from last time, see index.html, and by lib/bg.ts). */
   --status: var(--page);
-  --ground: linear-gradient(var(--status) 0, var(--status) env(safe-area-inset-top, 0px), var(--page) calc(env(safe-area-inset-top, 0px) + 56px)) no-repeat top / 100% calc(env(safe-area-inset-top, 0px) + 56px), var(--page);
+  --ground: var(--page);
   /* The safe-to-spend card is engraved like a banknote, in its own ink. */
   /* Motion: strong ease-out for things that respond or arrive; iOS drawer curve for sheets. */
   --ease-out: cubic-bezier(.23, 1, .32, 1);
@@ -90,8 +89,8 @@ html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: n
 button, a, input, label { touch-action: manipulation; }
 input, select, textarea { font-size: max(16px, 1em); }
 html, body {
-  /* Same as the app background, so the iPhone status bar area blends in. */
-  background: var(--page);
+  /* The iPhone paints the status bar area (time, Wi-Fi) with this, read when the app starts: Home's band colour. */
+  background: var(--status);
 }
 body {
   color: var(--color-text);
