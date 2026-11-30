@@ -428,7 +428,7 @@ export function PaySheet({ id }: { id: string }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {sources.map(a => (
             <button key={a.id} onClick={() => setFrom(a.id)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px 10px 10px', borderRadius: 24, border: `2px solid ${a.id === from ? ink(a.hue) : 'var(--surface)'}`, background: 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
-              <AcctBadge photo={a.photo} initial={initialOf(a.name)} size={36} radius={12} bg={tint(a.hue)} color={ink(a.hue)} fs={15} />
+              <AcctBadge bank={a.name} photo={a.photo} initial={initialOf(a.name)} size={36} radius={12} bg={tint(a.hue)} color={ink(a.hue)} fs={15} />
               <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{a.name}</span>
               <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>{fmt(a.bal)}</span>
             </button>
@@ -736,7 +736,7 @@ export function TransferSheet({ from: from0, id }: { from?: string; id?: string 
           const on = a.id === value;
           return (
             <button key={a.id} onClick={() => set(a.id)} aria-pressed={on} style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px 8px 8px', borderRadius: 999, border: `2px solid ${on ? ink(a.hue) : 'transparent'}`, background: 'var(--surface)', color: TEXT, cursor: 'pointer' }}>
-              <AcctBadge photo={a.photo} initial={initialOf(a.name)} size={30} radius={999} bg={tint(a.hue)} color={ink(a.hue)} fs={13} />
+              <AcctBadge bank={a.name} photo={a.photo} initial={initialOf(a.name)} size={30} radius={999} bg={tint(a.hue)} color={ink(a.hue)} fs={13} />
               <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
                 <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{a.name}</span>
                 <span style={{ fontSize: 11, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{a.type === 'card' ? `${fmt(a.bal)} owed` : fmt(a.bal)}</span>

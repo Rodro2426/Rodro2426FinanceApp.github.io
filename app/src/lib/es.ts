@@ -16,7 +16,7 @@ Card debt|Deuda de la tarjeta
 Friends pay you back in time|Tus amigos te pagan a tiempo
 You pay back this month|Pagas este mes
 Count what people owe you|Contar lo que te deben
-See the details|Ver el detalle
+See the details|Ver detalle
 Counted from what-ifs|Contado por los interruptores
 What if…|¿Y si…?
 Even counting what you turned on below.|Aun contando lo que prendiste abajo.
@@ -438,15 +438,15 @@ Lock-screen notifications|Notificaciones en la pantalla bloqueada
 Checking the notification server…|Revisando el servidor de notificaciones…
 Couldn't reach the notification server. Check that the Worker is deployed.|No se pudo conectar con el servidor de notificaciones. Inténtalo más tarde.
 Reminders aren't set up on the server (the KV binding SCHED is missing).|Los recordatorios todavía no están listos en el servidor.
-No reminders saved for this phone yet. Tap "Send reminders now".|Aún no hay recordatorios guardados para este celular. Toca "Enviar recordatorios ahora".
+No reminders saved for this phone yet. Tap "Send reminders now".|Aún no hay recordatorios guardados para este celular. Toca "Enviar avisos".
 Sending…|Enviando…
 Couldn't reach the notification server.|No se pudo conectar con el servidor de notificaciones.
 Sent. Lock your phone: it should arrive in a few seconds.|Enviada. Bloquea tu celular: debería llegar en unos segundos.
 Apple says this phone turned notifications off. Turn the switch off and on again.|Apple dice que este celular desactivó las notificaciones. Apaga y vuelve a prender el interruptor.
-Send a test|Enviar una prueba
+Send a test|Probar
 Sending reminders…|Enviando recordatorios…
 Not saved.|No se guardó.
-Send reminders now|Enviar recordatorios ahora
+Send reminders now|Enviar avisos
 Edit image|Editar imagen
 Cancel|Cancelar
 Line up your card|Alinea tu tarjeta
@@ -920,7 +920,7 @@ Left in month:|Queda en el mes:
 Create pockets in the Budget tab first.|Primero crea bolsillos en la pestaña Presupuesto.
 Preview|Vista previa
 Before → after|Antes → después
-Month income|Ingreso del mes
+Month income|Ingreso
 Month plan|Plan del mes
 Plan vs income (short)|Plan vs ingreso (falta)
 Plan vs income (free)|Plan vs ingreso (libre)
@@ -993,16 +993,16 @@ Money given up to the shortfall leaves|El dinero que se da al faltante sale de
 for this week and stays in your account. Your month income and plan stay the same, and next Monday every pocket starts again from its own budget.|esta semana y se queda en tu cuenta. Tu ingreso y plan del mes no cambian, y el próximo lunes cada bolsillo empieza otra vez con su presupuesto.
 No new money is created: what|No se crea dinero nuevo: lo que
 gives, the others get. Your month income and plan stay the same, and next Monday every pocket starts again from its own budget.|da, lo reciben los demás. Tu ingreso y plan del mes no cambian, y el próximo lunes cada bolsillo empieza otra vez con su presupuesto.
-All pockets this week|Todos los bolsillos esta semana
+All pockets this week|Todos los bolsillos
 Money sent to a goal leaves the pockets and is saved there.|El dinero enviado a una meta sale de los bolsillos y se ahorra allí.
 Move|Mover
 Your pockets promise more than you have|Tus bolsillos prometen más de lo que tienes
 After this:|Después de esto:
 Give up some of this week's leftovers to close it.|Usa parte de lo que sobró esta semana para cubrirlo.
 Money you didn't spend this week stays in your account instead of being promised to the pocket. Only this week changes: next Monday every pocket starts again from its own budget.|El dinero que no gastaste esta semana se queda en tu cuenta en vez de estar prometido al bolsillo. Solo cambia esta semana: el próximo lunes cada bolsillo empieza otra vez con su presupuesto.
-Just enough|Solo lo necesario
-All leftovers|Todos los sobrantes
-left this week|quedan esta semana
+Just enough|Lo justo
+All leftovers|Sobrantes
+left this week|libres
 No pocket has money left this week.|Ningún bolsillo tiene dinero esta semana.
 That's more than|Eso es más de lo que
 has left this week.|tiene esta semana.
@@ -1060,7 +1060,7 @@ in total|en total
 after the 4%|después del 4%
 About|Unos
 a day.|al día.
-Add CDT|Agregar CDT
+Add CDT|Nuevo CDT
 This tracks your CDT. To open one for real, do it with your bank.|Esto lleva el control de tu CDT. Para abrir uno de verdad, hazlo con tu banco.
 This CDT was deleted.|Este CDT fue eliminado.
 Matured|Vencido
@@ -1445,7 +1445,7 @@ No account (just record it)|Sin cuenta (solo registrarlo)
 by|en
 Save balance|Guardar saldo
 Off|Apagado
-New scheduled item|Nuevo pago o ingreso
+New scheduled item|Nuevo recurrente
 Card to pay|Tarjeta a pagar
 owed|adeudado
 Add a credit card first, in the Accounts tab.|Primero agrega una tarjeta de crédito, en la pestaña Cuentas.
@@ -1454,7 +1454,7 @@ Fixed amount|Valor fijo
 Never more than the card owes.|Nunca más de lo que debe la tarjeta.
 If the account doesn't have enough, it pays what's there.|Si la cuenta no tiene suficiente, paga lo que haya.
 Change logo|Cambiar logo
-Add logo|Agregar logo
+Add logo|Logo
 Remove logo|Quitar logo
 Name|Nombre
 Amount|Valor
@@ -1897,14 +1897,14 @@ Prices updated|Precios actualizados
 Funds|Fondos
 % of portfolio|% del portafolio
 Portfolio value|Valor del portafolio
-Total return|Rentabilidad total
+Total return|Rentabilidad
 (typed in)|(a mano)
 Refresh prices|Actualizar precios
 Updating…|Actualizando…
 Connect live prices with a free Finnhub key. Until then, you can type prices in yourself.|Conecta precios en vivo con una clave gratis de Finnhub. Mientras tanto, puedes escribir los precios tú mismo.
 Holdings|Posiciones
 No stocks yet. Add your first buy, for example AAPL or VOO, or a Colombian stock from Trii.|Aún no hay acciones. Agrega tu primera compra, por ejemplo AAPL o VOO, o una acción colombiana de Trii.
-Add buy or sell|Agregar compra o venta
+Add buy or sell|Comprar o vender
 Fixed-term deposits|Depósitos a término
 No CDTs yet. Add one you already have, or compare popular CDTs from Colombian banks and see what you'd earn.|Aún no hay CDTs. Agrega uno que ya tengas, o compara CDTs populares de bancos colombianos y mira cuánto ganarías.
 FICs, pension and more|FICs, pensión y más
@@ -2344,7 +2344,7 @@ From {0} to {1} · {2}|De {0} a {1} · {2}
 you'll owe {0}|deberás {0}
 {0} left|quedan {0}
 {0} owed|{0} por pagar
-This week: {0} → {1}|Esta semana: {0} → {1}
+This week: {0} → {1}|Semana: {0} → {1}
 Left in the month: {0} → {1}|Queda en el mes: {0} → {1}
 Your salary already arrives on its own on day {0}. Adding it here would count it twice; use this only for money on top of it.|Tu sueldo ya llega solo el día {0}. Si lo agregas aquí se contaría dos veces; usa esto solo para plata adicional.
 +{0} extra this month ({1}). In total {2}.|+{0} extra este mes ({1}). En total {2}.
@@ -2750,10 +2750,10 @@ Undo all {0} mismatches ({1})|Deshacer las {0} diferencias ({1})
 Not added again · {0} of extra income is in your typed amount|No se sumó otra vez · {0} de ingreso extra está en el valor que escribiste
 {0} extra incomes|{0} ingresos extra
 Added on top: month income is {0}|Sumado: el ingreso del mes es {0}
-Planned for {0} weeks|Planeado para {0} semanas
+Planned for {0} weeks|Para {0} semanas
 includes {0} split from extra income|incluye {0} repartido de ingresos extra
 Review mismatches ({0})|Revisar diferencias ({0})
-{0}/mo to finish in {1} months|{0}/mes para terminar en {1} meses
+{0}/mo to finish in {1} months|{0}/mes por {1} meses
 Welcome back, {0}|Bienvenido de nuevo, {0}
 Left to spend in {0}|Por gastar en {0}
 of {0} · {1} left in the month|de {0} · quedan {1} en el mes

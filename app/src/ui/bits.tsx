@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { bankLook } from '../lib/banks';
 import { glyph } from './PocketIcons';
 import type { Data, Expense } from '../lib/types';
 import { LINE, TEXT, ink, tint } from '../lib/constants';
@@ -169,7 +170,9 @@ export function ExpRow({ v, last, size = 40, onClick }: { v: ExpView; last: bool
 }
 
 /** Square-ish tile with an account's photo or initial. */
-export function AcctBadge({ photo, initial, size, radius, bg, color, fs }: { photo?: string | null; initial: string; size: number; radius: number; bg: string; color: string; fs: number }) {
+export function AcctBadge({ photo, initial, size, radius, bg, color, fs, bank }: { photo?: string | null; initial: string; size: number; radius: number; bg: string; color: string; fs: number; /** Account name: a known bank's badge wears its colours. */ bank?: string }) {
+  const look = bank && !photo ? bankLook(bank) : null;
+  if (look) { bg = look.bg; color = look.fg; }
   return (
     <span style={{ width: size, height: size, borderRadius: radius, background: bg, color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: fs, flex: 'none', overflow: 'hidden', position: 'relative' }}>
       {photo ? <Fill src={photo} /> : <span>{initial}</span>}

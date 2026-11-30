@@ -111,14 +111,17 @@ export default function Accounts() {
       {!isFolded('cash') && <ListCard>
         {cash.map((a, i) => (
           <HoldRow key={a.id} id={a.id} onClick={() => openSheet({ name: 'acct', id: a.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 0', borderBottom: `1px solid ${i === cash.length - 1 ? 'transparent' : LINE}`, cursor: 'pointer' }}>
-            <AcctBadge photo={a.photo} initial={initialOf(a.name)} size={42} radius={14} bg={tint(a.hue)} color={ink(a.hue)} fs={16} />
-            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: 15, fontWeight: 600 }}>{a.name}</span>
-              <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{a.notMine ? 'Not yours' : a.kind} · {plural(acctTxns(d, a.id).list.length, 'transaction')}</span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-              <span style={{ fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(a.bal)}</span>
-              {earnsInterest(a) && <span style={{ fontSize: 11, fontWeight: 700, color: GREEN_TEXT, whiteSpace: 'nowrap' }}>+{fmt(a.earned || 0)} · {String(a.rate).replace('.', ',')}%</span>}
+            <AcctBadge bank={a.name} photo={a.photo} initial={initialOf(a.name)} size={42} radius={14} bg={tint(a.hue)} color={ink(a.hue)} fs={16} />
+            {/* Name and balance on the first line; the second line runs under both, so "Checking · 22 transactions" fits on one line. */}
+            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600 }}>{a.name}</span>
+                <span style={{ fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(a.bal)}</span>
+              </span>
+              <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+                <span style={{ minWidth: 0, fontSize: 12, color: 'var(--color-neutral-700)' }}>{`${a.notMine ? 'Not yours' : a.kind} · ${plural(acctTxns(d, a.id).list.length, 'transaction')}`}</span>
+                {earnsInterest(a) && <span style={{ fontSize: 11, fontWeight: 700, color: GREEN_TEXT, whiteSpace: 'nowrap' }}>{`+${fmt(a.earned || 0)} · ${String(a.rate).replace('.', ',')}%`}</span>}
+              </span>
             </div>
             <I.Chevron size={16} color="var(--color-neutral-400)" />
           </HoldRow>
