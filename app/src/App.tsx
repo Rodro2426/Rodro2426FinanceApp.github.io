@@ -61,6 +61,7 @@ import { pullQuickInbox, pushQuickMenu } from './lib/quickaddSync';
 import { quickMenu } from './lib/quickadd';
 import { EditTxnSheet } from './sheets/EditTxn';
 import { AddSheet, CoverSheet, RefillSheet, EditPocketSheet, MoveSheet, PocketSheet, SavedSheet, SearchSheet } from './sheets/PocketSheets';
+import { TagsSheet } from './sheets/TagsSheet';
 import { AdjustSheet } from './sheets/AdjustSheet';
 import { AcctActionsSheet, AcctSheet, AddAcctSheet, EditAcctSheet, ExportSheet, GoalSheet, NewGoalSheet, PaySheet, SettingsSheet, AppSettingsSheet, TransferSheet } from './sheets/MoneySheets';
 import * as I from './ui/icons';
@@ -93,6 +94,7 @@ class SheetSafety extends Component<{ children: ReactNode }, { broke: boolean }>
 function SheetRouter({ sheet }: { sheet: Sheet }) {
   switch (sheet.name) {
     case 'search': return <SearchSheet tag={sheet.tag} cat={sheet.cat} />;
+    case 'tags': return <TagsSheet />;
     case 'add': return <AddSheet pocket={sheet.pocket} mode={sheet.mode} date={sheet.date} />;
     case 'pocket': return <PocketSheet id={sheet.id} view={sheet.view} />;
     case 'saved': return <SavedSheet id={sheet.id} />;

@@ -1,6 +1,10 @@
 // Spanish for every English text in Pockets, one per line: English|Spanish.
 // Texts with changing parts ({0}, {1}…) are in ES_PATTERNS. Brand, bank and store names stay as they are.
 export const ES_WORDS = `
+Edit tags|Editar etiquetas
+Delete without moving|Borrar sin mover
+Renaming a tag changes it on every expense. Giving it the name of another tag joins the two.|Al cambiarle el nombre a una etiqueta, cambia en todos los gastos. Si le pones el nombre de otra etiqueta, las dos se unen.
+No tags yet. Add one when you save an expense, and it shows up here.|Todavía no tienes etiquetas. Agrega una cuando guardes un gasto y aparecerá aquí.
 Your accounts cover every pocket.|Tus cuentas cubren todos tus bolsillos.
 This month doesn't need any of it.|Este mes no necesita nada de esa plata.
 This month uses all of it.|Este mes se la gasta toda.
@@ -2241,6 +2245,14 @@ Friends are people with a Pockets account. Sign in to add them by email.|Los ami
 `;
 
 export const ES_PATTERNS = `
+#{0} is on {1}. Move them to another tag?|#{0} está en {1}. ¿Los pasamos a otra etiqueta?
+No expense uses #{0}.|Ningún gasto usa #{0}.
+Delete #{0}|Borrar #{0}
+#{0} joined #{1}|#{0} se unió a #{1}
+#{0} is now #{1}|#{0} ahora es #{1}
+#{0} deleted · {1} moved to #{2}|#{0} borrada · {1} pasados a #{2}
+#{0} deleted|#{0} borrada
+New name for {0}|Nuevo nombre para {0}
 You're {0} over what your accounts can pay.|Estás {0} pasado de lo que tus cuentas pueden pagar.
 In {0} you'll start with|En {0} vas a empezar con
 Your {0} income minus {1} that covers this month.|Tu ingreso de {0} menos {1} que cubren este mes.
