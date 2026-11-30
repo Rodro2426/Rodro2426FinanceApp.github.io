@@ -136,6 +136,10 @@ input::placeholder { color: var(--color-neutral-500); }
 .pr97:active { transform: scale(.97); }
 .pr98:active { transform: scale(.98); }
 .pr92:active { transform: scale(.92); }
+/* Everything else you can tap gives way too. Wrapped in :where() so it has no weight: any rule above or below,
+   and any inline transform or transition, still wins. A swipe row itself is left out because the finger drag sets its transform. */
+:where(button:not(:disabled), [role=button], [style*="cursor: pointer"]):where(:not(.swipe-front)) { transition: transform .34s cubic-bezier(.34, 1.56, .64, 1); }
+:where(button:not(:disabled), [role=button], [style*="cursor: pointer"]):where(:not(.swipe-front)):where(:active) { transform: scale(.97); transition: transform .08s ease-out; }
 
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes banner-in { from { transform: translateY(-120%); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -365,7 +369,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 @media (min-width: 1024px) and (min-height: 560px) { .shell.desk { background: var(--ground) !important; } }
 
 /* ---------- Money moves: the safe-to-spend number rolls to its new value ---------- */
-.roll { display: inline-flex; font-variant-numeric: tabular-nums; position: relative; }
+.roll { display: inline-flex; font-variant-numeric: tabular-nums; position: relative; line-height: 1.05; }
 .roll-d { display: inline-block; height: 1.05em; overflow: hidden; }
 .roll-d > span { display: flex; flex-direction: column; transition: transform .7s var(--ease-out); }
 .roll-d > span > i { font-style: normal; height: 1.05em; line-height: 1.05; text-align: center; }

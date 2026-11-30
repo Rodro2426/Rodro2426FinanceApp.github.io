@@ -36,7 +36,8 @@ export function useSettled<T>(value: T): T {
   return shown;
 }
 
-export function RollingMoney({ value }: { value: number }) {
+/** `chip` shows the floating "−35.000" after a change; only the big Home number has room for it. */
+export function RollingMoney({ value, chip = true }: { value: number; chip?: boolean }) {
   const text = fmt(value);
   const born = useRef(Date.now());
   const prev = useRef(value);
@@ -46,7 +47,7 @@ export function RollingMoney({ value }: { value: number }) {
   useEffect(() => {
     const before = prev.current;
     prev.current = value;
-    if (before === value || Date.now() - born.current < 1500 || moneyHidden()) return;
+    if (!chip || before === value || Date.now() - born.current < 1500 || moneyHidden()) return;
     const diff = fmt(Math.abs(before - value)).replace(/^[-−]/, '');
     setMoved({ key: Date.now(), text: (value < before ? '−' : '+') + diff });
   }, [value]);

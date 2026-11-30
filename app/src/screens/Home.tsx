@@ -128,12 +128,12 @@ export default function Home() {
         {!hidden.includes('stats') && <div className="dh-figs">
           <button onClick={() => setUI({ tab: 'accounts' })}>
             <span className="dh-fig-l">Net worth</span>
-            <span className="dh-fig-n">{fmt(assets - debt)}</span>
+            <span className="dh-fig-n"><RollingMoney value={assets - debt} chip={false} /></span>
             <span className="dh-fig-s">{`${d.accounts.length} accounts${nw.includeInvestments && nw.investments ? ' + investments' : ''}${nw.groups.some(x => x.counted) ? ' + groups' : ''}${nw.includeOwed && nw.owedToMe > 0 ? ' + owed to you' : ''}`}</span>
           </button>
           <button onClick={() => setUI({ tab: 'insights' })}>
             <span className="dh-fig-l">Spent in {monthName(c.month)}</span>
-            <span className="dh-fig-n">{fmt(spent)}</span>
+            <span className="dh-fig-n"><RollingMoney value={spent} chip={false} /></span>
             <span className="dh-fig-s">{income > 0 ? Math.round(spent / income * 100) + '%' : '—'} of income</span>
           </button>
           <button onClick={() => setUI({ tab: 'budget' })}>
@@ -205,12 +205,12 @@ export default function Home() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
         <div onClick={() => setUI({ tab: 'accounts' })} className="hv-n100" style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>Net worth</span>
-          <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}>{fmt(assets - debt)}</span>
+          <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}><RollingMoney value={assets - debt} chip={false} /></span>
           <span style={{ fontSize: 12, color: 'var(--color-neutral-600)' }}>{`${d.accounts.length} accounts${nw.includeInvestments && nw.investments ? ' + investments' : ''}${nw.groups.some(x => x.counted) ? ' + groups' : ''}${nw.includeOwed && nw.owedToMe > 0 ? ' + owed to you' : ''}`}</span>
         </div>
         <div onClick={() => setUI({ tab: 'insights' })} className="hv-n100" style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>Spent in {monthName(c.month)}</span>
-          <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}>{fmt(spent)}</span>
+          <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}><RollingMoney value={spent} chip={false} /></span>
           <span style={{ fontSize: 12, color: 'var(--color-neutral-600)' }}>{income > 0 ? Math.round(spent / income * 100) + '%' : '—'} of income</span>
         </div>
       </div>
@@ -314,19 +314,22 @@ function PocketGrid({ items, tour, view }: { items: { p: PocketStats; left: numb
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 4 }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
               <span style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: 'var(--glass)', position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 700, color: ink(p.hue), flex: 'none' }}>{glyph(p.initial)}<Fill src={p.photoBg} /></span>
-              <span style={{ minWidth: 0, fontSize: 14, fontWeight: 600, color: ink(p.hue), lineHeight: 1.25, hyphens: 'auto', WebkitHyphens: 'auto' }}>{p.name}</span>
+              <span style={{ minWidth: 0, fontSize: 14, fontWeight: 600, color: ink(p.hue), lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'break-word' }}>{p.name}</span>
             </span>
-            <svg width="28" height="28" viewBox="0 0 40 40" style={{ flex: 'none', transform: 'rotate(-90deg)' }}>
-              <circle cx="20" cy="20" r="16" style={{ fill: 'none', stroke: 'var(--glass)', strokeWidth: 6 }} />
-              <circle cx="20" cy="20" r="16" style={{ fill: 'none', stroke: ink(p.hue), strokeWidth: 6, strokeLinecap: 'round', strokeDasharray: `${(budget > 0 ? Math.max(0, left) / budget : 0) * C} ${C}`, transition: 'stroke-dasharray .5s ease' }} />
-            </svg>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {off ? <>
               <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-0.02em', color: left < 0 ? RED : ink(p.hue), lineHeight: 1.3 }}>{left < 0 ? fmt(left) : 'No spending today'}</span>
               <span style={{ fontSize: 12, color: ink(p.hue), opacity: 0.8 }}>{off}</span>
             </> : <>
-              <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', color: left < 0 ? RED : ink(p.hue) }}>{fmt(left)}</span>
+              {/* The ring sits beside the amount, so the name above gets the card's whole width. */}
+              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <span style={{ minWidth: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', color: left < 0 ? RED : ink(p.hue) }}><RollingMoney value={left} chip={false} /></span>
+                <svg width="26" height="26" viewBox="0 0 40 40" style={{ flex: 'none', transform: 'rotate(-90deg)' }}>
+                  <circle cx="20" cy="20" r="16" style={{ fill: 'none', stroke: 'var(--glass)', strokeWidth: 6 }} />
+                  <circle cx="20" cy="20" r="16" style={{ fill: 'none', stroke: ink(p.hue), strokeWidth: 6, strokeLinecap: 'round', strokeDasharray: `${(budget > 0 ? Math.max(0, left) / budget : 0) * C} ${C}`, transition: 'stroke-dasharray .5s ease' }} />
+                </svg>
+              </span>
               <span style={{ fontSize: 12, color: ink(p.hue), opacity: 0.8 }}>left of {fmt(budget)}{view === 'day' ? ' today' : view === 'week' && p.period !== 'week' ? ` · until ${shortDate(p.to)}` : ''}</span>
             </>}
           </div>

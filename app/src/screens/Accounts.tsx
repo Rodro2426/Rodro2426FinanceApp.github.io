@@ -3,6 +3,7 @@ import { useLongPress } from '../ui/longPress';
 import { glyph } from '../ui/PocketIcons';
 import { useApp, openSheet, setUI } from '../lib/store';
 import { EyeToggle } from '../ui/EyeToggle';
+import { RollingMoney } from '../ui/RollingMoney';
 import { earnsInterest } from '../lib/interest';
 
 const GREEN_TEXT = 'oklch(0.5 0.12 150)';
@@ -72,7 +73,7 @@ export default function Accounts() {
             What counts<span style={{ display: 'flex', transform: nwOpen ? 'rotate(90deg)' : 'none', transition: 'transform .25s cubic-bezier(.2,.8,.2,1)' }}><I.Chevron size={13} color="var(--color-neutral-500)" /></span>
           </button>}
         </div>
-        <span style={{ fontSize: 38, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05 }}>{fmt(assets - debt)}</span>
+        <span style={{ fontSize: 38, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05 }}><RollingMoney value={assets - debt} chip={false} /></span>
         <div style={{ marginTop: 12, height: 10, borderRadius: 999, background: neg, overflow: 'hidden' }}>
           <div style={{ height: 10, borderRadius: 999, width: pctOf(assets, assets + debt), background: pos }} />
         </div>
