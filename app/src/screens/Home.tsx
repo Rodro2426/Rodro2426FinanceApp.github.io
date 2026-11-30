@@ -200,6 +200,8 @@ export default function Home({ live }: { live?: boolean }) {
 
   return (
     <div ref={root} style={{ display: 'flex', flexDirection: 'column', gap: 14, position: 'relative', isolation: 'isolate' }}>
+      {/* The page colour under everything below the band (behind the shell, the top half is the band's colour for the pull-down). */}
+      <div aria-hidden="true" style={{ position: 'absolute', zIndex: -2, left: -18, right: -18, top: Math.max(0, bandH - 40), bottom: 'calc(-1 * (var(--tb) + 100px))', background: 'var(--page)' }} />
       {/* The band: from far above (so a pull-down bounce shows colour, not white) down past the card. */}
       <div aria-hidden="true" style={{ position: 'absolute', zIndex: -1, left: -18, right: -18, top: 'calc(-1 * var(--top) - 600px)', height: `calc(${bandH}px + var(--top) + 600px)`, background: `var(--band-${bandKey})`, borderRadius: '0 0 28px 28px', transition: 'background-color .35s ease' }} />
       <div ref={head} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 4px 0' }}>

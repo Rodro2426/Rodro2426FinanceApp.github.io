@@ -154,15 +154,13 @@ const DEBT_MAX_AGE = 6 * 3600e3;
 export default function App() {
   const { ui, data } = useApp();
   const scroll = useRef<HTMLDivElement>(null);
-  const brand = useRef<HTMLDivElement>(null), pullFill = useRef<HTMLDivElement>(null);
+  const brand = useRef<HTMLDivElement>(null);
   // Pull down at the top (iPhone rubber-band) to reveal the logo behind the content.
   const onScroll = () => {
     const el = scroll.current, b = brand.current;
     if (!el || !b) return;
     const pull = Math.max(0, -el.scrollTop), t = Math.min(1, Math.max(0, (pull - 14) / 70));
     b.style.opacity = String(t);
-    // The gap that opens above the content takes the status bar's colour (Home's band), not the plain page.
-    if (pullFill.current) pullFill.current.style.height = `${pull ? pull + 2 : 0}px`;
     b.style.transform = `translateY(${Math.min(0, pull * 0.45 - 40)}px) scale(${0.86 + 0.14 * t})`;
   };
 
@@ -344,7 +342,6 @@ export default function App() {
     <div className={desk ? 'shell desk' : 'shell'} data-nav={nav.current}>
       {desk && <TopBar tabs={TABS} />}
       <div className="main">
-      <div ref={pullFill} className="pull-fill" aria-hidden="true" />
       <div ref={brand} className="brand-reveal" aria-hidden="true">
         <img className="brand-flower" src="./pockets-mark.svg" alt="" width={58} height={58} />
         <span className="wordmark">Pockets</span>
