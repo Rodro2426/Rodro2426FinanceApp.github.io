@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { haptic } from '../ui/haptic';
 import { useApp, setData, closeSheet, setUI, flash } from '../lib/store';
 import { RED, TEXT } from '../lib/constants';
 import { chargeAccount, fmt, moneyScale, num, roundAmt, uid as newId } from '../lib/derive';
 import { todayISO } from '../lib/dates';
 import { addPeople, createTrip, deleteItem, getSocial, myUid, saveItem, tripMembers } from '../lib/social';
 import { groupWideItems, personTotals, relinkPerson, sharesOf, splitProblem, withMorePeople, type SplitMode, type TripItem } from '../lib/settle';
-import { BigAmount, FieldLabel, GhostDanger, PrimaryBtn, Segmented, Toggle, textInput } from '../ui/bits';
+import { BigAmount, FieldLabel, GhostDanger, PrimaryBtn, Segmented, Toggle, textInput, Wait } from '../ui/bits';
 import { MoneyInput } from '../ui/MoneyInput';
 import { SheetFrame } from './Sheet';
 import { useSocial } from '../screens/Social';
@@ -46,7 +47,7 @@ export function TripNewSheet() {
           <button onClick={() => { if (guest.trim()) { setGuests(g => [...g, guest.trim()]); setGuest(''); } }} style={{ height: 52, padding: '0 16px', borderRadius: 18, border: 0, background: TEXT, color: 'var(--surface)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Add</button>
         </div>
         {guests.length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>{guests.map((g, i) => <button key={g + i} onClick={() => setGuests(x => x.filter((_, j) => j !== i))} style={chip(true)}>{g} ✕</button>)}</div>}
-        <PrimaryBtn onClick={create} disabled={!name.trim() || busy} mt={18}>{busy ? 'Creating…' : 'Create trip'}</PrimaryBtn>
+        <PrimaryBtn onClick={create} disabled={!name.trim() || busy} mt={18}>{busy ? <Wait>Creating…</Wait> : 'Create trip'}</PrimaryBtn>
       </div>
     </SheetFrame>
   );
@@ -132,7 +133,7 @@ export function TripPeopleSheet({ trip }: { trip: string }) {
           </div>
         )}
 
-        <PrimaryBtn onClick={save} disabled={!count || busy} mt={18}>{busy ? 'Saving…' : count ? `Add ${count === 1 ? '1 person' : `${count} people`}` : 'Choose who to add'}</PrimaryBtn>
+        <PrimaryBtn onClick={save} disabled={!count || busy} mt={18}>{busy ? <Wait>Saving…</Wait> : count ? `Add ${count === 1 ? '1 person' : `${count} people`}` : 'Choose who to add'}</PrimaryBtn>
       </div>
     </SheetFrame>
   );
@@ -173,6 +174,7 @@ export function TripItemSheet({ trip, id, payment }: { trip: string; id: string 
 
   const save = async () => {
     if (cant) return;
+    haptic(); // inside the tap, before the wait, so the iPhone allows it
     setBusy(true);
     const { id: _drop, ...body } = draft;
     const e = await saveItem(trip, base ? { ...body, id: base.id } : body);

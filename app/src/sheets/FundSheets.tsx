@@ -242,7 +242,7 @@ export function FundInfoSheet({ id }: { id: string }) {
                 {banks.map(a => <option key={a.id} value={a.id}>To {a.name}</option>)}
                 <option value="">Don't add it to an account</option>
               </select>
-              <PrimaryBtn onClick={() => { setData(x => closeFund(x, f.id, to || undefined)); closeSheet(); flash(`${f.name} closed`); }} mt={4} h={48} fs={15}>Close fund</PrimaryBtn>
+              <PrimaryBtn haptic onClick={() => { setData(x => closeFund(x, f.id, to || undefined)); closeSheet(); flash(`${f.name} closed`); }} mt={4} h={48} fs={15}>Close fund</PrimaryBtn>
               <button onClick={() => setClosing(false)} style={{ height: 38, border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
             </div>)}
       </div>
@@ -286,7 +286,7 @@ export function FundMoveSheet({ id, kind }: { id: string; kind: FundMove['kind']
           </div>}
         </div>
         {kind !== 'value' && acct && <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>{banks.find(x => x.id === acct)?.name} {kind === 'in' ? 'goes down' : 'goes up'} by {fmt(localValue(d, f, a))}.</span>}
-        <PrimaryBtn onClick={save} disabled={!(a > 0) || tooMuch} mt={16}>{kind === 'value' ? 'Save balance' : kind === 'in' ? 'Add money' : 'Withdraw'}</PrimaryBtn>
+        <PrimaryBtn haptic onClick={save} disabled={!(a > 0) || tooMuch} mt={16}>{kind === 'value' ? 'Save balance' : kind === 'in' ? 'Add money' : 'Withdraw'}</PrimaryBtn>
       </div>
     </SheetFrame>
   );

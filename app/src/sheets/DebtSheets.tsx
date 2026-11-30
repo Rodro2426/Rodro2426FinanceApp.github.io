@@ -217,7 +217,7 @@ export function DebtPaySheet({ id }: { id: string }) {
         </span>
         <FieldLabel>When</FieldLabel>
         {dateInput(date, setDate, 'When')}
-        <PrimaryBtn onClick={save} disabled={bad}>{`Save ${v > 0 ? fmt(v) : 'payment'}`}</PrimaryBtn>
+        <PrimaryBtn haptic onClick={save} disabled={bad}>{`Save ${v > 0 ? fmt(v) : 'payment'}`}</PrimaryBtn>
       </div>
     </SheetFrame>
   );

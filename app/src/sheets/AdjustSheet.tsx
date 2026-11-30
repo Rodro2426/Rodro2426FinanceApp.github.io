@@ -61,7 +61,7 @@ export function AdjustSheet({ id }: { id: string }) {
           <FieldLabel>Note (optional)</FieldLabel>
           <input value={note} onChange={e => setNote(e.target.value)} placeholder="Balance adjustment" aria-label="Note" style={textInput} />
         </>}
-        <PrimaryBtn onClick={save} disabled={!spent && !got}>{spent || got ? `Set ${a.name} to ${fmt(v)}` : 'Type the real balance'}</PrimaryBtn>
+        <PrimaryBtn haptic onClick={save} disabled={!spent && !got}>{spent || got ? `Set ${a.name} to ${fmt(v)}` : 'Type the real balance'}</PrimaryBtn>
         <button onClick={() => openSheet({ name: 'editAcct', id })} style={{ marginTop: 10, border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 600, cursor: 'pointer', padding: 8 }}>Only fix the number, with no transaction</button>
       </div>
     </SheetFrame>

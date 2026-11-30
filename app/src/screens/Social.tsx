@@ -11,7 +11,7 @@ import {
   type Trip
 } from '../lib/social';
 import { balances, personTotals, settleUp, sharesOf } from '../lib/settle';
-import { Fill, textInput } from '../ui/bits';
+import { Fill, Skeleton, Wait, textInput } from '../ui/bits';
 import { Blocks } from '../ui/Blocks';
 import * as I from '../ui/icons';
 import { isOpen } from '../lib/debts';
@@ -61,7 +61,7 @@ export default function SocialPage() {
   return <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
       <span style={{ flex: 1, fontSize: 30, fontWeight: 700, letterSpacing: '-0.03em' }}>Friends & trips</span>
-      {sync.uid && <button onClick={() => refreshSocial()} className="hv-n200" style={{ height: 40, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: so.loading ? 0.5 : 1 }}>{so.loading ? 'Loading…' : 'Refresh'}</button>}
+      {sync.uid && <button onClick={() => refreshSocial()} className="hv-n200" style={{ height: 40, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: so.loading ? 0.5 : 1 }}>{so.loading ? <Wait>Loading…</Wait> : 'Refresh'}</button>}
       <button onClick={() => openSheet({ name: 'friendNew' })} aria-label="Add a debt, trip or friend" className="pr97" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.Plus size={20} sw={2.5} /></button>
     </div>
     {sync.uid && <VerifyBanner />}
@@ -71,7 +71,7 @@ export default function SocialPage() {
       { id: 'lists', name: 'Trips and people', desc: 'Requests, your trips, and everyone you share money with', node: <>
         <FriendRequests />
         <DebtRequests />
-        {sync.uid && <TripRow />}
+        {sync.uid && (so.loading && !so.loadedAt ? <Skeleton rows={3} /> : <TripRow />)}
         <PeopleList />
         <DebtNotes />
       </> }
@@ -299,7 +299,7 @@ export function TripPage({ id }: { id: string }) {
   const so = useSocial();
   const { data: d } = useApp();
   const t = so.trips.find(x => x.id === id);
-  if (!t) return page(<div style={card}>{so.loading ? 'Loading…' : 'This trip was deleted or you are no longer in it.'}</div>, 'Trip', () => setUI({ tab: 'social', page: null }));
+  if (!t) return page(so.loading ? <Skeleton rows={4} /> : <div style={card}>This trip was deleted or you are no longer in it.</div>, 'Trip', () => setUI({ tab: 'social', page: null }));
   const items = so.items[t.id] ?? [], members = tripMembers(t), uid = myUid();
   const nameOf = (x: string) => (x === uid ? 'You' : members.find(m => m.id === x)?.name ?? 'Someone');
   const bal = balances(members, items, moneyScale()), plan = settleUp(bal, moneyScale()), mb = myBalance(t, items);

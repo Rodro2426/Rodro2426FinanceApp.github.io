@@ -7,7 +7,7 @@ import { useSync } from './CloudSheet';
 import { TEXT, ink, tint } from '../lib/constants';
 import { linkCard, newQuickKey, shortcutCats, waitingFor } from '../lib/quickadd';
 import { pullQuickInbox, pushQuickMenu, quickAddOff, quickUrl } from '../lib/quickaddSync';
-import { FieldLabel, GhostDanger, PrimaryBtn, Toggle } from '../ui/bits';
+import { FieldLabel, GhostDanger, PrimaryBtn, Toggle, Wait } from '../ui/bits';
 import { SheetFrame } from './Sheet';
 import { TutorialVideoButton } from '../ui/TutorialVideo';
 
@@ -106,7 +106,7 @@ export function QuickAddSheet() {
           <span style={{ margin: '12px 4px 0', fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>This needs your Pockets account, so only your phone can create your private inbox.</span>
           <PrimaryBtn onClick={() => openSheet({ name: 'cloud' })}>Sign in first</PrimaryBtn>
         </>}
-        {!qa && sync.uid && <PrimaryBtn onClick={turnOn} disabled={busy}>{busy ? 'Turning on…' : 'Turn on Apple Pay purchases'}</PrimaryBtn>}
+        {!qa && sync.uid && <PrimaryBtn onClick={turnOn} disabled={busy}>{busy ? <Wait>Turning on…</Wait> : 'Turn on Apple Pay purchases'}</PrimaryBtn>}
         {qa && <>
           {cards.length > 0 && <>
             <FieldLabel>Your cards</FieldLabel>
@@ -160,7 +160,7 @@ export function QuickAddSheet() {
             {(SHORTCUT_LINK ? SHARED_STEPS : STEPS).map(s => <li key={s} style={{ fontSize: 13.5, lineHeight: 1.45 }}>{s}</li>)}
           </ol>
 
-          <PrimaryBtn onClick={check} disabled={busy}>{busy ? 'Checking…' : 'Check for new purchases'}</PrimaryBtn>
+          <PrimaryBtn onClick={check} disabled={busy}>{busy ? <Wait>Checking…</Wait> : 'Check for new purchases'}</PrimaryBtn>
           <span style={{ margin: '8px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Pockets also checks every time you open it. The pocket list updates on its own when you add or rename pockets.</span>
           <GhostDanger onClick={turnOff}>{confirmOff ? 'Tap again to turn off' : 'Turn off Apple Pay purchases'}</GhostDanger>
         </>}

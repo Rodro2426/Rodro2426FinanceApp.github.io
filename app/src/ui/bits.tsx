@@ -215,3 +215,24 @@ export function BillBadge({ b, size = 40, radius = 14 }: { b: { name: string; hu
     </div>
   );
 }
+
+/** Grey rows with a soft light passing over them, in the shape of a list that is still on its way. */
+export function Skeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <div role="status" aria-label="Loading" style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span className="skel" style={{ width: 40, height: 40, borderRadius: 999, flex: 'none' }} />
+          <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 7 }}>
+            <span className="skel" style={{ width: `${70 - i * 12}%`, height: 12 }} />
+            <span className="skel" style={{ width: `${45 - i * 6}%`, height: 10 }} />
+          </span>
+          <span className="skel" style={{ width: 64, height: 14 }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Text with a light passing through it, for "Saving…" and other short waits. Works on any text colour. */
+export const Wait = ({ children }: { children: ReactNode }) => <span className="shimmer-text">{children}</span>;

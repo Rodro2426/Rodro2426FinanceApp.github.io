@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { haptic } from '../ui/haptic';
 import { learnStoreName, renameStorePurchases, storeKey } from '../lib/quickadd';
 import { CategoryPicker, IncomeCategoryPicker } from '../ui/CategoryPicker';
 import { useApp, setData, setUI, flash, getState } from '../lib/store';
@@ -21,6 +22,7 @@ export function deleteTxn(kind: 'expense' | 'income', id: string): boolean {
   const inc = kind === 'income' ? d.incomes.find(x => x.id === id) : undefined;
   const t = e || inc;
   if (!t || inc?.interest) return false;
+  haptic();
   const splitTotal = inc ? incomeMoves(d.moves, inc).reduce((a, m) => a + m.amt, 0) : 0;
   if (e) setData(x => ({ accounts: chargeAccount(x.accounts, e.a, -e.amt), expenses: x.expenses.filter(y => y.id !== e.id) }));
   else if (inc) setData(x => deleteIncome(x, inc.id));

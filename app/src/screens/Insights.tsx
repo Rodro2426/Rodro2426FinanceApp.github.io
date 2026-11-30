@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { haptic } from '../ui/haptic';
 import { Blocks } from '../ui/Blocks';
 import { useApp, openSheet, setData, setUI } from '../lib/store';
 import { HUES, LINE, ink, mid, tint } from '../lib/constants';
@@ -42,6 +43,7 @@ export default function Insights() {
   const toggleBill = (id: string) => {
     const x = getData(), b = x.bills.find(y => y.id === id);
     if (!b) return;
+    haptic();
     setData(b.paidMonths.includes(c.month) ? undoOccurrence(x, b, c.month) : applyOccurrence(x, b, c.month, c.today));
   };
   const card = { background: 'var(--surface)', borderRadius: 26, padding: 20, display: 'flex', flexDirection: 'column' } as const;

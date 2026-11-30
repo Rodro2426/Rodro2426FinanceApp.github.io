@@ -435,7 +435,7 @@ export function PaySheet({ id }: { id: string }) {
           ))}
         </div>
         <div style={{ margin: '14px 4px 0', fontSize: 13, color: bad && v > 0 ? RED : 'var(--color-neutral-700)' }}>{hint}</div>
-        <PrimaryBtn onClick={confirm} disabled={bad}>Pay {fmt(v)}</PrimaryBtn>
+        <PrimaryBtn haptic onClick={confirm} disabled={bad}>Pay {fmt(v)}</PrimaryBtn>
       </div>
     </SheetFrame>
   );
@@ -469,7 +469,7 @@ export function GoalSheet({ id }: { id: string }) {
           {q.map(x => <button key={x} onClick={() => setAmt(String(x))} className="hv-n300" style={{ height: 38, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>+{fmt(x)}</button>)}
         </div>
         <div style={{ margin: '14px 4px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>{v > 0 ? `You'll be at ${Math.min(100, Math.round((g.saved + v) / g.target * 100))}% of your goal.` : 'How much are you setting aside?'}</div>
-        <PrimaryBtn onClick={confirm} disabled={!(v > 0)}>Add to goal</PrimaryBtn>
+        <PrimaryBtn haptic onClick={confirm} disabled={!(v > 0)}>Add to goal</PrimaryBtn>
         <GhostDanger onClick={remove}>{confirmDel ? 'Tap again to delete' : 'Delete goal'}</GhostDanger>
       </div>
     </SheetFrame>
@@ -759,7 +759,7 @@ export function TransferSheet({ from: from0, id }: { from?: string; id?: string 
               : v > 0 && fa && ta ? `${fa.name}: ${owe(fa, fromAfter)}. ${ta.name}: ${owe(ta, toAfter)}.`
               : ta?.type === 'card' ? 'Money into a card pays it off.' : fa?.type === 'card' ? 'Money out of a card is a cash advance: you owe more.' : "It isn't income or spending, so your pockets don't change."}
           </div>
-          <PrimaryBtn onClick={save} disabled={!ok}>{v > 0 ? `Move ${fmt(v)}` : 'Move'}</PrimaryBtn>
+          <PrimaryBtn haptic onClick={save} disabled={!ok}>{v > 0 ? `Move ${fmt(v)}` : 'Move'}</PrimaryBtn>
         </div>}
       </div>
     </SheetFrame>

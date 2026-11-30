@@ -24,6 +24,20 @@ vv?.addEventListener('scroll', syncViewport);
 window.addEventListener('resize', syncViewport);
 syncViewport();
 
+// Swiping down in a sheet or page while typing puts the keyboard away, like native apps do.
+let kbY = -1, kbX = 0;
+const typing = () => { const a = document.activeElement as HTMLElement | null; return a && /^(INPUT|TEXTAREA)$/.test(a.tagName) ? a : null; };
+window.addEventListener('touchstart', e => {
+  const t = e.touches[0], el = e.target as Element, a = typing();
+  kbY = e.touches.length === 1 && a && el !== a && el.closest?.('.sheet-panel, .page') ? t.clientY : -1;
+  kbX = t?.clientX ?? 0;
+}, { passive: true });
+window.addEventListener('touchmove', e => {
+  if (kbY < 0) return;
+  const t = e.touches[0], dy = t.clientY - kbY, dx = Math.abs(t.clientX - kbX);
+  if (dy > 40 && dy > dx * 1.5) { typing()?.blur(); kbY = -1; }
+}, { passive: true });
+
 watchForUpdates();
 
 loadData().then(() => {

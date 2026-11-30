@@ -798,7 +798,7 @@ export function MoveSheet({ id, to }: { id: string; to?: string }) {
           ))}
           {d.goals.some(g => (nums[g.id] || 0) > 0) && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>Money sent to a goal leaves the pockets and is saved there.</span>}
         </div>
-        <PrimaryBtn onClick={confirm} disabled={!patch}>{total > 0 && !tooMuch ? `Move ${fmt(total)}` : 'Move'}</PrimaryBtn>
+        <PrimaryBtn haptic onClick={confirm} disabled={!patch}>{total > 0 && !tooMuch ? `Move ${fmt(total)}` : 'Move'}</PrimaryBtn>
       </div>
     </SheetFrame>
   );
@@ -854,7 +854,7 @@ export function CoverSheet() {
           {!left.length && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', padding: '8px 0 10px' }}>No pocket has money left this week.</span>}
         </div>
         {over && <span style={{ margin: '8px 6px 0', fontSize: 12.5, color: RED }}>That's more than {all.find(a => a.id === over.id)?.name} has left this week.</span>}
-        <PrimaryBtn onClick={confirm} disabled={!patch}>{total > 0 && patch ? `Use ${fmt(total)} of leftovers` : 'Choose how much to use'}</PrimaryBtn>
+        <PrimaryBtn haptic onClick={confirm} disabled={!patch}>{total > 0 && patch ? `Use ${fmt(total)} of leftovers` : 'Choose how much to use'}</PrimaryBtn>
       </div>
     </SheetFrame>
   );
@@ -902,7 +902,7 @@ export function RefillSheet({ id }: { id: string }) {
           <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 22, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <span style={{ fontSize: 15, fontWeight: 700 }}>{isMonthly(pk) ? `From ${me.name}'s next month` : isHalf(pk) ? `From ${me.name}'s next quincena` : `From ${me.name}'s next week`}</span>
             <span style={{ fontSize: 12.5, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>{`${me.name} will start ${shortDate(addDays(me.to, 1))} with ${fmt(nextBudget - over)} instead of ${fmt(nextBudget)}. Nothing else changes.`}</span>
-            <PrimaryBtn onClick={borrow} mt={2} h={48} fs={15}>{`Cover ${fmt(over)} with the ${nextName}`}</PrimaryBtn>
+            <PrimaryBtn haptic onClick={borrow} mt={2} h={48} fs={15}>{`Cover ${fmt(over)} with the ${nextName}`}</PrimaryBtn>
           </div>
         )}
         <span style={{ margin: '14px 6px 0', fontSize: 15, fontWeight: 700 }}>Or from other pockets</span>
@@ -931,7 +931,7 @@ export function RefillSheet({ id }: { id: string }) {
           {!left.length && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', padding: '8px 0 10px' }}>No other pocket has money left right now.</span>}
         </div>
         {tooMuch && <span style={{ margin: '8px 6px 0', fontSize: 12.5, color: RED }}>{`That's more than ${all.find(a => a.id === tooMuch.id)?.name} has left.`}</span>}
-        <PrimaryBtn onClick={confirm} disabled={!patch}>{patch ? `Move ${fmt(total)} into ${me.name}` : 'Choose how much to move'}</PrimaryBtn>
+        <PrimaryBtn haptic onClick={confirm} disabled={!patch}>{patch ? `Move ${fmt(total)} into ${me.name}` : 'Choose how much to move'}</PrimaryBtn>
       </div>
     </SheetFrame>
   );

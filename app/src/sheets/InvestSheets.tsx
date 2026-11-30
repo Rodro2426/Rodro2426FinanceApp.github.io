@@ -5,7 +5,7 @@ import { fmt, num, uid } from '../lib/derive';
 import { todayISO } from '../lib/dates';
 import { colorOf, finnhubKey, holdings, refreshQuotes, refreshUsdRate, searchSymbols, toLocal, type SymbolMatch } from '../lib/invest';
 import type { Trade } from '../lib/types';
-import { FieldLabel, GhostDanger, PrimaryBtn, Segmented, textInput } from '../ui/bits';
+import { FieldLabel, GhostDanger, PrimaryBtn, Segmented, textInput, Wait } from '../ui/bits';
 import { MoneyInput } from '../ui/MoneyInput';
 import { SheetFrame } from './Sheet';
 import { TickerLogo, fmtNative, fmtQty } from '../screens/Investments';
@@ -102,7 +102,7 @@ export function TradeSheet({ ticker: t0, side: s0 }: { ticker?: string; side?: '
             : 'Enter the shares and the price you paid per share.'}
         </div>
         <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-600)' }}>This only tracks the trade; it doesn't move money in your accounts.</span>
-        <PrimaryBtn onClick={save} disabled={cant}>{side === 'buy' ? 'Save buy' : 'Save sell'}</PrimaryBtn>
+        <PrimaryBtn haptic onClick={save} disabled={cant}>{side === 'buy' ? 'Save buy' : 'Save sell'}</PrimaryBtn>
       </div>
     </SheetFrame>
   );
@@ -231,7 +231,7 @@ export function PriceSettingsSheet() {
           <a href="https://finnhub.io/register" target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 6, fontSize: 13, fontWeight: 700, color: 'var(--brand)' }}>Open finnhub.io</a>
           <FieldLabel m="12px 0 6px">Finnhub key</FieldLabel>
           <input value={key} onChange={e => setKey(e.target.value.trim())} placeholder="Paste your key" autoCapitalize="off" autoCorrect="off" spellCheck={false} style={{ ...textInput, fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 16 }} />
-          <PrimaryBtn onClick={saveKey} disabled={testing} mt={10} h={46} fs={15}>{testing ? 'Checking…' : 'Save key'}</PrimaryBtn>
+          <PrimaryBtn onClick={saveKey} disabled={testing} mt={10} h={46} fs={15}>{testing ? <Wait>Checking…</Wait> : 'Save key'}</PrimaryBtn>
           {d.settings.finnhubKey && <GhostDanger onClick={() => { setKey(''); setData(x => ({ settings: { ...x.settings, finnhubKey: undefined } })); flash('Key removed'); }}>Remove key</GhostDanger>}
         </details>
       </div>
