@@ -1,6 +1,8 @@
 // Spanish for every English text in Pockets, one per line: English|Spanish.
 // Texts with changing parts ({0}, {1}…) are in ES_PATTERNS. Brand, bank and store names stay as they are.
 export const ES_WORDS = `
+Restored|Restaurado
+Restored: this day counts for your streak.|Restaurado: este día cuenta para tu racha.
 Edit tags|Editar etiquetas
 Delete without moving|Borrar sin mover
 Renaming a tag changes it on every expense. Giving it the name of another tag joins the two.|Al cambiarle el nombre a una etiqueta, cambia en todos los gastos. Si le pones el nombre de otra etiqueta, las dos se unen.
@@ -2245,6 +2247,10 @@ Friends are people with a Pockets account. Sign in to add them by email.|Los ami
 `;
 
 export const ES_PATTERNS = `
+This day broke your streak. {0} of {1} restores left in {2}.|Este día rompió tu racha. Te quedan {0} de {1} restauraciones en {2}.
+This day broke your streak. You used both restores for {0}.|Este día rompió tu racha. Ya usaste las dos restauraciones de {0}.
+Day restored · {0} of {1} left in {2}|Día restaurado · te quedan {0} de {1} en {2}
+Restore undone · {0} has it back|Restauración deshecha · {0} la recupera
 #{0} is on {1}. Move them to another tag?|#{0} está en {1}. ¿Los pasamos a otra etiqueta?
 No expense uses #{0}.|Ningún gasto usa #{0}.
 Delete #{0}|Borrar #{0}

@@ -1,5 +1,5 @@
-// Streak and achievements. Everything is worked out from the data; only the days marked "I spent nothing" and the
-// date each achievement was first earned are saved (Data.zeroDays, Data.trophies).
+// Streak and achievements. Everything is worked out from the data; only the days marked "I spent nothing", the days
+// restored, and the date each achievement was first earned are saved (Data.zeroDays, Data.restoredDays, Data.trophies).
 import type { Data } from './types';
 import { addDays, ctxAt, daysInMonth, iso, monthKey, prevMonthKey, weekStart } from './dates';
 import { myAccounts, myExpenses, periodAt, pocketStats, weekdayOf } from './derive';
@@ -13,6 +13,7 @@ const onTime = (e: Data['expenses'][number]) => iso(new Date(e.ts)) === e.date;
 export function sealedDays(d: Data): Set<string> {
   const s = new Set(d.expenses.filter(onTime).map(e => e.date));
   (d.zeroDays ?? []).forEach(x => s.add(x));
+  (d.restoredDays ?? []).forEach(x => s.add(x));
   return s;
 }
 /** Days that have expenses, but all of them were logged on a later day: they're shown in red and break the streak. */
@@ -36,6 +37,18 @@ export function bestStreak(d: Data, today: string): number {
   for (const x of days) { run = prev && addDays(prev, 1) === x ? run + 1 : 1; best = Math.max(best, run); prev = x; }
   return best;
 }
+
+/** How many missed days each month can bring back into the streak. */
+export const RESTORES_PER_MONTH = 2;
+/** Restores still free in a month ('2026-11'). Each restored day uses one from its own month. */
+export const restoresLeft = (d: Data, month: string) => RESTORES_PER_MONTH - (d.restoredDays ?? []).filter(x => x.startsWith(month)).length;
+/** A past day that broke the streak (nothing logged, or logged late) can be restored while its month has restores left. */
+export const canRestore = (d: Data, day: string, today: string) => day < today && !sealedDays(d).has(day) && restoresLeft(d, day.slice(0, 7)) > 0;
+/** Restores a missed day, or undoes a restore (which gives that month its restore back). */
+export const toggleRestore = (d: Data, day: string): Partial<Data> => {
+  const r = d.restoredDays ?? [];
+  return { restoredDays: r.includes(day) ? r.filter(x => x !== day) : [...r, day].sort() };
+};
 
 /** Marks or unmarks a day as "I spent nothing". */
 export const toggleZero = (d: Data, day: string): Partial<Data> => {

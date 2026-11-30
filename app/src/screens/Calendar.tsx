@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { StreakStrip, ZeroDayButton } from '../ui/Streak';
 import { DaySummary } from '../ui/DaySummary';
-import { lateDays, sealedDays } from '../lib/achievements';
+import { RESTORES_PER_MONTH, canRestore, lateDays, restoresLeft, sealedDays, toggleRestore } from '../lib/achievements';
+import { haptic } from '../ui/haptic';
 import { glyph } from '../ui/PocketIcons';
 import { SwipeRow } from '../ui/SwipeRow';
 import { getLang } from '../lib/i18n';
@@ -14,7 +15,7 @@ import { openTripLink } from '../lib/tripNotify';
 import type { Notif } from '../lib/types';
 import { LINE, TEXT, ink, tint } from '../lib/constants';
 import { ctxOf, fmt, myExpenses } from '../lib/derive';
-import { daysInMonth, fmtDay, monthLabel, parse, prevMonthKey, relDay, todayISO } from '../lib/dates';
+import { daysInMonth, fmtDay, monthLabel, monthName, parse, prevMonthKey, relDay, todayISO } from '../lib/dates';
 import { dueDate, eventsOn } from '../lib/schedule';
 import { BillBadge, Fill, ListCard, SectionHead, Toggle, expView } from '../ui/bits';
 import * as I from '../ui/icons';
@@ -53,7 +54,7 @@ export default function CalendarScreen() {
   const selDay = Number(sel.slice(8, 10));
   const chipStyle = { fontSize: 13, fontWeight: 600, padding: '7px 12px', borderRadius: 999, whiteSpace: 'nowrap' } as const;
 
-  const sealed = sealedDays(d), late = lateDays(d), zero = new Set(d.zeroDays ?? []);
+  const sealed = sealedDays(d), late = lateDays(d), zero = new Set(d.zeroDays ?? []), restored = new Set(d.restoredDays ?? []);
   // Days missed are red from the first day ever logged up to yesterday.
   const firstDay = [...sealed, ...late].sort()[0] ?? c.today;
   const go = (m: string) => { setMonth(m); setSel(m === c.month ? c.today : `${m}-01`); };
@@ -85,9 +86,9 @@ export default function CalendarScreen() {
             const ev = eventsOn(d, date), on = date === sel, isToday = date === c.today;
             // Streak: a day with an expense is washed in teal, a day marked "nothing spent" in lavender.
             // A day whose expenses were all logged on a later day is red: it doesn't count for the streak.
-            const stamp = clean ? null : late.has(date) ? 'late' : !sealed.has(date) ? (date >= firstDay && date < c.today ? 'missed' : null) : zero.has(date) && !d.expenses.some(e => e.date === date) ? 'zero' : 'spent';
+            const stamp = clean ? null : restored.has(date) ? 'restored' : late.has(date) ? 'late' : !sealed.has(date) ? (date >= firstDay && date < c.today ? 'missed' : null) : zero.has(date) && !d.expenses.some(e => e.date === date) ? 'zero' : 'spent';
             // Logged that day: lavender. Nothing spent: teal wash. Logged later: yellow. Not logged: red.
-            const [sBg, sFg] = stamp === 'spent' ? ['var(--stamp-tint)', 'var(--stamp)'] : stamp === 'zero' ? ['color-mix(in srgb, var(--brand) 13%, transparent)', TEXT] : stamp === 'late' ? ['var(--safe-y-bg)', 'var(--safe-y-amt)'] : stamp === 'missed' ? ['var(--safe-r-bg)', 'var(--safe-r-amt)'] : ['transparent', ''];
+            const [sBg, sFg] = stamp === 'spent' || stamp === 'restored' ? ['var(--stamp-tint)', 'var(--stamp)'] : stamp === 'zero' ? ['color-mix(in srgb, var(--brand) 13%, transparent)', TEXT] : stamp === 'late' ? ['var(--safe-y-bg)', 'var(--safe-y-amt)'] : stamp === 'missed' ? ['var(--safe-r-bg)', 'var(--safe-r-amt)'] : ['transparent', ''];
             const dots = clean ? [] : [
               ...(ev.some(e => e.b.kind === 'Income') || incomeOn(date).length ? [GREEN] : []),
               ...(ev.some(e => (e.b.kind === 'Bill' || e.b.kind === 'Subscription') && !e.b.notMine) ? [BILL] : []),
@@ -99,7 +100,8 @@ export default function CalendarScreen() {
                 style={{ height: 46, borderRadius: 14, border: 0, padding: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
                   background: on ? TEXT : sBg,
                   color: on ? 'var(--on-text)' : sFg || (isToday ? 'var(--brand)' : date < c.today ? 'var(--color-neutral-600)' : TEXT),
-                  outline: isToday && !on ? '2px dashed var(--brand)' : 'none', outlineOffset: -2, transition: 'background .15s' }}>
+                  // A restored day looks stamped, with a dashed ring so you can tell it was brought back.
+                  outline: isToday && !on ? '2px dashed var(--brand)' : stamp === 'restored' && !on ? '1.5px dashed var(--stamp)' : 'none', outlineOffset: -2, transition: 'background .15s' }}>
                 <span style={{ fontSize: 15, fontWeight: isToday || on ? 700 : 600, lineHeight: 1 }}>{Number(date.slice(8))}</span>
                 <span style={{ display: 'flex', gap: 3, height: 5 }}>{dots.map((col, j) => <span key={j} style={{ width: 5, height: 5, borderRadius: 999, background: on && col === SPEND ? 'rgba(255,255,255,.6)' : col }} />)}</span>
               </button>
@@ -117,6 +119,7 @@ export default function CalendarScreen() {
             {[['var(--stamp-tint)', 'var(--stamp)', 'Stamped'], ['color-mix(in srgb, var(--brand) 13%, transparent)', 'var(--color-text)', 'Nothing spent'], ['var(--safe-y-bg)', 'var(--safe-y-amt)', 'Logged late'], ['var(--safe-r-bg)', 'var(--safe-r-amt)', 'Not logged']].map(([bg, fg, l]) => (
               <span key={l} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ width: 16, height: 16, borderRadius: 5, background: bg, color: fg, fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>1</span>{l}</span>
             ))}
+            {restored.size > 0 && <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ width: 16, height: 16, borderRadius: 5, background: 'var(--stamp-tint)', outline: '1.5px dashed var(--stamp)', outlineOffset: -1.5 }} />Restored</span>}
             <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ width: 16, height: 16, borderRadius: 5, outline: '1.5px dashed var(--brand)', outlineOffset: -1.5 }} />Today</span>
           </div>
         </div>
@@ -127,6 +130,8 @@ export default function CalendarScreen() {
         <span style={{ ...chipStyle, background: 'var(--color-accent-100)', color: 'var(--color-accent-800)' }}>Bills −{fmt(billTotal)}</span>
         {d.bills.some(b => b.kind === 'CardPayment') && <span style={{ ...chipStyle, background: 'oklch(0.94 0.04 250)', color: 'oklch(0.38 0.1 250)' }}>Cards −{fmt(cardTotal)}</span>}
       </div>
+
+      <RestoreCard day={sel} today={c.today} missed={!clean && !sealed.has(sel) && sel < c.today && sel >= firstDay} restored={restored.has(sel)} />
 
       <SectionHead title={relDay(sel, c.today) === 'Today' ? 'Today' : fmtDay(sel, { weekday: 'long', month: 'short', day: 'numeric' })} right="Add here" onRight={() => openSheet({ name: 'add', date: sel })} />
       <ListCard>
@@ -271,4 +276,28 @@ function NotificationCenter() {
       {!list.length && <div style={{ padding: '14px 0', fontSize: 15, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>You're all caught up. Bills, money that moves on its own, budget warnings, trips and your reminders show up here.</div>}
     </ListCard>
   </>;
+}
+
+/** Under the calendar, for a day that broke the streak: bring it back (RESTORES_PER_MONTH a month), or undo a restore. */
+function RestoreCard({ day, today, missed, restored }: { day: string; today: string; missed: boolean; restored: boolean }) {
+  const { data: d } = useApp();
+  if (!missed && !restored) return null;
+  const month = monthName(day.slice(0, 7)), left = restoresLeft(d, day.slice(0, 7));
+  const toggle = () => {
+    if (!restored) haptic('success');
+    setData(x => toggleRestore(x, day));
+    flash(restored ? `Restore undone · ${month} has it back` : `Day restored · ${left - 1} of ${RESTORES_PER_MONTH} left in ${month}`);
+  };
+  const btn = { flex: 'none', height: 36, padding: '0 14px', borderRadius: 999, border: 0, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' } as const;
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: restored ? 'var(--stamp-tint)' : 'var(--safe-r-bg)', color: restored ? 'var(--stamp)' : 'var(--safe-r-amt)', borderRadius: 24, padding: '12px 14px' }}>
+      <span style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.4, fontWeight: 600 }}>
+        {restored ? 'Restored: this day counts for your streak.'
+          : left > 0 ? `This day broke your streak. ${left} of ${RESTORES_PER_MONTH} restores left in ${month}.`
+          : `This day broke your streak. You used both restores for ${month}.`}
+      </span>
+      {restored ? <button onClick={toggle} style={{ ...btn, background: 'var(--surface)', color: TEXT }}>Undo</button>
+        : canRestore(d, day, today) && <button onClick={toggle} style={{ ...btn, background: 'var(--safe-r-amt)', color: 'var(--safe-r-bg)' }}>Restore</button>}
+    </div>
+  );
 }

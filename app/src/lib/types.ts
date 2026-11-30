@@ -144,6 +144,8 @@ export interface Data {
   tags: string[];
   /** Days marked "I spent nothing today" (they keep the streak going). */
   zeroDays?: string[];
+  /** Missed days brought back into the streak (up to RESTORES_PER_MONTH per month, counted by the day's month). */
+  restoredDays?: string[];
   /** Achievements earned: id → the day it was first earned (lib/achievements.ts). */
   trophies?: Record<string, string>;
   /** The last day the streak stamp was shown, so it shows once a day on every device. */
