@@ -15,7 +15,10 @@
       document.querySelector('meta[name="color-scheme"]').setAttribute('content', t);
       // The status bar starts in the colour of Home's top band from last time (iOS only reads it now, at start-up);
       // --status is the page's own background (html, body), which iOS paints under the status bar.
-      var bar = JSON.parse(localStorage.getItem('pockets-top') || '{}')[t] || (t === 'dark' ? '#072614' : '#aee8c1');
+      // One of 6 colours: green, yellow or red (lib/band.ts), light or dark. Same values as --band-* in styles.css.
+      var band = localStorage.getItem('pockets-band'); if (band !== 'yellow' && band !== 'red') band = 'green';
+      var bar = { light: { green: '#aee8c1', yellow: '#f0da95', red: '#fdd3c9' }, dark: { green: '#072614', yellow: '#2a1d00', red: '#331510' } }[t][band];
+      document.documentElement.dataset.band = band;
       document.documentElement.style.setProperty('--status', bar);
       document.querySelector('meta[name="theme-color"]').setAttribute('content', bar);
     } catch (e) {}

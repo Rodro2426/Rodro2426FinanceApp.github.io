@@ -20,7 +20,7 @@ import { useDesk } from '../ui/Desk';
 import { DeskFriends, FriendsHomeCard } from './Debts';
 import { monthSummary } from '../lib/plan';
 import { billAmount } from '../lib/schedule';
-import { safeLevel } from '../lib/derive';
+import { bandOf } from '../lib/band';
 
 const C = 100.53; // ring circumference (r=16)
 
@@ -272,8 +272,8 @@ export default function Home({ live }: { live?: boolean }) {
   );
 }
 
-/** Below $0 is always red, even when the budget itself went negative (the share left can't say so then). */
-const toneOf = (r: number, left = 0) => SAFE_TONES[left < -0.004 ? 'red' : safeLevel(r)];
+/** Below $0 is always red, even when the budget itself went negative (lib/band.ts). */
+const toneOf = (r: number, left = 0) => SAFE_TONES[bandOf(r, left)];
 
 /** Side-by-side pages you swipe between, with dots below. Opens on page `initial`. */
 function Pager({ pages, label, names, initial = 0, onPage, pinned, onPin }: { pages: ReactNode[]; label: string; names: string[]; initial?: number; onPage?: (i: number) => void; pinned?: number; onPin?: (i: number) => void }) {

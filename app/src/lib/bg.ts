@@ -33,14 +33,12 @@ export function dimmed(hex: string, k = 0.3): string {
 
 let topBand: string | null = null;
 /**
- * Home's band colour (null when Home isn't showing). It's remembered per light/dark, and the next start paints the
- * status bar with it (index.html), because the home-screen app only reads the status bar colour at start-up. In a
- * Safari tab or on a computer the bar follows right away, and `--status` (what the screens blend from at the top) with it.
+ * Home's band colour while Home shows (null otherwise). In a Safari tab or on a computer the status bar follows it
+ * right away. The home-screen app only reads it at start-up, so there lib/band.ts (fixBandOnStart) and index.html
+ * handle it instead.
  */
 export function setTopBand(color: string | null) {
   topBand = color;
-  const mode: Mode = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-  if (color) try { localStorage.setItem('pockets-top', JSON.stringify({ ...JSON.parse(localStorage.getItem('pockets-top') || '{}'), [mode]: color })); } catch { /* not saved */ }
   paintTop();
 }
 function paintTop() {
