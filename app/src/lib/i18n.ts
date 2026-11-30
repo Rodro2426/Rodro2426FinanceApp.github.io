@@ -66,12 +66,16 @@ export function tr(s: string): string {
 const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
 const skip = (el: Element | null) => !!el && (!!el.closest('[translate="no"],script,style,textarea') || (el as HTMLElement).isContentEditable);
 
+// "Home" is the Hogar category everywhere, except as a screen's name in the tab bar and top bar (both are <nav>).
+const NAV_ES: Record<string, string> = { Home: 'Inicio' };
+const trAt = (el: Element | null, v: string) => { const nav = el?.closest('nav') ? NAV_ES[v.trim()] : undefined; return nav ? v.replace(v.trim(), nav) : tr(v); };
+
 function doText(n: Text) {
   const v = n.nodeValue; if (!v || !/[A-Za-z]/.test(v) || skip(n.parentElement)) return;
-  const t = tr(v); if (t !== v) n.nodeValue = t;
+  const t = trAt(n.parentElement, v); if (t !== v) n.nodeValue = t;
 }
 function doAttrs(el: Element) {
-  for (const a of ATTRS) { const v = el.getAttribute(a); if (v && /[A-Za-z]/.test(v)) { const t = tr(v); if (t !== v) el.setAttribute(a, t); } }
+  for (const a of ATTRS) { const v = el.getAttribute(a); if (v && /[A-Za-z]/.test(v)) { const t = trAt(el, v); if (t !== v) el.setAttribute(a, t); } }
 }
 function doTree(root: Node) {
   if (root.nodeType === 3) { doText(root as Text); return; }

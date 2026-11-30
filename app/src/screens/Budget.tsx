@@ -44,8 +44,8 @@ export default function Budget() {
         { id: 'income', name: 'Income', desc: 'Your monthly income', node: <>
       <div data-tour="income" style={{ background: 'var(--surface)', borderRadius: 28, padding: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
         <span style={{ fontSize: 14, color: 'var(--color-neutral-700)' }}>Monthly income</span>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-          <span style={{ fontSize: 34, fontWeight: 700, color: 'var(--color-neutral-500)' }}>{cur}</span>
+        <div style={{ display: 'flex', alignItems: 'baseline' }}>
+          <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--color-text)' }}>{cur}</span>
           <MoneyInput value={d.incomeStr} onChange={v => setData(x => withIncome(x, v))} ariaLabel="Monthly income"
             style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--color-text)', padding: 0, outline: 'none' }} />
         </div>

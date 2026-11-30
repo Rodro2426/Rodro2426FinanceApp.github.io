@@ -24,15 +24,15 @@
   --warn-bg: oklch(0.96 0.055 85); --warn-ink: oklch(0.38 0.08 70);
   --glass: rgba(255,255,255,.8);
   --tint-l: 0.94; --tint-c: 0.04; --ink-l: 0.42; --ink-c: 0.1; --mid-l: 0.78;
-  /* "Billete Pockets" ground: printed like a peso bill (colour wash, pocket watermark, microtext, wave lines,
-     fine line screen), the same as the website. Dark values are in the dark block. */
+  /* "Billete Pockets" ground: printed like a peso bill (colour wash, pocket watermark, wave lines). The
+     website adds rows of microtext and a line screen; the app leaves them out so screens stay calm. Dark values are in the dark block. */
   --tex-hero: url("/tex/billete-hero.svg");
-  --tex-tile: url("/tex/billete-tile.svg");
-  --hatch: repeating-linear-gradient(135deg, rgba(31,95,90,.03) 0 1px, transparent 1px 6px);
+  /* Savings tip card in Insights (dark values in the dark block, so it never glares on a dark screen). */
+  --tip-bg: oklch(0.95 0.04 160); --tip-ink: oklch(0.32 0.07 160); --tip-icon-bg: var(--surface); --tip-icon: oklch(0.42 0.09 160); --tip-btn: oklch(0.42 0.09 160); --tip-btn-ink: #fff;
   /* The top fades from the plain page colour into the texture, so it flows on from the iPhone's status bar
      (time, wifi), which iOS paints in that same plain colour. */
   --ground-fade: linear-gradient(var(--page) 0, var(--page) env(safe-area-inset-top, 0px), transparent calc(env(safe-area-inset-top, 0px) + 72px)) no-repeat top / 100% calc(env(safe-area-inset-top, 0px) + 72px);
-  --ground: var(--ground-fade), var(--tex-hero) no-repeat center -120px / 1000px 625px, var(--tex-tile) 0 0 / 600px 140px, var(--hatch), var(--page);
+  --ground: var(--ground-fade), var(--tex-hero) no-repeat center -120px / 1000px 625px, var(--page);
   /* The safe-to-spend card is engraved like a banknote, in its own ink. */
   /* Motion: strong ease-out for things that respond or arrive; iOS drawer curve for sheets. */
   --ease-out: cubic-bezier(.23, 1, .32, 1);
@@ -247,8 +247,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   --shadow-md: 0 3px 10px rgba(0,0,0,.5);
   --shadow-lg: 0 12px 32px rgba(0,0,0,.6);
   --tex-hero: url("/tex/billete-hero-dark.svg");
-  --tex-tile: url("/tex/billete-tile-dark.svg");
-  --hatch: repeating-linear-gradient(135deg, rgba(143,214,203,.035) 0 1px, transparent 1px 6px);
+  --tip-bg: oklch(0.29 0.05 160); --tip-ink: oklch(0.9 0.04 160); --tip-icon-bg: oklch(0.36 0.05 160); --tip-icon: oklch(0.85 0.08 160); --tip-btn: oklch(0.78 0.1 160); --tip-btn-ink: oklch(0.22 0.05 160);
 }
 /* Brand screens (welcome, sign-in, lock) keep their light mint look in both modes. */
 .force-light {

@@ -66,6 +66,9 @@ export default function Home() {
   const savedNote = Math.abs(monthSaved) < 0.5 ? undefined : <SavedNote amt={monthSaved} weeks={all.every(p => p.period === 'week')} />;
   const monthTone = toneOf(monthBudget > 0 ? monthLeft / monthBudget : 0);
   const monthDaysLeft = daysBetween(c.today, `${c.month}-${String(daysInMonth(c.month)).padStart(2, '0')}`) + 1;
+  // Days left in the week counting today, like the month; on its last day it says so instead of "0 days".
+  const weekDaysLeft = c.daysLeft + 1;
+  const weekSub = weekDaysLeft === 1 ? `of ${fmt(weekBudget)} · last day` : `of ${fmt(weekBudget)} · ${weekDaysLeft} days left`;
   // The page each card opens on can be pinned (Profile isn't needed: the pin sits by the dots).
   const faces = d.settings.homeFaces ?? {}, safeFace = faces.safe ?? 1, pocketFace = faces.pockets ?? 1;
   const pinFace = (k: 'safe' | 'pockets', i: number) => setData(x => ({ settings: { ...x.settings, homeFaces: { ...x.settings.homeFaces, [k]: i } } }));
@@ -107,8 +110,8 @@ export default function Home() {
     const safe = view === 'day'
       ? { tone: todayTone, title: 'Safe to spend today', left: todayLeft, budget: todayBudget, spent: todaySpent, sub: todayActive.length ? `of ${fmt(todayBudget)} for ${todayActive.length === all.length ? 'all your pockets' : todayActive.length === 1 ? '1 pocket' : `${todayActive.length} pockets`} today` : 'No pocket has today as a spending day' }
       : view === 'week'
-        ? { tone, title: 'Safe to spend this week', left: weekLeft, budget: weekBudget, spent: weekSpent, sub: `of ${fmt(weekBudget)} · ${c.daysLeft === 1 ? '1 day' : `${c.daysLeft} days`} left` }
-        : { tone: monthTone, title: `Left to spend in ${monthName(c.month)}`, left: monthLeft, budget: monthBudget, spent: monthBudget - monthLeft, sub: `of ${fmt(monthBudget)} · ${monthDaysLeft === 1 ? '1 day' : `${monthDaysLeft} days`} left in ${monthName(c.month)}`, extra: savedNote };
+        ? { tone, title: 'Safe to spend this week', left: weekLeft, budget: weekBudget, spent: weekSpent, sub: weekSub }
+        : { tone: monthTone, title: `Left to spend in ${monthName(c.month)}`, left: monthLeft, budget: monthBudget, spent: monthBudget - monthLeft, sub: monthDaysLeft === 1 ? `of ${fmt(monthBudget)} · last day of ${monthName(c.month)}` : `of ${fmt(monthBudget)} · ${monthDaysLeft === 1 ? '1 day' : `${monthDaysLeft} days`} left in ${monthName(c.month)}`, extra: savedNote };
     const name = d.settings.name.trim();
     const verdict = tone === SAFE_TONES.green ? (name ? `You're on track, ${name}.` : "You're on track.")
       : tone === SAFE_TONES.yellow ? (name ? `Go easy this week, ${name}.` : 'Go easy this week.')
@@ -196,8 +199,8 @@ export default function Home() {
       <Pager label="Safe to spend" names={['today', 'this week', 'this month']} initial={safeFace} pinned={safeFace} onPin={i => pinFace('safe', i)} pages={[
         <SafeCard key="d" tour tone={todayTone} title="Safe to spend today" left={todayLeft} budget={todayBudget} spent={todaySpent}
           sub={todayActive.length ? `of ${fmt(todayBudget)} for ${todayActive.length === all.length ? 'all your pockets' : todayActive.length === 1 ? '1 pocket' : `${todayActive.length} pockets`} today` : 'No pocket has today as a spending day'} />,
-        <SafeCard key="w" tour tone={tone} title="Safe to spend this week" left={weekLeft} budget={weekBudget} spent={weekSpent} sub={`of ${fmt(weekBudget)} · ${c.daysLeft === 1 ? '1 day' : `${c.daysLeft} days`} left`} />,
-        <SafeCard key="m" tour tone={monthTone} title={`Left to spend in ${monthName(c.month)}`} left={monthLeft} budget={monthBudget} spent={monthBudget - monthLeft} sub={`of ${fmt(monthBudget)} · ${monthDaysLeft === 1 ? '1 day' : `${monthDaysLeft} days`} left in the month`} extra={savedNote} />
+        <SafeCard key="w" tour tone={tone} title="Safe to spend this week" left={weekLeft} budget={weekBudget} spent={weekSpent} sub={weekSub} />,
+        <SafeCard key="m" tour tone={monthTone} title={`Left to spend in ${monthName(c.month)}`} left={monthLeft} budget={monthBudget} spent={monthBudget - monthLeft} sub={monthDaysLeft === 1 ? `of ${fmt(monthBudget)} · last day of the month` : `of ${fmt(monthBudget)} · ${monthDaysLeft === 1 ? '1 day' : `${monthDaysLeft} days`} left in the month`} extra={savedNote} />
       ]} />
 
       </> },

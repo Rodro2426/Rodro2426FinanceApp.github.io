@@ -597,7 +597,7 @@ Color|Color
 Type a color code like #FF5A5F.|Escribe un código de color como #FF5A5F.
 Your own color looks the same in light and dark mode; the text turns white or dark so it stays readable.|Tu color se ve igual en modo claro y oscuro; el texto se vuelve blanco u oscuro para que se pueda leer.
 These colors adjust to light and dark mode. Use the palette or type a code for an exact color.|Estos colores se ajustan al modo claro y oscuro. Usa la paleta o escribe un código para un color exacto.
-Home|Inicio
+Home|Hogar
 Accounts|Cuentas
 Budget|Presupuesto
 Insights|Análisis
@@ -2746,6 +2746,9 @@ Welcome back, {0}|Bienvenido de nuevo, {0}
 Left to spend in {0}|Por gastar en {0}
 of {0} · {1} left in the month|de {0} · quedan {1} en el mes
 of {0} · {1} left in {2}|de {0} · quedan {1} en {2}
+of {0} · last day of the month|de {0} · último día del mes
+of {0} · last day of {1}|de {0} · último día de {1}
+of {0} · last day|de {0} · último día
 All of {0}|Todo {0}
 Not today · {0} {1}|Hoy no · {0} {1}
 Your share {0}% of {1}|Tu parte {0}% de {1}
