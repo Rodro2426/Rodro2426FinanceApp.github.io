@@ -81,7 +81,8 @@ html, body { margin: 0; height: 100%; }
 html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; }
 #root { height: 100%; overflow: hidden; }
 /* Every scroll area is always a little taller than its box, so short screens still bounce back smoothly. */
-.scroller { overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
+/* Screens only scroll up and down: a wide piece inside (like the Home card carousel) must never let the page slide sideways. */
+.scroller { overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
 .scroller > .scroll-body { min-height: calc(100% + 1px); }
 /* Taps never trigger double-tap zoom; text boxes stay at 16px so iOS doesn't zoom in when typing. */
 button, a, input, label { touch-action: manipulation; }
