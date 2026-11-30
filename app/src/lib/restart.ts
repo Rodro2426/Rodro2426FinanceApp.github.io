@@ -11,8 +11,8 @@ const RETURN_KEY = 'pockets-return';
 export const isHomeScreenApp = () =>
   typeof window !== 'undefined' && (matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
 
-/** What the status bar's colour depends on: light/dark/system and the background colours. */
-export const lookOf = (d: Data) => JSON.stringify([d.settings.theme ?? 'system', d.settings.bg ?? {}]);
+/** What the status bar's colour depends on: light/dark/system, the background colours and the colour of Home's top band. */
+export const lookOf = (d: Data) => JSON.stringify([d.settings.theme ?? 'system', d.settings.bg ?? {}, d.settings.headerTone ?? 'card']);
 
 /** Saves everything, shows the loading screen and reloads, coming back to the same tab (and to Profile, if it was open). */
 export async function restartApp(text = 'Updating your colors…') {

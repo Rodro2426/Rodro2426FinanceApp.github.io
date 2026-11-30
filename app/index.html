@@ -13,7 +13,11 @@
       var t = localStorage.getItem('pockets-theme'); if (t === 'system' || !t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       document.documentElement.dataset.theme = t;
       document.querySelector('meta[name="color-scheme"]').setAttribute('content', t);
-      document.querySelector('meta[name="theme-color"]').setAttribute('content', t === 'dark' ? '#000000' : '#ffffff');
+      // The status bar starts in the colour of Home's top band from last time (iOS only reads it now, at start-up);
+      // --status lets the screens join that same colour under it.
+      var bar = JSON.parse(localStorage.getItem('pockets-top') || '{}')[t] || (t === 'dark' ? '#072614' : '#aee8c1');
+      document.documentElement.style.setProperty('--status', bar);
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', bar);
     } catch (e) {}
   </script>
   <meta name="apple-mobile-web-app-capable" content="yes">

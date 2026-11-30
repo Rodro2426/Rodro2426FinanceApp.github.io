@@ -32,11 +32,24 @@ export function dimmed(hex: string, k = 0.3): string {
 }
 
 let topBand: string | null = null;
-/** The iPhone status bar takes Home's band colour while Home is showing (null: the plain page colour). */
-export function setTopBand(color: string | null) { topBand = color; paintTop(); }
+const standalone = () => typeof window !== 'undefined' && (matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
+/**
+ * Home's band colour (null when Home isn't showing). It's remembered per light/dark, and the next start paints the
+ * status bar with it (index.html), because the home-screen app only reads the status bar colour at start-up. In a
+ * Safari tab or on a computer the bar follows right away, and `--status` (what the screens blend from at the top) with it.
+ */
+export function setTopBand(color: string | null) {
+  topBand = color;
+  const mode: Mode = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  if (color) try { localStorage.setItem('pockets-top', JSON.stringify({ ...JSON.parse(localStorage.getItem('pockets-top') || '{}'), [mode]: color })); } catch { /* not saved */ }
+  paintTop();
+}
 function paintTop() {
   const mode: Mode = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', topBand ?? (document.documentElement.style.getPropertyValue('--page') || DEFAULT_BG[mode]));
+  const c = topBand ?? (document.documentElement.style.getPropertyValue('--page') || DEFAULT_BG[mode]);
+  if (standalone()) return; // the iPhone keeps the start-up colour; --status stays with it
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c);
+  document.documentElement.style.setProperty('--status', c);
 }
 
 /** Puts the chosen background on the page and the iPhone status bar. */
@@ -44,6 +57,6 @@ export function applyBg(bg: { light?: string; dark?: string } | undefined, mode:
   const c = bg?.[mode];
   const root = document.documentElement;
   if (c) root.style.setProperty('--page', c); else root.style.removeProperty('--page');
-  if (topBand === null) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c ?? DEFAULT_BG[mode]);
+  paintTop();
   try { if (bg && (bg.light || bg.dark)) localStorage.setItem('pockets-bg', JSON.stringify(bg)); else localStorage.removeItem('pockets-bg'); } catch { /* not saved */ }
 }

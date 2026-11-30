@@ -31,7 +31,10 @@
      website adds rows of microtext and a line screen; the app leaves them out so screens stay calm. Dark values are in the dark block. */
   /* Savings tip card in Insights (dark values in the dark block, so it never glares on a dark screen). */
   --tip-bg: oklch(0.95 0.04 160); --tip-ink: oklch(0.32 0.07 160); --tip-icon-bg: var(--surface); --tip-icon: oklch(0.42 0.09 160); --tip-btn: oklch(0.42 0.09 160); --tip-btn-ink: #fff;
-  --ground: var(--page);
+  /* The status bar's colour (set at start-up from Home's band, see index.html). Screens start in it under the
+     status bar and fade into the page, so the top never looks cut in two. */
+  --status: var(--page);
+  --ground: linear-gradient(var(--status) 0, var(--status) env(safe-area-inset-top, 0px), var(--page) calc(env(safe-area-inset-top, 0px) + 56px)) no-repeat top / 100% calc(env(safe-area-inset-top, 0px) + 56px), var(--page);
   /* The safe-to-spend card is engraved like a banknote, in its own ink. */
   /* Motion: strong ease-out for things that respond or arrive; iOS drawer curve for sheets. */
   --ease-out: cubic-bezier(.23, 1, .32, 1);

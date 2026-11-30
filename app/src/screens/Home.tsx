@@ -201,7 +201,7 @@ export default function Home({ live }: { live?: boolean }) {
   return (
     <div ref={root} style={{ display: 'flex', flexDirection: 'column', gap: 14, position: 'relative', isolation: 'isolate' }}>
       {/* The band: from far above (so a pull-down bounce shows colour, not white) down past the card. */}
-      <div aria-hidden="true" style={{ position: 'absolute', zIndex: -1, left: -18, right: -18, top: 'calc(-1 * var(--top) - 600px)', height: `calc(${bandH}px + var(--top) + 600px)`, background: `var(--band-${bandKey})`, borderRadius: '0 0 28px 28px', transition: 'background-color .35s ease' }} />
+      <div aria-hidden="true" style={{ position: 'absolute', zIndex: -1, left: -18, right: -18, top: 'calc(-1 * var(--top) - 600px)', height: `calc(${bandH}px + var(--top) + 600px)`, background: `linear-gradient(var(--status) calc(600px + env(safe-area-inset-top, 0px)), var(--band-${bandKey}) calc(600px + env(safe-area-inset-top, 0px) + 48px))`, borderRadius: '0 0 28px 28px' }} />
       <div ref={head} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 4px 0' }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{fmtDay(c.today, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
