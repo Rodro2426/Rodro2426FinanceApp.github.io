@@ -4,7 +4,7 @@ Last updated: 2026-11-08. Everything in "Done" is deployed to GitHub Pages.
 
 ## Done
 
-- **New month plan (2026-11-30).** A story-style flow (`screens/MonthChange.tsx`, logic in `lib/monthChange.ts`): last month's recap → this month's income (keypad, optional "new normal") → change pockets? → what's due this month (card statements + money owed) → pockets with sliders showing per day and per week. Opens on its own once in the first 10 days of a month, with the calendar flip, for people who used the app last month; any day from Budget → "New month plan" (no calendar). Mock videos in `mocks/videos/6-8*`.
+- **New month plan (2026-11-30).** A story-style flow (`screens/MonthChange.tsx`, logic in `lib/monthChange.ts`): last month's recap → this month's income (keypad, optional "new normal") → change pockets? → what's due this month (card statements + money owed) → pockets with sliders showing per day and per week. Opens on its own once in the first 10 days of a month, with the calendar flip, for people who used the app last month; any day from Budget → "New month plan": no calendar, money to date instead of income, all debts, a "fit my pockets" question, and what's left of the month. Each slider has an arrow to type the amount per month, week or day. Mock videos in `mocks/videos/6-8*`.
 
 - **Weeks cut on the 1st (2026-11-27):** a week that crosses into a new month is split in two, each month pays only its own days, and month plans are exact (≈ weekly × days ÷ 7). Labels read "Week 5 (23–29)". See decisions.md.
 

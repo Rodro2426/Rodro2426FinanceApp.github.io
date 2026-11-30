@@ -1,46 +1,61 @@
-// The month change, as a story: (the calendar turning over, only when it opens on its own) → last month's recap
-// → this month's income → change the pockets? → what you owe this month (if anything) → the pockets with sliders.
-// A step's bar fills when you finish it. Saving is lib/monthChange.ts.
+// The month plan, as a story. A step's bar fills when you finish it. Saving is lib/monthChange.ts.
+// Start of the month (opens on its own, with the calendar turning over): last month's recap → this month's income
+//   → change the pockets? → what's due this month → each pocket's month with sliders.
+// Any day (from Budget): last month's recap → your money to date → everything you owe → adjust pockets for it?
+//   → what's left in each pocket until the month ends, with sliders. Only the rest of this month changes.
 import { useEffect, useMemo, useState } from 'react';
 import { flash, setData, setUI, useApp } from '../lib/store';
 import { ctxOf, fmt, num } from '../lib/derive';
-import { addDays, fmtDay, monthName } from '../lib/dates';
-import { applyMonthChange, dueThisMonth, monthAmounts, perDayWeek, prevMonth, recapOf, recommend, sliderStep, startIncome } from '../lib/monthChange';
+import { addDays, daysInMonth, fmtDay, monthName } from '../lib/dates';
+import { allDebts, applyMonthChange, applyRestOfMonth, daysLeft, dueThisMonth, moneyToDate, monthAmounts, perDayWeek, prevMonth, recapOf, recommend, remainingAmounts, sliderStep, startIncome } from '../lib/monthChange';
 import { baseIncome } from '../lib/salary';
+import { MoneyInput } from '../ui/MoneyInput';
 import { haptic } from '../ui/haptic';
 
-type Step = 'recap' | 'income' | 'ask' | 'debt' | 'split';
+type Step = 'recap' | 'income' | 'money' | 'ask' | 'debt' | 'debtAsk' | 'split';
 const BG = '#0b0b0a', INK = '#f2efea', SOFT = '#a9a49e', MINT = '#8fd6cb', DEEP = '#0f2b28', GOLD = '#f2c76e', RED = '#ef8a8a', DEBT = '#c94f4f';
+const PURPLE = 'radial-gradient(120% 80% at 80% 15%, #7a68b8 0%, #2a2346 55%, #0b0b0a 100%)', WINE = 'radial-gradient(120% 70% at 30% 15%, #6b3434 0%, #2a1616 50%, #0b0b0a 100%)';
 const SLIDE_BG: Record<Step, string> = {
   recap: 'radial-gradient(120% 80% at 20% 10%, #2f8f84 0%, #0f2b28 55%, #0b0b0a 100%)',
-  income: 'radial-gradient(120% 80% at 80% 15%, #7a68b8 0%, #2a2346 55%, #0b0b0a 100%)',
+  income: PURPLE, money: PURPLE,
   ask: 'radial-gradient(120% 70% at 50% 30%, #1f4f4a 0%, #0b0b0a 70%)',
-  debt: 'radial-gradient(120% 70% at 30% 15%, #6b3434 0%, #2a1616 50%, #0b0b0a 100%)',
+  debt: WINE, debtAsk: WINE,
   split: BG
 };
 const hueColor = (h: number) => `oklch(0.78 0.11 ${h})`;
 const cap = (s: string) => s.replace(/^./, x => x.toUpperCase());
+const shortDay = (s: string) => fmtDay(s, { day: 'numeric', month: 'short' });
 
 export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
   const { data: d } = useApp();
+  const anyDay = mode === 'manual';
   const c = ctxOf(d), today = c.today, month = monthName(c.month), Month = cap(month);
+  // Worked out once when it opens, so the numbers don't move while you decide.
   const recap = useMemo(() => recapOf(d, today), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const due = useMemo(() => dueThisMonth(d, today), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const due = useMemo(() => (anyDay ? allDebts(d, today) : dueThisMonth(d, today)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const start = useMemo(() => (anyDay ? remainingAmounts(d, c) : monthAmounts(d, c)), []); // eslint-disable-line react-hooks/exhaustive-deps
   const owed = due.reduce((a, x) => a + x.amt, 0);
   const lastIncome = baseIncome(d, prevMonth(c.month)), normal = num(d.incomeStr);
+  const days = anyDay ? daysLeft(today) : daysInMonth(c.month);
 
   const [intro, setIntro] = useState(mode === 'auto');
   const [step, setStep] = useState<Step>('recap');
-  const [incomeStr, setIncomeStr] = useState(String(startIncome(d, c.month)));
+  // The amount being shared out: this month's income (start of month) or the money you have today (any day).
+  const [incomeStr, setIncomeStr] = useState(String(anyDay ? moneyToDate(d) : startIncome(d, c.month)));
   const [fresh, setFresh] = useState(true);
+  const [typing, setTyping] = useState(!anyDay);
   const [asNormal, setAsNormal] = useState(false);
   const [payDebt, setPayDebt] = useState(false);
-  const [amounts, setAmounts] = useState<Record<string, number>>(() => monthAmounts(d, c));
+  const [amounts, setAmounts] = useState<Record<string, number>>(start);
   const [reserve, setReserve] = useState(0);
-  const [recommended, setRecommended] = useState(false);
   const income = num(incomeStr);
-  const steps: Step[] = ['recap', 'income', 'ask', ...(due.length ? ['debt' as const] : []), 'split'];
+  const steps: Step[] = anyDay
+    ? ['recap', 'money', ...(due.length ? ['debt' as const, 'debtAsk' as const] : []), 'split']
+    : ['recap', 'income', 'ask', ...(due.length ? ['debt' as const] : []), 'split'];
   const at = steps.indexOf(step);
+  const suggested = useMemo(() => recommend(d, income, start, owed), [income]); // eslint-disable-line react-hooks/exhaustive-deps
+  const startTotal = Object.values(start).reduce((a, v) => a + v, 0), suggestedTotal = Object.values(suggested).reduce((a, v) => a + v, 0);
+  const cutPct = startTotal > 0 ? Math.round((1 - suggestedTotal / startTotal) * 100) : 0;
 
   useEffect(() => { if (!intro) return; const t = setTimeout(() => setIntro(false), 2600); return () => clearTimeout(t); }, [intro]);
 
@@ -48,18 +63,19 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
   const back = () => at > 0 && setStep(steps[at - 1]);
   const close = () => { setData(x => ({ settings: { ...x.settings, monthChange: c.month } })); setUI({ monthChange: null }); };
   const save = (withPockets: boolean) => {
-    setData(x => applyMonthChange(x, ctxOf(x), { income, normal: asNormal && income !== normal, amounts: withPockets ? amounts : undefined }));
+    if (anyDay) setData(x => applyRestOfMonth(x, ctxOf(x), amounts, start));
+    else setData(x => applyMonthChange(x, ctxOf(x), { income, normal: asNormal && income !== normal, amounts: withPockets ? amounts : undefined }));
     setUI({ monthChange: null }); haptic('success');
-    flash(`${Month} is ready`);
+    flash(anyDay ? `Pockets updated until the end of ${month}` : `${Month} is ready`);
   };
   const toSplit = (pay: boolean) => {
     setPayDebt(pay);
-    if (pay) { setReserve(owed); setAmounts(a => recommend(d, income, a, owed)); setRecommended(true); }
-    else { setReserve(0); setRecommended(false); }
+    setReserve(pay ? owed : 0);
+    setAmounts(pay ? suggested : start);
     go('split');
   };
 
-  // Typing the income: the first key replaces the starting amount.
+  // Typing on the keypad: the first key replaces the starting amount.
   const key = (k: string) => {
     haptic();
     setIncomeStr(s => {
@@ -69,9 +85,10 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
     });
     setFresh(false);
   };
+  const next1: Step = anyDay ? (due.length ? 'debt' : 'split') : 'ask';
   useEffect(() => {
-    if (step !== 'income' || intro) return;
-    const on = (e: KeyboardEvent) => { if (/^\d$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('del'); else if (e.key === 'Enter' && income > 0) go('ask'); };
+    if ((step !== 'income' && step !== 'money') || intro || !typing) return;
+    const on = (e: KeyboardEvent) => { if (/^\d$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('del'); else if (e.key === 'Enter' && income > 0) go(next1); };
     addEventListener('keydown', on); return () => removeEventListener('keydown', on);
   });
 
@@ -92,6 +109,13 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
       </div>
     </div>
   );
+  const keypad = (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+      {['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'del'].map(k => (
+        <button key={k} onClick={() => key(k)} aria-label={k === 'del' ? 'Delete' : k} className="pr97" style={{ height: 54, borderRadius: 18, border: 0, background: 'rgba(255,255,255,0.1)', color: INK, fontSize: 22, fontWeight: 700, cursor: 'pointer' }}>{k === 'del' ? '⌫' : k}</button>
+      ))}
+    </div>
+  );
 
   let body: React.ReactNode;
   if (step === 'recap') {
@@ -105,7 +129,7 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
         {recap.best && <Stat label="Most careful pocket" value={recap.best} />}
       </div>
       <span style={{ flex: 1 }} />
-      <Btn ghost onClick={() => go('income')}>Next</Btn>
+      <Btn ghost onClick={() => go(steps[1])}>Next</Btn>
     </>;
   } else if (step === 'income') {
     body = <>
@@ -119,12 +143,29 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
         {`From now on this is my normal income (now ${fmt(normal)})`}
       </label>}
       <span style={{ flex: 1, minHeight: 16 }} />
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-        {['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'del'].map(k => (
-          <button key={k} onClick={() => key(k)} aria-label={k === 'del' ? 'Delete' : k} className="pr97" style={{ height: 54, borderRadius: 18, border: 0, background: 'rgba(255,255,255,0.1)', color: INK, fontSize: 22, fontWeight: 700, cursor: 'pointer' }}>{k === 'del' ? '⌫' : k}</button>
-        ))}
-      </div>
+      {keypad}
       <Btn onClick={() => go('ask')} disabled={!(income > 0)} style={{ marginTop: 12 }}>Next</Btn>
+    </>;
+  } else if (step === 'money') {
+    const mine = d.accounts.filter(a => a.type !== 'card' && !a.notMine);
+    body = <>
+      <Kicker>To date</Kicker>
+      <div style={{ fontSize: 'clamp(44px, 13vw, 64px)', fontWeight: 800, letterSpacing: '-0.05em', lineHeight: 1, marginTop: 4 }} className="mc-month">{cap(fmtDay(today, { day: 'numeric', month: 'long' }))}</div>
+      <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em', marginTop: 22 }}>This is all the money you have today</span>
+      <span aria-live="polite" style={{ fontSize: 44, fontWeight: 800, letterSpacing: '-0.04em', marginTop: 6 }}>{fmt(income)}</span>
+      {!typing ? <>
+        <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {mine.map(a => <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.7)' }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</span><span>{fmt(a.bal)}</span></div>)}
+        </div>
+        <span style={{ flex: 1, minHeight: 16 }} />
+        <Btn ghost onClick={() => { setTyping(true); setFresh(true); }}>Change it</Btn>
+        <Btn onClick={() => go(next1)} disabled={!(income > 0)} style={{ marginTop: 8 }}>Next</Btn>
+      </> : <>
+        <span style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.6)' }}>{`Your accounts add up to ${fmt(moneyToDate(d))} · this is only for this plan, your accounts don't change`}</span>
+        <span style={{ flex: 1, minHeight: 16 }} />
+        {keypad}
+        <Btn onClick={() => go(next1)} disabled={!(income > 0)} style={{ marginTop: 12 }}>Next</Btn>
+      </>}
     </>;
   } else if (step === 'ask') {
     const diff = income - lastIncome;
@@ -142,21 +183,50 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
     </>;
   } else if (step === 'debt') {
     body = <>
-      <Kicker>{`Carried into ${month}`}</Kicker>
-      <Big>{`For ${month} you owe ${fmt(owed)}`}</Big>
+      <Kicker>{anyDay ? 'Your debts' : `Carried into ${month}`}</Kicker>
+      <Big>{anyDay ? `You owe ${fmt(owed)} in all` : `For ${month} you owe ${fmt(owed)}`}</Big>
       <div style={{ marginTop: 22, padding: '6px 18px', borderRadius: 22, background: 'rgba(255,255,255,0.08)' }}>
-        {due.map((x, i) => <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', borderBottom: i < due.length - 1 ? '1px solid rgba(255,255,255,0.08)' : 0 }}>
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: 15, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</span>
-            <span style={{ fontSize: 13, fontWeight: 600, color: '#c9b4b4' }}>{x.due ? `Due ${fmtDay(x.due, { day: 'numeric', month: 'short' })}` : 'No due date'}</span>
-          </div>
-          <span style={{ fontSize: 15, fontWeight: 800 }}>{fmt(x.amt)}</span>
-        </div>)}
+        {due.map((x, i) => {
+          const st = 'statement' in x ? (x as { statement?: number }).statement : undefined;
+          const late = !!x.due && x.due < today;
+          const when = !x.due ? 'No due date' : late ? `Overdue since ${shortDay(x.due)}` : st !== undefined && st < x.amt - 0.004 ? `Pay ${fmt(st)} by ${shortDay(x.due)}` : `Due ${shortDay(x.due)}`;
+          return <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', borderBottom: i < due.length - 1 ? '1px solid rgba(255,255,255,0.08)' : 0 }}>
+            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+              <span style={{ fontSize: 15, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: late ? RED : '#c9b4b4' }}>{when}</span>
+            </div>
+            <span style={{ fontSize: 15, fontWeight: 800 }}>{fmt(x.amt)}</span>
+          </div>;
+        })}
       </div>
-      <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em', marginTop: 24 }}>Shall we pay it with your pockets?</span>
-      <span style={{ flex: 1 }} />
-      <Btn onClick={() => toSplit(true)}>Yes, pay it with my pockets</Btn>
-      <Btn ghost onClick={() => toSplit(false)} style={{ marginTop: 8 }}>No, carry on as usual</Btn>
+      {anyDay ? <>
+        <span style={{ flex: 1 }} />
+        <Btn onClick={() => go('debtAsk')}>Next</Btn>
+      </> : <>
+        <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em', marginTop: 24 }}>Shall we pay it with your pockets?</span>
+        <span style={{ flex: 1 }} />
+        <Btn onClick={() => toSplit(true)}>Yes, pay it with my pockets</Btn>
+        <Btn ghost onClick={() => toSplit(false)} style={{ marginTop: 8 }}>No, carry on as usual</Btn>
+      </>}
+    </>;
+  } else if (step === 'debtAsk') {
+    body = <>
+      <Kicker>Your pockets</Kicker>
+      <Big>Shall we fit your pockets to your debts?</Big>
+      <span style={{ marginTop: 16, fontSize: 15, fontWeight: 600, lineHeight: 1.45, color: 'rgba(255,255,255,0.8)' }}>
+        {cutPct > 0 ? `Every pocket goes down by the same ${cutPct}%, so your ${fmt(income)} covers the ${fmt(owed)} you owe and the rest of ${month}.` : `Your ${fmt(income)} already covers the ${fmt(owed)} you owe and what's left in your pockets. They can stay as they are.`}
+      </span>
+      {cutPct > 0 && <div style={{ marginTop: 18, padding: '6px 18px', borderRadius: 22, background: 'rgba(255,255,255,0.08)' }}>
+        {d.pockets.map((p, i) => <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: i < d.pockets.length - 1 ? '1px solid rgba(255,255,255,0.08)' : 0, fontSize: 14, fontWeight: 600 }}>
+          <i style={{ width: 10, height: 10, borderRadius: 5, background: hueColor(p.hue), flex: 'none' }} />
+          <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+          <s style={{ color: SOFT, fontWeight: 500 }}>{fmt(start[p.id] ?? 0)}</s>
+          <b style={{ fontWeight: 800 }}>{fmt(suggested[p.id] ?? 0)}</b>
+        </div>)}
+      </div>}
+      <span style={{ flex: 1, minHeight: 16 }} />
+      <Btn onClick={() => toSplit(true)}>Yes, fit my pockets</Btn>
+      <Btn ghost onClick={() => toSplit(false)} style={{ marginTop: 8 }}>No, I'll set them myself</Btn>
     </>;
   } else {
     const ids = d.pockets.map(p => p.id), used = ids.reduce((a, k) => a + (amounts[k] ?? 0), 0) + reserve;
@@ -164,24 +234,25 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
     const seg = (w: number, color: string, k: string) => w > 0 ? <div key={k} style={{ flexGrow: w, flexBasis: 0, minWidth: 4, background: color, borderRadius: 8, transition: 'flex-grow .2s' }} /> : null;
     body = <>
       <Kicker>Last step</Kicker>
-      <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', marginTop: 6 }}>{`Share out your ${fmt(income)}`}</span>
-      {recommended && <span style={{ alignSelf: 'flex-start', marginTop: 8, padding: '4px 12px', borderRadius: 999, background: 'rgba(242,199,110,0.16)', color: GOLD, fontSize: 12, fontWeight: 700 }}>✨ Suggested to pay what you owe</span>}
+      <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', marginTop: 6 }}>{anyDay ? `What's left for ${month}` : `Share out your ${fmt(income)}`}</span>
+      {anyDay && <span style={{ fontSize: 13, fontWeight: 600, color: SOFT, marginTop: 4 }}>{days === 1 ? `You have ${fmt(income)} · 1 day left` : `You have ${fmt(income)} · ${days} days left`}</span>}
+      {payDebt && reserve > 0 && <span style={{ alignSelf: 'flex-start', marginTop: 8, padding: '4px 12px', borderRadius: 999, background: 'rgba(242,199,110,0.16)', color: GOLD, fontSize: 12, fontWeight: 700 }}>✨ Suggested to pay what you owe</span>}
       <div style={{ display: 'flex', gap: 3, height: 22, marginTop: 14 }} aria-hidden="true">
         {seg(reserve, DEBT, 'r')}{d.pockets.map(p => seg(amounts[p.id] ?? 0, hueColor(p.hue), p.id))}{seg(Math.max(0, free), 'rgba(255,255,255,0.12)', 'f')}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
-        {payDebt && <Slide name="To pay what you owe" note={`${fmt(owed)} due this month · it stays in your accounts`} color={DEBT} value={reserve} max={max} step={stepAmt} onChange={setReserve} />}
+        {payDebt && <Slide name="To pay what you owe" note={anyDay ? 'It stays in your accounts to pay your debts' : `${fmt(owed)} due this month · it stays in your accounts`} color={DEBT} value={reserve} max={max} step={stepAmt} days={days} anyDay={anyDay} onChange={setReserve} />}
         {d.pockets.map(p => {
-          const v = amounts[p.id] ?? 0, pd = perDayWeek(d, v, c.month);
-          return <Slide key={p.id} name={p.name} note={`${fmt(pd.day)} a day · ${fmt(pd.week)} a week`} color={hueColor(p.hue)} value={v} max={max} step={stepAmt} onChange={n => setAmounts(a => ({ ...a, [p.id]: n }))} />;
+          const v = amounts[p.id] ?? 0, pd = perDayWeek(d, v, c.month, days);
+          return <Slide key={p.id} name={p.name} note={`${fmt(pd.day)} a day · ${fmt(pd.week)} a week`} color={hueColor(p.hue)} value={v} max={max} step={stepAmt} days={days} anyDay={anyDay} onChange={n => setAmounts(a => ({ ...a, [p.id]: n }))} />;
         })}
       </div>
       <div role="status" style={{ marginTop: 12, minHeight: 44, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px', textAlign: 'center', fontSize: 14, fontWeight: 700,
-        background: free < -0.004 ? 'rgba(239,138,138,0.16)' : free > 0.004 ? 'rgba(143,214,203,0.14)' : 'rgba(143,214,203,0.14)', color: free < -0.004 ? RED : MINT }}>
-        {free < -0.004 ? `${fmt(-free)} more than comes in` : free > 0.004 ? `Not in a pocket: ${fmt(free)}` : 'All your income has a pocket ✓'}
+        background: free < -0.004 ? 'rgba(239,138,138,0.16)' : 'rgba(143,214,203,0.14)', color: free < -0.004 ? RED : MINT }}>
+        {free < -0.004 ? (anyDay ? `${fmt(-free)} more than you have` : `${fmt(-free)} more than comes in`) : free > 0.004 ? `Not in a pocket: ${fmt(free)}` : (anyDay ? 'All your money has a pocket ✓' : 'All your income has a pocket ✓')}
       </div>
       <span style={{ flex: 1, minHeight: 16 }} />
-      <Btn onClick={() => save(true)}>{`Start ${month}`}</Btn>
+      <Btn onClick={() => save(true)}>{anyDay ? 'Save my pockets' : `Start ${month}`}</Btn>
     </>;
   }
 
@@ -220,19 +291,43 @@ const Row = ({ label, value }: { label: string; value: string }) => (
 function Btn({ children, onClick, ghost, disabled, style }: { children: string; onClick: () => void; ghost?: boolean; disabled?: boolean; style?: React.CSSProperties }) {
   return <button onClick={onClick} disabled={disabled} className="pr97" style={{ height: 54, borderRadius: 999, border: 0, fontSize: 16, fontWeight: 800, cursor: disabled ? 'default' : 'pointer', background: ghost ? 'rgba(255,255,255,0.1)' : MINT, color: ghost ? INK : DEEP, opacity: disabled ? 0.4 : 1, flex: 'none', ...style }}>{children}</button>;
 }
-function Slide({ name, note, color, value, max, step, onChange }: { name: string; note: string; color: string; value: number; max: number; step: number; onChange: (n: number) => void }) {
+
+type Unit = 'month' | 'week' | 'day';
+/** A pocket's amount: a slider for the whole (month, or what's left of it), and an arrow that opens a box to type it per month, week or day. */
+function Slide({ name, note, color, value, max, step, days, onChange }: { name: string; note: string; color: string; value: number; max: number; step: number; days: number; anyDay?: boolean; onChange: (n: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const [unit, setUnit] = useState<Unit>('month');
+  const [str, setStr] = useState<string | null>(null);
   const pct = max > 0 ? Math.min(100, value / max * 100) : 0;
+  const per = (v: number, u: Unit) => Math.round(u === 'month' ? v : u === 'week' ? v / days * 7 : v / days);
+  const from = (n: number, u: Unit) => Math.max(0, u === 'month' ? n : u === 'week' ? n / 7 * days : n * days);
+  const units: [Unit, string][] = [['month', 'Month'], ['week', 'Week'], ['day', 'Day']];
   return (
     <div style={{ padding: '12px 16px 14px', borderRadius: 20, background: 'rgba(255,255,255,0.06)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <i style={{ width: 10, height: 10, borderRadius: 5, background: color, flex: 'none' }} />
         <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
         <b style={{ fontSize: 16, fontWeight: 800 }}>{fmt(value)}</b>
+        <button onClick={() => { setOpen(o => !o); setStr(null); }} aria-expanded={open} aria-label={`Type the amount for ${name}`}
+          style={{ width: 32, height: 32, marginRight: -6, borderRadius: 999, border: 0, background: open ? 'rgba(255,255,255,0.16)' : 'transparent', color: INK, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, flex: 'none' }}>
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}><path d="M3 5.5L7 9.5L11 5.5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
       </div>
       <span style={{ display: 'block', margin: '2px 0 0 20px', fontSize: 12, fontWeight: 600, color: SOFT }}>{note}</span>
       <input type="range" className="mc-range" min={0} max={max} step={step} value={Math.min(value, max)} aria-label={name} aria-valuetext={fmt(value)}
-        onChange={e => onChange(Number(e.target.value))}
+        onChange={e => { setStr(null); onChange(Number(e.target.value)); }}
         style={{ ['--c' as string]: color, ['--p' as string]: `${pct}%`, display: 'block', width: 'calc(100% - 20px)', margin: '10px 0 0 20px' }} />
+      {open && <div style={{ margin: '12px 0 0 20px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div role="radiogroup" aria-label="Type it per" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 999, background: 'rgba(255,255,255,0.08)' }}>
+          {units.map(([u, label]) => <button key={u} role="radio" aria-checked={unit === u} onClick={() => { setUnit(u); setStr(null); }}
+            style={{ flex: 1, height: 32, borderRadius: 999, border: 0, background: unit === u ? INK : 'transparent', color: unit === u ? BG : SOFT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>{label}</button>)}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, height: 46, padding: '0 14px', borderRadius: 14, background: 'rgba(255,255,255,0.1)' }}>
+          <span style={{ fontSize: 17, fontWeight: 800, color: SOFT }}>$</span>
+          <MoneyInput value={str ?? String(per(value, unit))} ariaLabel={`${name} per ${unit}`} onChange={s => { setStr(s); onChange(Math.round(from(num(s), unit))); }}
+            style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', color: INK, fontSize: 17, fontWeight: 800, outline: 'none', padding: 0 }} />
+        </div>
+      </div>}
     </div>
   );
 }

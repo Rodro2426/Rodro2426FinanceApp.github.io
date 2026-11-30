@@ -1,6 +1,17 @@
 // Spanish for every English text in Pockets, one per line: English|Spanish.
 // Texts with changing parts ({0}, {1}…) are in ES_PATTERNS. Brand, bank and store names stay as they are.
 export const ES_WORDS = `
+To date|A la fecha
+This is all the money you have today|Esta es toda la plata que tienes hoy
+Change it|Cambiarla
+Your debts|Tus deudas
+Shall we fit your pockets to your debts?|¿Ajustamos tus bolsillos a tus deudas?
+Yes, fit my pockets|Sí, ajustar mis bolsillos
+No, I'll set them myself|No, los organizo yo
+It stays in your accounts to pay your debts|Se queda en tus cuentas para pagar tus deudas
+All your money has a pocket ✓|Toda tu plata tiene bolsillo ✓
+Save my pockets|Guardar mis bolsillos
+Type it per|Escribirlo por
 New month|Nuevo mes
 New month, new plan|Nuevo mes, nuevo plan
 New month plan|Plan del nuevo mes
@@ -2271,6 +2282,18 @@ Friends are people with a Pockets account. Sign in to add them by email.|Los ami
 `;
 
 export const ES_PATTERNS = `
+Your accounts add up to {0} · this is only for this plan, your accounts don't change|Tus cuentas suman {0} · esto es solo para este plan, tus cuentas no cambian
+You owe {0} in all|Debes {0} en total
+Overdue since {0}|Vencida desde el {0}
+Pay {0} by {1}|Paga {0} antes del {1}
+Every pocket goes down by the same {0}%, so your {1} covers the {2} you owe and the rest of {3}.|Cada bolsillo baja el mismo {0}%, para que tus {1} cubran los {2} que debes y el resto de {3}.
+Your {0} already covers the {1} you owe and what's left in your pockets. They can stay as they are.|Tus {0} ya cubren los {1} que debes y lo que queda en tus bolsillos. Pueden quedarse como están.
+What's left for {0}|Lo que queda de {0}
+You have {0} · 1 day left|Tienes {0} · queda 1 día
+You have {0} · {1} days left|Tienes {0} · quedan {1} días
+{0} more than you have|{0} más de lo que tienes
+Pockets updated until the end of {0}|Bolsillos actualizados hasta el final de {0}
+Type the amount for {0}|Escribir el monto de {0}
 {0} is ready|{0} está listo
 Step {0} of {1}|Paso {0} de {1}
 {0}, done|{0}, cerrado

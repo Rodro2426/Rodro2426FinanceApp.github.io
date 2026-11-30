@@ -8,6 +8,7 @@ import { baseIncome, setMonthIncome, withIncome } from './salary';
 import { cardCycle } from './cards';
 import { debtsOf, isOpen, leftOf } from './debts';
 import { currentStreak } from './achievements';
+import { pocketToSpend } from './plan';
 
 const sum = (xs: number[]) => xs.reduce((a, x) => a + x, 0);
 const whole = (d: Data, n: number) => { const u = unitsFor(d.settings.currency); return Math.round(n * u) / u; };
@@ -86,8 +87,8 @@ export function applyMonthChange(d: Data, c: Ctx, x: MonthChange): Partial<Data>
 }
 
 /** What a month amount means per day and per week, to help pick it. */
-export function perDayWeek(d: Data, amt: number, month: string) {
-  const day = amt / daysInMonth(month);
+export function perDayWeek(d: Data, amt: number, month: string, days = daysInMonth(month)) {
+  const day = amt / Math.max(1, days);
   return { day: whole(d, day), week: whole(d, day * 7) };
 }
 
@@ -96,3 +97,42 @@ export const sliderStep = (income: number) => Math.max(1, 10 ** Math.floor(Math.
 
 /** This month's income to start from: what was set for the month, or the normal income. */
 export const startIncome = (d: Data, month: string) => baseIncome(d, month);
+
+/* ---------------- Any day of the month (opened from Budget) ---------------- */
+
+/** All the money you have today: bank, savings and cash accounts that are yours (cards are debts, listed apart). */
+export const moneyToDate = (d: Data) => whole(d, sum(d.accounts.filter(a => a.type !== 'card' && !a.notMine).map(a => a.bal)));
+
+export interface Owed extends DueItem { card: boolean; /** Cards: what has to be paid by `due` (the statement); the rest goes on the next one. */ statement?: number }
+/** Everything you owe today, soonest first: each card's whole balance (with its next payment) and money owed to people. */
+export function allDebts(d: Data, today: string): Owed[] {
+  const out: Owed[] = [];
+  for (const a of d.accounts) {
+    if (a.type !== 'card' || a.notMine || !(a.bal > 0.004)) continue;
+    const cy = cardCycle(d, a, today);
+    out.push({ id: a.id, name: a.name, amt: whole(d, a.bal), due: cy.due, card: true, statement: cy.statement });
+  }
+  for (const x of debtsOf(d).filter(isOpen)) if (x.dir === 'owe') out.push({ id: x.id, name: x.name, amt: leftOf(x), due: x.due ?? null, card: false });
+  return out.sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999'));
+}
+
+/** What each pocket still has to spend this month (from today to the month's end). */
+export const remainingAmounts = (d: Data, c: Ctx) => Object.fromEntries(d.pockets.map(p => [p.id, whole(d, pocketToSpend(d, p.id, c))]));
+
+/**
+ * Changes what's left in each pocket for the rest of this month only: the difference goes into the month's
+ * adjustments from today's period on (like "This month was different"), so next month is back to normal.
+ * `left` is the new amount left per pocket, `before` what it was.
+ */
+export function applyRestOfMonth(d: Data, c: Ctx, left: Record<string, number>, before: Record<string, number>): Partial<Data> {
+  const old = d.monthIncome?.[c.month];
+  const adj = { ...(old?.adj ?? {}) };
+  for (const [id, v] of Object.entries(left)) { const dv = whole(d, v - (before[id] ?? 0)); if (dv) adj[id] = whole(d, (adj[id] ?? 0) + dv); if (adj[id] === 0) delete adj[id]; }
+  // shortcut: an older adjustment this month is spread again from today with the new one, so its past weeks shift a little; fine while a month has one change, revisit if people adjust several times a month.
+  const base = baseIncome(d, c.month), keep = Object.keys(adj).length > 0 || base !== num(d.incomeStr);
+  const p = setMonthIncome(d, c.month, keep ? base : undefined, adj, c.today);
+  return { ...p, settings: { ...d.settings, monthChange: c.month } };
+}
+
+/** Days from today to the end of the month, today included. */
+export const daysLeft = (today: string) => daysInMonth(monthKey(today)) - Number(today.slice(8)) + 1;

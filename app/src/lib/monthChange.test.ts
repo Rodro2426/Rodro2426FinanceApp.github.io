@@ -5,7 +5,7 @@ import { emptyData, sampleData } from './seed';
 import { ctxAt } from './dates';
 import { monthPlanOf, num } from './derive';
 import { makeAccount, makeIncome } from './setup';
-import { applyMonthChange, dueThisMonth, monthAmounts, needsMonthChange, perDayWeek, prevMonth, recommend, sliderStep } from './monthChange';
+import { allDebts, applyMonthChange, applyRestOfMonth, daysLeft, moneyToDate, remainingAmounts, dueThisMonth, monthAmounts, needsMonthChange, perDayWeek, prevMonth, recommend, sliderStep } from './monthChange';
 import { baseIncome, setMonthIncome } from './salary';
 
 const world = (): Data => {
@@ -127,4 +127,54 @@ it('a pocket given a new amount loses its "came in different" adjustment, so it 
   expect(after.monthIncome?.['2026-12']?.adj).toEqual({ b: 100_000 });
   const all = { ...d, ...applyMonthChange(d, cc, { income: 4_000_000, normal: false, amounts: { a: 900_000, b: 300_000 } }) } as Data;
   expect(all.monthIncome?.['2026-12']).toBeUndefined();
+});
+
+describe('any day of the month', () => {
+  const base = (): Data => {
+    const e = emptyData(sampleData());
+    return { ...e, settings: { ...e.settings, currency: 'COP' }, incomeStr: '4000000', expenses: [], moves: [],
+      accounts: [
+        { id: 'b', name: 'Bank', kind: '', type: 'bank', bal: 2_000_000, hue: 1 },
+        { id: 'c', name: 'Cash', kind: '', type: 'cash', bal: 100_000, hue: 1 },
+        { id: 'x', name: 'Not mine', kind: '', type: 'bank', bal: 999_000, hue: 1, notMine: true },
+        { id: 'v', name: 'Visa', kind: '', type: 'card', bal: 700_000, hue: 1, cutDay: 30, payDay: 15 }
+      ],
+      debts: [{ id: 'o', ts: 0, dir: 'owe', name: 'Ana', amt: 300_000, date: '2026-11-01', due: '2026-12-10', pays: [] }],
+      pockets: [{ id: 'f', name: 'Food', weeklyStr: '930000', hue: 1, period: 'month' }, { id: 'g', name: 'Fun', weeklyStr: '310000', hue: 2, period: 'month' }] };
+  };
+  const cc = ctxAt('2026-12-20');
+
+  it('money to date counts your own accounts, not cards; debts are listed soonest first', () => {
+    const d = base();
+    expect(moneyToDate(d)).toBe(2_100_000);
+    expect(allDebts(d, '2026-12-20').map(x => x.name)).toEqual(['Ana', 'Visa']); // Ana is due Dec 10, the Visa Dec 15
+    expect(allDebts(d, '2026-12-20').reduce((a, x) => a + x.amt, 0)).toBe(1_000_000);
+  });
+
+  it('changing what is left only changes the rest of this month, by exactly that much', () => {
+    const d = base();
+    const before = remainingAmounts(d, cc);
+    expect(before).toEqual({ f: 930_000, g: 310_000 });
+    const after = { ...d, ...applyRestOfMonth(d, cc, { f: 800_000, g: 310_000 }, before) } as Data;
+    expect(remainingAmounts(after, cc)).toEqual({ f: 800_000, g: 310_000 });
+    expect(remainingAmounts(after, ctxAt('2027-01-05')).f).toBe(930_000); // next month is back to normal
+    expect(after.pockets).toBe(d.pockets);
+    expect(after.settings.monthChange).toBe('2026-12');
+  });
+
+  it('per day and per week use the days left', () => {
+    const d = base();
+    expect(daysLeft('2026-12-20')).toBe(12);
+    expect(perDayWeek(d, 1_200_000, '2026-12', 12)).toEqual({ day: 100_000, week: 700_000 });
+  });
+});
+
+it('saving the rest of the month with nothing changed leaves no month entry behind', () => {
+  const e = emptyData(sampleData());
+  const d: Data = { ...e, settings: { ...e.settings, currency: 'COP' }, incomeStr: '4000000', expenses: [], moves: [], monthIncome: undefined,
+    pockets: [{ id: 'f', name: 'Food', weeklyStr: '930000', hue: 1, period: 'month' }] };
+  const cc = ctxAt('2026-12-20');
+  const before = remainingAmounts(d, cc);
+  const after = { ...d, ...applyRestOfMonth(d, cc, before, before) } as Data;
+  expect(after.monthIncome?.['2026-12']).toBeUndefined();
 });
