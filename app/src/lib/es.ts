@@ -1,6 +1,30 @@
 // Spanish for every English text in Pockets, one per line: English|Spanish.
 // Texts with changing parts ({0}, {1}…) are in ES_PATTERNS. Brand, bank and store names stay as they are.
 export const ES_WORDS = `
+New month|Nuevo mes
+New month, new plan|Nuevo mes, nuevo plan
+New month plan|Plan del nuevo mes
+Good month. See how it went.|Buen mes. Mira cómo te fue.
+A tight month. See how it went.|Un mes apretado. Mira cómo te fue.
+Left over in your pockets|Te sobró en tus bolsillos
+Over budget|Te pasaste
+1 day 🔥|1 día 🔥
+Most careful pocket|Bolsillo más juicioso
+Starting|Arranca
+How much comes in this month?|¿Cuánto te entra este mes?
+Your income changed|Tu ingreso cambió
+Do you want to change your pockets?|¿Quieres cambiar tus bolsillos?
+The same as last month|Igual que el mes pasado
+Yes, change them|Sí, cambiarlos
+Keep them as they are|Dejarlos igual
+No due date|Sin fecha
+Shall we pay it with your pockets?|¿La pagamos con tus bolsillos?
+Yes, pay it with my pockets|Sí, págala con mis bolsillos
+No, carry on as usual|No, sigo normal
+Last step|Último paso
+✨ Suggested to pay what you owe|✨ Recomendado para pagar la deuda
+To pay what you owe|Para pagar la deuda
+All your income has a pocket ✓|Todo tu ingreso tiene bolsillo ✓
 Restored|Restaurado
 Restored: this day counts for your streak.|Restaurado: este día cuenta para tu racha.
 Edit tags|Editar etiquetas
@@ -2247,6 +2271,24 @@ Friends are people with a Pockets account. Sign in to add them by email.|Los ami
 `;
 
 export const ES_PATTERNS = `
+{0} is ready|{0} está listo
+Step {0} of {1}|Paso {0} de {1}
+{0}, done|{0}, cerrado
+{0} days 🔥|{0} días 🔥
+Last month: {0} · tap the numbers to change it|El mes pasado: {0} · toca los números para cambiarlo
+Last month: {0}|El mes pasado: {0}
+From now on this is my normal income (now {0})|Desde ahora este es mi ingreso normal (ahora es {0})
++ {0} to share out|+ {0} para repartir
+{0} less than last month|{0} menos que el mes pasado
+Carried into {0}|Pasa a {0}
+For {0} you owe {1}|Para {0} debes {1}
+Due {0}|Vence el {0}
+Share out your {0}|Reparte tus {0}
+{0} due this month · it stays in your accounts|{0} vence este mes · se queda en tus cuentas
+{0} a day · {1} a week|{0} al día · {1} a la semana
+{0} more than comes in|{0} más de lo que te entra
+Not in a pocket: {0}|Sin bolsillo: {0}
+Start {0}|Empezar {0}
 This day broke your streak. {0} of {1} restores left in {2}.|Este día rompió tu racha. Te quedan {0} de {1} restauraciones en {2}.
 This day broke your streak. You used both restores for {0}.|Este día rompió tu racha. Ya usaste las dos restauraciones de {0}.
 Day restored · {0} of {1} left in {2}|Día restaurado · te quedan {0} de {1} en {2}

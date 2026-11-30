@@ -4,6 +4,8 @@ Last updated: 2026-11-08. Everything in "Done" is deployed to GitHub Pages.
 
 ## Done
 
+- **New month plan (2026-11-30).** A story-style flow (`screens/MonthChange.tsx`, logic in `lib/monthChange.ts`): last month's recap → this month's income (keypad, optional "new normal") → change pockets? → what's due this month (card statements + money owed) → pockets with sliders showing per day and per week. Opens on its own once in the first 10 days of a month, with the calendar flip, for people who used the app last month; any day from Budget → "New month plan" (no calendar). Mock videos in `mocks/videos/6-8*`.
+
 - **Weeks cut on the 1st (2026-11-27):** a week that crosses into a new month is split in two, each month pays only its own days, and month plans are exact (≈ weekly × days ÷ 7). Labels read "Week 5 (23–29)". See decisions.md.
 
 - **Rebrand "Cien mil" (Nov 2026):** colours from the $100.000 bill (teal brand, lime action button, lavender second colour, red kept for warnings), Plus Jakarta Sans everywhere, the rosette logo and new app icons, and the wordmark in capitals (POCKETS). Applied to the app, the website, its textures and its app pictures. Spec in `DESIGN.md` (Overview note).

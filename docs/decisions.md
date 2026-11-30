@@ -94,3 +94,9 @@ Key choices, with the reason behind each one. Newest topics are near the end of 
 ## Apple Pay cards
 
 - **A Wallet card Pockets doesn't recognize is never guessed** (Nov 2026, owner's rule). Its purchase is saved with no account (nothing charged), the card is remembered as not linked (`quickAdd.cards[name] = ""`), and one "New card" notice per card asks which account it is (or creates a new one). The answer applies to its next purchases, and by default also to the ones already waiting (`linkCard` in `lib/quickadd.ts`). A card is recognized when it was linked before or its name contains an account's name. A purchase with no card name at all is also saved with no account. The old "Pay from, for a new card" setting (`quickAdd.acct`) is gone.
+
+## New month plan
+
+- **The income typed in the month change is for that month only** (`monthIncome`), unless "From now on this is my normal income" is ticked. A prima month must not become the normal income, or the salary item would pay it into the account every month.
+- **Pocket amounts chosen there are permanent** (from that month on), stored like a pocket typed per month (`perMonth`). A pocket given a new amount drops its "came in different" adjustment for the month, so it isn't counted twice.
+- **"Pay it with my pockets" saves nothing for the debt.** The suggestion just shrinks the pockets (in proportion) so income − pockets leaves the amount due in the accounts to pay the card or person.

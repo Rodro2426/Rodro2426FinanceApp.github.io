@@ -4,7 +4,7 @@ import { PocketManager } from './screens/PocketManager';
 import { SheetFrame } from './sheets/Sheet';
 import { IncomeMonthSheet } from './sheets/IncomeMonthSheet';
 import { Component, memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { useApp, setUI, openSheet, setData, getData, replaceData, isPersisting, onPersist } from './lib/store';
+import { useApp, setUI, openSheet, setData, getData, getState, replaceData, isPersisting, onPersist } from './lib/store';
 import { markDirty, startCloud, syncNow } from './lib/cloud';
 import { People, TopBar, useDesk } from './ui/Desk';
 import { applyBg } from './lib/bg';
@@ -62,6 +62,8 @@ import { quickMenu } from './lib/quickadd';
 import { EditTxnSheet } from './sheets/EditTxn';
 import { AddSheet, CoverSheet, RefillSheet, EditPocketSheet, MoveSheet, PocketSheet, SavedSheet, SearchSheet } from './sheets/PocketSheets';
 import { TagsSheet } from './sheets/TagsSheet';
+import { MonthChange } from './screens/MonthChange';
+import { needsMonthChange } from './lib/monthChange';
 import { AdjustSheet } from './sheets/AdjustSheet';
 import { AcctActionsSheet, AcctSheet, AddAcctSheet, EditAcctSheet, ExportSheet, GoalSheet, NewGoalSheet, PaySheet, SettingsSheet, AppSettingsSheet, TransferSheet } from './sheets/MoneySheets';
 import * as I from './ui/icons';
@@ -299,6 +301,14 @@ export default function App() {
     }
     if (shouldShowInstallGuide()) setUI({ install: 'auto' });
   }, []);
+  // A new month: the month change opens on its own (once, early in the month), also when the app comes back from the background.
+  useEffect(() => {
+    const check = () => { const u = getState().ui; if (!u.welcome && !u.setup && !u.guide && !u.monthChange && !getData().settings.setupStep && needsMonthChange(getData(), todayISO())) setUI({ monthChange: 'auto' }); };
+    check();
+    const vis = () => { if (document.visibilityState === 'visible') check(); };
+    document.addEventListener('visibilitychange', vis);
+    return () => document.removeEventListener('visibilitychange', vis);
+  }, [ui.welcome, ui.setup, data.settings.monthChange, data.pockets.length]);
   // Closed the app in the middle of the first-time setup: open it again at the same step.
   useEffect(() => { if (getData().settings.setupStep && !ui.welcome) setUI({ setup: true }); }, [ui.welcome]);
   // Light/dark: follow the setting, or the iPhone when it's "System".
@@ -407,6 +417,7 @@ export default function App() {
       {ui.welcome && <Welcome />}
       {ui.setup && <Setup />}
       {ui.guide && <GuidedTour />}
+      {ui.monthChange && <MonthChange mode={ui.monthChange} />}
       <ArrivalVeil />
       {ui.install && <InstallGuide fromProfile={ui.install === 'profile'} onClose={() => setUI({ install: false })} />}
       <CropperHost />

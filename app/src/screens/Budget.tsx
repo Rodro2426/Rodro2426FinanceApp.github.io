@@ -52,6 +52,7 @@ export default function Budget() {
         {pays.length > 0 && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{`Arrives in ${d.accounts.find(a => a.id === pays[0].acct)?.name ?? 'your account'} on day ${pays.map(b => b.dueDay).join(' and ')}`}</span>}
         {thisMonth && <span style={{ fontSize: 13, fontWeight: 600, color: TEXT }}>{`${monthName(c.month).replace(/^./, x => x.toUpperCase())}: ${fmt(thisMonth.amt)} came in (normally ${fmt(income)})`}</span>}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+          {d.pockets.length > 0 && <button onClick={() => setUI({ monthChange: 'manual' })} className="hv-n200" style={{ ...chipStyle, border: 0, cursor: 'pointer', color: TEXT, background: 'var(--color-neutral-100)' }}>New month plan</button>}
           <button onClick={() => openSheet({ name: 'incomeMonth' })} className="hv-n200" style={{ ...chipStyle, border: 0, cursor: 'pointer', color: TEXT, background: 'var(--color-neutral-100)' }}>This month was different</button>
           {pays.length > 0 && <button onClick={() => openSheet({ name: 'schedule', id: pays[0].id })} className="hv-n200" style={{ ...chipStyle, border: 0, cursor: 'pointer', color: TEXT, background: 'var(--color-neutral-100)' }}>Payday and account</button>}
         </div>

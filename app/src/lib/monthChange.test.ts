@@ -1,0 +1,130 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import type { Data } from './types';
+import { emptyData, sampleData } from './seed';
+import { ctxAt } from './dates';
+import { monthPlanOf, num } from './derive';
+import { makeAccount, makeIncome } from './setup';
+import { applyMonthChange, dueThisMonth, monthAmounts, needsMonthChange, perDayWeek, prevMonth, recommend, sliderStep } from './monthChange';
+import { baseIncome, setMonthIncome } from './salary';
+
+const world = (): Data => {
+  const e = emptyData(sampleData());
+  const acct = makeAccount(e, 'Bancolombia', 0);
+  const made = makeIncome(4_200_000, 'month', 30, acct.id, '2026-11-01');
+  return {
+    ...e, settings: { ...e.settings, currency: 'COP' }, accounts: [acct], incomeStr: made.incomeStr, bills: made.bills,
+    pockets: [
+      { id: 'food', name: 'Food', weeklyStr: '450000', hue: 30, period: 'half' },
+      { id: 'bus', name: 'Bus', weeklyStr: '300000', hue: 220, period: 'month' },
+      { id: 'fun', name: 'Fun', weeklyStr: '100000', hue: 300 }
+    ],
+    expenses: [{ id: 'x', ts: 0, p: 'fun', a: acct.id, amt: 20_000, note: '', date: '2026-11-20', tags: [], cat: '', sub: '' }]
+  };
+};
+const c = ctxAt('2026-12-01');
+
+describe('month change', () => {
+  it('opens on its own early in a new month, once, only for someone who used the app before', () => {
+    const d = world();
+    expect(prevMonth('2026-01')).toBe('2025-12');
+    expect(needsMonthChange(d, '2026-12-01')).toBe(true);
+    expect(needsMonthChange(d, '2026-12-11')).toBe(false); // later in the month it's only from Budget
+    expect(needsMonthChange({ ...d, settings: { ...d.settings, monthChange: '2026-12' } }, '2026-12-02')).toBe(false);
+    expect(needsMonthChange({ ...d, expenses: [] }, '2026-12-01')).toBe(false); // started this month
+  });
+
+  it('the recommendation leaves the debt out of the pockets, cutting each in proportion, in whole pesos', () => {
+    const d = world();
+    const amounts = { food: 900_000, bus: 300_000, fun: 400_000 };
+    expect(recommend(d, 3_000_000, amounts, 1_000_000)).toEqual(amounts); // already fits
+    const r = recommend(d, 2_000_000, amounts, 1_000_000);
+    expect(r.food + r.bus + r.fun).toBe(1_000_000);
+    expect(r.food).toBeGreaterThan(r.fun);
+    expect(Object.values(r).every(v => Number.isInteger(v) && v >= 0)).toBe(true);
+    expect(Object.values(recommend(d, 500_000, amounts, 1_000_000)).every(v => v === 0)).toBe(true); // owes more than comes in
+  });
+
+  it('saving sets each pocket so this month plans exactly the chosen amount, and only this month gets the income', () => {
+    const d = world();
+    const amounts = { ...monthAmounts(d, c), food: 1_200_000, bus: 350_000 };
+    const after = { ...d, ...applyMonthChange(d, c, { income: 6_300_000, normal: false, amounts }) } as Data;
+    expect(baseIncome(after, '2026-12')).toBe(6_300_000);
+    expect(baseIncome(after, '2027-01')).toBe(4_200_000); // the prima month doesn't become the normal income
+    expect(after.incomeStr).toBe(d.incomeStr);
+    const plan = (id: string) => monthPlanOf(after.pockets.find(p => p.id === id)!, c);
+    expect(plan('food')).toBe(1_200_000);
+    expect(plan('bus')).toBe(350_000);
+    expect(after.pockets.find(p => p.id === 'fun')).toBe(d.pockets.find(p => p.id === 'fun')); // untouched
+    expect(after.settings.monthChange).toBe('2026-12');
+  });
+
+  it('a new normal income moves the salary too; the same income as normal leaves no month entry', () => {
+    const d = world();
+    const after = { ...d, ...applyMonthChange(d, c, { income: 5_000_000, normal: true }) } as Data;
+    expect(num(after.incomeStr)).toBe(5_000_000);
+    expect(after.bills.find(b => b.salary)?.amt).toBe(5_000_000);
+    expect(after.monthIncome?.['2026-12']).toBeUndefined();
+  });
+
+  it('lists the card statements and the debts due this month', () => {
+    const d = world();
+    const card = { id: 'v', name: 'Visa', kind: 'Visa', type: 'card' as const, bal: 1_500_000, hue: 0, payDay: 15 };
+    const mine = { ...d, accounts: [...d.accounts, card, { ...card, id: 'n', name: 'Not mine', notMine: true }],
+      debts: [{ id: 'o', ts: 0, dir: 'owe' as const, name: 'Ana', amt: 200_000, date: '2026-11-10', due: '2026-12-20', pays: [] },
+        { id: 'l', ts: 0, dir: 'owe' as const, name: 'Later', amt: 90_000, date: '2026-11-10', due: '2027-02-01', pays: [] }] };
+    const due = dueThisMonth(mine, '2026-12-01');
+    expect(due.map(x => [x.name, x.amt])).toEqual([['Visa', 1_500_000], ['Ana', 200_000]]);
+  });
+
+  it('per day and per week, and a slider step that suits the income', () => {
+    const d = world();
+    expect(perDayWeek(d, 1_240_000, '2026-12')).toEqual({ day: 40_000, week: 280_000 });
+    expect(sliderStep(6_300_000)).toBe(10_000);
+    expect(sliderStep(3_000)).toBe(10);
+  });
+
+  it('a weekly pocket plans the chosen month amount to the peso (rounded per-week amount)', () => {
+    const d = world();
+    for (const v of [137_000, 1_000_001, 333_333]) {
+      const after = { ...d, ...applyMonthChange(d, c, { income: 4_200_000, normal: false, amounts: { fun: v } }) } as Data;
+      expect(Math.abs(monthPlanOf(after.pockets.find(p => p.id === 'fun')!, c) - v)).toBeLessThanOrEqual(2); // weeks are 4.43 of a peso-rounded amount
+    }
+  });
+
+  it('a pocket created mid-month (start) still plans exactly the chosen amount', () => {
+    const d = world();
+    const withStart = { ...d, pockets: d.pockets.map(p => p.id === 'food' ? { ...p, start: { from: '2026-12-01', amt: 100_000 } } : p) };
+    const after = { ...withStart, ...applyMonthChange(withStart, c, { income: 4_200_000, normal: false, amounts: { food: 1_000_000 } }) } as Data;
+    expect(monthPlanOf(after.pockets.find(p => p.id === 'food')!, c)).toBe(1_000_000);
+  });
+
+  it('keeps the "came in different" adjustments and the set day of the month entry', () => {
+    const d = world();
+    const withAdj = { ...d, ...setMonthIncome(d, '2026-12', 5_000_000, { fun: 50_000 }, '2026-12-10') } as Data;
+    const after = { ...withAdj, ...applyMonthChange(withAdj, c, { income: 5_500_000, normal: false }) } as Data;
+    expect(after.monthIncome?.['2026-12']).toEqual({ amt: 5_500_000, from: '2026-12-10', adj: { fun: 50_000 } });
+  });
+
+  it('salary already paid this month follows the new income and its account', () => {
+    const d = world();
+    const sal = d.bills.find(b => b.salary)!;
+    const paid = { id: 'i1', ts: 0, a: d.accounts[0].id, amt: 4_200_000, note: '', date: '2026-12-01', ruleId: sal.id, ruleMonth: '2026-12' } as unknown as Data['incomes'][number];
+    const w = { ...d, incomes: [paid], accounts: [{ ...d.accounts[0], bal: 4_200_000 }] };
+    const after = { ...w, ...applyMonthChange(w, c, { income: 5_000_000, normal: false }) } as Data;
+    expect(after.incomes[0].amt).toBe(5_000_000);
+    expect(after.accounts[0].bal).toBe(5_000_000);
+  });
+});
+
+it('a pocket given a new amount loses its "came in different" adjustment, so it is not counted twice', () => {
+  const e = emptyData(sampleData());
+  const d: Data = { ...e, settings: { ...e.settings, currency: 'COP' }, incomeStr: '4000000',
+    pockets: [{ id: 'a', name: 'A', weeklyStr: '500000', hue: 1, period: 'month' }, { id: 'b', name: 'B', weeklyStr: '300000', hue: 2, period: 'month' }],
+    monthIncome: { '2026-12': { amt: 4_500_000, from: '2026-12-01', adj: { a: 200_000, b: 100_000 } } } };
+  const cc = ctxAt('2026-12-01');
+  const after = { ...d, ...applyMonthChange(d, cc, { income: 4_500_000, normal: false, amounts: { a: 900_000 } }) } as Data;
+  expect(after.monthIncome?.['2026-12']?.adj).toEqual({ b: 100_000 });
+  const all = { ...d, ...applyMonthChange(d, cc, { income: 4_000_000, normal: false, amounts: { a: 900_000, b: 300_000 } }) } as Data;
+  expect(all.monthIncome?.['2026-12']).toBeUndefined();
+});
