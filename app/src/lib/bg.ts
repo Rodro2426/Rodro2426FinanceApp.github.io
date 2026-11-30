@@ -1,6 +1,6 @@
 // Background color: the user's own color for the app's page background, one for light mode and one for dark mode.
 export type Mode = 'light' | 'dark';
-export const DEFAULT_BG: Record<Mode, string> = { light: '#f5f8f4', dark: '#0c1110' };  // Mint white and night, under the aurora (2026-11-30)
+export const DEFAULT_BG: Record<Mode, string> = { light: '#ffffff', dark: '#000000' };  // Plain white and black; Home's band carries the colour (2026-11-30)
 const TEXT: Record<Mode, string> = { light: '#201e1d', dark: '#f2efea' };
 
 export const PRESETS: Record<Mode, [string, string][]> = {
@@ -31,11 +31,19 @@ export function dimmed(hex: string, k = 0.3): string {
   return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v * (1 - k) + ink[i] * k).toString(16).padStart(2, '0')).join('');
 }
 
+let topBand: string | null = null;
+/** The iPhone status bar takes Home's band colour while Home is showing (null: the plain page colour). */
+export function setTopBand(color: string | null) { topBand = color; paintTop(); }
+function paintTop() {
+  const mode: Mode = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', topBand ?? (document.documentElement.style.getPropertyValue('--page') || DEFAULT_BG[mode]));
+}
+
 /** Puts the chosen background on the page and the iPhone status bar. */
 export function applyBg(bg: { light?: string; dark?: string } | undefined, mode: Mode) {
   const c = bg?.[mode];
   const root = document.documentElement;
   if (c) root.style.setProperty('--page', c); else root.style.removeProperty('--page');
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c ?? DEFAULT_BG[mode]);
+  if (topBand === null) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c ?? DEFAULT_BG[mode]);
   try { if (bg && (bg.light || bg.dark)) localStorage.setItem('pockets-bg', JSON.stringify(bg)); else localStorage.removeItem('pockets-bg'); } catch { /* not saved */ }
 }

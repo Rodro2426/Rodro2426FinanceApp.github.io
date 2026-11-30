@@ -73,8 +73,9 @@ const TABS: [Tab, string, (p: { size?: number; sw?: number }) => ReactNode][] = 
 ];
 
 // memo: the screens read their own data, so a tab doesn't need to redraw just because the App did (e.g. when a swipe ends).
-const TabView = memo(function TabView({ tab }: { tab: Tab }) {
-  if (tab === 'home') return <Home />;
+/** `live`: the tab on screen (not the one peeking in during a swipe). */
+const TabView = memo(function TabView({ tab, live }: { tab: Tab; live?: boolean }) {
+  if (tab === 'home') return <Home live={live} />;
   if (tab === 'accounts') return <Accounts />;
   if (tab === 'budget') return <Budget />;
   if (tab === 'insights') return <Insights />;
@@ -313,14 +314,13 @@ export default function App() {
   useEffect(() => { if (getData().settings.setupStep && !ui.welcome) setUI({ setup: true }); }, [ui.welcome]);
   // Light/dark: follow the setting, or the iPhone when it's "System".
   const theme = data.settings.theme ?? 'system';
-  const bgKey = JSON.stringify(data.settings.bg ?? {});
   useEffect(() => {
     const mq = matchMedia('(prefers-color-scheme: dark)');
     const apply = () => {
       const t = theme === 'system' ? (mq.matches ? 'dark' : 'light') : theme;
       document.documentElement.dataset.theme = t;
-      // The page background (and the status bar) take the user's own color for this mode, if they picked one.
-      applyBg(getData().settings.bg, t);
+      // The page is plain white or black (the custom background colour was removed on 2026-11-30).
+      applyBg(undefined, t);
       // iOS colors the status bar from the page's appearance, so it follows the app's setting, not the phone's.
       document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', t);
       try { localStorage.setItem('pockets-theme', theme); } catch { /* not saved */ }
@@ -328,7 +328,7 @@ export default function App() {
     };
     apply(); mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
-  }, [theme, bgKey]);
+  }, [theme]);
   // Cloud sync: every saved change is uploaded a few seconds later; other phones' changes come down on open.
   useEffect(() => { startCloud({ getData, replace: d => replaceData(d), canSync: isPersisting }); return onPersist(markDirty); }, []);
   useEffect(() => startStreakWatch(), []);
@@ -351,7 +351,7 @@ export default function App() {
           (that redraw made letting go of a swipe stutter). */}
       {TABS.filter(([t]) => t === ui.tab || t === peek?.tab).map(([t]) => t === ui.tab
         ? <div key={t} ref={scroll} onScroll={onScroll} className="noscroll scroller" style={{ flex: 1, minHeight: 0, position: 'relative', zIndex: 1 }}>
-            <div className={`scroll-body ${tabAnim.current}`} style={{ padding: `var(--top) 18px calc(var(--tb) + 100px)`, boxSizing: 'border-box' }}><TabView tab={t} /></div>
+            <div className={`scroll-body ${tabAnim.current}`} style={{ padding: `var(--top) 18px calc(var(--tb) + 100px)`, boxSizing: 'border-box' }}><TabView tab={t} live /></div>
           </div>
         : <div key={t} ref={peekRef} aria-hidden="true" className="noscroll scroller" style={{ position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none', transform: `translateX(${peek!.side * 100}%)` }}>
             <div className="scroll-body" style={{ padding: `var(--top) 18px calc(var(--tb) + 100px)`, boxSizing: 'border-box' }}><TabView tab={t} /></div>

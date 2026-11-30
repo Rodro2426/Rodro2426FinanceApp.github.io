@@ -5,13 +5,16 @@
 :root {
   /* Cards are clear glass: mostly see-through white, blurred (see the glass rules below). Things that float over
      other content use --surface-solid; rows that hide buttons under them use --surface-row (the glass's look, solid). */
-  --surface: rgba(255,255,255,0.58);
+  --surface: #f2f4f3;
   --surface-solid: #fff;
-  --surface-row: color-mix(in srgb, var(--page) 68%, #fff);
+  --surface-row: var(--surface);
   --glass-edge: rgba(255,255,255,0.55);
   /* A faint outline so glass boxes keep their shape on plain backgrounds (sheets). */
   --glass-line: rgba(32,30,29,0.07);
-  --page: #f5f8f4;
+  --page: #ffffff;
+  /* Home's top band, behind the greeting and the safe-to-spend card: a deeper shade of the card's own colour
+     (green, yellow or red), so the card stands out from it. The iPhone status bar takes the same colour. */
+  --band-green: #aee8c1; --band-yellow: #f0da95; --band-red: #fdd3c9;
   --brand: #1f5f5a; --brand-tint: #dcefe6;
   --action: #1f5f5a; --action-press: #174a46; --action-ink: #fff;
   --lavender: #7a68b8;
@@ -28,13 +31,7 @@
      website adds rows of microtext and a line screen; the app leaves them out so screens stay calm. Dark values are in the dark block. */
   /* Savings tip card in Insights (dark values in the dark block, so it never glares on a dark screen). */
   --tip-bg: oklch(0.95 0.04 160); --tip-ink: oklch(0.32 0.07 160); --tip-icon-bg: var(--surface); --tip-icon: oklch(0.42 0.09 160); --tip-btn: oklch(0.42 0.09 160); --tip-btn-ink: #fff;
-  /* The top fades from the plain page colour into the texture, so it flows on from the iPhone's status bar
-     (time, wifi), which iOS paints in that same plain colour. */
-  --ground-fade: linear-gradient(var(--page) 0, var(--page) env(safe-area-inset-top, 0px), transparent calc(env(safe-area-inset-top, 0px) + 72px)) no-repeat top / 100% calc(env(safe-area-inset-top, 0px) + 72px);
-  /* Aurora: two soft lights of colour below the top, on the plain page colour. They sit under the status bar area,
-     never in it, so the iPhone's top strip and the app share one colour and there is no line between them. */
-  --aurora: radial-gradient(75% 260px at 12% calc(env(safe-area-inset-top, 0px) + 150px), rgba(120,214,180,.42), transparent 72%), radial-gradient(65% 240px at 92% calc(env(safe-area-inset-top, 0px) + 190px), rgba(140,200,235,.34), transparent 72%);
-  --ground: var(--ground-fade), var(--aurora), var(--page);
+  --ground: var(--page);
   /* The safe-to-spend card is engraved like a banknote, in its own ink. */
   /* Motion: strong ease-out for things that respond or arrive; iOS drawer curve for sheets. */
   --ease-out: cubic-bezier(.23, 1, .32, 1);
@@ -210,12 +207,13 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 /* Same tokens, dark values. Set by Profile > Appearance (System follows the iPhone setting). */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface: rgba(40,40,38,0.72);
+  --surface: #141716;
   --surface-solid: #1d1c1b;
-  --surface-row: color-mix(in srgb, var(--page) 52%, #282826);
+  --surface-row: var(--surface);
   --glass-edge: rgba(255,255,255,0.08);
   --glass-line: transparent;
-  --page: #0c1110;
+  --page: #000000;
+  --band-green: #072614; --band-yellow: #2a1d00; --band-red: #331510;
   --on-text: #141312;
   --money-in: oklch(0.78 0.14 150);
   --ok-bg: oklch(0.3 0.05 155); --ok-ink: oklch(0.88 0.08 155);
@@ -249,7 +247,6 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   --shadow-sm: 0 1px 2px rgba(0,0,0,.5);
   --shadow-md: 0 3px 10px rgba(0,0,0,.5);
   --shadow-lg: 0 12px 32px rgba(0,0,0,.6);
-  --aurora: radial-gradient(75% 260px at 12% calc(env(safe-area-inset-top, 0px) + 150px), rgba(40,150,115,.34), transparent 72%), radial-gradient(65% 240px at 92% calc(env(safe-area-inset-top, 0px) + 190px), rgba(50,110,160,.26), transparent 72%);
   --tip-bg: oklch(0.29 0.05 160); --tip-ink: oklch(0.9 0.04 160); --tip-icon-bg: oklch(0.36 0.05 160); --tip-icon: oklch(0.85 0.08 160); --tip-btn: oklch(0.78 0.1 160); --tip-btn-ink: oklch(0.22 0.05 160);
 }
 /* Brand screens (welcome, sign-in, lock) keep their light mint look in both modes. */

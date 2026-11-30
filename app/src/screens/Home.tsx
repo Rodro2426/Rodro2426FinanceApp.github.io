@@ -4,7 +4,8 @@ import { getLang } from '../lib/i18n';
 import { EyeToggle } from '../ui/EyeToggle';
 import { LINE, RED, ink, tint } from '../lib/constants';
 import { allStats, byDateDesc, ctxOf, dayLabel, dayStats, fmt, monthAhead, monthExpenses, pctOf, weekShare, type PocketStats } from '../lib/derive';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { setTopBand } from '../lib/bg';
 import { daysBetween, daysInMonth, relDay } from '../lib/dates';
 import type { PocketView } from '../lib/types';
 import { fmtDay, monthName, shortDate, weekDays } from '../lib/dates';
@@ -30,8 +31,8 @@ const SAFE_TONES = {
   red: { key: 'red', bg: 'var(--color-accent-100)', label: 'var(--color-accent-800)', amount: 'var(--color-accent-900)', bar: 'var(--color-accent)' }
 };
 
-export default function Home() {
-  const { data: d } = useApp();
+export default function Home({ live }: { live?: boolean }) {
+  const { data: d, ui } = useApp();
   const c = ctxOf(d);
   const all = allStats(d, c);
   const stats = new Map(all.map(x => [x.id, x]));
@@ -75,6 +76,30 @@ export default function Home() {
   const [pocketPage, setPocketPage] = useState(pocketFace);
   const desk = useDesk();
   const [view, setView] = useState<'day' | 'week' | 'month'>((['day', 'week', 'month'] as const)[safeFace] ?? 'week');
+  // Top band (phone): the safe-to-spend card on screen gives its colour (green, yellow, red), or always green if
+  // Profile says "App color". It reaches up under the iPhone status bar, which takes the same colour.
+  const [face, setFace] = useState(safeFace);
+  const mode = typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  const root = useRef<HTMLDivElement>(null), head = useRef<HTMLDivElement>(null), safeBox = useRef<HTMLDivElement>(null);
+  const [bandH, setBandH] = useState(0);
+  useLayoutEffect(() => {
+    const r = root.current; if (!r || desk) return;
+    const measure = () => {
+      const top = r.getBoundingClientRect().top, h = head.current?.getBoundingClientRect(), s = safeBox.current?.getBoundingClientRect();
+      if (!h) return;
+      // The band takes in the card only when the card comes right under the greeting (the layout can move it).
+      setBandH(Math.round((s && s.height && s.top - h.bottom < 40 ? s.bottom : h.bottom + 16) - top));
+    };
+    measure();
+    const ro = new ResizeObserver(measure); ro.observe(r);
+    return () => ro.disconnect();
+  }, [desk]);
+  const bandKey = (d.settings.headerTone ?? 'card') === 'app' ? 'green' : [todayTone, tone, monthTone][face]?.key ?? 'green';
+  useEffect(() => {
+    if (!live || desk || ui.page) return;
+    setTopBand(getComputedStyle(document.documentElement).getPropertyValue(`--band-${bandKey}`).trim() || null);
+    return () => setTopBand(null);
+  }, [live, desk, ui.page, bandKey, mode]);
   const comingList = (
       <ListCard>
         {upcoming.map((b, i) => (
@@ -174,8 +199,10 @@ export default function Home() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 4px 0' }}>
+    <div ref={root} style={{ display: 'flex', flexDirection: 'column', gap: 14, position: 'relative', isolation: 'isolate' }}>
+      {/* The band: from far above (so a pull-down bounce shows colour, not white) down past the card. */}
+      <div aria-hidden="true" style={{ position: 'absolute', zIndex: -1, left: -18, right: -18, top: 'calc(-1 * var(--top) - 600px)', height: `calc(${bandH}px + var(--top) + 600px)`, background: `var(--band-${bandKey})`, borderRadius: '0 0 28px 28px', transition: 'background-color .35s ease' }} />
+      <div ref={head} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 4px 0' }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{fmtDay(c.today, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
           <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em' }}>Hi, {d.settings.name}</span>
@@ -196,12 +223,13 @@ export default function Home() {
 
       <Blocks page="home" title="Home" blocks={[
         { id: 'safe', name: 'Safe to spend', desc: 'Today, week and month cards', node: <>
-      <Pager label="Safe to spend" names={['today', 'this week', 'this month']} initial={safeFace} pinned={safeFace} onPin={i => pinFace('safe', i)} pages={[
+      {/* The bottom padding is the band's edge under the dots, before the next block. */}
+      <div ref={safeBox} style={{ paddingBottom: 14 }}><Pager label="Safe to spend" names={['today', 'this week', 'this month']} initial={safeFace} pinned={safeFace} onPin={i => pinFace('safe', i)} onPage={setFace} pages={[
         <SafeCard key="d" tour tone={todayTone} title="Safe to spend today" left={todayLeft} budget={todayBudget} spent={todaySpent}
           sub={todayActive.length ? `of ${fmt(todayBudget)} for ${todayActive.length === all.length ? 'all your pockets' : todayActive.length === 1 ? '1 pocket' : `${todayActive.length} pockets`} today` : 'No pocket has today as a spending day'} />,
         <SafeCard key="w" tour tone={tone} title="Safe to spend this week" left={weekLeft} budget={weekBudget} spent={weekSpent} sub={weekSub} />,
         <SafeCard key="m" tour tone={monthTone} title={`Left to spend in ${monthName(c.month)}`} left={monthLeft} budget={monthBudget} spent={monthBudget - monthLeft} sub={monthDaysLeft === 1 ? `of ${fmt(monthBudget)} · last day of the month` : `of ${fmt(monthBudget)} · ${monthDaysLeft === 1 ? '1 day' : `${monthDaysLeft} days`} left in the month`} extra={savedNote} />
-      ]} />
+      ]} /></div>
 
       </> },
         { id: 'stats', name: 'Net worth and spending', desc: 'Net worth and spent this month', node: <>
