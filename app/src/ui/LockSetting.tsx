@@ -25,17 +25,17 @@ export function LockSetting() {
     setCfg(lockConfig()); setBusy(false);
   };
   return (
-    <div style={{ marginTop: 8, background: 'var(--surface)', borderRadius: 20, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div style={{ marginTop: 8, background: 'var(--surface)', borderRadius: 24, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span aria-hidden="true" style={{ fontSize: 22, color: 'var(--brand)', display: 'inline-flex' }}>{glyph('pk:lock')}</span>
+        <span aria-hidden="true" style={{ fontSize: 20, color: 'var(--brand)', display: 'inline-flex' }}>{glyph('pk:lock')}</span>
         <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: 15, fontWeight: 700 }}>{name} lock</span>
-          <span style={{ fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{busy ? 'One moment…' : sub}</span>
+          <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{busy ? 'One moment…' : sub}</span>
         </span>
         <span style={{ opacity: can || cfg ? 1 : 0.4, pointerEvents: can || (cfg && !busy) ? 'auto' : 'none' }}><Toggle on={!!cfg} onChange={flip} label={`${name} lock`} /></span>
       </div>
       {cfg && <>
-        <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Lock after leaving Pockets for</span>
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Lock after leaving Pockets for</span>
         <Segmented items={[['0', 'Immediately'], ['60', '1 minute'], ['300', '5 minutes']]} value={String(cfg.after) as '0' | '60' | '300'} onPick={v => { setLockAfter(Number(v)); setCfg(lockConfig()); }} mt={0} />
       </>}
     </div>

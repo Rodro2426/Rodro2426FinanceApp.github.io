@@ -32,7 +32,7 @@ export function HuePicker({ value, onChange, label = 'Color' }: { value: number;
   const pick = (h: string) => { const n = normHex(h); if (n) onChange(colorFromHex(n)); };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, background: 'var(--surface)', borderRadius: 22, padding: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, background: 'var(--surface)', borderRadius: 24, padding: 12 }}>
       <div role="radiogroup" aria-label={label} style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 8 }}>
         {HUE_SWATCHES.map(([h, name]) => {
           const on = value === h;
@@ -50,7 +50,7 @@ export function HuePicker({ value, onChange, label = 'Color' }: { value: number;
           <input type="color" value={hex} onChange={e => pick(e.target.value)} aria-label={`${label}: pick any color`} style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer', border: 0, padding: 0 }} />
         </label>
         <input value={code} onChange={e => { setCode(e.target.value); pick(e.target.value); }} aria-label={`${label}: color code`} placeholder={hex.toUpperCase()} maxLength={7} spellCheck={false} autoCapitalize="characters"
-          style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-text)', padding: '0 14px', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 16, letterSpacing: '0.04em', outline: typed || !code ? 'none' : '2px solid var(--color-accent)' }} />
+          style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-text)', padding: '0 14px', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 17, letterSpacing: '0.04em', outline: typed || !code ? 'none' : '2px solid var(--color-accent)' }} />
         <span aria-hidden="true" style={{ width: 44, height: 44, flex: 'none', borderRadius: 14, background: tint(value), color: custom ? textOn(hex) : ink(value), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 800, boxShadow: 'inset 0 0 0 1px rgba(128,128,128,.3)' }}>Aa</span>
       </div>
       {!typed && code && <span style={{ fontSize: 12, color: 'var(--color-accent-700)' }}>Type a color code like #FF5A5F.</span>}

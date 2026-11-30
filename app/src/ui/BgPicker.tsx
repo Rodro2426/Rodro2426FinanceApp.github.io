@@ -24,7 +24,7 @@ export function BgPicker() {
   const ok = readable(pending ?? value, mode);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8, background: 'var(--surface)', borderRadius: 20, padding: 14 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8, background: 'var(--surface)', borderRadius: 24, padding: 14 }}>
       <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
         <span style={{ flex: 1, fontSize: 15, fontWeight: 700 }}>Background color</span>
         <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{mode === 'light' ? 'For light mode' : 'For dark mode'}</span>
@@ -42,7 +42,7 @@ export function BgPicker() {
           <input type="color" value={pending ?? value} onChange={e => setHex(e.target.value.toUpperCase())} aria-label="Pick any color" style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer', border: 0, padding: 0 }} />
         </label>
         <input value={hex} onChange={e => setHex(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} enterKeyHint="done" aria-label="Color code" placeholder="#F7F5F3" maxLength={7} spellCheck={false} autoCapitalize="characters"
-          style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-text)', padding: '0 14px', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 16, letterSpacing: '0.04em', outline: typed || !hex ? 'none' : '2px solid var(--color-accent)' }} />
+          style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-text)', padding: '0 14px', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 17, letterSpacing: '0.04em', outline: typed || !hex ? 'none' : '2px solid var(--color-accent)' }} />
         {pending
           ? <button onClick={save} className="pr97" style={{ height: 44, padding: '0 16px', flex: 'none', borderRadius: 14, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
               <span aria-hidden="true" style={{ width: 18, height: 18, borderRadius: 6, background: pending, boxShadow: '0 0 0 2px var(--action-ink)' }} />Save
@@ -50,7 +50,7 @@ export function BgPicker() {
           : <span aria-hidden="true" style={{ width: 44, height: 44, flex: 'none', borderRadius: 14, background: value, boxShadow: 'inset 0 0 0 1px rgba(128,128,128,.35)' }} />}
       </div>
       {!typed && hex && <span style={{ fontSize: 12, color: 'var(--color-accent-700)' }}>Type a color code like #EEF0FB.</span>}
-      {!ok && <span role="alert" style={{ fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-accent-700)' }}>{mode === 'light' ? 'Text may be hard to read on this color in light mode. Try a lighter one.' : 'Text may be hard to read on this color in dark mode. Try a darker one.'}</span>}
+      {!ok && <span role="alert" style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-accent-700)' }}>{mode === 'light' ? 'Text may be hard to read on this color in light mode. Try a lighter one.' : 'Text may be hard to read on this color in dark mode. Try a darker one.'}</span>}
       <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <span style={{ flex: 1, fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Light and dark mode each keep their own color. Switch Appearance to set the other one.</span>
         {chosen && <button onClick={() => set(undefined)} style={{ border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 4, whiteSpace: 'nowrap' }}>Reset</button>}

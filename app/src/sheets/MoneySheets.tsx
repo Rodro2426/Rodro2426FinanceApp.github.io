@@ -74,7 +74,7 @@ export function ExportSheet({ acct }: { acct: string }) {
         <FieldLabel m="6px 4px 8px">Month</FieldLabel>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {[...allMonths(d).reverse(), 'all'].map(m => (
-            <button key={m} onClick={() => setMonth(m)} style={{ height: 38, padding: '0 15px', borderRadius: 999, border: 0, ...chip(m === month), fontSize: 14, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', transition: 'background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease' }}>{monthLabel(m)}</button>
+            <button key={m} onClick={() => setMonth(m)} style={{ height: 38, padding: '0 15px', borderRadius: 999, border: 0, ...chip(m === month), fontSize: 15, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', transition: 'background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease' }}>{monthLabel(m)}</button>
           ))}
         </div>
         <FieldLabel>Accounts</FieldLabel>
@@ -85,8 +85,8 @@ export function ExportSheet({ acct }: { acct: string }) {
         </div>
         <div style={{ marginTop: 16, background: 'var(--surface)', borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
-            <span style={{ fontSize: 14, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{plural(x.details.length, 'expense')}</span>
-            <span style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>{fmt(tot)}</span>
+            <span style={{ fontSize: 15, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{plural(x.details.length, 'expense')}</span>
+            <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>{fmt(tot)}</span>
           </div>
           {cats.map(([n, v]) => (
             <div key={n} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -112,12 +112,12 @@ function CardCycleBox({ a }: { a: Account }) {
   const { data: d } = useApp();
   const today = todayISO(), cy = cardCycle(d, a, today);
   if (!cy.due) return (
-    <button onClick={() => openSheet({ name: 'editAcct', id: a.id })} className="hv-n100" style={{ marginTop: 12, border: 0, background: 'var(--surface)', borderRadius: 20, padding: '12px 16px', color: 'var(--color-neutral-700)', fontSize: 13, lineHeight: 1.45, textAlign: 'left', cursor: 'pointer' }}>Add the card's cutoff day and pay-by day to see what's due each month.</button>
+    <button onClick={() => openSheet({ name: 'editAcct', id: a.id })} className="hv-n100" style={{ marginTop: 12, border: 0, background: 'var(--surface)', borderRadius: 24, padding: '12px 16px', color: 'var(--color-neutral-700)', fontSize: 13, lineHeight: 1.45, textAlign: 'left', cursor: 'pointer' }}>Add the card's cutoff day and pay-by day to see what's due each month.</button>
   );
   const line = (label: string, value: string, sub?: string, color?: string) => (
     <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, padding: '9px 0' }}>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <span style={{ fontSize: 14, fontWeight: 600 }}>{label}</span>
+        <span style={{ fontSize: 15, fontWeight: 600 }}>{label}</span>
         {sub && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{sub}</span>}
       </span>
       <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color }}>{value}</span>
@@ -125,7 +125,7 @@ function CardCycleBox({ a }: { a: Account }) {
   );
   const nothing = cy.cycle && cy.statement <= 0.004;
   return (
-    <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 20, padding: '4px 16px' }}>
+    <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: '4px 16px' }}>
       {nothing
         ? line('Nothing to pay this cycle', fmt(0), cy.due ? `Next payment by ${shortDate(cy.due)}` : undefined, 'var(--money-in)')
         : line(cy.overdue ? 'Minimum payment, overdue' : 'Minimum payment', fmt(cy.statement), cy.due ? (cy.overdue ? `It was due ${shortDate(cy.due)}` : `Pay by ${shortDate(cy.due)}`) : undefined, cy.overdue ? RED : undefined)}
@@ -150,9 +150,9 @@ export function AcctSheet({ id }: { id: string }) {
   return (
     <SheetFrame title={a.name}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div style={{ background: tint(a.hue), borderRadius: 28, padding: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div style={{ background: tint(a.hue), borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <button onClick={() => pickPhoto().then(p => p && setPhoto(p))} aria-label="Change photo" style={{ border: 0, padding: 0, cursor: 'pointer', background: 'transparent', borderRadius: 18 }}>
+            <button onClick={() => pickPhoto().then(p => p && setPhoto(p))} aria-label="Change photo" style={{ border: 0, padding: 0, cursor: 'pointer', background: 'transparent', borderRadius: 14 }}>
               <AcctBadge photo={a.photo} initial={initialOf(a.name)} size={56} radius={18} bg="var(--glass)" color={k} fs={20} />
             </button>
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
@@ -160,7 +160,7 @@ export function AcctSheet({ id }: { id: string }) {
               <span style={{ fontSize: 13, color: k, whiteSpace: 'nowrap' }}>{card ? 'Balance owed' : 'Current balance'}</span>
             </div>
           </div>
-          <span style={{ marginTop: 10, fontSize: 38, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: k }}>{fmt(a.bal)}</span>
+          <span style={{ marginTop: 10, fontSize: 34, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: k }}>{fmt(a.bal)}</span>
           {earnsInterest(a) && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
               <span style={{ fontSize: 12, fontWeight: 700, color: GREEN_TEXT, background: 'var(--glass)', padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>+{fmt(a.earned || 0)} earned</span>
@@ -190,7 +190,7 @@ export function AcctSheet({ id }: { id: string }) {
           <span style={{ fontSize: 17, fontWeight: 700 }}>History</span>
           <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{plural(list.length, 'transaction')}</span>
         </div>
-        <div style={{ background: 'var(--surface)', borderRadius: 22, padding: '4px 16px' }}>
+        <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '4px 16px' }}>
           {shown.map((t, i) => {
             const mk = t.date.slice(0, 7), header = i === 0 || shown[i - 1].date.slice(0, 7) !== mk;
             return (
@@ -204,7 +204,7 @@ export function AcctSheet({ id }: { id: string }) {
                 {(() => {
                   const row = (
                 <div onClick={() => { if (t.debt) openSheet({ name: 'debt', id: t.debt }); else if (t.kind !== 'payment') openSheet({ name: 'txn', kind: t.kind, id: t.id, back: { name: 'acct', id } }); else if (d.payments.some(p => p.id === t.id && isTransfer(p))) openSheet({ name: 'transfer', id: t.id }); }} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: `1px solid ${i === shown.length - 1 ? 'transparent' : LINE}`, cursor: t.kind === 'payment' ? 'default' : 'pointer' }}>
-                  <div style={{ width: 36, height: 36, borderRadius: 999, backgroundColor: tint(t.hue), position: 'relative', overflow: 'hidden', color: ink(t.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14, flex: 'none' }}>{t.icon != null ? glyph(t.icon) : (t.pocket || t.note).charAt(0).toUpperCase()}<Fill src={t.photoBg} /></div>
+                  <div style={{ width: 36, height: 36, borderRadius: 999, backgroundColor: tint(t.hue), position: 'relative', overflow: 'hidden', color: ink(t.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 15, flex: 'none' }}>{t.icon != null ? glyph(t.icon) : (t.pocket || t.note).charAt(0).toUpperCase()}<Fill src={t.photoBg} /></div>
                   <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                     <span style={{ fontSize: 15, fontWeight: 600 }}>{t.note}</span>
                     <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[shortDate(t.date), t.pocket, t.fx].filter(Boolean).join(' · ')}</span>
@@ -223,7 +223,7 @@ export function AcctSheet({ id }: { id: string }) {
               </div>
             );
           })}
-          {list.length === 0 && <div style={{ padding: '16px 0', fontSize: 14, color: 'var(--color-neutral-700)' }}>No transactions on this account yet.</div>}
+          {list.length === 0 && <div style={{ padding: '16px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>No transactions on this account yet.</div>}
           {list.length > shown.length && <div style={{ padding: '14px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>Showing the latest {shown.length}. Download Excel for the full history.</div>}
         </div>
       </div>
@@ -272,7 +272,7 @@ function AcctForm({ title, initial, isNew, onSave, onDelete }: {
     <div style={{ display: 'flex', flexDirection: 'column' }}>
       <FieldLabel m={isNew ? '10px 4px 6px' : '0 4px 6px'}>Name</FieldLabel>
       <input value={f.name} placeholder={namePh} onChange={e => set('name')(e.target.value)} style={textInput} />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, background: 'var(--surface)', borderRadius: 22, padding: 14, marginTop: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, background: 'var(--surface)', borderRadius: 24, padding: 14, marginTop: 14 }}>
         <AcctBadge photo={f.photo} initial={initialOf(f.name)} size={64} radius={20} bg={tint(f.hue)} color={ink(f.hue)} fs={24} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
           <button onClick={() => pickPhoto().then(p => p && setF(x => ({ ...x, photo: p })))} style={{ height: 34, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>{f.photo ? 'Change photo' : 'Add photo'}</button>
@@ -283,11 +283,11 @@ function AcctForm({ title, initial, isNew, onSave, onDelete }: {
       <div style={{ display: 'flex', gap: 8 }}>
         <input value={site} placeholder="davivienda.com" aria-label="Bank website" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="go"
           onChange={e => { setSite(e.target.value); setLogo('idle'); }} onKeyDown={e => { if (e.key === 'Enter') getLogo(); }} style={{ ...textInput, flex: 1, fontSize: 15 }} />
-        <button onClick={getLogo} disabled={!siteHost(site) || logo === 'busy'} className="pr97" style={{ flex: 'none', padding: '0 16px', borderRadius: 18, border: 0, background: siteHost(site) ? TEXT : 'var(--color-neutral-200)', color: siteHost(site) ? 'var(--surface)' : 'var(--color-neutral-500)', fontSize: 14, fontWeight: 700, cursor: 'pointer', opacity: logo === 'busy' ? 0.6 : 1 }}>
+        <button onClick={getLogo} disabled={!siteHost(site) || logo === 'busy'} className="pr97" style={{ flex: 'none', padding: '0 16px', borderRadius: 14, border: 0, background: siteHost(site) ? TEXT : 'var(--color-neutral-200)', color: siteHost(site) ? 'var(--surface)' : 'var(--color-neutral-500)', fontSize: 15, fontWeight: 700, cursor: 'pointer', opacity: logo === 'busy' ? 0.6 : 1 }}>
           {logo === 'busy' ? 'Looking…' : 'Get logo'}
         </button>
       </div>
-      {logo === 'none' && <span role="status" style={{ margin: '6px 4px 0', fontSize: 12.5, color: 'var(--color-neutral-700)' }}>No logo found for that website. Check the address, or add a photo instead.</span>}
+      {logo === 'none' && <span role="status" style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>No logo found for that website. Check the address, or add a photo instead.</span>}
       <Segmented items={TYPES} value={f.type} onPick={t => setF(x => ({ ...x, type: t }))} h={isNew ? 40 : 38} />
       <FieldLabel m="14px 4px 6px">{isCard ? 'Balance owed' : 'Current balance'}</FieldLabel>
       <SmallAmount value={f.bal} onChange={set('bal')} />
@@ -305,7 +305,7 @@ function AcctForm({ title, initial, isNew, onSave, onDelete }: {
             <span style={{ margin: '0 4px', fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Pay-by day</span>
             <input type="text" inputMode="numeric" placeholder="10" aria-label="Pay-by day" value={f.payDay ?? ''} onChange={e => set('payDay')(dayText(e.target.value))} style={{ ...textInput, fontWeight: 600 }} />
           </div>
-          <span style={{ gridColumn: '1 / -1', margin: '0 4px', fontSize: 12.5, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>
+          <span style={{ gridColumn: '1 / -1', margin: '0 4px', fontSize: 12, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>
             {num(f.cutDay) && num(f.payDay) ? `Your billing cycle ends on day ${num(f.cutDay)} of each month (fecha de corte) and you pay by day ${num(f.payDay)}. Your minimum payment is worked out from what you buy up to the cutoff; what you buy after it is paid the month after.` : 'The cutoff day is when your billing cycle ends (fecha de corte); the pay-by day is your payment deadline. Both are days of the month, like 25 and 10.'}
           </span>
         </div>
@@ -315,9 +315,9 @@ function AcctForm({ title, initial, isNew, onSave, onDelete }: {
           <FieldLabel m="16px 4px 6px">Card design</FieldLabel>
           <CardFace a={{ name: f.name || namePh, hue: f.hue, photo: f.photo, cardImg: f.cardImg, cardText: f.cardText, bal: num(f.bal), limit: num(f.limit), due: f.due }} />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
-            <button onClick={() => pickPhoto({ card: true }).then(p => p && setF(x => ({ ...x, cardImg: p })))} className="hv-n300" style={{ height: 38, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 13.5, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><I.Image size={15} />{f.cardImg ? 'New photo' : 'Upload card photo'}</button>
-            {f.cardImg && <button onClick={() => requestCrop(f.cardImg!, { card: true }).then(p => p && setF(x => ({ ...x, cardImg: p })))} className="hv-n300" style={{ height: 38, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 13.5, fontWeight: 700, cursor: 'pointer' }}>Adjust</button>}
-            {f.cardImg && <button onClick={() => setF(x => ({ ...x, cardImg: null }))} style={{ height: 38, padding: '0 10px', border: 0, background: 'transparent', color: 'var(--color-accent-700)', fontSize: 13.5, fontWeight: 700, cursor: 'pointer' }}>Remove</button>}
+            <button onClick={() => pickPhoto({ card: true }).then(p => p && setF(x => ({ ...x, cardImg: p })))} className="hv-n300" style={{ height: 38, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><I.Image size={15} />{f.cardImg ? 'New photo' : 'Upload card photo'}</button>
+            {f.cardImg && <button onClick={() => requestCrop(f.cardImg!, { card: true }).then(p => p && setF(x => ({ ...x, cardImg: p })))} className="hv-n300" style={{ height: 38, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Adjust</button>}
+            {f.cardImg && <button onClick={() => setF(x => ({ ...x, cardImg: null }))} style={{ height: 38, padding: '0 10px', border: 0, background: 'transparent', color: 'var(--color-accent-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Remove</button>}
           </div>
           {f.cardImg ? <>
             <span style={{ margin: '12px 4px 6px', fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Text on the card</span>
@@ -328,20 +328,20 @@ function AcctForm({ title, initial, isNew, onSave, onDelete }: {
       {(f.type === 'bank' || f.type === 'savings') && (
         <>
           <FieldLabel m="14px 4px 6px">Annual return (% E.A.)</FieldLabel>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 18, padding: '13px 18px' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 18px' }}>
             <input type="text" inputMode="decimal" placeholder="0" value={f.rate} onChange={e => set('rate')(e.target.value.replace(/[^\d.,]/g, ''))}
-              style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 18, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
-            <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--color-neutral-400)' }}>% E.A.</span>
+              style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
+            <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>% E.A.</span>
           </div>
           <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>
             {num(f.rate) > 0 ? `Like a Cajita: interest is added every day. ${fmt(dayGain(num(f.bal), num(f.rate), todayISO(), isCOP()))} a day on this balance.` : 'Leave at 0 if this account earns no interest.'}
           </span>
         </>
       )}
-      <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 22, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 15, fontWeight: 700 }}>{isCard ? "This card isn't mine" : "This account isn't mine"}</span>
-          <span style={{ fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{isCard ? "For a card you use but someone else owns. What you owe on it isn't in your net worth, and what you pay with it isn't counted as your spending or taken from your pockets." : "For an account you use but someone else owns. Its balance isn't in your net worth, and what you pay with it isn't counted as your spending or taken from your pockets."}</span>
+          <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{isCard ? "For a card you use but someone else owns. What you owe on it isn't in your net worth, and what you pay with it isn't counted as your spending or taken from your pockets." : "For an account you use but someone else owns. Its balance isn't in your net worth, and what you pay with it isn't counted as your spending or taken from your pockets."}</span>
         </div>
         <Toggle on={!!f.notMine} onChange={v => setF(x => ({ ...x, notMine: v || undefined }))} label={isCard ? "This card isn't mine" : "This account isn't mine"} />
       </div>
@@ -427,10 +427,10 @@ export function PaySheet({ id }: { id: string }) {
         <FieldLabel m="18px 4px 8px">Pay from</FieldLabel>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {sources.map(a => (
-            <button key={a.id} onClick={() => setFrom(a.id)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px 10px 10px', borderRadius: 20, border: `2px solid ${a.id === from ? ink(a.hue) : 'var(--surface)'}`, background: 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
+            <button key={a.id} onClick={() => setFrom(a.id)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px 10px 10px', borderRadius: 24, border: `2px solid ${a.id === from ? ink(a.hue) : 'var(--surface)'}`, background: 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
               <AcctBadge photo={a.photo} initial={initialOf(a.name)} size={36} radius={12} bg={tint(a.hue)} color={ink(a.hue)} fs={15} />
               <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{a.name}</span>
-              <span style={{ fontSize: 14, color: 'var(--color-neutral-700)' }}>{fmt(a.bal)}</span>
+              <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>{fmt(a.bal)}</span>
             </button>
           ))}
         </div>
@@ -466,7 +466,7 @@ export function GoalSheet({ id }: { id: string }) {
         <span style={{ margin: '0 4px', fontSize: 13, color: 'var(--color-neutral-700)' }}>{fmt(g.saved)} saved of {fmt(g.target)}</span>
         <BigAmount value={amt} onChange={setAmt} />
         <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-          {q.map(x => <button key={x} onClick={() => setAmt(String(x))} className="hv-n300" style={{ height: 38, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>+{fmt(x)}</button>)}
+          {q.map(x => <button key={x} onClick={() => setAmt(String(x))} className="hv-n300" style={{ height: 38, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>+{fmt(x)}</button>)}
         </div>
         <div style={{ margin: '14px 4px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>{v > 0 ? `You'll be at ${Math.min(100, Math.round((g.saved + v) / g.target * 100))}% of your goal.` : 'How much are you setting aside?'}</div>
         <PrimaryBtn haptic onClick={confirm} disabled={!(v > 0)}>Add to goal</PrimaryBtn>
@@ -489,7 +489,7 @@ function LogOutBlock({ email }: { email: string }) {
         style={{ height: 50, borderRadius: 999, border: 0, background: step === 'idle' ? 'var(--surface)' : 'var(--color-accent)', color: step === 'idle' ? 'var(--color-accent-700)' : '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
         {step === 'busy' ? 'Logging out…' : step === 'ask' ? 'Tap again to log out' : step === 'unsynced' ? 'Log out anyway' : 'Log out'}
       </button>
-      {step !== 'idle' && step !== 'busy' && <button onClick={() => setStep('idle')} style={{ height: 40, border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Cancel</button>}
+      {step !== 'idle' && step !== 'busy' && <button onClick={() => setStep('idle')} style={{ height: 40, border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>Cancel</button>}
       <span style={{ textAlign: 'center', fontSize: 12, color: 'var(--color-neutral-600)' }}>Signed in as {email}</span>
     </div>
   );
@@ -503,17 +503,17 @@ function DeleteAccountBlock() {
   const [err, setErr] = useState<string | null>(null);
   const google = googleOnly();
   const go = async () => { setBusy(true); setErr(null); const e = await deleteAccountAndClear(google ? null : pw); if (e) { setErr(e); setBusy(false); } };
-  if (!open) return <button onClick={() => setOpen(true)} className="hv-n200" style={{ marginTop: 12, height: 46, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-accent-700)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Delete account</button>;
+  if (!open) return <button onClick={() => setOpen(true)} className="hv-n200" style={{ marginTop: 12, height: 46, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-accent-700)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Delete account</button>;
   return (
-    <div role="alertdialog" aria-label="Delete account" style={{ marginTop: 12, background: 'var(--color-accent-100)', borderRadius: 20, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <span style={{ fontSize: 14, lineHeight: 1.45, color: 'var(--color-accent-900)' }}>This deletes your account, your cloud copy and your friends list, and clears this phone. It can't be undone. Your email can then be used for a new account. Trips, shared debts and messages stay with your friends.</span>
+    <div role="alertdialog" aria-label="Delete account" style={{ marginTop: 12, background: 'var(--color-accent-100)', borderRadius: 24, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <span style={{ fontSize: 15, lineHeight: 1.45, color: 'var(--color-accent-900)' }}>This deletes your account, your cloud copy and your friends list, and clears this phone. It can't be undone. Your email can then be used for a new account. Trips, shared debts and messages stay with your friends.</span>
       {google
         ? <span style={{ fontSize: 13, lineHeight: 1.4, color: 'var(--color-accent-900)' }}>To be sure it's you, Google will ask you to sign in once more.</span>
         : <input type="password" autoComplete="current-password" placeholder="Your Pockets password" aria-label="Your Pockets password" value={pw} onChange={e => setPw(e.target.value)} style={{ ...textInput, background: 'var(--surface)' }} />}
       {err && <span role="alert" style={{ fontSize: 13, color: 'var(--color-accent-700)', fontWeight: 600 }}>{err}</span>}
       <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={go} disabled={busy || (!google && !pw)} style={{ flex: 1, height: 44, borderRadius: 999, border: 0, background: 'var(--color-accent-700)', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', opacity: busy || (!google && !pw) ? 0.5 : 1 }}>{busy ? 'Deleting…' : 'Delete for good'}</button>
-        <button onClick={() => { setOpen(false); setPw(''); setErr(null); }} disabled={busy} style={{ flex: 'none', padding: '0 18px', height: 44, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Cancel</button>
+        <button onClick={go} disabled={busy || (!google && !pw)} style={{ flex: 1, height: 44, borderRadius: 999, border: 0, background: 'var(--color-accent-700)', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', opacity: busy || (!google && !pw) ? 0.5 : 1 }}>{busy ? 'Deleting…' : 'Delete for good'}</button>
+        <button onClick={() => { setOpen(false); setPw(''); setErr(null); }} disabled={busy} style={{ flex: 'none', padding: '0 18px', height: 44, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Cancel</button>
       </div>
     </div>
   );
@@ -522,13 +522,13 @@ function DeleteAccountBlock() {
 /** One tappable row in a settings list: icon, title, a short line under it, and an arrow. */
 function NavRow({ icon, title, sub, subColor, onClick }: { icon: ReactNode; title: string; sub?: string; subColor?: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="hv-n200" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', borderRadius: 20, padding: '14px 16px', border: 0, cursor: 'pointer', textAlign: 'left', color: TEXT }}>
-      <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 12, background: 'var(--color-neutral-100)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{icon}</span>
+    <button onClick={onClick} className="hv-n200" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', borderRadius: 24, padding: '14px 16px', border: 0, cursor: 'pointer', textAlign: 'left', color: TEXT }}>
+      <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 14, background: 'var(--color-neutral-100)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{icon}</span>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontSize: 15, fontWeight: 700, overflowWrap: 'anywhere' }}>{title}</span>
-        {sub && <span style={{ fontSize: 12.5, color: subColor ?? 'var(--color-neutral-700)' }}>{sub}</span>}
+        {sub && <span style={{ fontSize: 12, color: subColor ?? 'var(--color-neutral-700)' }}>{sub}</span>}
       </span>
-      <span aria-hidden="true" style={{ color: 'var(--color-neutral-500)', fontSize: 18 }}>›</span>
+      <span aria-hidden="true" style={{ color: 'var(--color-neutral-500)', fontSize: 17 }}>›</span>
     </button>
   );
 }
@@ -557,7 +557,7 @@ export function SettingsSheet() {
   return (
     <SheetFrame title="Profile" tool={gear}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, background: 'var(--surface)', borderRadius: 22, padding: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, background: 'var(--surface)', borderRadius: 24, padding: 14 }}>
           <AcctBadge photo={st.profilePhoto} initial={initialOf(st.name)} size={64} radius={999} bg="var(--color-accent-200)" color="var(--color-accent-800)" fs={24} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
             <button onClick={() => pickPhoto().then(p => p && setS({ profilePhoto: p }))} style={{ height: 34, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>{st.profilePhoto ? 'Change photo' : 'Add photo'}</button>
@@ -570,7 +570,7 @@ export function SettingsSheet() {
         <Segmented items={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} value={st.theme ?? 'system'} onPick={v => setS({ theme: v as 'system' | 'light' | 'dark' })} mt={8} />
         <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>System follows your iPhone's light or dark mode.</span>
         <BgPicker />
-        <button onClick={() => setUI({ sheet: null, guide: true })} className="hv-n200" style={{ marginTop: 22, height: 46, borderRadius: 999, border: 0, background: '#1d4a2e', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>App tutorial</button>
+        <button onClick={() => setUI({ sheet: null, guide: true })} className="hv-n200" style={{ marginTop: 22, height: 46, borderRadius: 999, border: 0, background: '#1d4a2e', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>App tutorial</button>
         {sync.uid && <LogOutBlock email={sync.email ?? ''} />}
       </div>
     </SheetFrame>
@@ -589,7 +589,7 @@ export function AppSettingsSheet() {
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <FieldLabel m="6px 4px 0">Currency</FieldLabel>
         <select aria-label="Currency" value={codeOf(st.currency)} onChange={e => { const c = e.target.value as Currency; if (c === codeOf(st.currency)) return; if ((d.accounts.length || d.expenses.length) && !confirm(tr('Your saved amounts keep their numbers, they are not converted. For example, 1.000.000 stays 1.000.000 in the new currency. Change it?'))) return; setS({ currency: c }); refreshUsdRate(); }}
-          style={{ marginTop: 6, height: 50, borderRadius: 16, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 16, fontWeight: 600, padding: '0 14px' }}>
+          style={{ marginTop: 6, height: 50, borderRadius: 14, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 17, fontWeight: 600, padding: '0 14px' }}>
           {CURRENCY_LIST.map(k => <option key={k} value={k}>{`${CURRENCIES[k].flag} ${k} · ${CURRENCIES[k].country}`}</option>)}
         </select>
         <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Changing it changes how amounts look, not the numbers you saved.</span>
@@ -602,42 +602,42 @@ export function AppSettingsSheet() {
         <LockSetting />
         <div style={{ marginTop: 8 }}><NavRow icon={<I.Shield size={18} />} title="Your privacy" sub="What Pockets keeps and where" onClick={() => openSheet({ name: 'privacy' })} /></div>
         <FieldLabel m="18px 4px 8px">Cloud backup</FieldLabel>
-        <NavRow icon={<span style={{ fontSize: 22, color: 'var(--brand)', display: 'inline-flex' }}>{glyph('pk:cloud')}</span>} title={sync.uid ? sync.email ?? '' : 'Turn on cloud backup'}
+        <NavRow icon={<span style={{ fontSize: 20, color: 'var(--brand)', display: 'inline-flex' }}>{glyph('pk:cloud')}</span>} title={sync.uid ? sync.email ?? '' : 'Turn on cloud backup'}
           sub={sync.uid ? syncLabel(sync) : 'Sign in so your data is never lost'} subColor={sync.uid ? undefined : 'var(--color-accent-700)'} onClick={() => openSheet({ name: 'cloud' })} />
         <FieldLabel m="18px 4px 0">Backup file</FieldLabel>
-        <div style={{ marginTop: 6, background: 'var(--surface)', borderRadius: 22, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ marginTop: 6, background: 'var(--surface)', borderRadius: 24, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <span style={{ fontSize: 13, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>
             {sync.uid ? 'An extra copy of everything, saved as a file in iCloud Drive or Files.' : 'Your data lives only on this phone. Save a backup file to iCloud Drive so you can get everything back if the app is deleted.'}
             {st.lastBackup ? <> Last backup: <b style={{ color: TEXT }}>{shortDate(st.lastBackup)}</b>.</> : <> <b style={{ color: 'var(--color-accent-700)' }}>No backup yet.</b></>}
           </span>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>
-            <button onClick={async () => { const r = await makeBackup(); if (r === 'shared') flash('Backup saved'); else if (r === 'downloaded') flash('Backup downloaded to Files'); }} className="hv-acc600" style={{ height: 48, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><I.Download size={16} />Back up</button>
+            <button onClick={async () => { const r = await makeBackup(); if (r === 'shared') flash('Backup saved'); else if (r === 'downloaded') flash('Backup downloaded to Files'); }} className="hv-acc600" style={{ height: 48, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><I.Download size={16} />Back up</button>
             <button onClick={async () => {
               const f = await pickBackupFile(); if (!f) return;
               try { const r = await readBackup(f); setRestore(r); } catch (e) { flash((e as Error).message); }
-            }} className="hv-n200" style={{ height: 48, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Restore</button>
+            }} className="hv-n200" style={{ height: 48, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Restore</button>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 10, borderTop: '1px solid var(--color-neutral-200)' }}>
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: 14, fontWeight: 600 }}>Monthly reminder</span>
+              <span style={{ fontSize: 15, fontWeight: 600 }}>Monthly reminder</span>
               <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>A one-tap "Back up now" on the day you pick</span>
             </div>
             {st.backupReminder !== false && (
               <select aria-label="Reminder day" value={st.backupDay || 1} onChange={e => setS({ backupDay: Number(e.target.value) })}
-                style={{ height: 36, borderRadius: 12, border: 0, background: 'var(--color-neutral-100)', fontWeight: 700, padding: '0 8px', color: TEXT }}>
+                style={{ height: 36, borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', fontWeight: 700, padding: '0 8px', color: TEXT }}>
                 {Array.from({ length: 28 }, (_, i) => i + 1).map(n => <option key={n} value={n}>Day {n}</option>)}
               </select>
             )}
             <Toggle on={st.backupReminder !== false} onChange={v => setS({ backupReminder: v })} label="Monthly backup reminder" />
           </div>
           {restore && (
-            <div style={{ background: 'var(--color-accent-100)', borderRadius: 16, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ background: 'var(--color-accent-100)', borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
               <span style={{ fontSize: 13, lineHeight: 1.4, color: 'var(--color-accent-900)' }}>
                 Backup{restore.summary.exportedAt ? ` from ${new Date(restore.summary.exportedAt).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric', year: 'numeric' })}` : ''} for {restore.summary.name}: {restore.summary.accounts} accounts, {restore.summary.expenses} expenses, {restore.summary.pockets} pockets, {restore.summary.scheduled} scheduled, {restore.summary.trades} trades. <b>Restoring replaces everything on this phone.</b>
               </span>
               <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => { restoreBackup(restore.data); setRestore(null); closeSheet(); flash('Backup restored'); }} style={{ flex: 1, height: 42, borderRadius: 999, border: 0, background: 'var(--color-accent)', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Restore it</button>
-                <button onClick={() => setRestore(null)} style={{ flex: 1, height: 42, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Cancel</button>
+                <button onClick={() => { restoreBackup(restore.data); setRestore(null); closeSheet(); flash('Backup restored'); }} style={{ flex: 1, height: 42, borderRadius: 999, border: 0, background: 'var(--color-accent)', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Restore it</button>
+                <button onClick={() => setRestore(null)} style={{ flex: 1, height: 42, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Cancel</button>
               </div>
             </div>
           )}
@@ -705,9 +705,9 @@ export function TransferSheet({ from: from0, id }: { from?: string; id?: string 
     return (
       <SheetFrame title="Moved between accounts">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ background: 'var(--surface)', borderRadius: 22, padding: 16, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em' }}>{fmt(old.amt)}</span>
-            <span style={{ fontSize: 14, color: 'var(--color-neutral-700)' }}>{`From ${fa?.name ?? 'an account'} to ${ta?.name ?? 'an account'} · ${shortDate(old.date)}`}</span>
+          <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em' }}>{fmt(old.amt)}</span>
+            <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>{`From ${fa?.name ?? 'an account'} to ${ta?.name ?? 'an account'} · ${shortDate(old.date)}`}</span>
           </div>
           <span style={{ margin: '0 4px', fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Moving money between your accounts isn't income or spending, so it doesn't touch your pockets.</span>
           {isTransfer(old) && <GhostDanger onClick={() => {
@@ -738,8 +738,8 @@ export function TransferSheet({ from: from0, id }: { from?: string; id?: string 
             <button key={a.id} onClick={() => set(a.id)} aria-pressed={on} style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px 8px 8px', borderRadius: 999, border: `2px solid ${on ? ink(a.hue) : 'transparent'}`, background: 'var(--surface)', color: TEXT, cursor: 'pointer' }}>
               <AcctBadge photo={a.photo} initial={initialOf(a.name)} size={30} radius={999} bg={tint(a.hue)} color={ink(a.hue)} fs={13} />
               <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-                <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap' }}>{a.name}</span>
-                <span style={{ fontSize: 11.5, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{a.type === 'card' ? `${fmt(a.bal)} owed` : fmt(a.bal)}</span>
+                <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{a.name}</span>
+                <span style={{ fontSize: 11, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{a.type === 'card' ? `${fmt(a.bal)} owed` : fmt(a.bal)}</span>
               </span>
             </button>
           );
@@ -750,7 +750,7 @@ export function TransferSheet({ from: from0, id }: { from?: string; id?: string 
   return (
     <SheetFrame title="Move money" action={{ label: 'Move', onClick: save, disabled: !ok }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        {accts.length < 2 ? <span style={{ margin: '4px', fontSize: 14, color: 'var(--color-neutral-700)' }}>Add a second account to move money between them.</span> : <div ref={rows} style={{ display: 'flex', flexDirection: 'column' }}>
+        {accts.length < 2 ? <span style={{ margin: '4px', fontSize: 15, color: 'var(--color-neutral-700)' }}>Add a second account to move money between them.</span> : <div ref={rows} style={{ display: 'flex', flexDirection: 'column' }}>
           <BigAmount value={amt} onChange={setAmt} autoFocus />
           {picker('From', from, f => { setFrom(f); if (f === to) setTo(accts.find(a => a.id !== f)?.id ?? ''); }, '')}
           {picker('To', to, setTo, from)}
@@ -773,18 +773,18 @@ export function AcctActionsSheet({ id }: { id: string }) {
   if (!a) return null;
   const card = a.type === 'card';
   const row = (icon: ReactNode, label: string, sub: string, go: () => void) => (
-    <button onClick={go} className="hv-n100" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 10px', margin: '0 -10px', border: 0, borderRadius: 16, background: 'transparent', color: TEXT, cursor: 'pointer', textAlign: 'left' }}>
-      <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 13, background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--brand)', flex: 'none' }}>{icon}</span>
+    <button onClick={go} className="hv-n100" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 10px', margin: '0 -10px', border: 0, borderRadius: 14, background: 'transparent', color: TEXT, cursor: 'pointer', textAlign: 'left' }}>
+      <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 14, background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--brand)', flex: 'none' }}>{icon}</span>
       <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <span style={{ fontSize: 15.5, fontWeight: 700 }}>{label}</span>
-        <span style={{ fontSize: 12.5, color: 'var(--color-neutral-700)' }}>{sub}</span>
+        <span style={{ fontSize: 15, fontWeight: 700 }}>{label}</span>
+        <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{sub}</span>
       </span>
     </button>
   );
   const svg = (p: ReactNode) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">{p}</svg>;
   return (
     <SheetFrame title={a.name}>
-      <span style={{ margin: '-2px 0 8px', fontSize: 14, color: 'var(--color-neutral-700)' }}>{card ? `${fmt(a.bal)} owed` : fmt(a.bal)}</span>
+      <span style={{ margin: '-2px 0 8px', fontSize: 15, color: 'var(--color-neutral-700)' }}>{card ? `${fmt(a.bal)} owed` : fmt(a.bal)}</span>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {row(svg(<path d="M4 8h13l-3-3M20 16H7l3 3" />), 'Move money', card ? 'To or from another account' : 'To another account or a card', () => openSheet({ name: 'transfer', from: id }))}
         {card && row(svg(<><rect x="3" y="6" width="18" height="12" rx="2.5" /><path d="M3 10h18" /></>), 'Pay card', 'From a bank or cash account', () => openSheet({ name: 'pay', id }))}

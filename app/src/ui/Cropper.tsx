@@ -139,7 +139,7 @@ function Cropper({ req, done }: { req: Req; done: (url: string | null) => void }
   return (
     <div role="dialog" aria-label="Edit image" data-modal style={{ position: 'absolute', inset: 0, zIndex: 70, background: '#1b1a19', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: 'var(--top) 20px calc(var(--tb) + 12px)', gap: 16, touchAction: 'none' }}>
       <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <button onClick={() => done(null)} style={{ border: 0, background: 'transparent', color: '#fff', fontSize: 16, fontWeight: 600, cursor: 'pointer', padding: 8 }}>Cancel</button>
+        <button onClick={() => done(null)} style={{ border: 0, background: 'transparent', color: '#fff', fontSize: 17, fontWeight: 600, cursor: 'pointer', padding: 8 }}>Cancel</button>
         <span style={{ fontSize: 17, fontWeight: 700 }}>{card ? 'Line up your card' : 'Move and scale'}</span>
         <button onClick={save} style={{ border: 0, background: '#ffffff', color: '#201e1d', fontSize: 15, fontWeight: 700, cursor: 'pointer', padding: '8px 16px', borderRadius: 999 }}>Done</button>
       </div>

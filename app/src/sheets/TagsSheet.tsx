@@ -38,7 +38,7 @@ export function TagsSheet() {
 
   return (
     <SheetFrame title="Tags">
-      {d.tags.length === 0 && <span style={{ fontSize: 14, lineHeight: 1.45, color: 'var(--color-neutral-700)', padding: '4px 4px 12px' }}>No tags yet. Add one when you save an expense, and it shows up here.</span>}
+      {d.tags.length === 0 && <span style={{ fontSize: 15, lineHeight: 1.45, color: 'var(--color-neutral-700)', padding: '4px 4px 12px' }}>No tags yet. Add one when you save an expense, and it shows up here.</span>}
       <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '6px 14px', display: d.tags.length ? 'flex' : 'none', flexDirection: 'column' }}>
         {d.tags.map((t, i) => {
           const n = tagUses(d, t), others = d.tags.filter(x => x !== t);
@@ -59,15 +59,15 @@ export function TagsSheet() {
                 </div>
               )}
               {deleting === t && (
-                <div style={{ background: 'var(--color-neutral-100)', borderRadius: 18, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ background: 'var(--color-neutral-100)', borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {n > 0 ? <>
-                    <span style={{ fontSize: 13.5, lineHeight: 1.4 }}>{`#${t} is on ${plural(n, 'expense')}. Move them to another tag?`}</span>
+                    <span style={{ fontSize: 13, lineHeight: 1.4 }}>{`#${t} is on ${plural(n, 'expense')}. Move them to another tag?`}</span>
                     {others.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                       {others.map(o => <button key={o} onClick={() => remove(t, o)} style={{ ...pill, background: tint(hue(o)), color: ink(hue(o)) }}>#{o}</button>)}
                     </div>}
                     <button onClick={() => remove(t)} style={{ ...pill, height: 40, background: 'var(--surface)', color: RED }}>Delete without moving</button>
                   </> : <>
-                    <span style={{ fontSize: 13.5, lineHeight: 1.4 }}>{`No expense uses #${t}.`}</span>
+                    <span style={{ fontSize: 13, lineHeight: 1.4 }}>{`No expense uses #${t}.`}</span>
                     <button onClick={() => remove(t)} style={{ ...pill, height: 40, background: 'var(--surface)', color: RED }}>{`Delete #${t}`}</button>
                   </>}
                   <button onClick={() => setDeleting(null)} style={{ ...pill, background: 'transparent', color: TEXT }}>Cancel</button>
@@ -77,7 +77,7 @@ export function TagsSheet() {
           );
         })}
       </div>
-      {d.tags.length > 0 && <span style={{ fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-600)', padding: '10px 4px 0' }}>Renaming a tag changes it on every expense. Giving it the name of another tag joins the two.</span>}
+      {d.tags.length > 0 && <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-600)', padding: '10px 4px 0' }}>Renaming a tag changes it on every expense. Giving it the name of another tag joins the two.</span>}
     </SheetFrame>
   );
 }

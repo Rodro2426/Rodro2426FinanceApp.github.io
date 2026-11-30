@@ -42,7 +42,7 @@ export function ReportList() {
         <button key={r.id} onClick={() => setUI({ page: `report:${r.id}` })} className="hv-n100"
           style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '11px 16px', border: 0, background: 'transparent', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
           <ReportIcon icon={r.icon} tone={r.tone} />
-          <span style={{ flex: 1, fontSize: 15.5, fontWeight: 500, padding: '6px 0', borderBottom: i === arr.length - 1 ? 0 : '1px solid var(--color-neutral-200)' }}>{r.title}</span>
+          <span style={{ flex: 1, fontSize: 15, fontWeight: 500, padding: '6px 0', borderBottom: i === arr.length - 1 ? 0 : '1px solid var(--color-neutral-200)' }}>{r.title}</span>
           <I.Chevron size={16} color="var(--color-neutral-500)" />
         </button>
       ))}
@@ -57,9 +57,9 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 }
 function Picker({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
   return (
-    <label style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface)', borderRadius: 16, padding: '6px 6px 6px 14px' }}>
+    <label style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface)', borderRadius: 14, padding: '6px 6px 6px 14px' }}>
       <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{label}</span>
-      <select aria-label={label} value={value} onChange={e => onChange(e.target.value)} style={{ flex: 1, minWidth: 0, height: 36, borderRadius: 12, border: 0, background: 'var(--color-neutral-100)', fontSize: 15, fontWeight: 700, color: TEXT, padding: '0 8px' }}>
+      <select aria-label={label} value={value} onChange={e => onChange(e.target.value)} style={{ flex: 1, minWidth: 0, height: 36, borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', fontSize: 15, fontWeight: 700, color: TEXT, padding: '0 8px' }}>
         {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
     </label>
@@ -94,7 +94,7 @@ export default function ReportPage({ id }: { id: string }) {
     body = <>
       {periodChips}
       {card(<>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{id === 'cat-exp' ? 'Spent' : 'Received'}</span><span style={{ fontSize: 24, fontWeight: 700 }}>{fmt(total)}</span></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{id === 'cat-exp' ? 'Spent' : 'Received'}</span><span style={{ fontSize: 28, fontWeight: 700 }}>{fmt(total)}</span></div>
         {chipRow(<><Chip on={view === 'bars'} onClick={() => pickView('bars')}>Bars</Chip><Chip on={view === 'pie'} onClick={() => pickView('pie')}>Pie chart</Chip></>)}
         {!rows.length ? <Empty /> : view === 'pie'
           ? <Pie slices={pieSlices(d, rows, id === 'cat-exp' ? 'expense' : 'income', S, '#9b9797')} fmt={fmt} />
@@ -110,7 +110,7 @@ export default function ReportPage({ id }: { id: string }) {
       {rangeChips}
       {card(<Columns labels={labels} series={[{ name: cat || 'All', values, color: S[0] }]} fmt={fmt} />, 'Chart')}
       {card(<DataTable head={['Month', 'Total']} rows={months.map((m, i) => [monthShort(m, true), fmt(values[i])]).reverse()} foot={['Total', fmt(total)]} />, 'Table')}
-      <span style={{ margin: '0 4px', fontSize: 12.5, color: 'var(--color-neutral-700)' }}>Monthly average: <b>{fmt(total / Math.max(1, months.length))}</b></span>
+      <span style={{ margin: '0 4px', fontSize: 12, color: 'var(--color-neutral-700)' }}>Monthly average: <b>{fmt(total / Math.max(1, months.length))}</b></span>
     </>;
   } else if (id === 'networth') {
     const values = netWorthSeries(d, months, c);
@@ -150,7 +150,7 @@ export function SubPage({ title, icon, back, backLabel, children }: { title: str
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 0 2px' }}>
           <button onClick={back} aria-label={backLabel} data-back className="hv-n200" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.ChevronLeft size={20} /></button>
           {icon}
-          <span style={{ flex: 1, fontSize: 21, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.15 }}>{title}</span>
+          <span style={{ flex: 1, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.15 }}>{title}</span>
         </div>
         {children}
       </div>
@@ -167,5 +167,5 @@ export function ReportsIndex() {
   );
 }
 
-function Empty({ text = 'No data for this period yet.' }: { text?: string }) { return <span style={{ fontSize: 14, color: 'var(--color-neutral-700)', padding: '8px 0' }}>{text}</span>; }
-function Note({ children }: { children: ReactNode }) { return <span style={{ margin: '0 4px', fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{children}</span>; }
+function Empty({ text = 'No data for this period yet.' }: { text?: string }) { return <span style={{ fontSize: 15, color: 'var(--color-neutral-700)', padding: '8px 0' }}>{text}</span>; }
+function Note({ children }: { children: ReactNode }) { return <span style={{ margin: '0 4px', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{children}</span>; }

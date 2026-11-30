@@ -87,7 +87,7 @@ export default function Home() {
             <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{billAmount(b)}</span>
           </div>
         ))}
-        {upcoming.length === 0 && <div style={{ padding: '14px 0', fontSize: 14, color: 'var(--color-neutral-700)' }}>All bills paid for {monthName(c.month)}.</div>}
+        {upcoming.length === 0 && <div style={{ padding: '14px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>All bills paid for {monthName(c.month)}.</div>}
       </ListCard>
   );
   const recentList = (
@@ -100,7 +100,7 @@ export default function Home() {
             v={{ key: r.id, initial: 'pk:money', photoBg: 'none', tint: 'oklch(0.95 0.045 155)', ink: 'oklch(0.42 0.09 155)', note: t.note, meta: ['Income', acct, relDay(t.date, c.today)].filter(Boolean).join(' · '), amtFmt: '+' + fmt(t.amt), tagLine: '', amtColor: 'oklch(0.45 0.11 150)' }} />;
           return t.interest ? <div key={r.id}>{row}</div> : <SwipeRow key={r.id} kind="income" id={r.id}>{row}</SwipeRow>;
         })}
-        {recent.length === 0 && <div style={{ padding: '14px 0', fontSize: 14, color: 'var(--color-neutral-700)' }}>Nothing yet. Tap + to add an expense or income.</div>}
+        {recent.length === 0 && <div style={{ padding: '14px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>Nothing yet. Tap + to add an expense or income.</div>}
       </ListCard>
   );
 
@@ -178,7 +178,7 @@ export default function Home() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 4px 0' }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{fmtDay(c.today, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
-          <span style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em' }}>Hi, {d.settings.name}</span>
+          <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em' }}>Hi, {d.settings.name}</span>
         </div>
         <div className="desk-hide" style={{ display: 'flex', gap: 8 }}>
           <button data-tour="bell" onClick={() => openSheet({ name: 'notifications' })} aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'} className="hv-n200" style={{ position: 'relative', width: 44, height: 44, borderRadius: 999, background: 'var(--surface)', border: 0, color: 'var(--color-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
@@ -188,7 +188,7 @@ export default function Home() {
           <button data-tour="search" onClick={() => openSheet({ name: 'search' })} aria-label="Search transactions" className="hv-n200" style={{ width: 44, height: 44, borderRadius: 999, background: 'var(--surface)', border: 0, color: 'var(--color-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
             <I.Search size={19} />
           </button>
-          <button data-tour="profile" onClick={() => openSheet({ name: 'settings' })} aria-label="Profile and settings" style={{ width: 44, height: 44, borderRadius: 999, background: 'var(--color-accent-200)', color: 'var(--color-accent-800)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 16, border: 0, padding: 0, cursor: 'pointer', overflow: 'hidden' }}>
+          <button data-tour="profile" onClick={() => openSheet({ name: 'settings' })} aria-label="Profile and settings" style={{ width: 44, height: 44, borderRadius: 999, background: 'var(--color-accent-200)', color: 'var(--color-accent-800)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 17, border: 0, padding: 0, cursor: 'pointer', overflow: 'hidden' }}>
             {photo ? <span style={{ position: 'relative', width: '100%', height: '100%', display: 'block' }}><Fill src={photo} /></span> : <span>{d.settings.name.trim().charAt(0).toUpperCase() || 'S'}</span>}
           </button>
         </div>
@@ -208,12 +208,12 @@ export default function Home() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
         <div onClick={() => setUI({ tab: 'accounts' })} className="hv-n100" style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>Net worth</span>
-          <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}><RollingMoney value={assets - debt} chip={false} /></span>
+          <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}><RollingMoney value={assets - debt} chip={false} /></span>
           <span style={{ fontSize: 12, color: 'var(--color-neutral-600)' }}>{`${d.accounts.length} accounts${nw.includeInvestments && nw.investments ? ' + investments' : ''}${nw.groups.some(x => x.counted) ? ' + groups' : ''}${nw.includeOwed && nw.owedToMe > 0 ? ' + owed to you' : ''}`}</span>
         </div>
         <div onClick={() => setUI({ tab: 'insights' })} className="hv-n100" style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>Spent in {monthName(c.month)}</span>
-          <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}><RollingMoney value={spent} chip={false} /></span>
+          <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}><RollingMoney value={spent} chip={false} /></span>
           <span style={{ fontSize: 12, color: 'var(--color-neutral-600)' }}>{income > 0 ? Math.round(spent / income * 100) + '%' : '—'} of income</span>
         </div>
       </div>
@@ -294,9 +294,9 @@ function SafeCard({ tone, title, left: leftNow, budget, spent: spentNow, sub, to
   const left = useSettled(leftNow);
   const spent = useSettled(spentNow);
   return (
-    <div data-tour={tour ? 'safe' : undefined} className="safe-p" style={{ position: 'relative', flex: 1, backgroundColor: tone.bg, color: tone.label, borderRadius: 28, padding: '22px 22px 20px', display: 'flex', flexDirection: 'column', gap: 6, transition: 'background-color .4s ease' }}>
+    <div data-tour={tour ? 'safe' : undefined} className="safe-p" style={{ position: 'relative', flex: 1, backgroundColor: tone.bg, color: tone.label, borderRadius: 24, padding: '22px 22px 20px', display: 'flex', flexDirection: 'column', gap: 6, transition: 'background-color .4s ease' }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
-        <span style={{ fontSize: 14, color: tone.label, fontWeight: 600 }}>{title}</span>
+        <span style={{ fontSize: 15, color: tone.label, fontWeight: 600 }}>{title}</span>
         <EyeToggle size={34} tone={tone.label} />
       </span>
       <span style={{ fontSize: 44, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: tone.amount }}><RollingMoney value={left} /></span>
@@ -316,13 +316,13 @@ function PocketGrid({ items, tour, view }: { items: { p: PocketStats; left: numb
         <div key={p.id} data-tour={tour ? 'pocket' : undefined} onClick={() => openSheet({ name: 'pocket', id: p.id, view })} className="pr97" style={{ background: tint(p.hue), borderRadius: 24, padding: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 10, transition: 'transform .15s ease' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 4 }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
-              <span style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: 'var(--glass)', position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 700, color: ink(p.hue), flex: 'none' }}>{glyph(p.initial)}<Fill src={p.photoBg} /></span>
-              <span style={{ minWidth: 0, fontSize: 14, fontWeight: 600, color: ink(p.hue), lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'break-word' }}>{p.name}</span>
+              <span style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: 'var(--glass)', position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 700, color: ink(p.hue), flex: 'none' }}>{glyph(p.initial)}<Fill src={p.photoBg} /></span>
+              <span style={{ minWidth: 0, fontSize: 15, fontWeight: 600, color: ink(p.hue), lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'break-word' }}>{p.name}</span>
             </span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {off ? <>
-              <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-0.02em', color: left < 0 ? RED : ink(p.hue), lineHeight: 1.3 }}>{left < 0 ? fmt(left) : 'No spending today'}</span>
+              <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', color: left < 0 ? RED : ink(p.hue), lineHeight: 1.3 }}>{left < 0 ? fmt(left) : 'No spending today'}</span>
               <span style={{ fontSize: 12, color: ink(p.hue), opacity: 0.8 }}>{off}</span>
             </> : <>
               {/* The ring sits beside the amount, so the name above gets the card's whole width. */}
@@ -343,19 +343,19 @@ function PocketGrid({ items, tour, view }: { items: { p: PocketStats; left: numb
 }
 
 function EmptyHint({ text, onClick }: { text: string; onClick: () => void }) {
-  return <div onClick={onClick} style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, fontSize: 14, color: 'var(--color-neutral-700)', cursor: 'pointer' }}>{text}</div>;
+  return <div onClick={onClick} style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, fontSize: 15, color: 'var(--color-neutral-700)', cursor: 'pointer' }}>{text}</div>;
 }
 
 /** Under "This month": what the month's finished weeks left over (or went over). That money is gone once a week closes. */
 function SavedNote({ amt, weeks }: { amt: number; weeks: boolean }) {
   const up = amt > 0;
   return (
-    <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface)', borderRadius: 16, padding: '10px 12px', color: 'var(--color-neutral-900)' }}>
+    <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface)', borderRadius: 14, padding: '10px 12px', color: 'var(--color-neutral-900)' }}>
       <span aria-hidden="true" style={{ width: 30, height: 30, borderRadius: 999, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: up ? 'var(--stamp-tint)' : 'var(--color-accent-100)', color: up ? 'var(--stamp)' : 'var(--color-accent-800)' }}>
         {up ? <I.Check size={16} sw={2.6} /> : <I.Alert size={16} sw={2.4} />}
       </span>
       <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <b style={{ fontSize: 14 }}>{up ? `You had ${fmt(amt)} left over` : `You went ${fmt(-amt)} over`}</b>
+        <b style={{ fontSize: 15 }}>{up ? `You had ${fmt(amt)} left over` : `You went ${fmt(-amt)} over`}</b>
         <small style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{weeks ? 'in weeks that already closed this month' : 'in periods that already closed this month'}</small>
       </span>
     </div>

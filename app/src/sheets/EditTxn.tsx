@@ -31,7 +31,7 @@ export function deleteTxn(kind: 'expense' | 'income', id: string): boolean {
 }
 
 const chip = (on: boolean) => ({ background: on ? TEXT : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT });
-const acctBtn = (on: boolean, hue: number) => ({ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 18, border: `2px solid ${on ? ink(hue) : 'var(--surface)'}`, background: on ? tint(hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: TEXT }) as const;
+const acctBtn = (on: boolean, hue: number) => ({ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${on ? ink(hue) : 'var(--surface)'}`, background: on ? tint(hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: TEXT }) as const;
 
 /** Edit or delete an expense or income after it was added; balances follow the changes. */
 export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; id: string; back?: Sheet }) {
@@ -51,11 +51,11 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
   const [confirmDel, setConfirmDel] = useState(false);
   const [incCat, setIncCat] = useState(inc ? incCatOf(d, inc) : '');
 
-  if (!t) return <SheetFrame title="Transaction"><span style={{ fontSize: 14, color: 'var(--color-neutral-700)' }}>This transaction no longer exists.</span></SheetFrame>;
+  if (!t) return <SheetFrame title="Transaction"><span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>This transaction no longer exists.</span></SheetFrame>;
   if (inc?.interest) {
     return (
       <SheetFrame title="Interest">
-        <span style={{ fontSize: 14, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>
+        <span style={{ fontSize: 15, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>
           This is the interest {d.accounts.find(a => a.id === inc.a)?.name || 'the account'} earned this month ({fmt(inc.amt)}). It's calculated automatically from the account's % E.A., so it can't be edited. To change it, edit the account's annual return.
         </span>
       </SheetFrame>
@@ -119,7 +119,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
           <FieldLabel>Pocket</FieldLabel>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {d.pockets.map(p => <PickChip key={p.id} st={{ name: p.name, initial: p.photo ? '' : p.emoji || p.name.charAt(0), photoBg: p.photo ? `url(${p.photo})` : 'none' }} on={p.id === pocket} hue={p.hue} onClick={() => setPocket(p.id)} />)}
-            <button onClick={() => setPocket('')} style={{ height: 44, padding: '0 14px', borderRadius: 999, border: 0, ...chip(pocket === ''), fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>No pocket</button>
+            <button onClick={() => setPocket('')} style={{ height: 44, padding: '0 14px', borderRadius: 999, border: 0, ...chip(pocket === ''), fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>No pocket</button>
           </div>
         </>}
 
@@ -127,7 +127,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
         <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
           {accounts.map(a => (
             <button key={a.id} onClick={() => setAcct(a.id)} style={acctBtn(a.id === acct, a.hue)}>
-              <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>{a.name}</span>
+              <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{a.name}</span>
               <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{a.type === 'card' ? `${fmt(a.bal)} owed` : fmt(a.bal)}</span>
             </button>
           ))}
@@ -147,7 +147,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
 
         {(e?.ruleId || inc?.ruleId) && <span style={{ margin: '12px 4px 0', fontSize: 12, color: 'var(--color-neutral-600)' }}>This came from a scheduled item. Editing it only changes this one; deleting it won't charge it again.</span>}
         {splitTotal > 0 && (
-          <div style={{ marginTop: 14, background: 'oklch(0.95 0.045 155)', borderRadius: 16, padding: '10px 12px', fontSize: 13, lineHeight: 1.4, color: 'oklch(0.36 0.08 155)' }}>
+          <div style={{ marginTop: 14, background: 'oklch(0.95 0.045 155)', borderRadius: 14, padding: '10px 12px', fontSize: 13, lineHeight: 1.4, color: 'oklch(0.36 0.08 155)' }}>
             {fmt(splitTotal)} of this income was split into {splitNames || 'your pockets'}. Deleting it takes that money back out of those pockets{num(amt) > 0 && num(amt) < splitTotal ? `. With ${fmt(num(amt))}, each pocket's share is reduced to match` : ''}.
           </div>
         )}

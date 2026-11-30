@@ -99,7 +99,7 @@ export function StreakStamp({ n }: { n: number }) {
   return (
     <div aria-live="polite" style={{ position: 'absolute', inset: 0, zIndex: 40, pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div className="stamp-drop" style={{ width: 210, height: 210 }}><Seal n={n} /></div>
-      <div role="status" className="stamp-note" style={{ position: 'absolute', left: 18, right: 18, bottom: 'calc(var(--tb) + 82px)', maxWidth: 460, margin: '0 auto', background: 'var(--color-text)', color: 'var(--on-text)', padding: '14px 18px', borderRadius: 999, fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 10, boxShadow: 'var(--shadow-lg)' }}>
+      <div role="status" className="stamp-note" style={{ position: 'absolute', left: 18, right: 18, bottom: 'calc(var(--tb) + 82px)', maxWidth: 460, margin: '0 auto', background: 'var(--color-text)', color: 'var(--on-text)', padding: '14px 18px', borderRadius: 999, fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 10, boxShadow: 'var(--shadow-lg)' }}>
         <I.Check size={16} sw={2.5} />
         <span>{n === 1 ? 'Day stamped. Your streak starts today.' : `Day stamped. ${n} days in a row.`}</span>
       </div>
@@ -118,11 +118,11 @@ export function StreakShare() {
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 22, textAlign: 'center' }}>
         <div className="stamp-hold" style={{ width: 'min(78vw, 320px)', aspectRatio: '1' }}><Seal n={n} /></div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1 }}>{n > 0 ? (n === 1 ? '1 day in a row up to date' : `${n} days in a row up to date`) : 'Start your streak today'}</span>
+          <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1 }}>{n > 0 ? (n === 1 ? '1 day in a row up to date' : `${n} days in a row up to date`) : 'Start your streak today'}</span>
           <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>{best > n ? `${fmtDay(t, { day: 'numeric', month: 'long', year: 'numeric' })} · Best streak: ${best} days` : fmtDay(t, { day: 'numeric', month: 'long', year: 'numeric' })}</span>
         </div>
       </div>
-      <div aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 18, fontWeight: 800, letterSpacing: '0.14em', color: 'var(--brand)' }}>
+      <div aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 17, fontWeight: 800, letterSpacing: '0.14em', color: 'var(--brand)' }}>
         <img src="./pockets-mark.svg" alt="" width={28} height={28} />POCKETS
       </div>
     </div>
@@ -140,7 +140,7 @@ export function StreakStrip() {
       <button type="button" onClick={() => setUI({ page: 'trophies' })} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, border: 0, background: 'transparent', font: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer', padding: 0 }}>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
         <span style={{ fontSize: 15, fontWeight: 700 }}>{n > 0 ? (n === 1 ? '1 day in a row up to date' : `${n} days in a row up to date`) : 'Start your streak today'}</span>
-        <span style={{ fontSize: 12.5, color: 'var(--color-neutral-700)' }}>{best > 0 ? (best === 1 ? 'Best streak: 1 day' : `Best streak: ${best} days`) : 'Log an expense or tap "I spent nothing"'}</span>
+        <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{best > 0 ? (best === 1 ? 'Best streak: 1 day' : `Best streak: ${best} days`) : 'Log an expense or tap "I spent nothing"'}</span>
       </span>
       <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--brand)', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 2 }}>{`Achievements ${earned}/${ACHIEVEMENTS.length}`}<I.Chevron size={14} /></span>
       </button>
@@ -206,7 +206,7 @@ export function TrophiesPage() {
 function Stat({ n, label }: { n: number; label: string }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums' }}>{n}</span>
+      <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums' }}>{n}</span>
       <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', lineHeight: 1.25 }}>{label}</span>
     </div>
   );
@@ -216,14 +216,14 @@ function Badge({ a, d, at, today }: { a: (typeof ACHIEVEMENTS)[number]; d: Data;
   const [bg, fg] = TONE[a.group];
   const p = !at && a.progress ? a.progress(d, today) : 0;
   return (
-    <div style={{ background: 'var(--surface)', borderRadius: 20, padding: 14, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+    <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 14, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
       <div className="hex" aria-hidden="true" style={{ background: at ? bg : 'var(--color-neutral-200)', color: at ? fg : 'var(--color-neutral-600)' }} translate="no">
         {secret ? '?' : a.mark}
       </div>
-      <span style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.25, color: at ? 'var(--color-text)' : 'var(--color-neutral-700)' }}>{secret ? 'Hidden achievement' : a.name}</span>
-      <span style={{ fontSize: 12.5, lineHeight: 1.35, color: 'var(--color-neutral-700)' }}>{secret ? 'Keep using POCKETS to find it' : a.desc}</span>
+      <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.25, color: at ? 'var(--color-text)' : 'var(--color-neutral-700)' }}>{secret ? 'Hidden achievement' : a.name}</span>
+      <span style={{ fontSize: 12, lineHeight: 1.35, color: 'var(--color-neutral-700)' }}>{secret ? 'Keep using POCKETS to find it' : a.desc}</span>
       {at ? <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--brand)' }}>{`Earned ${shortDate(at)}`}</span>
-        : p > 0 && <div role="progressbar" aria-valuenow={Math.round(p * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={`${a.name} progress`} style={{ height: 6, borderRadius: 9, background: 'var(--color-neutral-200)', overflow: 'hidden', marginTop: 2 }}><div style={{ width: `${p * 100}%`, height: '100%', background: 'var(--brand)', borderRadius: 9 }} /></div>}
+        : p > 0 && <div role="progressbar" aria-valuenow={Math.round(p * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={`${a.name} progress`} style={{ height: 6, borderRadius: 10, background: 'var(--color-neutral-200)', overflow: 'hidden', marginTop: 2 }}><div style={{ width: `${p * 100}%`, height: '100%', background: 'var(--brand)', borderRadius: 10 }} /></div>}
     </div>
   );
 }

@@ -29,11 +29,11 @@ export function PushToggle() {
   };
   return (<>
     <FieldLabel m="18px 4px 0">Notifications</FieldLabel>
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', borderRadius: 20, padding: '14px 16px', marginTop: 8 }}>
-      <span aria-hidden="true" style={{ fontSize: 22, color: 'var(--brand)', display: 'inline-flex' }}>{glyph('pk:bell')}</span>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', borderRadius: 24, padding: '14px 16px', marginTop: 8 }}>
+      <span aria-hidden="true" style={{ fontSize: 20, color: 'var(--brand)', display: 'inline-flex' }}>{glyph('pk:bell')}</span>
       <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontSize: 15, fontWeight: 700 }}>Lock-screen notifications</span>
-        <span style={{ fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{busy ? 'One moment…' : sub}</span>
+        <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{busy ? 'One moment…' : sub}</span>
       </span>
       <span style={{ opacity: can ? 1 : 0.4, pointerEvents: can ? 'auto' : 'none' }}><Toggle on={on} onChange={flip} label="Lock-screen notifications" /></span>
     </div>
@@ -57,10 +57,10 @@ function PushCheck() {
   const warn = st && st !== 'loading' && st.overdue ? `⚠️ ${st.overdue} reminder${st.overdue === 1 ? ' is' : 's are'} late: the server isn't sending on schedule. Check the cron trigger in Cloudflare (Settings → Trigger events → */5 * * * *).` : null;
   const btn = { flex: 1, height: 38, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-text)', fontSize: 13, fontWeight: 700, cursor: 'pointer' } as const;
   return (
-    <div style={{ marginTop: 8, background: 'var(--surface)', borderRadius: 20, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <span style={{ fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{line}</span>
-      {warn && <span role="alert" style={{ fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-accent-700)', fontWeight: 600 }}>{warn}</span>}
-      {msg && <span style={{ fontSize: 12.5, lineHeight: 1.4, fontWeight: 600 }}>{msg}</span>}
+    <div style={{ marginTop: 8, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{line}</span>
+      {warn && <span role="alert" style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-accent-700)', fontWeight: 600 }}>{warn}</span>}
+      {msg && <span style={{ fontSize: 12, lineHeight: 1.4, fontWeight: 600 }}>{msg}</span>}
       <div style={{ display: 'flex', gap: 6 }}>
         <button style={btn} onClick={async () => { setMsg('Sending…'); const r = await sendTestPush(); setMsg(!r ? 'Couldn\'t reach the notification server.' : r.ok ? 'Sent. Lock your phone: it should arrive in a few seconds.' : r.gone ? 'Apple says this phone turned notifications off. Turn the switch off and on again.' : `Not sent${r.status ? ` (Apple answered ${r.status})` : ''}${r.error ? `: ${r.error}` : ''}.`); }}>Send a test</button>
         <button style={btn} onClick={async () => { setMsg('Sending reminders…'); const r = await syncRemindersNow(d); setMsg(r.saved ? `Saved ${r.items} reminder${r.items === 1 ? '' : 's'} on the server.` : r.error ?? 'Not saved.'); load(); }}>Send reminders now</button>

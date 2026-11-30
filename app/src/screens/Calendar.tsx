@@ -62,17 +62,17 @@ export default function CalendarScreen() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ padding: '4px 4px 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.03em' }}>Calendar</span>
+          <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Calendar</span>
           <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>Income, bills, spending and your streak</span>
         </div>
-        <button onClick={flip} aria-pressed={clean} className="hv-n200" style={{ marginTop: 6, flex: 'none', height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <button onClick={flip} aria-pressed={clean} className="hv-n200" style={{ marginTop: 6, flex: 'none', height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
           <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 3, background: clean ? 'transparent' : 'var(--stamp)', border: clean ? '1.5px solid var(--color-neutral-500)' : 0 }} />{clean ? 'Show colors' : 'Hide colors'}
         </button>
       </div>
 
       <StreakStrip />
 
-      <div style={{ background: 'var(--surface)', borderRadius: 28, padding: '16px 14px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '16px 14px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <button onClick={() => go(prevMonthKey(month))} aria-label="Previous month" className="hv-n200" style={{ width: 36, height: 36, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}><I.ChevronLeft size={18} /></button>
           <span onClick={() => go(c.month)} style={{ fontSize: 17, fontWeight: 700, cursor: 'pointer' }}>{monthLabel(month)}</span>
@@ -107,7 +107,7 @@ export default function CalendarScreen() {
           })}
         </div>
         {/* Legend in two lines: what the dots mean (money), then what the day colours mean (streak). */}
-        <div style={{ display: clean ? 'none' : 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 600, color: 'var(--color-neutral-600)', paddingTop: 4 }}>
+        <div style={{ display: clean ? 'none' : 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600, color: 'var(--color-neutral-600)', paddingTop: 4 }}>
           <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
             {[[GREEN, 'Income'], [BILL, 'Bills'], ...(cardTotal || d.bills.some(b => b.kind === 'CardPayment') ? [[CARD, 'Cards']] : []), [SPEND, 'Spending']].map(([col, l]) => (
               <span key={l} style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 7, height: 7, borderRadius: 999, background: col }} />{l}</span>
@@ -115,7 +115,7 @@ export default function CalendarScreen() {
           </div>
           <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
             {[['var(--stamp-tint)', 'var(--stamp)', 'Stamped'], ['color-mix(in srgb, var(--brand) 13%, transparent)', 'var(--color-text)', 'Nothing spent'], ['var(--safe-y-bg)', 'var(--safe-y-amt)', 'Logged late'], ['var(--safe-r-bg)', 'var(--safe-r-amt)', 'Not logged']].map(([bg, fg, l]) => (
-              <span key={l} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ width: 16, height: 16, borderRadius: 5, background: bg, color: fg, fontSize: 9, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>1</span>{l}</span>
+              <span key={l} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ width: 16, height: 16, borderRadius: 5, background: bg, color: fg, fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>1</span>{l}</span>
             ))}
             <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ width: 16, height: 16, borderRadius: 5, outline: '1.5px dashed var(--brand)', outlineOffset: -1.5 }} />Today</span>
           </div>
@@ -147,7 +147,7 @@ export default function CalendarScreen() {
         })}
         {selIncome.map((t, i) => (
           <SwipeRow key={t.id} kind="income" id={t.id}><div onClick={() => openSheet({ name: 'txn', kind: 'income', id: t.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: `1px solid ${i === selIncome.length - 1 && !selSpent.length ? 'transparent' : LINE}`, cursor: 'pointer' }}>
-            <div style={{ width: 40, height: 40, borderRadius: 999, background: tint(150), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flex: 'none', color: ink(150) }}>{glyph('pk:money')}</div>
+            <div style={{ width: 40, height: 40, borderRadius: 999, background: tint(150), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, flex: 'none', color: ink(150) }}>{glyph('pk:money')}</div>
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: 15, fontWeight: 600 }}>{t.note}</span>
               <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>Income · {d.accounts.find(a => a.id === t.a)?.name || ''}</span>
@@ -165,7 +165,7 @@ export default function CalendarScreen() {
             <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{v.amtFmt}</span>
           </div></SwipeRow>
         ))}
-        {!selEvents.length && !selSpent.length && !selIncome.length && <div style={{ padding: '14px 0', fontSize: 14, color: 'var(--color-neutral-700)' }}>Nothing on this day.</div>}
+        {!selEvents.length && !selSpent.length && !selIncome.length && <div style={{ padding: '14px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>Nothing on this day.</div>}
       </ListCard>
       {late.has(sel) && <span style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--safe-r-label)', fontWeight: 600 }}>This day was logged later, so it doesn't count for your streak.</span>}
       <ZeroDayButton day={sel} />
@@ -188,7 +188,7 @@ export default function CalendarScreen() {
             </div>
           );
         })}
-        {d.bills.length === 0 && <div style={{ padding: '14px 0', fontSize: 14, color: 'var(--color-neutral-700)' }}>Nothing scheduled yet. Add your salary, rent or subscriptions.</div>}
+        {d.bills.length === 0 && <div style={{ padding: '14px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>Nothing scheduled yet. Add your salary, rent or subscriptions.</div>}
       </ListCard>
       <button data-tour="add-schedule" onClick={() => openSheet({ name: 'schedule', id: null, day: selDay })} className="hv-white" style={{ height: 50, borderRadius: 999, border: '2px dashed var(--color-neutral-400)', background: 'transparent', color: TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         <I.Plus size={18} />
@@ -226,13 +226,13 @@ function RemindersBlock() {
       ))}
       {!list.length && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 0' }}>
-          <span style={{ fontSize: 14, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>A daily nudge makes it easy to log what you spend before you forget.</span>
-          <button onClick={() => { setData(x => ({ reminders: [...remindersOf(x), nightly(uid('rem'))] })); flash('Reminder set for 21:00'); }} className="hv-acc600" style={{ alignSelf: 'flex-start', height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Remind me every night at 9:00</button>
+          <span style={{ fontSize: 15, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>A daily nudge makes it easy to log what you spend before you forget.</span>
+          <button onClick={() => { setData(x => ({ reminders: [...remindersOf(x), nightly(uid('rem'))] })); flash('Reminder set for 21:00'); }} className="hv-acc600" style={{ alignSelf: 'flex-start', height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Remind me every night at 9:00</button>
         </div>
       )}
     </ListCard>
     {list.length > 0 && !pushOn() && (
-      <button onClick={() => openSheet({ name: 'appSettings' })} className="hv-n100" style={{ display: 'flex', alignItems: 'center', gap: 10, border: 0, background: 'var(--surface)', borderRadius: 18, padding: '12px 14px', color: TEXT, textAlign: 'left', cursor: 'pointer' }}>
+      <button onClick={() => openSheet({ name: 'appSettings' })} className="hv-n100" style={{ display: 'flex', alignItems: 'center', gap: 10, border: 0, background: 'var(--surface)', borderRadius: 14, padding: '12px 14px', color: TEXT, textAlign: 'left', cursor: 'pointer' }}>
         <I.Bell size={18} />
         <span style={{ flex: 1, fontSize: 13, lineHeight: 1.4 }}>Lock-screen notifications are off, so reminders only show inside Pockets. Turn them on in Settings.</span>
         <I.Chevron size={16} color="var(--color-neutral-500)" />
@@ -261,14 +261,14 @@ function NotificationCenter() {
         <button key={n.id} onClick={() => open(n)} style={{ width: '100%', display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 0', border: 0, borderBottom: i === arr.length - 1 ? 0 : `1px solid ${LINE}`, background: 'transparent', color: TEXT, textAlign: 'left', cursor: 'pointer', font: 'inherit' }}>
           <span style={{ width: 36, height: 36, borderRadius: 999, background: NOTIF_TONE[n.kind].bg, color: NOTIF_TONE[n.kind].fg, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><NotifIcon kind={n.kind} /></span>
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: 14.5, fontWeight: n.read ? 600 : 800 }}>{n.title}</span>
-            <span style={{ fontSize: 12.5, color: 'var(--color-neutral-700)', lineHeight: 1.35 }}>{n.body}</span>
+            <span style={{ fontSize: 15, fontWeight: n.read ? 600 : 800 }}>{n.title}</span>
+            <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', lineHeight: 1.35 }}>{n.body}</span>
             <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-neutral-500)', marginTop: 2 }}>{relDay(n.date, today)}</span>
           </span>
           {!n.read && <span aria-label="New" style={{ width: 8, height: 8, borderRadius: 99, background: 'var(--color-accent)', marginTop: 6, flex: 'none' }} />}
         </button>
       ))}
-      {!list.length && <div style={{ padding: '14px 0', fontSize: 14, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>You're all caught up. Bills, money that moves on its own, budget warnings, trips and your reminders show up here.</div>}
+      {!list.length && <div style={{ padding: '14px 0', fontSize: 15, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>You're all caught up. Bills, money that moves on its own, budget warnings, trips and your reminders show up here.</div>}
     </ListCard>
   </>;
 }

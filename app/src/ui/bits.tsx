@@ -12,7 +12,7 @@ export const s = (o: CSSProperties) => o;
 export function SectionHead({ title, right, onRight, muted }: { title: string; right?: ReactNode; onRight?: () => void; muted?: boolean }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '10px 4px 0' }}>
-      <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}>{title}</span>
+      <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>{title}</span>
       {right != null && (
         <span onClick={onRight} className={onRight && !muted ? 'sec-link' : undefined} style={onRight && !muted ? { fontSize: 13, color: 'var(--brand)', fontWeight: 600, cursor: 'pointer' } : { fontSize: 13, color: 'var(--color-neutral-700)' }}>{right}</span>
       )}
@@ -76,7 +76,7 @@ export function DateField({ value, onChange, today }: { value: string; onChange:
       <FieldLabel m="14px 4px 6px">Date</FieldLabel>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <input type="date" aria-label="Date" value={value} onChange={e => onChange(e.target.value || today)} style={{ ...textInput, flex: 1, minWidth: 0, fontWeight: 600, minHeight: 52, WebkitAppearance: 'none', appearance: 'none' }} />
-        {value !== today && <button type="button" onClick={() => onChange(today)} className="hv-n200" style={{ height: 44, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--brand)', fontSize: 14, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>Today</button>}
+        {value !== today && <button type="button" onClick={() => onChange(today)} className="hv-n200" style={{ height: 44, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--brand)', fontSize: 15, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>Today</button>}
       </div>
     </>
   );
@@ -90,24 +90,24 @@ export function GhostDanger({ children, onClick }: { children: ReactNode; onClic
 export function BigAmount({ value, onChange, autoFocus, mt = 12 }: { value: string; onChange: (v: string) => void; autoFocus?: boolean; mt?: number }) {
   return (
     <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginTop: mt, background: 'var(--surface)', borderRadius: 24, padding: '16px 20px' }}>
-      <span style={{ fontSize: 40, fontWeight: 700, color: 'var(--color-neutral-400)' }}>{curSymbol()}</span>
+      <span style={{ fontSize: 44, fontWeight: 700, color: 'var(--color-neutral-400)' }}>{curSymbol()}</span>
       <MoneyInput value={value} onChange={onChange} autoFocus={autoFocus}
-        style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 40, fontWeight: 700, letterSpacing: '-0.03em', color: TEXT, padding: 0, outline: 'none' }} />
+        style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 44, fontWeight: 700, letterSpacing: '-0.03em', color: TEXT, padding: 0, outline: 'none' }} />
     </div>
   );
 }
 
 export function SmallAmount({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 18, padding: '13px 18px' }}>
-      <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--color-neutral-400)' }}>{curSymbol()}</span>
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 18px' }}>
+      <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>{curSymbol()}</span>
       <MoneyInput value={value} onChange={onChange}
-        style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 18, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
+        style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
     </div>
   );
 }
 
-export const textInput: CSSProperties = { border: 0, borderRadius: 18, background: 'var(--surface)', fontSize: 16, color: TEXT, padding: '15px 18px', outline: 'none', minWidth: 0 };
+export const textInput: CSSProperties = { border: 0, borderRadius: 14, background: 'var(--surface)', fontSize: 17, color: TEXT, padding: '15px 18px', outline: 'none', minWidth: 0 };
 
 /** Circle with a pocket's emoji/initial, or its photo. */
 /** A photo filling its round or rounded box. It's a real <img> (not a CSS background) so a new photo shows right away
@@ -129,7 +129,7 @@ export function PickChip({ st, on, hue, onClick, icon }: { st: { name: string; i
   return (
     <button onClick={onClick} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px 8px 8px', borderRadius: 999, border: `2px solid ${on ? ink(hue) : 'var(--surface)'}`, background: on ? ink(hue) : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT, cursor: 'pointer', transition: 'background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease' }}>
       <span style={{ width: 24, height: 24, borderRadius: 999, backgroundColor: on ? 'rgba(255,255,255,.25)' : tint(hue), position: 'relative', overflow: 'hidden', color: on ? 'var(--on-text)' : ink(hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>{icon ?? glyph(st.initial)}<Fill src={st.photoBg} /></span>
-      <span style={{ fontSize: 14, fontWeight: 600 }}>{st.name}</span>
+      <span style={{ fontSize: 15, fontWeight: 600 }}>{st.name}</span>
     </button>
   );
 }

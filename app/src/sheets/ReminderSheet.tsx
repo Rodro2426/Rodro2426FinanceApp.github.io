@@ -56,12 +56,12 @@ export function ReminderSheet({ id }: { id: string | null }) {
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
           {preset('Every day', ALL_WEEK)}{preset('Weekdays', WEEKDAYS)}{preset('Weekends', WEEKEND)}
         </div>
-        {!days.length && <span style={{ margin: '6px 4px 0', fontSize: 12.5, color: 'var(--color-accent-700)' }}>Pick at least one day.</span>}
-        <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 22, padding: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
+        {!days.length && <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-accent-700)' }}>Pick at least one day.</span>}
+        <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 24, padding: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
           <span style={{ flex: 1, fontSize: 15, fontWeight: 700 }}>On</span>
           <Toggle on={on} onChange={setOn} label="Reminder on" />
         </div>
-        <span style={{ margin: '8px 4px 0', fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>It arrives on your lock screen (with notifications on) and in the notification center. Tapping it opens New expense.</span>
+        <span style={{ margin: '8px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>It arrives on your lock screen (with notifications on) and in the notification center. Tapping it opens New expense.</span>
         <PrimaryBtn onClick={save} disabled={bad} mt={16}>{old ? 'Save reminder' : 'Create reminder'}</PrimaryBtn>
         {old && <GhostDanger onClick={remove}>{confirmDel ? 'Tap again to delete' : 'Delete reminder'}</GhostDanger>}
       </div>

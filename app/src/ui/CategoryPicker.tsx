@@ -71,16 +71,16 @@ export function CategoryPicker({ value, onChange, compact }: { value: CatPick; o
     return (
       <div style={{ background: 'var(--surface)', borderRadius: compact ? 16 : 20, padding: compact ? 8 : 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ width: 36, height: 36, borderRadius: 12, background: tint(h), color: ink(h), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 800, flex: 'none' }}>{initialOf(cat)}</span>
-          <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cat}</span>
+          <span style={{ width: 36, height: 36, borderRadius: 14, background: tint(h), color: ink(h), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 800, flex: 'none' }}>{initialOf(cat)}</span>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cat}</span>
           <button onClick={() => setEditing(true)} style={{ height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Change</button>
         </div>
         {/* Subcategory: a simple list to choose from, plus "New…" */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--color-neutral-700)', width: 92, flex: 'none' }}>Subcategory</span>
+          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)', width: 92, flex: 'none' }}>Subcategory</span>
           {newSub === null ? (
             <select value={sub} onChange={e => (e.target.value === '__new' ? setNewSub('') : onChange([cat, e.target.value]))} aria-label="Subcategory"
-              style={{ flex: 1, minWidth: 0, height: 38, borderRadius: 12, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 15, fontWeight: 600, padding: '0 10px' }}>
+              style={{ flex: 1, minWidth: 0, height: 38, borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 15, fontWeight: 600, padding: '0 10px' }}>
               {subs.map(s => <option key={s} value={s}>{s}</option>)}
               {!subs.includes(sub) && sub && <option value={sub}>{sub}</option>}
               <option value="__new">+ New subcategory…</option>
@@ -88,8 +88,8 @@ export function CategoryPicker({ value, onChange, compact }: { value: CatPick; o
           ) : (
             <span style={{ flex: 1, display: 'flex', gap: 6 }}>
               <input autoFocus value={newSub} onChange={e => setNewSub(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addSub(); }} placeholder="New subcategory" aria-label="New subcategory"
-                style={{ flex: 1, minWidth: 0, height: 38, borderRadius: 12, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 16, padding: '0 10px', outline: 'none' }} />
-              <button onClick={addSub} style={{ height: 38, padding: '0 12px', borderRadius: 12, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Add</button>
+                style={{ flex: 1, minWidth: 0, height: 38, borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 17, padding: '0 10px', outline: 'none' }} />
+              <button onClick={addSub} style={{ height: 38, padding: '0 12px', borderRadius: 14, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Add</button>
             </span>
           )}
         </div>
@@ -103,11 +103,11 @@ export function CategoryPicker({ value, onChange, compact }: { value: CatPick; o
         <I.Search size={16} color="var(--color-neutral-600)" />
         <input value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (matches.length) pick(matches[0]); else create(); } }}
           placeholder="Search or create a category" aria-label="Search categories" autoFocus={!!cat}
-          style={{ flex: 1, minWidth: 0, height: 42, border: 0, background: 'transparent', color: TEXT, fontSize: 16, outline: 'none' }} />
+          style={{ flex: 1, minWidth: 0, height: 42, border: 0, background: 'transparent', color: TEXT, fontSize: 17, outline: 'none' }} />
         {cat && <button onClick={() => { setEditing(false); setQ(''); }} style={{ border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 4 }}>Cancel</button>}
       </div>
       {!qs ? <>
-        <span style={{ margin: '4px 8px 0', fontSize: 11.5, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--color-neutral-600)' }}>Recent</span>
+        <span style={{ margin: '4px 8px 0', fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--color-neutral-600)' }}>Recent</span>
         {recent.map((v, i) => row(v, `r${i}`))}
       </> : <>
         {matches.map((v, i) => row(v, `m${i}`))}
@@ -161,24 +161,24 @@ export function IncomeCategoryPicker({ value, onChange }: { value: string; onCha
   );
 
   if (value && !editing) return (
-    <div style={{ background: 'var(--surface)', borderRadius: 20, padding: 10, display: 'flex', alignItems: 'center', gap: 10 }}>
+    <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 10, display: 'flex', alignItems: 'center', gap: 10 }}>
       {badge(value, 36, 12, 15)}
-      <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{value}</span>
+      <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{value}</span>
       <button onClick={() => setEditing(true)} style={{ height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Change</button>
     </div>
   );
 
   return (
-    <div aria-label="Income category" style={{ background: 'var(--surface)', borderRadius: 20, padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div aria-label="Income category" style={{ background: 'var(--surface)', borderRadius: 24, padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--color-neutral-100)', borderRadius: 14, padding: '0 12px' }}>
         <I.Search size={16} color="var(--color-neutral-600)" />
         <input value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (matches.length) pick(matches[0]); else create(); } }}
           placeholder="Search or create a category" aria-label="Search categories" autoFocus={!!value}
-          style={{ flex: 1, minWidth: 0, height: 42, border: 0, background: 'transparent', color: TEXT, fontSize: 16, outline: 'none' }} />
+          style={{ flex: 1, minWidth: 0, height: 42, border: 0, background: 'transparent', color: TEXT, fontSize: 17, outline: 'none' }} />
         {value && <button onClick={() => { setEditing(false); setQ(''); }} style={{ border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 4 }}>Cancel</button>}
       </div>
       {!qs ? <>
-        <span style={{ margin: '4px 8px 0', fontSize: 11.5, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--color-neutral-600)' }}>Recent</span>
+        <span style={{ margin: '4px 8px 0', fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--color-neutral-600)' }}>Recent</span>
         {recent.map((k, i) => row(k, `r${i}`))}
       </> : <>
         {matches.map((k, i) => row(k, `m${i}`))}

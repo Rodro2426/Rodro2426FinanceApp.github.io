@@ -20,9 +20,9 @@ export function CdtBadge({ bank, hue, size = 40 }: { bank: string; hue: number; 
   return <span style={{ width: size, height: size, borderRadius: size * 0.32, background: tint(hue), color: ink(hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: size * 0.4, flex: 'none' }}>{bank.trim().charAt(0).toUpperCase() || 'C'}</span>;
 }
 
-const chip = (on: boolean) => ({ height: 36, padding: '0 13px', borderRadius: 999, border: 0, background: on ? TEXT : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT, fontSize: 13.5, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' as const, flex: 'none' as const });
+const chip = (on: boolean) => ({ height: 36, padding: '0 13px', borderRadius: 999, border: 0, background: on ? TEXT : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' as const, flex: 'none' as const });
 const row = (l: string, v: string, col = TEXT, last = false) => (
-  <div key={l} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '9px 0', borderBottom: `1px solid ${last ? 'transparent' : LINE}`, fontSize: 14 }}>
+  <div key={l} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '9px 0', borderBottom: `1px solid ${last ? 'transparent' : LINE}`, fontSize: 15 }}>
     <span style={{ color: 'var(--color-neutral-700)' }}>{l}</span><span style={{ fontWeight: 700, color: col, whiteSpace: 'nowrap', textAlign: 'right' }}>{v}</span>
   </div>
 );
@@ -73,7 +73,7 @@ export function CdtSheet({ id }: { id: string | null }) {
         {view === 'popular' ? (
           <>
             <span style={{ margin: '14px 4px 8px', fontSize: 13, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Pick a bank and a term to fill in the details. Then type the amount and check the rate with the bank before you open it.</span>
-            <div style={{ background: 'var(--surface)', borderRadius: 22, padding: '2px 14px' }}>
+            <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '2px 14px' }}>
               {OFFERS.map((o, i) => (
                 <div key={o.bank} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 0', borderBottom: `1px solid ${i === OFFERS.length - 1 ? 'transparent' : LINE}` }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -88,7 +88,7 @@ export function CdtSheet({ id }: { id: string | null }) {
                     {([90, 180, 360] as Term[]).filter(t => o.rates[t]).map(t => (
                       <button key={t} onClick={() => pick(o.bank, t, o.rates[t]!)} className="hv-n200" style={{ height: 40, padding: '0 12px', borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', color: TEXT, cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', flex: 'none' }}>
                         <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{t} days</span>
-                        <span style={{ fontSize: 14, fontWeight: 800 }}>{pct(o.rates[t]!)} E.A.</span>
+                        <span style={{ fontSize: 15, fontWeight: 800 }}>{pct(o.rates[t]!)} E.A.</span>
                       </button>
                     ))}
                   </div>
@@ -100,18 +100,18 @@ export function CdtSheet({ id }: { id: string | null }) {
           </>
         ) : (
           <>
-            {picked && <div style={{ marginTop: 12, background: 'oklch(0.95 0.045 155)', borderRadius: 16, padding: '10px 12px', fontSize: 13, lineHeight: 1.4, color: 'oklch(0.36 0.08 155)' }}>Filled in from <b>{picked}</b>. Rates are from {OFFERS_AS_OF}: change the rate if your bank offers you a different one.</div>}
+            {picked && <div style={{ marginTop: 12, background: 'oklch(0.95 0.045 155)', borderRadius: 14, padding: '10px 12px', fontSize: 13, lineHeight: 1.4, color: 'oklch(0.36 0.08 155)' }}>Filled in from <b>{picked}</b>. Rates are from {OFFERS_AS_OF}: change the rate if your bank offers you a different one.</div>}
             <FieldLabel m="14px 4px 6px">Bank or entity</FieldLabel>
             <input value={bank} onChange={e => setBank(e.target.value)} placeholder="Bancolombia, Pibank…" list="cdt-banks" style={textInput} />
             <datalist id="cdt-banks">{OFFERS.map(o => <option key={o.bank} value={o.bank} />)}</datalist>
             <FieldLabel m="14px 4px 6px">Amount</FieldLabel>
             <div style={{ ...textInput, display: 'flex', alignItems: 'baseline', gap: 4 }}>
-              <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--color-neutral-400)' }}>$</span>
-              <MoneyInput value={amt} onChange={setAmt} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 18, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
+              <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>$</span>
+              <MoneyInput value={amt} onChange={setAmt} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
             </div>
             <FieldLabel m="14px 4px 6px">Annual rate</FieldLabel>
             <div style={{ ...textInput, display: 'flex', alignItems: 'baseline', gap: 6 }}>
-              <input type="text" inputMode="decimal" placeholder="11,8" value={rate} onChange={e => setRate(rateInput(e.target.value))} aria-label="Annual rate" style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 18, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
+              <input type="text" inputMode="decimal" placeholder="11,8" value={rate} onChange={e => setRate(rateInput(e.target.value))} aria-label="Annual rate" style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
               <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-400)' }}>% E.A.</span>
             </div>
             <FieldLabel m="14px 4px 6px">Term</FieldLabel>
@@ -124,7 +124,7 @@ export function CdtSheet({ id }: { id: string | null }) {
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 8, marginTop: 14 }}>
               <label style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
                 <span style={{ margin: '0 4px', fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Opened on</span>
-                <input type="date" value={start} onChange={e => setStart(e.target.value || todayISO())} style={{ ...textInput, fontWeight: 600, width: '100%', fontSize: 16, minHeight: 52, WebkitAppearance: 'none', appearance: 'none' }} />
+                <input type="date" value={start} onChange={e => setStart(e.target.value || todayISO())} style={{ ...textInput, fontWeight: 600, width: '100%', fontSize: 17, minHeight: 52, WebkitAppearance: 'none', appearance: 'none' }} />
               </label>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
                 <span style={{ margin: '0 4px', fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Matures on</span>
@@ -135,10 +135,10 @@ export function CdtSheet({ id }: { id: string | null }) {
             <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>
               {(Object.keys(PAYOUT_LABEL) as CdtPayout[]).map(k => <button key={k} onClick={() => setPayout(k)} style={chip(payout === k)}>{PAYOUT_LABEL[k]}</button>)}
             </div>
-            <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 20, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={{ fontSize: 14.5, fontWeight: 700 }}>Withhold 4% of the interest</span>
+                  <span style={{ fontSize: 15, fontWeight: 700 }}>Withhold 4% of the interest</span>
                   <span style={{ fontSize: 12, lineHeight: 1.35, color: 'var(--color-neutral-700)' }}>Retención en la fuente. Banks in Colombia keep it from CDT interest; you can claim it back in your tax return.</span>
                 </span>
                 <Toggle on={withholding} onChange={setWithholding} label="Withhold 4%" />
@@ -146,10 +146,10 @@ export function CdtSheet({ id }: { id: string | null }) {
               <div style={{ height: 1, background: LINE }} />
               <label style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={{ fontSize: 14.5, fontWeight: 700 }}>Linked account</span>
+                  <span style={{ fontSize: 15, fontWeight: 700 }}>Linked account</span>
                   <span style={{ fontSize: 12, lineHeight: 1.35, color: 'var(--color-neutral-700)' }}>{payout === 'end' ? 'Where the money goes back at maturity.' : 'Interest lands here on each payment day.'}</span>
                 </span>
-                <select aria-label="Linked account" value={acct} onChange={e => setAcct(e.target.value)} style={{ maxWidth: 150, height: 38, borderRadius: 12, border: 0, background: 'var(--color-neutral-100)', fontWeight: 700, padding: '0 8px', color: TEXT, fontSize: 14 }}>
+                <select aria-label="Linked account" value={acct} onChange={e => setAcct(e.target.value)} style={{ maxWidth: 150, height: 38, borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', fontWeight: 700, padding: '0 8px', color: TEXT, fontSize: 15 }}>
                   <option value="">None</option>
                   {banks.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
                 </select>
@@ -158,7 +158,7 @@ export function CdtSheet({ id }: { id: string | null }) {
                 <div style={{ height: 1, background: LINE }} />
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <span style={{ fontSize: 14.5, fontWeight: 700 }}>Take the money from {fundAcct?.name}</span>
+                    <span style={{ fontSize: 15, fontWeight: 700 }}>Take the money from {fundAcct?.name}</span>
                     <span style={{ fontSize: 12, lineHeight: 1.35, color: short ? RED : 'var(--color-neutral-700)' }}>{short ? `${fundAcct!.name} only has ${fmt(fundAcct!.bal)}.` : fund ? `${fmt(a || 0)} moves out of ${fundAcct?.name} into the CDT. It's not counted as spending.` : 'Turn on if the money for this CDT left that account and you haven\'t logged it.'}</span>
                   </span>
                   <Toggle on={fund} onChange={setFund} label="Take the money from the account" />
@@ -167,9 +167,9 @@ export function CdtSheet({ id }: { id: string | null }) {
             </div>
 
             {v && (
-              <div style={{ marginTop: 14, background: 'oklch(0.95 0.045 155)', borderRadius: 22, padding: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div style={{ marginTop: 14, background: 'oklch(0.95 0.045 155)', borderRadius: 24, padding: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <span style={{ fontSize: 13, fontWeight: 600, color: 'oklch(0.42 0.09 155)' }}>On {longDate(v.end)} you get</span>
-                <span style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em', color: 'oklch(0.3 0.07 155)' }}>{fmt(v.atMaturity)}</span>
+                <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', color: 'oklch(0.3 0.07 155)' }}>{fmt(v.atMaturity)}</span>
                 <span style={{ fontSize: 13, lineHeight: 1.45, color: 'oklch(0.36 0.08 155)' }}>
                   {payout === 'end'
                     ? <>Your {fmt(a)} + <b>{fmt(v.totalNet)}</b> interest{withholding ? ` (${fmt(v.totalGross)} minus ${fmt(v.withheld)} withheld)` : ''}.</>
@@ -218,13 +218,13 @@ export function CdtInfoSheet({ id }: { id: string }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 4 }}>
           <CdtBadge bank={c.bank} hue={c.hue} size={52} />
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: 14, color: 'var(--color-neutral-700)' }}>{c.bank} · {pct(c.rate)} E.A. · {termTxt(c.days)}</span>
+            <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>{c.bank} · {pct(c.rate)} E.A. · {termTxt(c.days)}</span>
             <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em' }}>{fmt(v.status === 'closed' ? c.closed!.amt : v.value)}</span>
             <span style={{ fontSize: 13, fontWeight: 700, color: UP }}>+{fmt(v.earned)} earned{v.status === 'active' ? ` · +${fmt(v.perDay)} a day` : ''}</span>
           </div>
         </div>
 
-        <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 22, padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 24, padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 700 }}>
             <span>{statusTxt}</span><span style={{ color: 'var(--color-neutral-700)' }}>{Math.round(Math.min(1, v.progress) * 100)}%</span>
           </div>
@@ -233,13 +233,13 @@ export function CdtInfoSheet({ id }: { id: string }) {
         </div>
 
         {v.status === 'matured' && (
-          <div style={{ marginTop: 12, background: 'oklch(0.95 0.045 155)', borderRadius: 22, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <span style={{ fontSize: 16, fontWeight: 800, color: 'oklch(0.3 0.07 155)' }}>Your CDT matured: {fmt(v.atMaturity)}</span>
+          <div style={{ marginTop: 12, background: 'oklch(0.95 0.045 155)', borderRadius: 24, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <span style={{ fontSize: 17, fontWeight: 800, color: 'oklch(0.3 0.07 155)' }}>Your CDT matured: {fmt(v.atMaturity)}</span>
             {!renew ? <>
               <span style={{ fontSize: 13, lineHeight: 1.4, color: 'oklch(0.36 0.08 155)' }}>Cash it out once the bank pays you, or renew it if the bank rolled it over.</span>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, fontWeight: 600 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, fontWeight: 600 }}>
                 <span style={{ flex: 1 }}>Send the money to</span>
-                <select aria-label="Cash out to" value={to} onChange={e => setTo(e.target.value)} style={{ maxWidth: 160, height: 38, borderRadius: 12, border: 0, background: 'var(--surface)', fontWeight: 700, padding: '0 8px', color: TEXT, fontSize: 14 }}>
+                <select aria-label="Cash out to" value={to} onChange={e => setTo(e.target.value)} style={{ maxWidth: 160, height: 38, borderRadius: 14, border: 0, background: 'var(--surface)', fontWeight: 700, padding: '0 8px', color: TEXT, fontSize: 15 }}>
                   <option value="">Don't move money</option>
                   {banks.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
                 </select>
@@ -256,7 +256,7 @@ export function CdtInfoSheet({ id }: { id: string }) {
               <div style={{ ...textInput, display: 'flex', alignItems: 'baseline', gap: 6, padding: '12px 16px' }}>
                 <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>New rate</span>
                 <input type="text" inputMode="decimal" value={rRate} onChange={e => setRRate(rateInput(e.target.value))} aria-label="New rate" style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none', textAlign: 'right' }} />
-                <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-neutral-400)' }}>% E.A.</span>
+                <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-400)' }}>% E.A.</span>
               </div>
               <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>
                 {TERMS.map(t => <button key={t} onClick={() => setRDays(t)} style={chip(rDays === t)}>{t} days</button>)}
@@ -269,7 +269,7 @@ export function CdtInfoSheet({ id }: { id: string }) {
           </div>
         )}
 
-        <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 22, padding: '2px 16px 4px' }}>
+        <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: '2px 16px 4px' }}>
           {row('Amount invested', fmt(c.amount))}
           {row('Interest over the term', fmt(v.totalGross))}
           {c.withholding && row('Withholding (4%)', `−${fmt(v.withheld)}`, RED)}
@@ -281,11 +281,11 @@ export function CdtInfoSheet({ id }: { id: string }) {
 
         {ps.length > 1 && <>
           <FieldLabel>Interest payments</FieldLabel>
-          <div style={{ background: 'var(--surface)', borderRadius: 22, padding: '2px 16px' }}>
+          <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '2px 16px' }}>
             {ps.map((p, i) => {
               const done = p.date <= today && (!p.final || v.status === 'closed');
               return (
-                <div key={p.k} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: `1px solid ${i === ps.length - 1 ? 'transparent' : LINE}`, fontSize: 14 }}>
+                <div key={p.k} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: `1px solid ${i === ps.length - 1 ? 'transparent' : LINE}`, fontSize: 15 }}>
                   <span style={{ flex: 1 }}>{longDate(p.date)}{p.final ? ' · with your money back' : ''}</span>
                   <span style={{ fontWeight: 700, color: done ? UP : TEXT }}>+{fmt(p.net)}</span>
                   <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: done ? 'oklch(0.95 0.045 155)' : 'var(--color-neutral-100)', color: done ? 'oklch(0.42 0.09 155)' : 'var(--color-neutral-700)' }}>{done ? 'Paid' : 'Upcoming'}</span>

@@ -23,17 +23,17 @@ const money = (sym: string, n: number) => (moneyHidden() ? (sym === 'US$' ? 'US$
 
 function Money({ value, onChange, sym, label }: { value: string; onChange: (v: string) => void; sym: string; label: string }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 18, padding: '13px 16px' }}>
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 16px' }}>
       <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>{sym}</span>
-      <MoneyInput value={value} onChange={onChange} ariaLabel={label} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 18, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
+      <MoneyInput value={value} onChange={onChange} ariaLabel={label} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
     </div>
   );
 }
 function Pct({ value, onChange, label, ph }: { value: string; onChange: (v: string) => void; label: string; ph: string }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 18, padding: '13px 16px' }}>
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 16px' }}>
       <input type="text" inputMode="decimal" placeholder={ph} value={value} aria-label={label} onChange={e => onChange(e.target.value.replace(/[^\d.,-]/g, ''))}
-        style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 18, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
+        style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
       <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-400)' }}>%</span>
     </div>
   );
@@ -100,9 +100,9 @@ export function FundSheet({ id }: { id: string | null }) {
           {FUND_KINDS.map(([k, label, sub]) => {
             const on = kind === k;
             return (
-              <button key={k} onClick={() => pickKind(k)} aria-pressed={on} style={{ textAlign: 'left', border: 0, borderRadius: 16, padding: '10px 12px', cursor: 'pointer', background: on ? tint(KIND_HUE[k]) : 'var(--surface)', color: on ? ink(KIND_HUE[k]) : TEXT, boxShadow: on ? `inset 0 0 0 2px ${ink(KIND_HUE[k])}` : 'none', display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={{ fontSize: 14, fontWeight: 700 }}>{label}</span>
-                {sub && <span style={{ fontSize: 11.5, lineHeight: 1.3, opacity: 0.8 }}>{sub}</span>}
+              <button key={k} onClick={() => pickKind(k)} aria-pressed={on} style={{ textAlign: 'left', border: 0, borderRadius: 14, padding: '10px 12px', cursor: 'pointer', background: on ? tint(KIND_HUE[k]) : 'var(--surface)', color: on ? ink(KIND_HUE[k]) : TEXT, boxShadow: on ? `inset 0 0 0 2px ${ink(KIND_HUE[k])}` : 'none', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span style={{ fontSize: 15, fontWeight: 700 }}>{label}</span>
+                {sub && <span style={{ fontSize: 11, lineHeight: 1.3, opacity: 0.8 }}>{sub}</span>}
               </button>
             );
           })}
@@ -189,16 +189,16 @@ export function FundInfoSheet({ id }: { id: string }) {
     ['Opened', fmtDay(f.start, { month: 'short', day: 'numeric', year: 'numeric' })], ['Currency', f.currency === 'USD' ? 'Dollars' : 'Pesos']
   ];
   const moves = [...f.moves].sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0));
-  const btn = { flex: 1, height: 44, borderRadius: 999, border: 0, background: 'var(--surface)', color: k, fontSize: 14, fontWeight: 700, cursor: 'pointer' } as const;
+  const btn = { flex: 1, height: 44, borderRadius: 999, border: 0, background: 'var(--surface)', color: k, fontSize: 15, fontWeight: 700, cursor: 'pointer' } as const;
 
   return (
     <SheetFrame title={f.name}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div style={{ background: tint(f.hue), borderRadius: 26, padding: 18, display: 'flex', flexDirection: 'column', gap: 4, color: k }}>
+        <div style={{ background: tint(f.hue), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4, color: k }}>
           <span style={{ fontSize: 13, fontWeight: 600 }}>{f.closed ? `Closed ${fmtDay(f.closed, { month: 'short', day: 'numeric' })}` : v.estimated ? 'Estimated value today' : 'Value'}</span>
           <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1 }}>{f.closed ? money(sym, 0) : `${v.estimated ? '≈ ' : ''}${money(sym, v.value)}`}</span>
           {sym === 'US$' && !f.closed && <span style={{ fontSize: 13 }}>≈ {fmt(localValue(d, f, v.value))}</span>}
-          <span style={{ fontSize: 14, fontWeight: 700, color: v.gain >= 0 ? k : DOWN }}>{v.gain >= 0 ? '+' : '−'}{money(sym, Math.abs(v.gain))} ({(v.gainPct * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 })}%) on {money(sym, v.invested)} put in</span>
+          <span style={{ fontSize: 15, fontWeight: 700, color: v.gain >= 0 ? k : DOWN }}>{v.gain >= 0 ? '+' : '−'}{money(sym, Math.abs(v.gain))} ({(v.gainPct * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 })}%) on {money(sym, v.invested)} put in</span>
           <span style={{ fontSize: 12, lineHeight: 1.4, marginTop: 4 }}>{v.lastValue ? `Last statement: ${money(sym, v.lastValue.amt)} on ${fmtDay(v.lastValue.date, { month: 'short', day: 'numeric' })}${v.daysSince > 0 && f.rate ? `, grown ${v.daysSince} days at ${pct(f.rate)}` : ''}.` : f.rate ? `Estimated from what you put in at ${pct(f.rate)} E.A. Update the balance from your statement for the exact amount.` : 'Add the balance from your statement to see your gain.'}</span>
           {!f.closed && <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
             <button onClick={() => openSheet({ name: 'fundMove', id: f.id, kind: 'in' })} className="hv-w75" style={btn}>Add money</button>
@@ -208,22 +208,22 @@ export function FundInfoSheet({ id }: { id: string }) {
           {locked && !f.closed && <span style={{ fontSize: 12, fontWeight: 700, marginTop: 6 }}>⏳ Minimum stay until {fmtDay(v.freeFrom!, { month: 'short', day: 'numeric' })}: withdrawing before may have a penalty.</span>}
         </div>
 
-        <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 22, padding: '6px 16px' }}>
+        <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: '6px 16px' }}>
           {facts.map(([l, val], i) => (
-            <div key={l} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '9px 0', borderBottom: `1px solid ${i === facts.length - 1 ? 'transparent' : LINE}`, fontSize: 14 }}>
+            <div key={l} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '9px 0', borderBottom: `1px solid ${i === facts.length - 1 ? 'transparent' : LINE}`, fontSize: 15 }}>
               <span style={{ color: 'var(--color-neutral-700)' }}>{l}</span><span style={{ fontWeight: 600, textAlign: 'right' }}>{val}</span>
             </div>
           ))}
         </div>
-        {f.notes && <div style={{ marginTop: 10, background: 'var(--surface)', borderRadius: 18, padding: '12px 16px', fontSize: 14, lineHeight: 1.45, whiteSpace: 'pre-wrap' }}>{f.notes}</div>}
+        {f.notes && <div style={{ marginTop: 10, background: 'var(--surface)', borderRadius: 14, padding: '12px 16px', fontSize: 15, lineHeight: 1.45, whiteSpace: 'pre-wrap' }}>{f.notes}</div>}
 
         <FieldLabel m="16px 4px 6px">History</FieldLabel>
-        <div style={{ background: 'var(--surface)', borderRadius: 22, padding: '2px 16px' }}>
+        <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '2px 16px' }}>
           {moves.map((m, i) => (
             <div key={m.id} style={{ borderBottom: `1px solid ${i === moves.length - 1 ? 'transparent' : LINE}` }}>
               <button onClick={() => setOpen(open === m.id ? null : m.id)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 0', border: 0, background: 'transparent', color: TEXT, cursor: 'pointer', textAlign: 'left' }}>
                 <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontSize: 14.5, fontWeight: 600 }}>{m.note === 'Closed' ? 'Closed the fund' : MOVE_LABEL[m.kind]}</span>
+                  <span style={{ fontSize: 15, fontWeight: 600 }}>{m.note === 'Closed' ? 'Closed the fund' : MOVE_LABEL[m.kind]}</span>
                   <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{fmtDay(m.date, { month: 'short', day: 'numeric', year: 'numeric' })}{m.acct ? ` · ${m.kind === 'in' ? 'from' : 'to'} ${d.accounts.find(a => a.id === m.acct)?.name ?? 'an account'}` : ''}</span>
                 </span>
                 <span style={{ fontSize: 15, fontWeight: 700, color: m.kind === 'in' ? UP : m.kind === 'out' ? DOWN : TEXT }}>{m.kind === 'in' ? '+' : m.kind === 'out' ? '−' : '='}{money(sym, m.amt)}</span>
@@ -235,15 +235,15 @@ export function FundInfoSheet({ id }: { id: string }) {
 
         <button onClick={() => openSheet({ name: 'fund', id: f.id })} className="hv-n200" style={{ marginTop: 14, height: 50, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Edit fund details</button>
         {!f.closed && (!closing
-          ? <button onClick={() => setClosing(true)} style={{ marginTop: 8, height: 46, borderRadius: 999, border: 0, background: 'transparent', color: RED, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Close the fund (take everything out)</button>
-          : <div style={{ marginTop: 10, background: 'var(--surface)', borderRadius: 20, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <span style={{ fontSize: 14, lineHeight: 1.4 }}>Take out about <b>{money(sym, v.value)}</b> and close {f.name}?{locked ? ' It\'s still in its minimum stay, so check for a penalty.' : ''}</span>
+          ? <button onClick={() => setClosing(true)} style={{ marginTop: 8, height: 46, borderRadius: 999, border: 0, background: 'transparent', color: RED, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Close the fund (take everything out)</button>
+          : <div style={{ marginTop: 10, background: 'var(--surface)', borderRadius: 24, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <span style={{ fontSize: 15, lineHeight: 1.4 }}>Take out about <b>{money(sym, v.value)}</b> and close {f.name}?{locked ? ' It\'s still in its minimum stay, so check for a penalty.' : ''}</span>
               <select value={to} onChange={e => setTo(e.target.value)} aria-label="Send the money to" style={{ ...textInput, fontWeight: 600 }}>
                 {banks.map(a => <option key={a.id} value={a.id}>To {a.name}</option>)}
                 <option value="">Don't add it to an account</option>
               </select>
               <PrimaryBtn haptic onClick={() => { setData(x => closeFund(x, f.id, to || undefined)); closeSheet(); flash(`${f.name} closed`); }} mt={4} h={48} fs={15}>Close fund</PrimaryBtn>
-              <button onClick={() => setClosing(false)} style={{ height: 38, border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => setClosing(false)} style={{ height: 38, border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
             </div>)}
       </div>
     </SheetFrame>
@@ -275,7 +275,7 @@ export function FundMoveSheet({ id, kind }: { id: string; kind: FundMove['kind']
           {kind === 'value' ? `Type what your statement or the fund's app says ${f.name} is worth. Right now Pockets estimates ${money(sym, v.value)}.` : kind === 'in' ? 'A new contribution (aporte) to the fund.' : `A withdrawal (retiro). About ${money(sym, v.value)} is in the fund.`}
         </span>
         <Money value={amt} onChange={setAmt} sym={sym} label="Amount" />
-        {tooMuch && <span style={{ margin: '6px 4px 0', fontSize: 12.5, color: RED }}>That's more than the fund has.</span>}
+        {tooMuch && <span style={{ margin: '6px 4px 0', fontSize: 12, color: RED }}>That's more than the fund has.</span>}
         <div style={{ ...half, marginTop: 10 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{small('Date')}{dateInput(date, setDate, 'Date')}</div>
           {kind !== 'value' && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{small(kind === 'in' ? 'Taken from' : 'Sent to')}

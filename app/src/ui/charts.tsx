@@ -57,7 +57,7 @@ export interface Series { name: string; values: number[]; color: string }
 
 export function Legend({ series, line }: { series: { name: string; color: string }[]; line?: boolean }) {
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', fontSize: 12.5, color: VIZ.ink2 }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', fontSize: 12, color: VIZ.ink2 }}>
       {series.map(s => (
         <span key={s.name} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           {line ? <span style={{ width: 14, height: 2, borderRadius: 2, background: s.color }} /> : <span style={{ width: 10, height: 10, borderRadius: 3, background: s.color }} />}
@@ -210,7 +210,7 @@ export function DataTable({ head, rows, foot }: { head: ReactNode[]; rows: React
   const cell = (i: number) => ({ padding: '7px 4px', textAlign: (i ? 'right' : 'left') as 'right' | 'left', whiteSpace: 'nowrap' as const, fontVariantNumeric: 'tabular-nums' as const });
   return (
     <div className="noscroll" style={{ overflowX: 'auto', margin: '0 -4px' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, color: VIZ.ink }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, color: VIZ.ink }}>
         <thead><tr>{head.map((h, i) => <th key={i} style={{ ...cell(i), fontSize: 11, color: VIZ.muted, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.02em', borderBottom: `1px solid ${VIZ.grid}`, position: i ? undefined : 'sticky', left: 0, background: 'var(--surface)' }}>{h}</th>)}</tr></thead>
         <tbody>{rows.map((r, ri) => <tr key={ri}>{r.map((v, i) => <td key={i} style={{ ...cell(i), borderBottom: `1px solid ${VIZ.grid}`, fontWeight: i ? 500 : 600, position: i ? undefined : 'sticky', left: 0, background: 'var(--surface)' }}>{v}</td>)}</tr>)}</tbody>
         {foot && <tfoot><tr>{foot.map((v, i) => <td key={i} style={{ ...cell(i), fontWeight: 800, position: i ? undefined : 'sticky', left: 0, background: 'var(--surface)' }}>{v}</td>)}</tr></tfoot>}
@@ -263,7 +263,7 @@ export function Pie({ slices, fmt }: { slices: { label: string; value: number; c
       <div role="list" style={{ display: 'flex', flexDirection: 'column' }}>
         {arcs.map(a => (
           <button key={a.label} role="listitem" onClick={() => setSel(s => (s === a.i ? null : a.i))} aria-pressed={cur?.i === a.i}
-            style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 2px', border: 0, background: cur?.i === a.i ? 'var(--color-neutral-100)' : 'transparent', borderRadius: 10, cursor: 'pointer', fontSize: 13.5, color: VIZ.ink, textAlign: 'left' }}>
+            style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 2px', border: 0, background: cur?.i === a.i ? 'var(--color-neutral-100)' : 'transparent', borderRadius: 10, cursor: 'pointer', fontSize: 13, color: VIZ.ink, textAlign: 'left' }}>
             <span style={{ width: 10, height: 10, borderRadius: 3, background: a.color, flex: 'none' }} />
             <span style={{ flex: 1, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.label}</span>
             <span style={{ color: VIZ.ink2, fontVariantNumeric: 'tabular-nums' }}>{share(a.frac)}</span>

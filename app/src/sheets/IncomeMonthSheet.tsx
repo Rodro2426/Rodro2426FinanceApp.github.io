@@ -45,7 +45,7 @@ export function IncomeMonthSheet() {
   const reset = () => { setData(x => setMonthIncome(x, c.month, undefined)); closeSheet(); flash(`${Month} is back to your normal income`); };
 
   const opt = (k: How, label: string) => (
-    <button key={k} onClick={() => setHow(k)} aria-pressed={how === k} className="pr97" style={{ textAlign: 'left', minHeight: 44, padding: '10px 14px', borderRadius: 16, border: 0, background: how === k ? TEXT : 'var(--surface)', color: how === k ? 'var(--on-text)' : TEXT, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>{label}</button>
+    <button key={k} onClick={() => setHow(k)} aria-pressed={how === k} className="pr97" style={{ textAlign: 'left', minHeight: 44, padding: '10px 14px', borderRadius: 14, border: 0, background: how === k ? TEXT : 'var(--surface)', color: how === k ? 'var(--on-text)' : TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>{label}</button>
   );
 
   return (
@@ -53,10 +53,10 @@ export function IncomeMonthSheet() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <FieldLabel m="6px 4px 2px">{`How much came in for ${month}?`}</FieldLabel>
         <SmallAmount value={amtStr} onChange={setAmtStr} />
-        <span style={{ margin: '0 4px', fontSize: 12.5, color: 'var(--color-neutral-700)' }}>{`Your normal income is ${fmt(normal)}. Only ${month} changes.`}</span>
+        <span style={{ margin: '0 4px', fontSize: 12, color: 'var(--color-neutral-700)' }}>{`Your normal income is ${fmt(normal)}. Only ${month} changes.`}</span>
 
         {diff !== 0 && <>
-          <div style={{ marginTop: 6, background: diff < 0 ? 'var(--color-accent-100)' : 'oklch(0.95 0.05 150)', borderRadius: 18, padding: '12px 14px' }}>
+          <div style={{ marginTop: 6, background: diff < 0 ? 'var(--color-accent-100)' : 'oklch(0.95 0.05 150)', borderRadius: 14, padding: '12px 14px' }}>
             <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: diff < 0 ? RED : 'oklch(0.38 0.1 150)' }}>{diff < 0 ? `${fmt(gap)} less came in` : `${fmt(gap)} more came in`}</span>
             <span style={{ fontSize: 13, color: diff < 0 ? RED : 'oklch(0.38 0.1 150)' }}>{diff < 0 ? 'Which pockets give it up?' : 'What do we do with the extra?'}</span>
           </div>
@@ -64,21 +64,21 @@ export function IncomeMonthSheet() {
           {diff < 0 && biggest && (room[biggest.id] ?? 0) >= gap && opt('one', `Take it from ${biggest.name} (it has ${fmt(room[biggest.id])} left)`)}
           {opt('mine', 'Let me choose')}
           {opt('none', diff < 0 ? "Don't change my pockets" : 'Keep it saved, pockets stay the same')}
-          {how === 'mine' && <div style={{ background: 'var(--surface)', borderRadius: 18, padding: '6px 12px' }}>
+          {how === 'mine' && <div style={{ background: 'var(--surface)', borderRadius: 14, padding: '6px 12px' }}>
             {stats.map(s => (
               <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0' }}>
-                <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>{s.name}</span>
-                <div style={{ width: 130, background: tint(s.hue), borderRadius: 12, padding: '6px 10px' }}>
+                <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{s.name}</span>
+                <div style={{ width: 130, background: tint(s.hue), borderRadius: 14, padding: '6px 10px' }}>
                   <MoneyInput value={mine[s.id] ?? ''} onChange={v => setMine(m => ({ ...m, [s.id]: v }))} ariaLabel={`${s.name} amount`} style={{ width: '100%', border: 0, background: 'transparent', fontSize: 15, fontWeight: 700, color: ink(s.hue), textAlign: 'right', outline: 'none' }} />
                 </div>
               </div>
             ))}
-            <span style={{ display: 'block', padding: '4px 0 6px', fontSize: 12.5, color: over || Math.abs(picked - take) > 0.004 ? RED : 'var(--color-neutral-700)' }}>{over ? 'A pocket can give up at most what it has left this month.' : `Chosen: ${fmt(picked)} of ${fmt(take)}`}</span>
+            <span style={{ display: 'block', padding: '4px 0 6px', fontSize: 12, color: over || Math.abs(picked - take) > 0.004 ? RED : 'var(--color-neutral-700)' }}>{over ? 'A pocket can give up at most what it has left this month.' : `Chosen: ${fmt(picked)} of ${fmt(take)}`}</span>
           </div>}
-          {diff < 0 && take < gap && how !== 'none' && <span style={{ margin: '0 4px', fontSize: 12.5, lineHeight: 1.4, color: RED }}>{`Your pockets only have ${fmt(roomAll)} left this month, so that's all they can give up. The other ${fmt(gap - take)} comes out of what's in your accounts.`}</span>}
-          {how !== 'none' && <span style={{ margin: '0 4px', fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`Spread over the weeks left in ${month}. Next month goes back to normal.`}</span>}
+          {diff < 0 && take < gap && how !== 'none' && <span style={{ margin: '0 4px', fontSize: 12, lineHeight: 1.4, color: RED }}>{`Your pockets only have ${fmt(roomAll)} left this month, so that's all they can give up. The other ${fmt(gap - take)} comes out of what's in your accounts.`}</span>}
+          {how !== 'none' && <span style={{ margin: '0 4px', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`Spread over the weeks left in ${month}. Next month goes back to normal.`}</span>}
         </>}
-        {set && <button onClick={reset} style={{ marginTop: 8, height: 44, borderRadius: 999, border: 0, background: 'transparent', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Back to my normal income</button>}
+        {set && <button onClick={reset} style={{ marginTop: 8, height: 44, borderRadius: 999, border: 0, background: 'transparent', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Back to my normal income</button>}
       </div>
     </SheetFrame>
   );

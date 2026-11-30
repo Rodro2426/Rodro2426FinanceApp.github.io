@@ -1889,7 +1889,7 @@ Back to accounts|Volver a cuentas
 Price settings|Ajustes de precios
 Connect|Conectar
 Portfolio|Portafolio
-Returns simulator|Simulador de rentabilidad
+Returns simulator|Simulador
 Add your free Finnhub key to get live prices|Agrega tu clave gratis de Finnhub para tener precios en vivo
 Finnhub rejected the key. Check it in Prices.|Finnhub rechazó la clave. Revísala en Precios.
 Too many price requests. Try again in a minute.|Demasiadas consultas de precios. Intenta en un minuto.

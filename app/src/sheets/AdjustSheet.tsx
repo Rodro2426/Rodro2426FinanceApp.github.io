@@ -15,7 +15,7 @@ export function AdjustSheet({ id }: { id: string }) {
   const [pocket, setPocket] = useState('');
   const [toPockets, setToPockets] = useState(false);
   const [note, setNote] = useState('');
-  if (!a) return <SheetFrame title="Adjust balance"><span style={{ fontSize: 14 }}>This account was deleted.</span></SheetFrame>;
+  if (!a) return <SheetFrame title="Adjust balance"><span style={{ fontSize: 15 }}>This account was deleted.</span></SheetFrame>;
   const card = a.type === 'card', typed = real.trim() !== '', v = roundAmt(num(real));
   const gap = typed ? adjustGap(d, id, v) : 0, spent = gap > 0.004, got = gap < -0.004;
   const pockets = allStats(d, c);
@@ -33,25 +33,25 @@ export function AdjustSheet({ id }: { id: string }) {
         <span style={{ margin: '0 4px', fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>{card ? `Type what ${a.name} really owes now. Pockets has ${fmt(a.bal)}.` : `Type what ${a.name} really has now. Pockets has ${fmt(a.bal)}.`}</span>
         <BigAmount value={real} onChange={setReal} mt={10} />
         {(spent || got) && (
-          <div style={{ marginTop: 12, background: tone.bg, color: tone.ink, borderRadius: 20, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <div style={{ marginTop: 12, background: tone.bg, color: tone.ink, borderRadius: 24, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 2 }}>
             <span style={{ fontSize: 13, fontWeight: 600 }}>{spent ? 'Counts as spent' : 'Counts as money you got'}</span>
-            <span style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.02em' }}>{fmt(Math.abs(gap))}</span>
-            <span style={{ fontSize: 12.5, lineHeight: 1.4 }}>{spent ? 'Saved as an expense dated today, so your spending and your pockets stay true.' : 'Saved as an income dated today.'}</span>
+            <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.02em' }}>{fmt(Math.abs(gap))}</span>
+            <span style={{ fontSize: 12, lineHeight: 1.4 }}>{spent ? 'Saved as an expense dated today, so your spending and your pockets stay true.' : 'Saved as an income dated today.'}</span>
           </div>
         )}
-        {a.notMine && (spent || got) && <span style={{ margin: '10px 4px 0', fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>This account isn't yours, so the difference is saved in its history but doesn't count in your spending or your pockets.</span>}
+        {a.notMine && (spent || got) && <span style={{ margin: '10px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>This account isn't yours, so the difference is saved in its history but doesn't count in your spending or your pockets.</span>}
         {spent && !a.notMine && <>
           <FieldLabel>Take it from a pocket</FieldLabel>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {pockets.map(x => <PickChip key={x.id} st={x} on={x.id === pocket} hue={x.hue} onClick={() => setPocket(x.id)} />)}
-            <button onClick={() => setPocket('')} aria-pressed={pocket === ''} style={{ height: 44, padding: '0 14px', borderRadius: 999, border: pocket === '' ? `2px solid ${TEXT}` : '2px dashed var(--color-neutral-300)', background: pocket === '' ? TEXT : 'transparent', color: pocket === '' ? 'var(--on-text)' : TEXT, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>No pocket</button>
+            <button onClick={() => setPocket('')} aria-pressed={pocket === ''} style={{ height: 44, padding: '0 14px', borderRadius: 999, border: pocket === '' ? `2px solid ${TEXT}` : '2px dashed var(--color-neutral-300)', background: pocket === '' ? TEXT : 'transparent', color: pocket === '' ? 'var(--on-text)' : TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>No pocket</button>
           </div>
-          <span style={{ margin: '8px 4px 0', fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{pocket ? `${pockets.find(x => x.id === pocket)?.name} will have ${fmt(gap)} less left.` : 'With no pocket it still counts as spent this month, but no pocket goes down.'}</span>
+          <span style={{ margin: '8px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{pocket ? `${pockets.find(x => x.id === pocket)?.name} will have ${fmt(gap)} less left.` : 'With no pocket it still counts as spent this month, but no pocket goes down.'}</span>
         </>}
         {got && !a.notMine && (
-          <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 20, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
             <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: 14, fontWeight: 600 }}>Share it into my pockets</span>
+              <span style={{ fontSize: 15, fontWeight: 600 }}>Share it into my pockets</span>
               <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{toPockets ? 'Split between your pockets for this week, by their budgets.' : 'Off: it stays in the account as extra money.'}</span>
             </span>
             <Toggle on={toPockets} onChange={setToPockets} label="Share it into my pockets" />

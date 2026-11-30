@@ -20,7 +20,7 @@ export function TutorialVideoButton({ style }: { style?: CSSProperties }) {
     {open && createPortal(
       <div role="dialog" aria-label="Apple Pay tutorial video" style={{ position: 'fixed', inset: 0, zIndex: 200, background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <video src={SRC} poster={POSTER} controls autoPlay playsInline style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#000' }} />
-        <button onClick={() => setOpen(false)} aria-label="Close video" style={{ position: 'absolute', top: 'calc(env(safe-area-inset-top, 0px) + 12px)', right: 14, width: 44, height: 44, borderRadius: 22, border: 0, background: 'rgba(255,255,255,0.18)', color: '#fff', fontSize: 22, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
+        <button onClick={() => setOpen(false)} aria-label="Close video" style={{ position: 'absolute', top: 'calc(env(safe-area-inset-top, 0px) + 12px)', right: 14, width: 44, height: 44, borderRadius: 24, border: 0, background: 'rgba(255,255,255,0.18)', color: '#fff', fontSize: 20, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
       </div>, document.body)}
   </>;
 }

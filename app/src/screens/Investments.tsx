@@ -36,7 +36,7 @@ export default function Investments() {
       <div className="scroll-body" style={{ padding: 'var(--top) 18px calc(var(--tb) + 30px)', boxSizing: 'border-box' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 0 0' }}>
         <button onClick={() => setUI({ page: null })} aria-label="Back to accounts" data-back className="hv-n200" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.ChevronLeft size={20} /></button>
-        <span style={{ flex: 1, fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em' }}>Investments</span>
+        <span style={{ flex: 1, fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Investments</span>
         <EyeToggle size={40} />
         <button onClick={() => openSheet({ name: 'priceSettings' })} aria-label="Price settings" className="hv-n200" style={{ height: 40, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>{finnhubKey(d) ? 'Prices' : 'Connect'}</button>
       </div>
@@ -88,28 +88,28 @@ function Portfolio() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ background: 'var(--surface)', borderRadius: 28, padding: '20px 18px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+      <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '20px 18px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
         <Donut all={all} total={total} extra={[...(cdtValue > 0 ? [{ key: '_cdt', v: cdtValue, color: CDT_COLOR }] : []), ...(fundValue > 0 ? [{ key: '_fund', v: fundValue, color: FUND_COLOR }] : [])]} focus={focus} onFocus={setFocus}>
           {focused ? (
             <>
               <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-neutral-700)' }}>{focused.ticker}</span>
-              <span style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.03em' }}>{fmt(focused.valueLocal)}</span>
+              <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>{fmt(focused.valueLocal)}</span>
               <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{total ? Math.round(focused.valueLocal / total * 100) : 0}% of portfolio</span>
               <span style={{ fontSize: 12, fontWeight: 700, color: focused.gain >= 0 ? UP : DOWN }}>{pctTxt(focused.gainPct)}</span>
             </>
           ) : (
             <>
               <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Portfolio value</span>
-              <span style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em' }}>{fmt(total)}</span>
+              <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>{fmt(total)}</span>
               <span style={{ fontSize: 13, fontWeight: 700, color: gain >= 0 ? UP : DOWN }}>{signed(gain)} · {pctTxt(invested ? gain / invested : 0)}</span>
             </>
           )}
         </Donut>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8, width: '100%' }}>
           {[['Invested', compact(fmt(invested)), TEXT], ['Total return', compact(signed(gain)), gain >= 0 ? UP : DOWN], ['Today', compact(signed(day)), day >= 0 ? UP : DOWN]].map(([l, v, col]) => (
-            <div key={l} className="inv-stat" style={{ background: 'var(--color-neutral-100)', borderRadius: 16, padding: '10px 10px', display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-              <span style={{ fontSize: 11.5, color: 'var(--color-neutral-700)' }}>{l}</span>
-              <span style={{ fontSize: 14, fontWeight: 700, color: col, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v}</span>
+            <div key={l} className="inv-stat" style={{ background: 'var(--color-neutral-100)', borderRadius: 14, padding: '10px 10px', display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+              <span style={{ fontSize: 11, color: 'var(--color-neutral-700)' }}>{l}</span>
+              <span style={{ fontSize: 15, fontWeight: 700, color: col, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v}</span>
             </div>
           ))}
         </div>
@@ -120,51 +120,51 @@ function Portfolio() {
       </div>
 
       {!finnhubKey(d) && (
-        <div onClick={() => openSheet({ name: 'priceSettings' })} style={{ background: 'oklch(0.94 0.04 250)', borderRadius: 22, padding: 16, display: 'flex', gap: 12, alignItems: 'center', cursor: 'pointer' }}>
+        <div onClick={() => openSheet({ name: 'priceSettings' })} style={{ background: 'oklch(0.94 0.04 250)', borderRadius: 24, padding: 16, display: 'flex', gap: 12, alignItems: 'center', cursor: 'pointer' }}>
           <div style={{ width: 38, height: 38, borderRadius: 999, background: 'var(--surface)', color: 'oklch(0.42 0.1 250)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I.TrendUp size={18} /></div>
-          <span style={{ flex: 1, fontSize: 14, lineHeight: 1.35, color: 'oklch(0.32 0.08 250)' }}>Connect live prices with a free Finnhub key. Until then, you can type prices in yourself.</span>
+          <span style={{ flex: 1, fontSize: 15, lineHeight: 1.35, color: 'oklch(0.32 0.08 250)' }}>Connect live prices with a free Finnhub key. Until then, you can type prices in yourself.</span>
           <I.Chevron size={16} color="oklch(0.42 0.1 250)" />
         </div>
       )}
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '6px 4px 0' }}>
-        <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}>Holdings</span>
+        <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Holdings</span>
         <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{all.length === 1 ? '1 stock' : `${all.length} stocks`}</span>
       </div>
       <ListCard>
         {sorted.map((h, i) => <HoldingRow key={h.ticker} h={h} color={colorOf(all, h.ticker)} last={i === sorted.length - 1} total={total} />)}
-        {all.length === 0 && <div style={{ padding: '16px 0', fontSize: 14, color: 'var(--color-neutral-700)' }}>No stocks yet. Add your first buy, for example AAPL or VOO, or a Colombian stock from Trii.</div>}
+        {all.length === 0 && <div style={{ padding: '16px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>No stocks yet. Add your first buy, for example AAPL or VOO, or a Colombian stock from Trii.</div>}
       </ListCard>
-      <button onClick={() => openSheet({ name: 'trade', side: 'buy' })} className="hv-acc600 inv-add" style={{ height: 54, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 16, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      <button onClick={() => openSheet({ name: 'trade', side: 'buy' })} className="hv-acc600 inv-add" style={{ height: 54, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 17, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         <I.Plus size={18} sw={2.5} />Add buy or sell
       </button>
 
       <div data-tour="cdts" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '6px 4px 0' }}>
-        <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}>CDTs</span>
+        <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>CDTs</span>
         <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{open.length ? `${fmt(cdtValue)} · ${open.length === 1 ? '1 active' : `${open.length} active`}` : 'Fixed-term deposits'}</span>
       </div>
       <ListCard>
         {cdts.map((v, i) => <CdtRow key={v.c.id} v={v} last={i === cdts.length - 1} />)}
-        {cdts.length === 0 && <div style={{ padding: '16px 0', fontSize: 14, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>No CDTs yet. Add one you already have, or compare popular CDTs from Colombian banks and see what you'd earn.</div>}
+        {cdts.length === 0 && <div style={{ padding: '16px 0', fontSize: 15, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>No CDTs yet. Add one you already have, or compare popular CDTs from Colombian banks and see what you'd earn.</div>}
       </ListCard>
-      <button onClick={() => openSheet({ name: 'cdt', id: null })} className="hv-n200" style={{ height: 54, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 16, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      <button onClick={() => openSheet({ name: 'cdt', id: null })} className="hv-n200" style={{ height: 54, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 17, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         <I.Plus size={18} sw={2.5} />Add CDT
       </button>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '6px 4px 0' }}>
-        <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}>Investment funds</span>
+        <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Investment funds</span>
         <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{openFunds.length ? `${fmt(fundValue)} · ${openFunds.length === 1 ? '1 fund' : `${openFunds.length} funds`}` : 'FICs, pension and more'}</span>
       </div>
       <ListCard>
         {funds.map((v, i) => <FundRow key={v.f.id} v={v} local={n => L(v, n)} last={i === funds.length - 1} />)}
-        {funds.length === 0 && <div style={{ padding: '16px 0', fontSize: 14, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>No funds yet. Add a collective investment fund (like a Fiducuenta), a voluntary pension or your cesantías to see them with the rest of your money.</div>}
+        {funds.length === 0 && <div style={{ padding: '16px 0', fontSize: 15, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>No funds yet. Add a collective investment fund (like a Fiducuenta), a voluntary pension or your cesantías to see them with the rest of your money.</div>}
       </ListCard>
-      <button onClick={() => openSheet({ name: 'fund', id: null })} className="hv-n200" style={{ height: 54, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 16, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      <button onClick={() => openSheet({ name: 'fund', id: null })} className="hv-n200" style={{ height: 54, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 17, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         <I.Plus size={18} sw={2.5} />Add investment fund
       </button>
 
       {trades.length > 0 && <>
-        <div style={{ padding: '6px 4px 0', fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}>Activity</div>
+        <div style={{ padding: '6px 4px 0', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Activity</div>
         <ListCard>
           {trades.map((t, i) => (
             <div key={t.id} onClick={() => openSheet({ name: 'holding', ticker: t.ticker })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: `1px solid ${i === trades.length - 1 ? 'transparent' : LINE}`, cursor: 'pointer' }}>
@@ -173,7 +173,7 @@ function Portfolio() {
                 <span style={{ fontSize: 15, fontWeight: 600 }}>{t.ticker}</span>
                 <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{fmtQty(t.qty)} × {fmtNative(t.price, t.currency)} · {t.date}</span>
               </div>
-              <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmtNative(t.qty * t.price + (t.side === 'buy' ? t.fee : -t.fee), t.currency)}</span>
+              <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmtNative(t.qty * t.price + (t.side === 'buy' ? t.fee : -t.fee), t.currency)}</span>
             </div>
           ))}
         </ListCard>
@@ -206,7 +206,7 @@ function FundRow({ v, local, last }: { v: FundView; local: (n: number) => number
   const sub = closed ? 'Closed' : [KIND_LABEL[f.kind], RISK_LABEL[f.risk], f.rate ? `${pctCdt(f.rate)} E.A.` : '', f.liquidity === 'lock' && v.freeFrom && v.freeFrom > new Date().toISOString().slice(0, 10) ? `locked until ${fmtDay(v.freeFrom, { month: 'short', day: 'numeric' })}` : ''].filter(Boolean).join(' · ');
   return (
     <div onClick={() => openSheet({ name: 'fundInfo', id: f.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: `1px solid ${last ? 'transparent' : LINE}`, cursor: 'pointer', opacity: closed ? 0.55 : 1 }}>
-      <span style={{ width: 42, height: 42, borderRadius: 14, background: tint(f.hue), color: ink(f.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 800, flex: 'none' }}>{f.name.trim().charAt(0).toUpperCase() || 'F'}</span>
+      <span style={{ width: 42, height: 42, borderRadius: 14, background: tint(f.hue), color: ink(f.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 800, flex: 'none' }}>{f.name.trim().charAt(0).toUpperCase() || 'F'}</span>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.name}</span>
         <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.manager ? `${f.manager} · ` : ''}{sub}</span>
@@ -294,8 +294,8 @@ function Simulator() {
   let bal = amt, money = amt;
   for (let m = 1; m <= months; m++) { bal = bal * (1 + rm) + dep; money += dep; rows.push({ m, money, interest: bal - money, bal }); }
   const final = rows[rows.length - 1], max = Math.max(1, ...rows.map(r => r.bal)) * 1.04; // headroom for the 2px gap
-  const field = { background: 'var(--surface)', borderRadius: 18, padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 } as const;
-  const inp = { border: 0, background: 'transparent', fontSize: 18, fontWeight: 700, color: TEXT, padding: 0, outline: 'none', minWidth: 0, width: '100%' } as const;
+  const field = { background: 'var(--surface)', borderRadius: 14, padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 } as const;
+  const inp = { border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none', minWidth: 0, width: '100%' } as const;
   const MONEY = '#2a78d6', INTEREST = '#1baf7a';
   const sel = tip != null ? rows[tip] : null;
 
@@ -305,23 +305,23 @@ function Simulator() {
         <label style={{ ...field, gridColumn: '1 / -1' }}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Amount to save</span>
           <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><span style={{ ...inp, width: 'auto', color: 'var(--color-neutral-400)' }}>$</span><MoneyInput value={sim.amt} onChange={set('amt')} style={inp} /></div></label>
         <label style={field}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Annual return</span>
-          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><input type="text" inputMode="decimal" value={sim.rate} onChange={e => set('rate')(e.target.value.replace(/[^\d.,]/g, ''))} style={inp} /><span style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-neutral-400)', whiteSpace: 'nowrap' }}>% E.A.</span></div></label>
+          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><input type="text" inputMode="decimal" value={sim.rate} onChange={e => set('rate')(e.target.value.replace(/[^\d.,]/g, ''))} style={inp} /><span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-400)', whiteSpace: 'nowrap' }}>% E.A.</span></div></label>
         <label style={field}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Time</span>
-          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><input type="text" inputMode="numeric" value={sim.months} onChange={e => set('months')(e.target.value.replace(/\D/g, ''))} style={inp} /><span style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-neutral-400)' }}>months</span></div></label>
+          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><input type="text" inputMode="numeric" value={sim.months} onChange={e => set('months')(e.target.value.replace(/\D/g, ''))} style={inp} /><span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-400)' }}>months</span></div></label>
         <label style={{ ...field, gridColumn: '1 / -1' }}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Monthly deposit (optional)</span>
           <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><span style={{ ...inp, width: 'auto', color: 'var(--color-neutral-400)' }}>$</span><MoneyInput value={sim.deposit} onChange={set('deposit')} style={inp} /></div></label>
       </div>
 
-      <div style={{ background: 'oklch(0.95 0.045 155)', borderRadius: 26, padding: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 14, fontWeight: 600, color: 'oklch(0.42 0.09 155)' }}>You'd have after {months === 1 ? '1 month' : `${months} months`}</span>
-        <span style={{ fontSize: 38, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: 'oklch(0.3 0.07 155)' }}>{fmt(final.bal)}</span>
+      <div style={{ background: 'oklch(0.95 0.045 155)', borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <span style={{ fontSize: 15, fontWeight: 600, color: 'oklch(0.42 0.09 155)' }}>You'd have after {months === 1 ? '1 month' : `${months} months`}</span>
+        <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: 'oklch(0.3 0.07 155)' }}>{fmt(final.bal)}</span>
         <span style={{ fontSize: 13, color: 'oklch(0.42 0.09 155)' }}>{fmt(final.money)} of your money + <b>{fmt(final.interest)}</b> in interest</span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8 }}>
         {[['Per day', compact(fmt(amt * rd))], ['Per month', compact(fmt(amt * rm))], ['Total interest', compact(fmt(final.interest))]].map(([l, v]) => (
-          <div key={l} style={{ background: 'var(--surface)', borderRadius: 16, padding: '10px 10px', display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-            <span style={{ fontSize: 11.5, color: 'var(--color-neutral-700)' }}>{l}</span>
-            <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v}</span>
+          <div key={l} style={{ background: 'var(--surface)', borderRadius: 14, padding: '10px 10px', display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+            <span style={{ fontSize: 11, color: 'var(--color-neutral-700)' }}>{l}</span>
+            <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v}</span>
           </div>
         ))}
       </div>
@@ -330,12 +330,12 @@ function Simulator() {
       <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '16px 14px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
           <span style={{ fontSize: 15, fontWeight: 700 }}>Balance by month</span>
-          <span style={{ display: 'flex', gap: 10, fontSize: 11.5, fontWeight: 600, color: 'var(--color-neutral-700)' }}>
+          <span style={{ display: 'flex', gap: 10, fontSize: 11, fontWeight: 600, color: 'var(--color-neutral-700)' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: MONEY }} />Your money</span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: INTEREST }} />Interest</span>
           </span>
         </div>
-        <div style={{ minHeight: 34, fontSize: 12.5, color: 'var(--color-neutral-700)' }}>
+        <div style={{ minHeight: 34, fontSize: 12, color: 'var(--color-neutral-700)' }}>
           {sel ? <>Month {sel.m}: <b style={{ color: TEXT }}>{fmt(sel.bal)}</b> · {fmt(sel.money)} yours + {fmt(sel.interest)} interest</> : 'Tap a bar to see that month.'}
         </div>
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: rows.length > 36 ? 1 : 2, height: 150 }}>

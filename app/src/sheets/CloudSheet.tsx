@@ -51,12 +51,12 @@ export function ConflictChoice() {
   const s = useSync();
   if (s.status !== 'conflict' || !s.conflict) return null;
   return (
-    <div role="alertdialog" aria-label="Choose which data to keep" style={{ background: 'oklch(0.96 0.055 92)', borderRadius: 18, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <span style={{ fontSize: 14.5, fontWeight: 700, color: 'oklch(0.33 0.07 70)' }}>This phone and your cloud copy are different</span>
+    <div role="alertdialog" aria-label="Choose which data to keep" style={{ background: 'oklch(0.96 0.055 92)', borderRadius: 14, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <span style={{ fontSize: 15, fontWeight: 700, color: 'oklch(0.33 0.07 70)' }}>This phone and your cloud copy are different</span>
       <span style={{ fontSize: 13, lineHeight: 1.4, color: 'oklch(0.4 0.08 70)' }}>The cloud copy was saved {new Date(s.conflict.cloudAt).toLocaleString(dateLocale(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}{s.conflict.cloudSummary ? ` (${s.conflict.cloudSummary})` : ''}. Which one do you want to keep? The other one is replaced.</span>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={() => resolveConflict('phone')} style={{ flex: 1, height: 42, borderRadius: 999, border: 0, background: 'oklch(0.33 0.07 70)', color: '#fff', fontSize: 13.5, fontWeight: 700, cursor: 'pointer' }}>Keep this phone's</button>
-        <button onClick={() => resolveConflict('cloud')} style={{ flex: 1, height: 42, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 13.5, fontWeight: 700, cursor: 'pointer' }}>Use the cloud's</button>
+        <button onClick={() => resolveConflict('phone')} style={{ flex: 1, height: 42, borderRadius: 999, border: 0, background: 'oklch(0.33 0.07 70)', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Keep this phone's</button>
+        <button onClick={() => resolveConflict('cloud')} style={{ flex: 1, height: 42, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Use the cloud's</button>
       </div>
       <span style={{ fontSize: 12, color: 'oklch(0.4 0.08 70)' }}>Not sure? Make a backup file first in Profile.</span>
     </div>
@@ -71,12 +71,12 @@ export function CloudSheet() {
     <SheetFrame title="Cloud backup">
       {!s.uid ? (
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ margin: '0 4px 6px', fontSize: 13.5, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Sign in and Pockets keeps a copy of your data in the cloud, updated after every change. If you lose or change your phone, sign in again and everything comes back. Only you can see your data.</span>
+          <span style={{ margin: '0 4px 6px', fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Sign in and Pockets keeps a copy of your data in the cloud, updated after every change. If you lose or change your phone, sign in again and everything comes back. Only you can see your data.</span>
           <SignInForm onDone={() => flash('Signed in · syncing your data')} />
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ background: 'var(--surface)', borderRadius: 20, padding: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>Signed in as</span>
             <span style={{ fontSize: 17, fontWeight: 700, wordBreak: 'break-all' }}>{s.email}</span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, marginTop: 6, color: s.status === 'error' ? 'var(--color-accent-700)' : 'var(--color-neutral-700)' }}>
@@ -87,8 +87,8 @@ export function CloudSheet() {
           </div>
           <ConflictChoice />
           <button onClick={async () => { setBusy(true); await syncNow(); setBusy(false); }} disabled={busy} style={{ height: 48, borderRadius: 999, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>{busy ? 'Syncing…' : 'Sync now'}</button>
-          <span style={{ margin: '0 4px', fontSize: 12.5, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Your data stays on this phone too, so the app works without internet and uploads when you're back online. Backup files in Settings still work as an extra copy.</span>
-          <span style={{ margin: '0 4px', fontSize: 12.5, color: 'var(--color-neutral-700)' }}>To log out, go to Profile.</span>
+          <span style={{ margin: '0 4px', fontSize: 12, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Your data stays on this phone too, so the app works without internet and uploads when you're back online. Backup files in Settings still work as an extra copy.</span>
+          <span style={{ margin: '0 4px', fontSize: 12, color: 'var(--color-neutral-700)' }}>To log out, go to Profile.</span>
         </div>
       )}
     </SheetFrame>

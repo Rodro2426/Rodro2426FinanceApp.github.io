@@ -43,7 +43,7 @@ export default function Accounts() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ padding: '4px 4px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-        <span style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.03em' }}>Accounts</span>
+        <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Accounts</span>
         <div style={{ display: 'flex', gap: 8 }}>
         <EyeToggle size={38} />
         <button data-tour="invest" onClick={() => setUI({ page: 'investments' })} aria-label="Investments" className="hv-n200" style={{ width: 38, height: 38, borderRadius: 999, border: 0, background: 'var(--surface)', color: GREEN_TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
@@ -66,14 +66,14 @@ export default function Accounts() {
       </button>
       </>} blocks={[
         { id: 'networth', name: 'Net worth', desc: 'Total you have and owe', node: <>
-      <div onClick={hasOpts ? () => setNwOpen(o => !o) : undefined} style={{ background: 'var(--surface)', borderRadius: 28, padding: 20, display: 'flex', flexDirection: 'column', gap: 6, cursor: hasOpts ? 'pointer' : 'default' }}>
+      <div onClick={hasOpts ? () => setNwOpen(o => !o) : undefined} style={{ background: 'var(--surface)', borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column', gap: 6, cursor: hasOpts ? 'pointer' : 'default' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: 14, color: 'var(--color-neutral-700)' }}>Net worth</span>
+          <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>Net worth</span>
           {hasOpts && <button onClick={e => { e.stopPropagation(); setNwOpen(o => !o); }} aria-expanded={nwOpen} aria-label="What counts in net worth" style={{ display: 'flex', alignItems: 'center', gap: 4, border: 0, background: 'transparent', color: 'var(--color-neutral-600)', fontSize: 12, fontWeight: 600, padding: '4px 0 4px 10px', cursor: 'pointer' }}>
             What counts<span style={{ display: 'flex', transform: nwOpen ? 'rotate(90deg)' : 'none', transition: 'transform .25s cubic-bezier(.2,.8,.2,1)' }}><I.Chevron size={13} color="var(--color-neutral-500)" /></span>
           </button>}
         </div>
-        <span style={{ fontSize: 38, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05 }}><RollingMoney value={assets - debt} chip={false} /></span>
+        <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05 }}><RollingMoney value={assets - debt} chip={false} /></span>
         <div style={{ marginTop: 12, height: 10, borderRadius: 999, background: neg, overflow: 'hidden' }}>
           <div style={{ height: 10, borderRadius: 999, width: pctOf(assets, assets + debt), background: pos }} />
         </div>
@@ -88,7 +88,7 @@ export default function Accounts() {
         {(inv.total > 0 || inv.stocksCount > 0 || inv.cdtCount > 0 || inv.fundCount > 0) && (
           <div style={{ marginTop: 8, paddingTop: 12, borderTop: `1px solid ${LINE}`, display: 'flex', alignItems: 'center', gap: 12 }}>
             <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: 14, fontWeight: 600 }}>Include investments</span>
+              <span style={{ fontSize: 15, fontWeight: 600 }}>Include investments</span>
               <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{nw.includeInvestments ? `Stocks, CDTs and funds (${fmt(inv.total)}) count in your net worth` : `Left out: net worth shows only accounts${nw.groups.some(x => x.counted) ? ' and your groups' : ''}`}</span>
             </span>
             <Toggle on={nw.includeInvestments} onChange={v => setData(x => ({ settings: { ...x.settings, excludeInvestments: !v || undefined } }))} label="Include investments in net worth" />
@@ -97,7 +97,7 @@ export default function Accounts() {
         {(nw.owedToMe > 0.004 || nw.includeOwed) && (
           <div style={{ marginTop: 8, paddingTop: 12, borderTop: `1px solid ${LINE}`, display: 'flex', alignItems: 'center', gap: 12 }}>
             <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: 14, fontWeight: 600 }}>Include what people owe you</span>
+              <span style={{ fontSize: 15, fontWeight: 600 }}>Include what people owe you</span>
               <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{nw.includeOwed ? `The ${fmt(nw.owedToMe)} people owe you counts, as if they had already paid` : `Left out: the ${fmt(nw.owedToMe)} people owe you only counts once they pay`}</span>
             </span>
             <Toggle on={nw.includeOwed} onChange={v => setData(x => ({ settings: { ...x.settings, owedInNetWorth: v || undefined } }))} label="Include what people owe you in net worth" />
@@ -117,13 +117,13 @@ export default function Accounts() {
               <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{a.notMine ? 'Not yours' : a.kind} · {plural(acctTxns(d, a.id).list.length, 'transaction')}</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-              <span style={{ fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(a.bal)}</span>
-              {earnsInterest(a) && <span style={{ fontSize: 11.5, fontWeight: 700, color: GREEN_TEXT, whiteSpace: 'nowrap' }}>+{fmt(a.earned || 0)} · {String(a.rate).replace('.', ',')}%</span>}
+              <span style={{ fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(a.bal)}</span>
+              {earnsInterest(a) && <span style={{ fontSize: 11, fontWeight: 700, color: GREEN_TEXT, whiteSpace: 'nowrap' }}>+{fmt(a.earned || 0)} · {String(a.rate).replace('.', ',')}%</span>}
             </div>
             <I.Chevron size={16} color="var(--color-neutral-400)" />
           </HoldRow>
         ))}
-        {cash.length === 0 && <div style={{ padding: '14px 0', fontSize: 14, color: 'var(--color-neutral-700)' }}>No bank, savings or cash accounts yet.</div>}
+        {cash.length === 0 && <div style={{ padding: '14px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>No bank, savings or cash accounts yet.</div>}
       </ListCard>}
       </> },
         { id: 'cards', name: 'Credit cards', desc: 'Card balances and payments', node: <>
@@ -131,7 +131,7 @@ export default function Accounts() {
       {!isFolded('cards') && cards.map(a => {
         const { k } = cardInk(a);
         return <HoldRow key={a.id} id={a.id}><CardFace a={{ ...a, due: cardDueLabel(d, a, todayISO()) }} onClick={() => openSheet({ name: 'acct', id: a.id })}
-          action={<button onClick={e => { e.stopPropagation(); openSheet({ name: 'pay', id: a.id }); }} className="hv-w75" style={{ height: 36, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--surface)', color: a.cardImg ? '#141414' : k, fontSize: 14, fontWeight: 700, cursor: 'pointer', textShadow: 'none' }}>Pay</button>} /></HoldRow>;
+          action={<button onClick={e => { e.stopPropagation(); openSheet({ name: 'pay', id: a.id }); }} className="hv-w75" style={{ height: 36, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--surface)', color: a.cardImg ? '#141414' : k, fontSize: 15, fontWeight: 700, cursor: 'pointer', textShadow: 'none' }}>Pay</button>} /></HoldRow>;
       })}
       </> },
         { id: 'investments', name: 'Investments', desc: 'Stocks and CDTs', node: <>
@@ -150,25 +150,25 @@ function InvestmentsCard({ inv }: { inv: ReturnType<typeof investmentsValue> }) 
   const gainPct = inv.stocks - inv.stocksGain > 0 ? inv.stocksGain / (inv.stocks - inv.stocksGain) : 0;
   const row = (icon: string, title: string, sub: string, value: string, extra?: string, extraColor?: string) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0' }}>
-      <span style={{ width: 38, height: 38, borderRadius: 12, background: 'rgba(255,255,255,.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flex: 'none' }}>{glyph(icon)}</span>
+      <span style={{ width: 38, height: 38, borderRadius: 14, background: 'rgba(255,255,255,.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flex: 'none' }}>{glyph(icon)}</span>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontSize: 15, fontWeight: 600 }}>{title}</span>
         <span style={{ fontSize: 12, opacity: 0.75 }}>{sub}</span>
       </span>
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-        <span style={{ fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap' }}>{value}</span>
-        {extra && <span style={{ fontSize: 11.5, fontWeight: 700, color: extraColor, whiteSpace: 'nowrap' }}>{extra}</span>}
+        <span style={{ fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap' }}>{value}</span>
+        {extra && <span style={{ fontSize: 11, fontWeight: 700, color: extraColor, whiteSpace: 'nowrap' }}>{extra}</span>}
       </span>
     </div>
   );
   return (
     <div onClick={() => setUI({ page: 'investments' })} className="pr98" role="button" aria-label="Open investments"
-      style={{ background: 'linear-gradient(135deg, #2c3a8f 0%, #1d2766 100%)', color: '#fff', borderRadius: 28, padding: '18px 20px 10px', cursor: 'pointer', transition: 'transform .15s', display: 'flex', flexDirection: 'column' }}>
+      style={{ background: 'linear-gradient(135deg, #2c3a8f 0%, #1d2766 100%)', color: '#fff', borderRadius: 24, padding: '18px 20px 10px', cursor: 'pointer', transition: 'transform .15s', display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontSize: 13, opacity: 0.8 }}>Total invested value</span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 13, fontWeight: 700, opacity: 0.9 }}>Open <I.Chevron size={14} color="#fff" /></span>
       </div>
-      <span style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.03em', margin: '2px 0 6px' }}>{fmt(inv.total)}</span>
+      <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', margin: '2px 0 6px' }}>{fmt(inv.total)}</span>
       <div style={{ borderTop: '1px solid rgba(255,255,255,.15)' }}>
         {row('pk:chart', 'Stocks & ETFs', inv.stocksCount ? plural(inv.stocksCount, 'holding') : 'Add your first buy', fmt(inv.stocks), inv.stocksCount ? `${inv.stocksGain >= 0 ? '+' : '−'}${fmt(Math.abs(inv.stocksGain))} · ${(gainPct * 100).toFixed(1).replace('.', ',')}%` : undefined, inv.stocksGain >= 0 ? '#9ff0c4' : '#ffb4b4')}
         <div style={{ height: 1, background: 'rgba(255,255,255,.12)' }} />
@@ -190,13 +190,13 @@ function GroupCard({ g }: { g: AssetGroup }) {
           {g.inNetWorth ? '' : 'Not in net worth · '}Edit
         </button>} />
       {open && (
-      <div style={{ background: tint(g.hue), borderRadius: 28, padding: '16px 18px 6px', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ background: tint(g.hue), borderRadius: 24, padding: '16px 18px 6px', display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontSize: 13, color: ink(g.hue) }}>Total value</span>
         <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', color: total < 0 ? 'var(--color-accent-700)' : ink(g.hue), marginBottom: 8 }}>{fmt(total)}</span>
-        <div style={{ background: 'var(--surface)', borderRadius: 20, padding: '2px 14px', marginBottom: 10 }}>
+        <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '2px 14px', marginBottom: 10 }}>
           {g.items.map((x, i) => (
             <div key={x.id} onClick={() => openSheet({ name: 'groupItem', group: g.id, id: x.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: `1px solid ${i === g.items.length - 1 ? 'transparent' : LINE}`, cursor: 'pointer' }}>
-              <span style={{ width: 36, height: 36, borderRadius: 12, background: x.debt ? 'var(--color-accent-100)' : tint(g.hue), color: x.debt ? 'var(--color-accent-700)' : ink(g.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 15, flex: 'none' }}>{x.debt ? '−' : initialOf(x.name)}</span>
+              <span style={{ width: 36, height: 36, borderRadius: 14, background: x.debt ? 'var(--color-accent-100)' : tint(g.hue), color: x.debt ? 'var(--color-accent-700)' : ink(g.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 15, flex: 'none' }}>{x.debt ? '−' : initialOf(x.name)}</span>
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.name}</span>
                 <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[x.note || (x.debt ? 'Debt' : 'Asset'), shortDate(x.updated)].join(' · ')}</span>
@@ -205,7 +205,7 @@ function GroupCard({ g }: { g: AssetGroup }) {
             </div>
           ))}
           <button onClick={() => openSheet({ name: 'groupItem', group: g.id, id: null })} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', border: 0, borderTop: g.items.length ? `1px solid ${LINE}` : 0, background: 'transparent', cursor: 'pointer', color: ink(g.hue), fontSize: 15, fontWeight: 700, textAlign: 'left' }}>
-            <span style={{ width: 36, height: 36, borderRadius: 12, border: `2px dashed ${ink(g.hue)}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', opacity: 0.7 }}><I.Plus size={16} /></span>
+            <span style={{ width: 36, height: 36, borderRadius: 14, border: `2px dashed ${ink(g.hue)}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', opacity: 0.7 }}><I.Plus size={16} /></span>
             Add {g.items.length ? 'another' : 'an'} item
           </button>
         </div>

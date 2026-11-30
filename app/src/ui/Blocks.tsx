@@ -81,7 +81,7 @@ export function Blocks({ page, title, blocks, gap = 14, footer }: { page: string
       <div style={{ position: 'sticky', top: 'calc(var(--top) - 6px)', zIndex: 5, display: 'flex', alignItems: 'center', gap: 10, padding: '10px 10px 10px 18px', borderRadius: 999, background: 'var(--color-text)', color: 'var(--on-text)', boxShadow: '0 8px 24px rgba(0,0,0,.18)' }}>
         <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: 15, fontWeight: 700 }}>Edit {title}</span>
-          <span style={{ fontSize: 11.5, opacity: 0.75 }}>Drag ⋮⋮ or use the arrows · − hides a block</span>
+          <span style={{ fontSize: 11, opacity: 0.75 }}>Drag ⋮⋮ or use the arrows · − hides a block</span>
         </span>
         <button onClick={() => setEditing(false)} style={{ height: 40, padding: '0 18px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Done</button>
       </div>
@@ -90,7 +90,7 @@ export function Blocks({ page, title, blocks, gap = 14, footer }: { page: string
         const b = byId.get(id)!, on = drag === id;
         return (
           <div key={id} ref={el => { if (el) refs.current.set(id, el); else refs.current.delete(id); }} aria-label={b.name}
-            style={{ borderRadius: 28, padding: '4px 6px 8px', margin: '0 -6px', outline: `2px dashed ${on ? 'var(--color-accent)' : 'var(--color-neutral-300)'}`, background: on ? 'var(--color-accent-100)' : 'transparent', transition: 'background .15s', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            style={{ borderRadius: 24, padding: '4px 6px 8px', margin: '0 -6px', outline: `2px dashed ${on ? 'var(--color-accent)' : 'var(--color-neutral-300)'}`, background: on ? 'var(--color-accent-100)' : 'transparent', transition: 'background .15s', display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <span onPointerDown={onDown(id)} aria-hidden="true"
                 style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-neutral-600)', cursor: on ? 'grabbing' : 'grab', touchAction: 'none', flex: 'none' }}>
@@ -119,12 +119,12 @@ export function Blocks({ page, title, blocks, gap = 14, footer }: { page: string
           {hidden.map(id => {
             const b = byId.get(id)!;
             return (
-              <div key={id} style={{ borderRadius: 22, border: '2px dashed var(--color-neutral-300)', padding: '10px 10px 10px 16px', display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div key={id} style={{ borderRadius: 24, border: '2px dashed var(--color-neutral-300)', padding: '10px 10px 10px 16px', display: 'flex', alignItems: 'center', gap: 10 }}>
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                   <span style={{ fontSize: 15, fontWeight: 700 }}>{b.name}</span>
                   {b.desc && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{b.desc}</span>}
                 </span>
-                <button onClick={() => put([...shown, id], hidden.filter(x => x !== id))} style={{ height: 40, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-text)', color: 'var(--on-text)', fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}>
+                <button onClick={() => put([...shown, id], hidden.filter(x => x !== id))} style={{ height: 40, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-text)', color: 'var(--on-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}>
                   <I.Plus size={14} /> Add
                 </button>
               </div>
@@ -132,7 +132,7 @@ export function Blocks({ page, title, blocks, gap = 14, footer }: { page: string
           })}
         </div>
       )}
-      {saved && <button onClick={() => save(page, undefined)} style={{ alignSelf: 'center', height: 44, padding: '0 16px', border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 14, fontWeight: 600, textDecoration: 'underline', cursor: 'pointer' }}>Reset to the default layout</button>}
+      {saved && <button onClick={() => save(page, undefined)} style={{ alignSelf: 'center', height: 44, padding: '0 16px', border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 15, fontWeight: 600, textDecoration: 'underline', cursor: 'pointer' }}>Reset to the default layout</button>}
     </div>
   );
 }
@@ -150,7 +150,7 @@ export function FoldHead({ title, open, onToggle, summary, right }: { title: Rea
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 4px 0' }}>
       <button onClick={onToggle} aria-expanded={open} style={{ flex: 1, minWidth: 0, minHeight: 40, border: 0, background: 'transparent', color: 'var(--color-text)', padding: 0, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', textAlign: 'left' }}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none', transition: 'transform .2s', transform: `rotate(${open ? 90 : 0}deg)`, color: 'var(--color-neutral-600)' }}><path d="m9 6 6 6-6 6" /></svg>
-        <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
+        <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
         {!open && summary && <span style={{ marginLeft: 'auto', paddingLeft: 8, fontSize: 13, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{summary}</span>}
       </button>
       {open && right}

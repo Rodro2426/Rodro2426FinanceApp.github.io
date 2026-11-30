@@ -13,9 +13,9 @@ export function BubbleMedia({ m, onOpen }: { m: Message; onOpen: () => void }) {
   const size = bubbleSize(w, h);
   const isGif = !!m.gif || !!m.img?.gif;
   return (
-    <button onClick={onOpen} aria-label={isGif ? 'Open GIF' : 'Open photo'} style={{ position: 'relative', padding: 0, border: 0, borderRadius: 18, overflow: 'hidden', cursor: 'zoom-in', background: 'var(--color-neutral-200)', ...size, display: 'block' }}>
+    <button onClick={onOpen} aria-label={isGif ? 'Open GIF' : 'Open photo'} style={{ position: 'relative', padding: 0, border: 0, borderRadius: 14, overflow: 'hidden', cursor: 'zoom-in', background: 'var(--color-neutral-200)', ...size, display: 'block' }}>
       <img src={src} alt={isGif ? 'GIF' : 'Photo'} width={size.width} height={size.height} loading="lazy" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />
-      {isGif && <span style={{ position: 'absolute', left: 8, bottom: 8, fontSize: 10.5, fontWeight: 800, letterSpacing: '0.04em', color: '#fff', background: 'rgba(0,0,0,.45)', borderRadius: 6, padding: '2px 6px' }}>GIF</span>}
+      {isGif && <span style={{ position: 'absolute', left: 8, bottom: 8, fontSize: 11, fontWeight: 800, letterSpacing: '0.04em', color: '#fff', background: 'rgba(0,0,0,.45)', borderRadius: 6, padding: '2px 6px' }}>GIF</span>}
     </button>
   );
 }
@@ -32,7 +32,7 @@ export function MediaViewer({ tripId, m, mine, onClose, onDelete }: { tripId: st
   }, [tripId, m.img?.media]);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   const shown = full ?? m.img?.thumb;
-  const btn = { height: 40, padding: '0 14px', borderRadius: 999, border: 0, background: 'rgba(255,255,255,.16)', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 } as const;
+  const btn = { height: 40, padding: '0 14px', borderRadius: 999, border: 0, background: 'rgba(255,255,255,.16)', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 } as const;
   return (
     <div role="dialog" aria-label={m.gif ? 'GIF' : 'Photo'} style={{ position: 'absolute', inset: 0, zIndex: 60, background: '#000', display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 'calc(var(--top) + 2px) 14px 10px', color: '#fff' }}>
@@ -44,13 +44,13 @@ export function MediaViewer({ tripId, m, mine, onClose, onDelete }: { tripId: st
         {mine && <button onClick={onDelete} style={btn}><I.Trash size={16} /> Delete</button>}
       </div>
       <div onClick={onClose} style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, position: 'relative' }}>
-        {shown && <img src={shown} alt={m.text || (m.gif ? 'GIF' : 'Photo')} onClick={e => e.stopPropagation()} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 8, filter: full ? 'none' : 'blur(6px)', transition: 'filter .25s' }} />}
+        {shown && <img src={shown} alt={m.text || (m.gif ? 'GIF' : 'Photo')} onClick={e => e.stopPropagation()} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 10, filter: full ? 'none' : 'blur(6px)', transition: 'filter .25s' }} />}
         {!full && !failed && <span style={{ position: 'absolute', color: '#fff', fontSize: 13, fontWeight: 700, background: 'rgba(0,0,0,.5)', padding: '6px 12px', borderRadius: 999 }}>Loading full photo…</span>}
         {failed && <span style={{ position: 'absolute', bottom: 20, color: '#fff', fontSize: 13 }}>The full photo isn't available anymore.</span>}
       </div>
       {m.text && <div style={{ padding: '10px 18px calc(var(--tb) + 10px)', color: '#fff', fontSize: 15, lineHeight: 1.4, whiteSpace: 'pre-wrap' }}>{m.text}</div>}
       {!m.text && <div style={{ height: 'calc(var(--tb) + 8px)' }} />}
-      {!mine && <span style={{ position: 'absolute', right: 16, bottom: 'calc(var(--tb) + 8px)', fontSize: 11.5, color: 'rgba(255,255,255,.6)' }}>Press and hold the photo to save it</span>}
+      {!mine && <span style={{ position: 'absolute', right: 16, bottom: 'calc(var(--tb) + 8px)', fontSize: 11, color: 'rgba(255,255,255,.6)' }}>Press and hold the photo to save it</span>}
     </div>
   );
 }
@@ -74,18 +74,18 @@ export function GifPanel({ onPick, onClose, onFile }: { onPick: (g: GifHit) => v
     <div style={{ borderTop: '1px solid var(--color-neutral-200)', background: 'var(--page)', padding: '10px 12px 0', display: 'flex', flexDirection: 'column', gap: 8, height: 320 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder={key ? 'Search GIFs' : 'GIF search is off'} disabled={!key} aria-label="Search GIFs" autoFocus={!!key}
-          style={{ flex: 1, minWidth: 0, height: 40, border: 0, borderRadius: 999, background: 'var(--surface)', color: TEXT, padding: '0 16px', fontSize: 16, outline: 'none' }} />
+          style={{ flex: 1, minWidth: 0, height: 40, border: 0, borderRadius: 999, background: 'var(--surface)', color: TEXT, padding: '0 16px', fontSize: 17, outline: 'none' }} />
         <button onClick={onFile} title="Send a GIF from your phone" style={{ height: 40, padding: '0 12px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>From phone</button>
         <button onClick={onClose} aria-label="Close GIFs" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}><I.X size={16} sw={2.5} /></button>
       </div>
       {!key ? (
         <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, padding: '4px 4px 12px' }}>
-          <span style={{ fontSize: 14, fontWeight: 700 }}>Turn on GIF search</span>
+          <span style={{ fontSize: 15, fontWeight: 700 }}>Turn on GIF search</span>
           <span style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>GIF search uses GIPHY, which needs a free key: create an account at developers.giphy.com, tap Create an App → API, and paste the key here. Until then you can send GIFs saved on your phone with "From phone".</span>
           <div style={{ display: 'flex', gap: 8 }}>
             <input value={draft} onChange={e => setDraft(e.target.value)} placeholder="GIPHY API key" aria-label="GIPHY API key" spellCheck={false} autoCapitalize="off"
-              style={{ flex: 1, minWidth: 0, height: 42, border: 0, borderRadius: 14, background: 'var(--surface)', color: TEXT, padding: '0 14px', fontSize: 16, outline: 'none' }} />
-            <button onClick={() => { if (draft.trim()) { setData(x => ({ settings: { ...x.settings, giphyKey: draft.trim() } })); flash('GIF search on'); } }} style={{ height: 42, padding: '0 16px', borderRadius: 14, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Save</button>
+              style={{ flex: 1, minWidth: 0, height: 42, border: 0, borderRadius: 14, background: 'var(--surface)', color: TEXT, padding: '0 14px', fontSize: 17, outline: 'none' }} />
+            <button onClick={() => { if (draft.trim()) { setData(x => ({ settings: { ...x.settings, giphyKey: draft.trim() } })); flash('GIF search on'); } }} style={{ height: 42, padding: '0 16px', borderRadius: 14, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Save</button>
           </div>
         </div>
       ) : (
@@ -100,7 +100,7 @@ export function GifPanel({ onPick, onClose, onFile }: { onPick: (g: GifHit) => v
           ))}
         </div>
       )}
-      {key && <span style={{ alignSelf: 'flex-end', fontSize: 10.5, fontWeight: 700, color: 'var(--color-neutral-500)', padding: '0 4px 6px' }}>Powered by GIPHY</span>}
+      {key && <span style={{ alignSelf: 'flex-end', fontSize: 11, fontWeight: 700, color: 'var(--color-neutral-500)', padding: '0 4px 6px' }}>Powered by GIPHY</span>}
     </div>
   );
 }

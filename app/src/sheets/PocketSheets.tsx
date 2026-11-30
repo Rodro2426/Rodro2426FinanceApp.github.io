@@ -56,7 +56,7 @@ export function SearchSheet({ tag, cat }: { tag?: string | null; cat?: string | 
       <div style={{ display: 'flex', flexDirection: 'column', minHeight: 560 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6, background: 'var(--surface)', borderRadius: 999, padding: '0 18px', height: 56, flex: 'none' }}>
           <I.Search size={20} color="var(--color-neutral-500)" />
-          <input placeholder="Search by name, category, pocket or #tag" value={q} onChange={e => setQ(e.target.value)} ref={searchRef} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 16, color: TEXT, padding: 0, outline: 'none' }} />
+          <input placeholder="Search by name, category, pocket or #tag" value={q} onChange={e => setQ(e.target.value)} ref={searchRef} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, color: TEXT, padding: 0, outline: 'none' }} />
           {q && <button onClick={() => setQ('')} aria-label="Clear" style={{ width: 24, height: 24, borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}><I.X size={12} sw={3} /></button>}
         </div>
         <div className="noscroll" aria-label="Filter by category" style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '12px -20px 0', padding: '0 20px' }}>
@@ -74,9 +74,9 @@ export function SearchSheet({ tag, cat }: { tag?: string | null; cat?: string | 
           <span style={{ color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{matches.length === 1 ? '1 transaction' : `${matches.length} transactions`}</span>
           <span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>−{fmt(matches.reduce((a, e) => a + e.amt, 0))}</span>
         </div>
-        <div style={{ background: 'var(--surface)', borderRadius: 22, padding: '4px 16px' }}>
+        <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '4px 16px' }}>
           {shown.map((v, i) => <SwipeRow key={v.key} kind="expense" id={v.key} back={{ name: 'search', tag: filterTag, cat: filterCat }}><ExpRow v={v} size={38} last={i === shown.length - 1} onClick={() => openSheet({ name: 'txn', kind: 'expense', id: v.key, back: { name: 'search', tag: filterTag, cat: filterCat } })} /></SwipeRow>)}
-          {matches.length === 0 && <div style={{ padding: '18px 0', fontSize: 14, color: 'var(--color-neutral-700)' }}>No transactions match.</div>}
+          {matches.length === 0 && <div style={{ padding: '18px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>No transactions match.</div>}
           {matches.length > shown.length && <div style={{ padding: '14px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>Showing the latest {shown.length}. Refine your search to see more.</div>}
         </div>
       </div>
@@ -167,12 +167,12 @@ function IncomeForm({ day }: { day?: string }) {
       <DateField value={date} onChange={setDate} today={today} />
       <FieldLabel m="14px 4px 6px">Category {!incCat && <span style={{ color: RED, fontWeight: 700 }}>· required</span>}</FieldLabel>
       <IncomeCategoryPicker value={incCat} onChange={setIncCat} />
-      {incCat === 'Salary' && salaryBills(d).length > 0 && <span role="alert" style={{ margin: '8px 4px 0', fontSize: 12.5, lineHeight: 1.4, color: RED }}>{`Your salary already arrives on its own on day ${salaryBills(d).map(b => b.dueDay).join(' and ')}. Adding it here would count it twice; use this only for money on top of it.`}</span>}
+      {incCat === 'Salary' && salaryBills(d).length > 0 && <span role="alert" style={{ margin: '8px 4px 0', fontSize: 12, lineHeight: 1.4, color: RED }}>{`Your salary already arrives on its own on day ${salaryBills(d).map(b => b.dueDay).join(' and ')}. Adding it here would count it twice; use this only for money on top of it.`}</span>}
       <FieldLabel>Goes into</FieldLabel>
       <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
         {accounts.map(x => (
-          <button key={x.id} onClick={() => setA(x.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 18, border: `2px solid ${x.id === a ? ink(x.hue) : 'var(--surface)'}`, background: x.id === a ? tint(x.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
-            <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>{x.name}</span>
+          <button key={x.id} onClick={() => setA(x.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${x.id === a ? ink(x.hue) : 'var(--surface)'}`, background: x.id === a ? tint(x.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
+            <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{x.name}</span>
             <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{fmt(x.bal)}</span>
           </button>
         ))}
@@ -180,9 +180,9 @@ function IncomeForm({ day }: { day?: string }) {
       </div>
 
       <FieldLabel m="16px 4px 6px">How much goes to pockets?</FieldLabel>
-      <div style={{ background: 'var(--surface)', borderRadius: 22, padding: '12px 12px 10px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--color-neutral-100)', borderRadius: 16, padding: '10px 14px', opacity: dist === 'manual' ? 0.6 : 1 }}>
-          <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--color-neutral-500)' }}>{curSymbol()}</span>
+      <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '12px 12px 10px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--color-neutral-100)', borderRadius: 14, padding: '10px 14px', opacity: dist === 'manual' ? 0.6 : 1 }}>
+          <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-500)' }}>{curSymbol()}</span>
           {dist === 'manual'
             ? <span aria-label="To pockets" style={{ flex: 1, fontSize: 20, fontWeight: 700 }}>{fmt(A).replace(curSymbol(), '')}</span>
             : <MoneyInput value={toP} onChange={setToP} ariaLabel="To pockets" style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 20, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />}
@@ -201,7 +201,7 @@ function IncomeForm({ day }: { day?: string }) {
       </div>
 
       {(X > 0 || dist === 'manual') && (
-        <div style={{ marginTop: 10, background: 'var(--surface)', borderRadius: 22, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ marginTop: 10, background: 'var(--surface)', borderRadius: 24, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
           <Segmented items={[['week', 'This week'], ['month', `Rest of ${monthName(c.month)}`]]} value={mode} onPick={setMode} mt={0} h={36} />
           <span style={{ margin: '0 2px', fontSize: 12, lineHeight: 1.35, color: 'var(--color-neutral-700)' }}>
             {mode === 'week' ? (weekdayOf(c.weekEnd) === 6 ? 'All of it goes to this week. On Monday the pockets start over.' : 'All of it goes to this week. On the 1st the pockets start over.') : nWeeks > 1 ? `Shared over the ${nWeeks} weeks left in ${monthName(c.month)} by their days, this one included.` : `This is the last week of ${monthName(c.month)}, so it all goes to this week.`}
@@ -221,16 +221,16 @@ function IncomeForm({ day }: { day?: string }) {
                 <button onClick={() => allTo(p.id)} aria-label={`Put all in ${p.name}`} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, border: 0, background: 'transparent', padding: 0, margin: 0, color: TEXT, font: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
                   <PocketDot st={st} size={32} fs={15} bg={tint(p.hue)} color={ink(p.hue)} />
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                    <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+                    <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
                     <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{`Left in the month: ${fmt(ms0.left)} → ${fmt(ms0.left + part)}`}</span>
                     {part > 0 && <span style={{ fontSize: 12, fontWeight: 600, color: 'oklch(0.45 0.11 150)' }}>{mode === 'month' ? `+${fmt(perWeek)}/week` : `+${fmt(part)} this week`}</span>}
                   </span>
                 </button>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 2, background: tint(p.hue), borderRadius: 14, padding: '8px 10px', width: 116, flex: 'none' }}>
-                  <span style={{ fontSize: 14, color: ink(p.hue) }}>{curSymbol()}</span>
+                  <span style={{ fontSize: 15, color: ink(p.hue) }}>{curSymbol()}</span>
                   {dist === 'manual'
-                    ? <MoneyInput value={manual[p.id] || ''} onChange={x => setManual(s0 => ({ ...s0, [p.id]: x }))} ariaLabel={`${p.name} share`} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 16, fontWeight: 700, color: ink(p.hue), padding: 0, outline: 'none', textAlign: 'right' }} />
-                    : <span style={{ width: '100%', fontSize: 16, fontWeight: 700, color: ink(p.hue), textAlign: 'right' }}>{fmt(part).replace(curSymbol(), '')}</span>}
+                    ? <MoneyInput value={manual[p.id] || ''} onChange={x => setManual(s0 => ({ ...s0, [p.id]: x }))} ariaLabel={`${p.name} share`} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: ink(p.hue), padding: 0, outline: 'none', textAlign: 'right' }} />
+                    : <span style={{ width: '100%', fontSize: 17, fontWeight: 700, color: ink(p.hue), textAlign: 'right' }}>{fmt(part).replace(curSymbol(), '')}</span>}
                 </div>
                 <PctSlider amount={cur[p.id] || 0} total={X} max={X - Object.entries(cur).reduce((t, [k, v]) => (k === p.id ? t : t + v), 0)} hue={p.hue} label={`Percent for ${p.name}`} onChange={v => slide(p.id, v)} />
               </div>
@@ -240,14 +240,14 @@ function IncomeForm({ day }: { day?: string }) {
         </div>
       )}
 
-      <div aria-label="Preview" style={{ marginTop: 10, background: 'var(--surface)', borderRadius: 22, padding: '12px 14px', display: 'flex', flexDirection: 'column' }}>
+      <div aria-label="Preview" style={{ marginTop: 10, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px', display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Before → after</span>
         {row('Month income', before.income, after?.income)}
         {row('Month plan', before.plan, after?.plan)}
         {row(after && after.planGap < 0 || (!after && before.planGap < 0) ? 'Missing this month' : 'Free this month', before.planGap, after?.planGap, true)}
         {row('Missing to cover your pockets', Math.max(0, before.real), after ? Math.max(0, after.real) : undefined)}
         {after && after.real > 0.004 && (
-          <div role="alert" style={{ marginTop: 8, background: 'var(--color-accent-100)', borderRadius: 14, padding: '9px 11px', fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-accent-900)' }}>
+          <div role="alert" style={{ marginTop: 8, background: 'var(--color-accent-100)', borderRadius: 14, padding: '9px 11px', fontSize: 12, lineHeight: 1.4, color: 'var(--color-accent-900)' }}>
             Your pockets add up to <b>{fmt(after.real)}</b> more than you have in your accounts.
           </div>
         )}
@@ -332,14 +332,14 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         {usd
           ? <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginTop: 10, background: 'var(--surface)', borderRadius: 24, padding: '16px 20px' }}>
-              <span style={{ fontSize: 40, fontWeight: 700, color: 'var(--color-neutral-400)' }}>US$</span>
+              <span style={{ fontSize: 44, fontWeight: 700, color: 'var(--color-neutral-400)' }}>US$</span>
               <input type="text" inputMode="decimal" aria-label="Amount in US dollars" placeholder="0.00" value={amt} onChange={e => setAmt(e.target.value.replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1'))}
-                style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 40, fontWeight: 700, letterSpacing: '-0.03em', color: TEXT, padding: 0, outline: 'none' }} />
+                style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 44, fontWeight: 700, letterSpacing: '-0.03em', color: TEXT, padding: 0, outline: 'none' }} />
             </div>
           : <BigAmount value={amt} onChange={setAmt} mt={10} />}
         {canUsd && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '8px 4px 0' }}>
-            <span style={{ flex: 1, fontSize: 12.5, color: 'var(--color-neutral-700)' }}>{usd && v > 0 ? `≈ ${fmt(v)} at ${fmt(rate)} per dollar` : usd ? `1 USD ≈ ${fmt(rate)}` : ''}</span>
+            <span style={{ flex: 1, fontSize: 12, color: 'var(--color-neutral-700)' }}>{usd && v > 0 ? `≈ ${fmt(v)} at ${fmt(rate)} per dollar` : usd ? `1 USD ≈ ${fmt(rate)}` : ''}</span>
             <div role="group" aria-label="Currency of this expense" style={{ display: 'flex', gap: 2, background: 'var(--color-neutral-200)', borderRadius: 999, padding: 3 }}>
               {([[false, curCode()], [true, 'USD']] as const).map(([on, label]) => (
                 <button key={label} onClick={() => { if (on !== usd) { setUsd(on); setAmt(''); setSplit(false); } }} aria-pressed={on === usd}
@@ -358,10 +358,10 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
         {!split ? <CategoryPicker value={[cat, sub]} onChange={setCat} /> : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {parts.map((x, i) => (
-              <div key={x.id} style={{ background: 'var(--color-neutral-100)', borderRadius: 20, padding: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div key={x.id} style={{ background: 'var(--color-neutral-100)', borderRadius: 24, padding: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--color-neutral-700)', padding: '0 4px', whiteSpace: 'nowrap', flex: 'none' }}>Part {i + 1}</span>
-                  <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 2, background: 'var(--surface)', borderRadius: 12, padding: '8px 12px' }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-neutral-700)', padding: '0 4px', whiteSpace: 'nowrap', flex: 'none' }}>Part {i + 1}</span>
+                  <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 2, background: 'var(--surface)', borderRadius: 14, padding: '8px 12px' }}>
                     <span style={{ fontSize: 15, color: 'var(--color-neutral-500)', fontWeight: 700 }}>{curSymbol()}</span>
                     <MoneyInput value={x.amt} onChange={val => setParts(ps => ps.map(y => (y.id === x.id ? { ...y, amt: val } : y)))} ariaLabel={`Part ${i + 1} amount`} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
                   </div>
@@ -371,25 +371,25 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
                 <CategoryPicker compact value={x.cat} onChange={cv => setParts(ps => ps.map(y => (y.id === x.id ? { ...y, cat: cv } : y)))} />
               </div>
             ))}
-            <button onClick={() => setParts(ps => [...ps, { id: uid('pt'), cat: ['', ''], amt: rest > 0 ? String(rest) : '' }])} style={{ height: 44, borderRadius: 999, border: '2px dashed var(--color-neutral-300)', background: 'transparent', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><I.Plus size={15} sw={2.5} />Add another category</button>
-            <span style={{ margin: '0 4px', fontSize: 12.5, fontWeight: 600, color: Math.abs(rest) < 0.005 ? 'oklch(0.5 0.12 150)' : RED }}>{Math.abs(rest) < 0.005 ? `✓ All ${fmt(v)} has a category` : rest > 0 ? `${fmt(rest)} left to assign` : `${fmt(-rest)} more than the total`}</span>
+            <button onClick={() => setParts(ps => [...ps, { id: uid('pt'), cat: ['', ''], amt: rest > 0 ? String(rest) : '' }])} style={{ height: 44, borderRadius: 999, border: '2px dashed var(--color-neutral-300)', background: 'transparent', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><I.Plus size={15} sw={2.5} />Add another category</button>
+            <span style={{ margin: '0 4px', fontSize: 12, fontWeight: 600, color: Math.abs(rest) < 0.005 ? 'oklch(0.5 0.12 150)' : RED }}>{Math.abs(rest) < 0.005 ? `✓ All ${fmt(v)} has a category` : rest > 0 ? `${fmt(rest)} left to assign` : `${fmt(-rest)} more than the total`}</span>
           </div>
         )}
         <FieldLabel>Pocket</FieldLabel>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {all.map(x => <PickChip key={x.id} st={x} on={x.id === p} hue={x.hue} onClick={() => setP(x.id)} />)}
-          <button onClick={() => setP('')} aria-pressed={p === ''} style={{ height: 44, padding: '0 14px', borderRadius: 999, border: p === '' ? `2px solid ${TEXT}` : '2px dashed var(--color-neutral-300)', background: p === '' ? TEXT : 'transparent', color: p === '' ? 'var(--on-text)' : TEXT, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>No pocket</button>
+          <button onClick={() => setP('')} aria-pressed={p === ''} style={{ height: 44, padding: '0 14px', borderRadius: 999, border: p === '' ? `2px solid ${TEXT}` : '2px dashed var(--color-neutral-300)', background: p === '' ? TEXT : 'transparent', color: p === '' ? 'var(--on-text)' : TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>No pocket</button>
         </div>
         <FieldLabel>Paid with</FieldLabel>
         <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
           {d.accounts.map(x => (
-            <button key={x.id} onClick={() => setA(x.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 18, border: `2px solid ${x.id === a ? ink(x.hue) : 'var(--surface)'}`, background: x.id === a ? tint(x.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
-              <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>{x.name}</span>
+            <button key={x.id} onClick={() => setA(x.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${x.id === a ? ink(x.hue) : 'var(--surface)'}`, background: x.id === a ? tint(x.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
+              <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{x.name}</span>
               <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{x.type === 'card' ? `${fmt((x.limit || 0) - x.bal)} available` : fmt(x.bal)}</span>
             </button>
           ))}
         </div>
-        {d.accounts.find(x => x.id === a)?.notMine && <span style={{ margin: '6px 4px 0', fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>This card or account isn't yours: the expense is saved on it, but it isn't counted as your spending or taken from your pockets.</span>}
+        {d.accounts.find(x => x.id === a)?.notMine && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>This card or account isn't yours: the expense is saved on it, but it isn't counted as your spending or taken from your pockets.</span>}
         <FieldLabel>Tags</FieldLabel>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
           {d.tags.map(t => {
@@ -397,7 +397,7 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
             return <button key={t} onClick={() => setTagSel(s => (s.includes(t) ? s.filter(y => y !== t) : [...s, t]))} style={{ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: on ? ink(tagHue(t)) : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT, fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', transition: 'background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease' }}>#{t}</button>;
           })}
           <div style={{ display: 'flex', alignItems: 'center', height: 34, borderRadius: 999, background: 'var(--surface)', border: '2px dashed var(--color-neutral-300)', padding: '0 4px 0 12px' }}>
-            <input placeholder="New tag" value={newTag} onChange={e => setNewTag(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }} style={{ width: 92, border: 0, background: 'transparent', fontSize: 16, fontWeight: 600, color: TEXT, padding: 0, outline: 'none' }} />
+            <input placeholder="New tag" value={newTag} onChange={e => setNewTag(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }} style={{ width: 92, border: 0, background: 'transparent', fontSize: 17, fontWeight: 600, color: TEXT, padding: 0, outline: 'none' }} />
             <button onClick={addTag} aria-label="Add tag" style={{ width: 24, height: 24, borderRadius: 999, border: 0, background: 'var(--color-accent-100)', color: 'var(--color-accent-700)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}><I.Plus size={13} sw={3} /></button>
           </div>
         </div>
@@ -414,7 +414,7 @@ export function PocketSheet({ id, view: v0 }: { id: string; view?: PocketView })
   const c = ctxOf(d);
   const s = pocketStats(d, id, c);
   const [view, setView] = useState<PocketView>(v0 ?? 'week');
-  if (!s) return <SheetFrame title="Pocket"><div style={{ fontSize: 14, color: 'var(--color-neutral-700)' }}>This pocket was deleted.</div></SheetFrame>;
+  if (!s) return <SheetFrame title="Pocket"><div style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>This pocket was deleted.</div></SheetFrame>;
   const k = ink(s.hue);
   const ds = dayStats(d, id, c, s), ms = monthStats(d, id, c), ma = monthAhead(d, id, c);
   const pk = d.pockets.find(x => x.id === id), mon = isMonthly(pk), half = isHalf(pk) || mon, until = `Until ${shortDate(s.to)}`;
@@ -424,8 +424,8 @@ export function PocketSheet({ id, view: v0 }: { id: string; view?: PocketView })
   const items = [...list].sort(byDateDesc).map(e => expView(d, e, c));
   const cantMove = s.left <= 0.004;
   const big = (label: string, n: number) => <>
-    <span style={{ fontSize: 14, fontWeight: 600, color: k }}>{label}</span>
-    <span style={{ fontSize: 42, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: n < 0 ? RED : k }}>{fmt(Math.abs(n))}</span>
+    <span style={{ fontSize: 15, fontWeight: 600, color: k }}>{label}</span>
+    <span style={{ fontSize: 44, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: n < 0 ? RED : k }}>{fmt(Math.abs(n))}</span>
   </>;
   const empty = vw === 'day' ? 'Nothing spent here today.' : vw === 'week' ? (mon ? `Nothing spent here in ${monthName(c.month)} yet.` : half ? 'Nothing spent here yet this quincena.' : 'Nothing spent here yet this week.') : `Nothing spent here in ${monthName(c.month)} yet.`;
 
@@ -433,7 +433,7 @@ export function PocketSheet({ id, view: v0 }: { id: string; view?: PocketView })
     <SheetFrame title={s.name}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <Segmented items={mon ? [['day', 'Today'], ['week', monthName(c.month)]] : [['day', 'Today'], ['week', half ? until : 'This week'], ['month', monthName(c.month)]]} value={vw} onPick={setView} mt={2} />
-        <div style={{ marginTop: 10, background: tint(s.hue), borderRadius: 28, padding: 22, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div style={{ marginTop: 10, background: tint(s.hue), borderRadius: 24, padding: 22, display: 'flex', flexDirection: 'column', gap: 4 }}>
           {vw === 'day' ? (
             ds.active ? <>
               {big(ds.left < 0 ? 'Over today’s amount by' : 'You can spend today', ds.left)}
@@ -442,8 +442,8 @@ export function PocketSheet({ id, view: v0 }: { id: string; view?: PocketView })
                 {fmt(ds.allowance)} for today: {fmt(s.left + ds.spentToday)} {half ? `left until ${shortDate(s.to)}` : 'left this week'} ÷ {ds.week.filter(x => x.active && !x.past).length} {ds.week.filter(x => x.active && !x.past).length === 1 ? 'spending day' : 'spending days'} left (today included).{ds.spentToday > 0 ? ` Spent ${fmt(ds.spentToday)} so far.` : ''}
               </span>
             </> : <>
-              <span style={{ fontSize: 14, fontWeight: 600, color: k }}>Today isn’t a spending day</span>
-              <span style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1, color: ds.spentToday > 0 ? RED : k }}>{ds.spentToday > 0 ? `Spent ${fmt(ds.spentToday)} today` : 'Better not spend today'}</span>
+              <span style={{ fontSize: 15, fontWeight: 600, color: k }}>Today isn’t a spending day</span>
+              <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1, color: ds.spentToday > 0 ? RED : k }}>{ds.spentToday > 0 ? `Spent ${fmt(ds.spentToday)} today` : 'Better not spend today'}</span>
               <span style={{ marginTop: 8, fontSize: 13, lineHeight: 1.4, color: k }}>
                 {ds.next ? `Next spending day: ${dayLabel(ds.next.date, c)}, with ${fmt(ds.next.amount)}.` : (half ? `No more spending days until ${shortDate(s.to)}. It starts over on ${shortDate(addDays(s.to, 1))}.` : 'No more spending days this week. It starts over on Monday.')}
                 {ds.spentToday > 0 ? ' What you spend today comes out of the days still to come.' : ''}
@@ -469,7 +469,7 @@ export function PocketSheet({ id, view: v0 }: { id: string; view?: PocketView })
               {Math.abs(ma.saved) >= 0.5 && <span style={pill(k)}>{ma.saved > 0 ? `Left over earlier ${fmt(ma.saved)}` : `Over earlier ${fmt(-ma.saved)}`}</span>}
               {Math.abs(ms.extra) > 0.004 && <span style={pill(k)}>{`${ms.extra > 0 ? 'From other pockets' : 'Given to other pockets'} ${fmt(ms.extra, true)}`}</span>}
             </div>
-            <span style={{ marginTop: 8, fontSize: 12.5, color: k }}>{half ? `${fmt(num(pk?.weeklyStr))} every 15 days × 2` : `${fmt(num(pk?.weeklyStr))} a week × ${weeksText(periodsInMonth(pk, c.month))} weeks`}{ms.extra ? `, ${ms.extra > 0 ? 'plus' : 'minus'} ${fmt(Math.abs(ms.extra))} moved this month` : ''}.</span>
+            <span style={{ marginTop: 8, fontSize: 12, color: k }}>{half ? `${fmt(num(pk?.weeklyStr))} every 15 days × 2` : `${fmt(num(pk?.weeklyStr))} a week × ${weeksText(periodsInMonth(pk, c.month))} weeks`}{ms.extra ? `, ${ms.extra > 0 ? 'plus' : 'minus'} ${fmt(Math.abs(ms.extra))} moved this month` : ''}.</span>
           </>}
         </div>
 
@@ -477,9 +477,9 @@ export function PocketSheet({ id, view: v0 }: { id: string; view?: PocketView })
         {vw === 'day' && <DayPlanner id={id} hue={s.hue} ds={ds} />}
         {vw !== 'day' && <MovesCard id={id} />}
 
-        <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 22, padding: '4px 16px' }}>
+        <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: '4px 16px' }}>
           {items.map((e, i) => (
-            <SwipeRow key={e.key} kind="expense" id={e.key} back={{ name: 'pocket', id, view }}><div onClick={() => openSheet({ name: 'txn', kind: 'expense', id: e.key, back: { name: 'pocket', id, view } })} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '12px 0', borderBottom: `1px solid ${i === items.length - 1 ? 'transparent' : LINE}`, fontSize: 14, cursor: 'pointer' }}>
+            <SwipeRow key={e.key} kind="expense" id={e.key} back={{ name: 'pocket', id, view }}><div onClick={() => openSheet({ name: 'txn', kind: 'expense', id: e.key, back: { name: 'pocket', id, view } })} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '12px 0', borderBottom: `1px solid ${i === items.length - 1 ? 'transparent' : LINE}`, fontSize: 15, cursor: 'pointer' }}>
               <span style={{ display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontWeight: 600 }}>{e.note}</span>
                 <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{e.meta}</span>
@@ -488,12 +488,12 @@ export function PocketSheet({ id, view: v0 }: { id: string; view?: PocketView })
               <span style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{e.amtFmt}</span>
             </div></SwipeRow>
           ))}
-          {items.length === 0 && <div style={{ padding: '14px 0', fontSize: 14, color: 'var(--color-neutral-700)' }}>{empty}</div>}
+          {items.length === 0 && <div style={{ padding: '14px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>{empty}</div>}
         </div>
-        <button onClick={() => openSheet({ name: 'editPocket', id })} className="hv-n200" style={{ marginTop: 12, height: 44, borderRadius: 999, border: 0, background: 'transparent', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <button onClick={() => openSheet({ name: 'editPocket', id })} className="hv-n200" style={{ marginTop: 12, height: 44, borderRadius: 999, border: 0, background: 'transparent', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <I.Pencil size={15} />Edit pocket
         </button>
-        <button onClick={() => { closeSheet(); setUI({ page: `pockets:${id}` }); }} className="hv-n200" style={{ height: 44, borderRadius: 999, border: 0, background: 'transparent', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <button onClick={() => { closeSheet(); setUI({ page: `pockets:${id}` }); }} className="hv-n200" style={{ height: 44, borderRadius: 999, border: 0, background: 'transparent', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <I.Calendar size={15} />Pocket manager
         </button>
         <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
@@ -520,11 +520,11 @@ function PocketNudge({ id }: { id: string }) {
   if (!s || hidden) return null;
   const done = (p: Partial<Data> | null, msg: string) => { if (!p) return; setData(p); flash(msg); };
   const btn = (label: string, onClick: () => void) => (
-    <button key={label} onClick={onClick} className="pr97" style={{ textAlign: 'left', minHeight: 44, padding: '10px 14px', borderRadius: 16, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>{label}</button>
+    <button key={label} onClick={onClick} className="pr97" style={{ textAlign: 'left', minHeight: 44, padding: '10px 14px', borderRadius: 14, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>{label}</button>
   );
   const box = (bg: string, ink0: string, title: string, sub: string, buttons: ReturnType<typeof btn>[]) => (
     <div role="region" aria-label={title} style={{ marginTop: 10, background: bg, borderRadius: 24, padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <span style={{ fontSize: 16, fontWeight: 700, color: ink0 }}>{title}</span>
+      <span style={{ fontSize: 17, fontWeight: 700, color: ink0 }}>{title}</span>
       <span style={{ fontSize: 13, color: ink0 }}>{sub}</span>
       {buttons}
       {btn('Leave it as it is', () => setHidden(true))}
@@ -595,7 +595,7 @@ function MovesCard({ id }: { id: string }) {
     setConfirmAll(false); flash(`${list.length === 1 ? '1 move' : `${list.length} moves`} undone`);
   };
   return (
-    <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 22, padding: '12px 16px 8px' }}>
+    <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: '12px 16px 8px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
         <span style={{ fontSize: 15, fontWeight: 700 }}>Moves this month</span>
         <span style={{ fontSize: 13, fontWeight: 700, color: net < 0 ? RED : 'oklch(0.45 0.11 150)' }}>{fmt(net, true)}</span>
@@ -609,21 +609,21 @@ function MovesCard({ id }: { id: string }) {
               style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 0', border: 0, background: 'transparent', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
               <span style={{ width: 30, height: 30, borderRadius: 999, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: inn ? 'oklch(0.95 0.045 155)' : 'var(--color-accent-100)', color: inn ? 'oklch(0.42 0.09 155)' : 'var(--color-accent-700)', fontSize: 15, fontWeight: 800 }}>{inn ? '↓' : '↑'}</span>
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label(m)}</span>
+                <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label(m)}</span>
                 <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{when(m)}</span>
               </span>
-              <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', color: inn ? 'oklch(0.45 0.11 150)' : RED }}>{inn ? '+' : '−'}{fmt(m.amt)}</span>
+              <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: inn ? 'oklch(0.45 0.11 150)' : RED }}>{inn ? '+' : '−'}{fmt(m.amt)}</span>
             </button>
             {isOpen && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 12 }}>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <div style={{ ...textInput, flex: 1, display: 'flex', alignItems: 'baseline', gap: 4, padding: '11px 14px', background: 'var(--color-neutral-100)' }}>
                     <span style={{ fontWeight: 700, color: 'var(--color-neutral-500)' }}>{curSymbol()}</span>
-                    <MoneyInput value={amt} onChange={setAmt} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 16, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
+                    <MoneyInput value={amt} onChange={setAmt} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
                   </div>
-                  <button onClick={() => save(m)} style={{ height: 46, padding: '0 16px', borderRadius: 16, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Save</button>
+                  <button onClick={() => save(m)} style={{ height: 46, padding: '0 16px', borderRadius: 14, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Save</button>
                 </div>
-                <button onClick={() => undo(m)} style={{ height: 42, borderRadius: 999, border: 0, background: 'var(--color-accent-100)', color: 'var(--color-accent-800)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Undo this move</button>
+                <button onClick={() => undo(m)} style={{ height: 42, borderRadius: 999, border: 0, background: 'var(--color-accent-100)', color: 'var(--color-accent-800)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Undo this move</button>
                 <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>
                   {m.from === '_income' ? 'Undoing it takes the money out of this pocket; the income stays in your account, just not assigned to a pocket.'
                     : m.borrow ? (inn ? 'Undoing it takes the money back out of this pocket and gives it back to the next period.' : 'Undoing it gives this money back to this period.') : m.next ? (inn ? 'Undoing it takes the money back out of this pocket and returns it to the period it left.' : 'Undoing it brings the money back to this pocket.') : inn ? `Undoing it gives the money back to ${nameOf(m.from)}.` : `Undoing it brings the money back to this pocket${d.goals.some(g => g.id === m.to) ? ' and takes it off the goal' : ''}.`} Moves never change your account balances.
@@ -654,7 +654,7 @@ function DayPlanner({ id, hue, ds }: { id: string; hue: number; ds: DayStats }) 
   };
   const k = ink(hue);
   return (
-    <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 22, padding: '14px 12px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: '14px 12px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, padding: '0 4px' }}>
         <span style={{ fontSize: 15, fontWeight: 700 }}>Spending days</span>
         <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>Tap a day to turn it on or off</span>
@@ -664,8 +664,8 @@ function DayPlanner({ id, hue, ds }: { id: string; hue: number; ds: DayStats }) 
           <button key={x.date} onClick={() => toggle(x.wd)} aria-pressed={x.active} aria-label={`${DAY_NAMES[x.wd]}: ${x.active ? 'spending day' : 'no spending'}`}
             style={{ border: 0, borderRadius: 14, padding: '8px 0 7px', cursor: 'pointer', background: x.active ? tint(hue) : 'var(--color-neutral-100)', boxShadow: x.today ? `inset 0 0 0 2px ${k}` : 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, color: x.active ? k : 'var(--color-neutral-500)', opacity: x.past ? 0.6 : 1, minWidth: 0 }}>
             <span style={{ fontSize: 13, fontWeight: 800 }}>{DAY_LETTERS[x.wd]}</span>
-            {ds.week.length > 7 && <span style={{ fontSize: 10, fontWeight: 600, opacity: 0.75 }}>{Number(x.date.slice(8))}</span>}
-            <span style={{ fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>{x.past ? (x.spent ? compactAmt(x.spent) : '–') : x.active ? compactAmt(x.amount) : '0'}</span>
+            {ds.week.length > 7 && <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.75 }}>{Number(x.date.slice(8))}</span>}
+            <span style={{ fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>{x.past ? (x.spent ? compactAmt(x.spent) : '–') : x.active ? compactAmt(x.amount) : '0'}</span>
           </button>
         ))}
       </div>
@@ -675,7 +675,7 @@ function DayPlanner({ id, hue, ds }: { id: string; hue: number; ds: DayStats }) 
     </div>
   );
 }
-const startChip = (on: boolean, hue: number): CSSProperties => ({ height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: on ? tint(hue) : 'var(--color-neutral-100)', color: on ? ink(hue) : TEXT, fontSize: 12.5, fontWeight: 700, cursor: 'pointer' });
+const startChip = (on: boolean, hue: number): CSSProperties => ({ height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: on ? tint(hue) : 'var(--color-neutral-100)', color: on ? ink(hue) : TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer' });
 /** 18.000 → 18k, 1.250.000 → 1,3M, for the small day tiles. */
 const compactAmt = (n: number) => {
   const a = Math.abs(n), i = curInfo();
@@ -694,9 +694,9 @@ export function SavedSheet({ id }: { id: string }) {
   return (
     <SheetFrame title="Saved">
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div style={{ marginTop: 10, background: tint(s.hue), borderRadius: 28, padding: 22, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span style={{ fontSize: 14, fontWeight: 600, color: k }}>{s.name} · {s.left < 0 ? 'Over budget this week' : 'Left this week'}</span>
-          <span style={{ fontSize: 42, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: s.left < 0 ? RED : k }}>{fmt(Math.abs(s.left))}</span>
+        <div style={{ marginTop: 10, background: tint(s.hue), borderRadius: 24, padding: 22, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <span style={{ fontSize: 15, fontWeight: 600, color: k }}>{s.name} · {s.left < 0 ? 'Over budget this week' : 'Left this week'}</span>
+          <span style={{ fontSize: 44, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: s.left < 0 ? RED : k }}>{fmt(Math.abs(s.left))}</span>
           <div style={{ marginTop: 12 }}><Bar pct={pctOf(s.spent, s.budget)} track="var(--glass)" fill={k} /></div>
           <span style={{ marginTop: 8, fontSize: 13, color: k }}>{fmt(s.spent)} spent of {fmt(s.budget)}</span>
         </div>
@@ -752,13 +752,13 @@ export function MoveSheet({ id, to }: { id: string; to?: string }) {
       <button onClick={() => setParts(allTo(key))} disabled={!leftover} aria-label={`Move all to ${name}`} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, border: 0, background: 'transparent', padding: 0, margin: 0, color: TEXT, font: 'inherit', textAlign: 'left', cursor: leftover ? 'pointer' : 'default' }}>
         {st ? <PocketDot st={st} size={32} fs={15} bg={tint(hue)} color={ink(hue)} /> : <span style={{ width: 32, height: 32, borderRadius: 999, background: tint(hue), color: ink(hue), display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I.Target size={15} /></span>}
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'break-word' }}>{name}</span>
+          <span style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'break-word' }}>{name}</span>
           <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{sub}</span>
         </span>
       </button>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 2, background: tint(hue), borderRadius: 14, padding: '8px 10px', width: 116, flex: 'none' }}>
-        <span style={{ fontSize: 14, color: ink(hue) }}>{curSymbol()}</span>
-        <MoneyInput value={parts[key] || ''} onChange={x => setParts(p0 => ({ ...p0, [key]: x }))} ariaLabel={`To ${name}`} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 16, fontWeight: 700, color: ink(hue), padding: 0, outline: 'none', textAlign: 'right' }} />
+        <span style={{ fontSize: 15, color: ink(hue) }}>{curSymbol()}</span>
+        <MoneyInput value={parts[key] || ''} onChange={x => setParts(p0 => ({ ...p0, [key]: x }))} ariaLabel={`To ${name}`} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: ink(hue), padding: 0, outline: 'none', textAlign: 'right' }} />
       </div>
       <PctSlider amount={nums[key] || 0} total={leftover} max={Math.min(key === COVER ? shortfall : leftover, leftover - (total - (nums[key] || 0)))} hue={hue} label={`Percent for ${name}`} onChange={v => setParts(p0 => ({ ...p0, [key]: v > 0 ? String(v) : '' }))} />
     </div>
@@ -773,7 +773,7 @@ export function MoveSheet({ id, to }: { id: string; to?: string }) {
           <span style={{ fontSize: 13, color: tooMuch ? RED : k }}>{tooMuch ? `That's ${fmt(-remaining)} more than ${s.name} has left.` : total > 0 ? `${fmt(total)} moves · ${fmt(remaining)} stays in ${s.name}` : 'Tap a pocket to move it all, or slide to choose a percent.'}</span>
         </div>
 
-        <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 22, padding: '10px 12px 4px', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: '10px 12px 4px', display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingBottom: 8 }}>
             {[['Evenly', () => fill('even')], ['By budget', () => fill('budget')], ['Clear', () => fill('clear')]].map(([l, f]) => (
               <button key={l as string} onClick={f as () => void} disabled={!leftover || !others.length} className="hv-n200" style={{ height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>{l as string}</button>
@@ -786,7 +786,7 @@ export function MoveSheet({ id, to }: { id: string; to?: string }) {
           {others.length === 0 && d.goals.length === 0 && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', padding: '8px 0' }}>Create another pocket or a savings goal first.</span>}
         </div>
 
-        <div aria-label="Move check" style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 22, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
+        <div aria-label="Move check" style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
           <span style={{ fontWeight: 700 }}>{onlyNext ? 'Only moved in time' : nums[COVER] > 0 ? 'Only for this week' : 'Only a transfer for this week'}</span>
           <span style={{ lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{onlyNext ? `Nothing is created or lost: this money leaves ${s.name} now and is added to it when the next ${mon ? 'month' : half ? 'quincena' : 'week'} starts. Your month income and plan stay the same.` : nums[COVER] > 0 ? <>Money given up to the shortfall leaves {s.name} for this week and stays in your account. Your month income and plan stay the same, and next Monday every pocket starts again from its own budget.</> : <>No new money is created: what {s.name} gives, the others get. Your month income and plan stay the same, and next Monday every pocket starts again from its own budget.</>}</span>
           {sumB.real > 0.004 && <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><span style={{ color: 'var(--color-neutral-700)' }}>Missing to cover your pockets</span><span style={{ whiteSpace: 'nowrap' }}>{fmt(Math.max(0, sumB.real))} → <b style={{ color: sumA.real > 0.004 ? RED : 'oklch(0.5 0.12 150)' }}>{fmt(Math.max(0, sumA.real))}</b></span></div>}
@@ -828,8 +828,8 @@ export function CoverSheet() {
           <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: before.real > 0.004 ? 'var(--color-accent-900)' : 'oklch(0.3 0.07 155)' }}>{fmt(Math.max(0, before.real))}</span>
           <span style={{ fontSize: 13, color: before.real > 0.004 ? 'var(--color-accent-800)' : 'oklch(0.42 0.09 155)' }}>{total > 0 ? <>After this: <b>{after.real > 0.004 ? `${fmt(after.real)} short` : 'covered ✓'}</b></> : 'Give up some of this week\'s leftovers to close it.'}</span>
         </div>
-        <span style={{ margin: '12px 6px 0', fontSize: 12.5, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Money you didn't spend this week stays in your account instead of being promised to the pocket. Only this week changes: next Monday every pocket starts again from its own budget.</span>
-        <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 22, padding: '10px 12px 4px', display: 'flex', flexDirection: 'column' }}>
+        <span style={{ margin: '12px 6px 0', fontSize: 12, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Money you didn't spend this week stays in your account instead of being promised to the pocket. Only this week changes: next Monday every pocket starts again from its own budget.</span>
+        <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: '10px 12px 4px', display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', gap: 6, paddingBottom: 8 }}>
             <button onClick={() => setParts(Object.fromEntries(Object.entries(suggestCover(d, c)).map(([k, v]) => [k, String(v)])))} className="hv-n200" style={{ height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Just enough</button>
             <button onClick={() => setParts(Object.fromEntries(left.map(x => [x.id, String(x.left)])))} className="hv-n200" style={{ height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>All leftovers</button>
@@ -841,19 +841,19 @@ export function CoverSheet() {
               <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: `1px solid ${LINE}` }}>
                 <PocketDot st={st} size={32} fs={15} bg={tint(st.hue)} color={ink(st.hue)} />
                 <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{st.name}</span>
+                  <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{st.name}</span>
                   <span style={{ fontSize: 12, color: (nums[x.id] || 0) > x.left + 0.004 ? RED : 'var(--color-neutral-700)' }}>{fmt(x.left)} left this week{nums[x.id] ? ` → ${fmt(Math.max(0, x.left - nums[x.id]))}` : ''}</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 2, background: tint(st.hue), borderRadius: 14, padding: '8px 10px', width: 116, flex: 'none' }}>
-                  <span style={{ fontSize: 14, color: ink(st.hue) }}>{curSymbol()}</span>
-                  <MoneyInput value={parts[x.id] || ''} onChange={v => setParts(p0 => ({ ...p0, [x.id]: v }))} ariaLabel={`From ${st.name}`} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 16, fontWeight: 700, color: ink(st.hue), outline: 'none', padding: 0 }} />
+                  <span style={{ fontSize: 15, color: ink(st.hue) }}>{curSymbol()}</span>
+                  <MoneyInput value={parts[x.id] || ''} onChange={v => setParts(p0 => ({ ...p0, [x.id]: v }))} ariaLabel={`From ${st.name}`} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: ink(st.hue), outline: 'none', padding: 0 }} />
                 </div>
               </div>
             );
           })}
           {!left.length && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', padding: '8px 0 10px' }}>No pocket has money left this week.</span>}
         </div>
-        {over && <span style={{ margin: '8px 6px 0', fontSize: 12.5, color: RED }}>That's more than {all.find(a => a.id === over.id)?.name} has left this week.</span>}
+        {over && <span style={{ margin: '8px 6px 0', fontSize: 12, color: RED }}>That's more than {all.find(a => a.id === over.id)?.name} has left this week.</span>}
         <PrimaryBtn haptic onClick={confirm} disabled={!patch}>{total > 0 && patch ? `Use ${fmt(total)} of leftovers` : 'Choose how much to use'}</PrimaryBtn>
       </div>
     </SheetFrame>
@@ -867,7 +867,7 @@ export function RefillSheet({ id }: { id: string }) {
   const all = allStats(d, c), me = all.find(x => x.id === id);
   const left = leftovers(d, c).filter(x => x.id !== id);
   const [parts, setParts] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(suggestRefill(d, c, id)).map(([k, v]) => [k, String(v)])));
-  if (!me) return <SheetFrame title="Cover it"><span style={{ fontSize: 14 }}>This pocket was deleted.</span></SheetFrame>;
+  if (!me) return <SheetFrame title="Cover it"><span style={{ fontSize: 15 }}>This pocket was deleted.</span></SheetFrame>;
   const nums = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, roundAmt(num(v))]));
   const total = roundAmt(Object.values(nums).reduce((a, n) => a + n, 0));
   const over = overBy(d, c, id), after = roundAmt(over - total);
@@ -899,15 +899,15 @@ export function RefillSheet({ id }: { id: string }) {
           <span style={{ fontSize: 13, color: ok ? 'var(--ok-ink)' : 'var(--color-accent-800)' }}>{total > 0 ? (after > 0.004 ? `After this: still ${fmt(after)} over` : after < -0.004 ? `After this: covered, with ${fmt(-after)} to spare` : 'After this: covered ✓') : 'Take money from pockets that still have some left.'}</span>
         </div>
         {over > 0.004 && (
-          <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 22, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <span style={{ fontSize: 15, fontWeight: 700 }}>{isMonthly(pk) ? `From ${me.name}'s next month` : isHalf(pk) ? `From ${me.name}'s next quincena` : `From ${me.name}'s next week`}</span>
-            <span style={{ fontSize: 12.5, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>{`${me.name} will start ${shortDate(addDays(me.to, 1))} with ${fmt(nextBudget - over)} instead of ${fmt(nextBudget)}. Nothing else changes.`}</span>
+            <span style={{ fontSize: 12, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>{`${me.name} will start ${shortDate(addDays(me.to, 1))} with ${fmt(nextBudget - over)} instead of ${fmt(nextBudget)}. Nothing else changes.`}</span>
             <PrimaryBtn haptic onClick={borrow} mt={2} h={48} fs={15}>{`Cover ${fmt(over)} with the ${nextName}`}</PrimaryBtn>
           </div>
         )}
         <span style={{ margin: '14px 6px 0', fontSize: 15, fontWeight: 700 }}>Or from other pockets</span>
-        <span style={{ margin: '4px 6px 0', fontSize: 12.5, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Only a transfer between pockets for this period: your accounts and your month total don't change, and next period every pocket starts again from its own budget.</span>
-        <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 22, padding: '10px 12px 4px', display: 'flex', flexDirection: 'column' }}>
+        <span style={{ margin: '4px 6px 0', fontSize: 12, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Only a transfer between pockets for this period: your accounts and your month total don't change, and next period every pocket starts again from its own budget.</span>
+        <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: '10px 12px 4px', display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', gap: 6, paddingBottom: 8 }}>
             <button onClick={() => fill(suggestRefill(d, c, id))} className="hv-n200" style={{ height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Suggested</button>
             <button onClick={() => setParts({})} className="hv-n200" style={{ height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Clear</button>
@@ -918,19 +918,19 @@ export function RefillSheet({ id }: { id: string }) {
               <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: `1px solid ${LINE}` }}>
                 <PocketDot st={st} size={32} fs={15} bg={tint(st.hue)} color={ink(st.hue)} />
                 <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{st.name}</span>
+                  <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{st.name}</span>
                   <span style={{ fontSize: 12, color: (nums[x.id] || 0) > x.left + 0.004 ? RED : 'var(--color-neutral-700)' }}>{nums[x.id] ? `${fmt(x.left)} left → ${fmt(Math.max(0, x.left - nums[x.id]))}` : `${fmt(x.left)} left`}</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 2, background: tint(st.hue), borderRadius: 14, padding: '8px 10px', width: 116, flex: 'none' }}>
-                  <span style={{ fontSize: 14, color: ink(st.hue) }}>{curSymbol()}</span>
-                  <MoneyInput value={parts[x.id] || ''} onChange={v => setParts(p0 => ({ ...p0, [x.id]: v }))} ariaLabel={`From ${st.name}`} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 16, fontWeight: 700, color: ink(st.hue), padding: 0, outline: 'none' }} />
+                  <span style={{ fontSize: 15, color: ink(st.hue) }}>{curSymbol()}</span>
+                  <MoneyInput value={parts[x.id] || ''} onChange={v => setParts(p0 => ({ ...p0, [x.id]: v }))} ariaLabel={`From ${st.name}`} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: ink(st.hue), padding: 0, outline: 'none' }} />
                 </div>
               </div>
             );
           })}
           {!left.length && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', padding: '8px 0 10px' }}>No other pocket has money left right now.</span>}
         </div>
-        {tooMuch && <span style={{ margin: '8px 6px 0', fontSize: 12.5, color: RED }}>{`That's more than ${all.find(a => a.id === tooMuch.id)?.name} has left.`}</span>}
+        {tooMuch && <span style={{ margin: '8px 6px 0', fontSize: 12, color: RED }}>{`That's more than ${all.find(a => a.id === tooMuch.id)?.name} has left.`}</span>}
         <PrimaryBtn haptic onClick={confirm} disabled={!patch}>{patch ? `Move ${fmt(total)} into ${me.name}` : 'Choose how much to move'}</PrimaryBtn>
       </div>
     </SheetFrame>
@@ -1013,16 +1013,16 @@ export function EditPocketSheet({ id }: { id: string | null }) {
         <FieldLabel m="10px 4px 6px">Name</FieldLabel>
         <input value={name} placeholder="Gym" onChange={e => setName(e.target.value)} style={textInput} />
         <FieldLabel m="14px 4px 6px">Icon</FieldLabel>
-        <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(8,minmax(0,1fr))', gap: 4, background: 'var(--surface)', borderRadius: 22, padding: 8 }}>
-          {POCKET_ICONS.map(m => { const on = !photo && emoji === m.code; return <button key={m.code} aria-label={m.name} aria-pressed={on} onClick={() => { setEmoji(m.code); setPhoto(null); }} style={{ aspectRatio: '1', minHeight: 36, borderRadius: 12, border: 0, background: on ? tint(hue) : 'transparent', color: on ? ink(hue) : 'var(--brand)', fontSize: 20, cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background .15s' }}>{glyph(m.code)}</button>; })}
+        <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(8,minmax(0,1fr))', gap: 4, background: 'var(--surface)', borderRadius: 24, padding: 8 }}>
+          {POCKET_ICONS.map(m => { const on = !photo && emoji === m.code; return <button key={m.code} aria-label={m.name} aria-pressed={on} onClick={() => { setEmoji(m.code); setPhoto(null); }} style={{ aspectRatio: '1', minHeight: 36, borderRadius: 14, border: 0, background: on ? tint(hue) : 'transparent', color: on ? ink(hue) : 'var(--brand)', fontSize: 20, cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background .15s' }}>{glyph(m.code)}</button>; })}
           {(() => { const own = !photo && !!emoji && !emoji.startsWith('pk:'); return (
-            <button aria-label="Choose any emoji" aria-pressed={own} onClick={() => { const el = emojiIn.current; if (el) { el.value = ''; el.focus(); } }} style={{ aspectRatio: '1', minHeight: 36, borderRadius: 12, border: own ? 0 : '1.5px dashed var(--color-neutral-300)', background: own ? tint(hue) : 'transparent', color: own ? ink(hue) : 'var(--brand)', fontSize: 20, cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <button aria-label="Choose any emoji" aria-pressed={own} onClick={() => { const el = emojiIn.current; if (el) { el.value = ''; el.focus(); } }} style={{ aspectRatio: '1', minHeight: 36, borderRadius: 14, border: own ? 0 : '1.5px dashed var(--color-neutral-300)', background: own ? tint(hue) : 'transparent', color: own ? ink(hue) : 'var(--brand)', fontSize: 20, cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <span aria-hidden="true">{own ? emoji : '😀'}</span>
             </button>); })()}
           {/* Invisible box: focusing it opens the phone keyboard, where the person picks any emoji. */}
           <input ref={emojiIn} aria-label="Type or choose an emoji" autoComplete="off" enterKeyHint="done" tabIndex={-1}
             onInput={e => { const m = lastEmoji(e.currentTarget.value); if (m) { setEmoji(m); setPhoto(null); e.currentTarget.blur(); } }}
-            style={{ position: 'absolute', bottom: 0, right: 0, width: 1, height: 1, opacity: 0, border: 0, padding: 0, fontSize: 16, pointerEvents: 'none' }} />
+            style={{ position: 'absolute', bottom: 0, right: 0, width: 1, height: 1, opacity: 0, border: 0, padding: 0, fontSize: 17, pointerEvents: 'none' }} />
         </div>
         <FieldLabel m="14px 4px 6px">{mon ? 'Budget for the month' : 'Budget'}</FieldLabel>
         {!mon && <Segmented items={[['period', half ? 'Every 15 days' : 'A week'], ['month', 'A month']]} value={perMonth ? 'month' : 'period'} onPick={v => {
@@ -1038,7 +1038,7 @@ export function EditPocketSheet({ id }: { id: string | null }) {
         {!mon && <span style={{ margin: '8px 4px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>{perMonth
           ? (half ? `That's ${fmt(w)} every 15 days, split over 2 quincenas.` : `That's ${fmt(w)} a week in ${monthName(c.month)} (${weeksText(periods)} weeks).`)
           : (half ? `${fmt(w * 2)} a month over 2 quincenas` : `${fmt(roundAmt(w * periods))} in ${monthName(c.month)} (${weeksText(periods)} weeks)`)}</span>}
-        {midMonth && monthAmt > 0 && <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 22, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {midMonth && monthAmt > 0 && <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <span style={{ fontSize: 15, fontWeight: 700 }}>{`How much is left for ${monthName(c.month)}?`}</span>
           <span style={{ fontSize: 13, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`${monthName(c.month).replace(/^./, x => x.toUpperCase())} is already underway, so you probably have less this month.`}</span>
           <SmallAmount value={startStr ?? String(suggested)} onChange={setStartStr} />
@@ -1046,9 +1046,9 @@ export function EditPocketSheet({ id }: { id: string | null }) {
             <button onClick={() => setStartStr(null)} aria-pressed={startStr === null} style={startChip(startStr === null, hue)}>{`Days left · ${fmt(suggested)}`}</button>
             <button onClick={() => setStartStr(String(monthAmt))} aria-pressed={startStr !== null && num(startStr) === monthAmt} style={startChip(startStr !== null && num(startStr) === monthAmt, hue)}>{`Full month · ${fmt(monthAmt)}`}</button>
           </div>
-          <span style={{ fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{weeksLeftHere > 1 ? `Shared over the ${weeksLeftHere} weeks left in ${monthName(c.month)}. From ${shortDate(addDays(monthEnd, 1))} it gets the full ${fmt(w)} a week.` : `For the rest of ${monthName(c.month)}. From ${shortDate(addDays(monthEnd, 1))} it gets the full ${fmt(w)} a week.`}</span>
+          <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{weeksLeftHere > 1 ? `Shared over the ${weeksLeftHere} weeks left in ${monthName(c.month)}. From ${shortDate(addDays(monthEnd, 1))} it gets the full ${fmt(w)} a week.` : `For the rest of ${monthName(c.month)}. From ${shortDate(addDays(monthEnd, 1))} it gets the full ${fmt(w)} a week.`}</span>
         </div>}
-        {editStart && w > 0 && <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 22, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {editStart && w > 0 && <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <span style={{ fontSize: 15, fontWeight: 700 }}>{mon ? 'This month started with' : half ? 'This quincena started with' : 'This week started with'}</span>
           <span style={{ fontSize: 13, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>It was created partway through, so this period got only part of the full amount. Change it if that's not what you have.</span>
           <SmallAmount value={startStr ?? String(base!.start!.amt)} onChange={setStartStr} />
@@ -1056,9 +1056,9 @@ export function EditPocketSheet({ id }: { id: string | null }) {
             <button onClick={() => setStartStr(String(full))} aria-pressed={Math.abs(startAmt - full) < 0.005} style={startChip(Math.abs(startAmt - full) < 0.005, hue)}>Full amount · {fmt(full)}</button>
             {Math.abs(base!.start!.amt - full) > 0.004 && <button onClick={() => setStartStr(String(base!.start!.amt))} aria-pressed={Math.abs(startAmt - base!.start!.amt) < 0.005} style={startChip(Math.abs(startAmt - base!.start!.amt) < 0.005, hue)}>As it was · {fmt(base!.start!.amt)}</button>}
           </div>
-          <span style={{ fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`Until ${shortDate(pe)}. From ${shortDate(addDays(pe, 1))} it gets the full ${fmt(w)}.`}</span>
+          <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`Until ${shortDate(pe)}. From ${shortDate(addDays(pe, 1))} it gets the full ${fmt(w)}.`}</span>
         </div>}
-        {!midMonth && mid && w > 0 && <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 22, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {!midMonth && mid && w > 0 && <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <span style={{ fontSize: 15, fontWeight: 700 }}>{mon ? 'This month is already underway' : half ? 'This quincena is already underway' : 'This week is already underway'}</span>
           <span style={{ fontSize: 13, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{mon ? 'For this month only, it starts with:' : half ? 'For this quincena only, it starts with:' : 'For this week only, it starts with:'}</span>
           <SmallAmount value={startStr ?? String(suggested)} onChange={setStartStr} />
@@ -1066,16 +1066,16 @@ export function EditPocketSheet({ id }: { id: string | null }) {
             <button onClick={() => setStartStr(null)} aria-pressed={startStr === null} style={startChip(startStr === null, hue)}>Days left · {fmt(suggested)}</button>
             <button onClick={() => setStartStr(String(full))} aria-pressed={startStr !== null && num(startStr) === full} style={startChip(startStr !== null && num(startStr) === full, hue)}>Full amount · {fmt(full)}</button>
           </div>
-          <span style={{ fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>
+          <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>
             {half || mon || weekdayOf(pe) !== 6 ? `Until ${shortDate(pe)}. From ${shortDate(addDays(pe, 1))} it gets the full ${fmt(w)}.` : `Until Sunday. From Monday it gets the full ${fmt(w)}.`} Type what you actually have left if it's different.
           </span>
         </div>}
-        <details style={{ marginTop: 16, background: 'var(--surface)', borderRadius: 22, padding: '12px 14px' }}>
+        <details style={{ marginTop: 16, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px' }}>
           <summary style={{ cursor: 'pointer', fontSize: 15, fontWeight: 700 }}>More options</summary>
-          <span style={{ display: 'block', margin: '4px 0 2px', fontSize: 12.5, color: 'var(--color-neutral-700)' }}>When it starts over, which days you spend from it, carrying over, color and photo. Most pockets don't need them.</span>
+          <span style={{ display: 'block', margin: '4px 0 2px', fontSize: 12, color: 'var(--color-neutral-700)' }}>When it starts over, which days you spend from it, carrying over, color and photo. Most pockets don't need them.</span>
         <FieldLabel m="12px 4px 6px">Starts over</FieldLabel>
         <Segmented items={[['week', 'Weekly'], ['half', 'Every 15 days'], ['month', 'Monthly']]} value={period} onPick={v => switchPeriod(v as 'week' | 'half' | 'month')} />
-        <span style={{ margin: '6px 4px 0', fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>
+        <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>
           {mon ? 'Just one amount for the whole month, from the 1st to the last day. No weekly budget to think about.' : half ? 'Every quincena: from the 1st to the 15th, and from the 16th to the end of the month.' : 'Every week, Monday to Sunday.'}
         </span>
         <FieldLabel m="14px 4px 6px">Spending days</FieldLabel>
@@ -1083,23 +1083,23 @@ export function EditPocketSheet({ id }: { id: string | null }) {
           {DAY_LETTERS.map((l, wd) => {
             const on = days.includes(wd);
             return <button key={wd} aria-pressed={on} aria-label={DAY_NAMES[wd]} onClick={() => setDays(on ? (days.length > 1 ? days.filter(x => x !== wd) : days) : [...days, wd])}
-              style={{ height: 42, borderRadius: 14, border: 0, background: on ? tint(hue) : 'var(--surface)', color: on ? ink(hue) : 'var(--color-neutral-500)', fontSize: 14, fontWeight: 800, cursor: 'pointer' }}>{l}</button>;
+              style={{ height: 42, borderRadius: 14, border: 0, background: on ? tint(hue) : 'var(--surface)', color: on ? ink(hue) : 'var(--color-neutral-500)', fontSize: 15, fontWeight: 800, cursor: 'pointer' }}>{l}</button>;
           })}
         </div>
         <span style={{ margin: '8px 4px 0', fontSize: 13, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>
           {days.length === 7 ? (mon ? 'Every day. The Today view shares the month’s money across the days left.' : half ? 'Every day. The Today view shares the quincena’s money across the days left.' : 'Every day. The Today view shares the week’s money across the days left.') : `Only ${days.slice().sort().map(x => DAY_NAMES[x]).join(', ')}${w > 0 ? `: about ${fmt(w / days.length)} each` : ''}. Other days show that you shouldn’t spend from this pocket.`}
         </span>
-        <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 22, padding: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 24, padding: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
             <span style={{ fontSize: 15, fontWeight: 700 }}>{mon ? 'Carry over to next month' : half ? 'Carry over to next quincena' : 'Carry over to next week'}</span>
-            <span style={{ fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>What you don't spend is added to the next one, and overspending is taken from it.</span>
+            <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>What you don't spend is added to the next one, and overspending is taken from it.</span>
           </div>
           <Toggle on={carry} onChange={setCarry} label={mon ? 'Carry over to next month' : half ? 'Carry over to next quincena' : 'Carry over to next week'} />
         </div>
         <FieldLabel m="14px 4px 6px">Color</FieldLabel>
         <HuePicker value={hue} onChange={setHue} label="Pocket color" />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, background: 'var(--surface)', borderRadius: 22, padding: 14, marginTop: 14 }}>
-          <div style={{ width: 68, height: 68, borderRadius: 999, backgroundColor: tint(hue), position: 'relative', overflow: 'hidden', color: ink(hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 32, flex: 'none' }}>{glyph(icon)}<Fill src={photo} /></div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, background: 'var(--surface)', borderRadius: 24, padding: 14, marginTop: 14 }}>
+          <div style={{ width: 68, height: 68, borderRadius: 999, backgroundColor: tint(hue), position: 'relative', overflow: 'hidden', color: ink(hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 34, flex: 'none' }}>{glyph(icon)}<Fill src={photo} /></div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
             <button onClick={() => pickPhoto().then(p => p && setPhoto(p))} style={{ height: 34, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
               <I.Image size={14} />{photo ? 'Change image' : 'Upload image'}

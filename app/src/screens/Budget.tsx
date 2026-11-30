@@ -11,10 +11,10 @@ import * as I from '../ui/icons';
 import { MoneyInput } from '../ui/MoneyInput';
 
 const line = (label: string, value: string, sub?: string, color?: string) => (
-  <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', fontSize: 14, gap: 8 }}>
+  <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', fontSize: 15, gap: 8 }}>
     <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
       <span style={{ color: 'var(--color-neutral-700)' }}>{label}</span>
-      {sub && <span style={{ fontSize: 11.5, color: 'var(--color-neutral-600)' }}>{sub}</span>}
+      {sub && <span style={{ fontSize: 11, color: 'var(--color-neutral-600)' }}>{sub}</span>}
     </span>
     <span style={{ fontWeight: 700, color: color ?? 'var(--color-text)', whiteSpace: 'nowrap' }}>{value}</span>
   </div>
@@ -37,13 +37,13 @@ export default function Budget() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ padding: '4px 4px 0', display: 'flex', flexDirection: 'column' }}>
-        <span style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.03em' }}>Budget</span>
+        <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Budget</span>
         <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{monthLabel(c.month)}</span>
       </div>
       <Blocks page="budget" title="Budget" blocks={[
         { id: 'income', name: 'Income', desc: 'Your monthly income', node: <>
-      <div data-tour="income" style={{ background: 'var(--surface)', borderRadius: 28, padding: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span style={{ fontSize: 14, color: 'var(--color-neutral-700)' }}>Monthly income</span>
+      <div data-tour="income" style={{ background: 'var(--surface)', borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>Monthly income</span>
         <div style={{ display: 'flex', alignItems: 'baseline' }}>
           <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--color-text)' }}>{cur}</span>
           <MoneyInput value={d.incomeStr} onChange={v => setData(x => withIncome(x, v))} ariaLabel="Monthly income"
@@ -64,7 +64,7 @@ export default function Budget() {
       </> },
         { id: 'pockets', name: 'Weekly pockets', desc: 'Your pockets and their budgets', node: <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '10px 4px 0' }}>
-        <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}>{d.pockets.length && d.pockets.every(isMonthly) ? 'Monthly pockets' : 'Weekly pockets'}</span>
+        <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>{d.pockets.length && d.pockets.every(isMonthly) ? 'Monthly pockets' : 'Weekly pockets'}</span>
         <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{d.pockets.length && d.pockets.every(isMonthly) ? 'per month' : d.pockets.some(p => isHalf(p) || isMonthly(p)) ? 'per period' : 'per week'}</span>
       </div>
       <span style={{ margin: '-2px 4px 2px', fontSize: 13, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{d.pockets.length && d.pockets.every(isMonthly) ? 'Each pocket is what you can spend on one thing. It fills up again every month.' : 'Each pocket is what you can spend on one thing. It fills up again every week (or quincena).'}</span>
@@ -75,15 +75,15 @@ export default function Budget() {
         {all.map(s => {
           const p = d.pockets.find(x => x.id === s.id)!;
           return (
-            <div key={s.id} style={{ background: 'var(--surface)', borderRadius: 22, padding: '10px 10px 10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
-              <button onClick={() => openSheet({ name: 'editPocket', id: s.id })} aria-label="Edit pocket" style={{ width: 40, height: 40, borderRadius: 999, border: 0, padding: 0, cursor: 'pointer', backgroundColor: tint(s.hue), position: 'relative', overflow: 'hidden', color: ink(s.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 18, flex: 'none' }}>{glyph(s.initial)}<Fill src={s.photoBg} /></button>
+            <div key={s.id} style={{ background: 'var(--surface)', borderRadius: 24, padding: '10px 10px 10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
+              <button onClick={() => openSheet({ name: 'editPocket', id: s.id })} aria-label="Edit pocket" style={{ width: 40, height: 40, borderRadius: 999, border: 0, padding: 0, cursor: 'pointer', backgroundColor: tint(s.hue), position: 'relative', overflow: 'hidden', color: ink(s.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 17, flex: 'none' }}>{glyph(s.initial)}<Fill src={s.photoBg} /></button>
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <input value={p.name} onChange={e => setPocket(s.id, { name: e.target.value })} style={{ border: 0, background: 'transparent', fontSize: 15, fontWeight: 600, color: 'var(--color-text)', padding: '1px 0', outline: 'none', minWidth: 0, textOverflow: 'ellipsis' }} />
                 <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{fmt(monthPlanOf(p, c))} / month{isHalf(p) ? ' · every 15 days' : isMonthly(p) ? ' · just the month' : ''}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 2, background: tint(s.hue), borderRadius: 14, padding: '9px 12px', width: 116, flex: 'none' }}>
-                <span style={{ fontSize: 14, color: ink(s.hue) }}>{cur}</span>
-                <MoneyInput value={p.weeklyStr} onChange={v => setPocket(s.id, { weeklyStr: v })} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 16, fontWeight: 700, color: ink(s.hue), padding: 0, outline: 'none', textAlign: 'right' }} />
+                <span style={{ fontSize: 15, color: ink(s.hue) }}>{cur}</span>
+                <MoneyInput value={p.weeklyStr} onChange={v => setPocket(s.id, { weeklyStr: v })} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: ink(s.hue), padding: 0, outline: 'none', textAlign: 'right' }} />
               </div>
               <button onClick={() => removePocket(s.id)} aria-label="Remove pocket" className="hv-acc100r" style={{ width: 30, height: 30, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 0, background: 'transparent', color: 'var(--color-neutral-500)', cursor: 'pointer', padding: 0, flex: 'none' }}>
                 <I.X size={15} />
@@ -98,20 +98,20 @@ export default function Budget() {
       </div>
       </> },
         { id: 'goals', name: 'Savings goals', desc: 'Your goals and progress', node: <>
-      <div style={{ padding: '10px 4px 0', fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}>Savings goals</div>
+      <div style={{ padding: '10px 4px 0', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Savings goals</div>
       {d.goals.map(g => {
         const k = ink(g.hue), rem = Math.max(0, g.target - g.saved);
         return (
-          <div key={g.id} style={{ background: tint(g.hue), borderRadius: 26, padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div key={g.id} style={{ background: tint(g.hue), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-              <span style={{ fontSize: 16, fontWeight: 700, color: k }}>{g.name}</span>
+              <span style={{ fontSize: 17, fontWeight: 700, color: k }}>{g.name}</span>
               <span style={{ fontSize: 13, fontWeight: 700, color: k }}>{Math.round(g.saved / g.target * 100)}%</span>
             </div>
             <span style={{ fontSize: 13, color: k }}>{fmt(g.saved)} of {fmt(g.target)}</span>
             <div style={{ marginTop: 8 }}><Bar pct={pctOf(g.saved, g.target)} track="var(--glass)" fill={k} /></div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, gap: 10 }}>
               <span style={{ fontSize: 12, color: k }}>{rem <= 0 ? 'Goal reached' : `${fmt(rem / g.months)}/mo to finish in ${g.months} months`}</span>
-              <button onClick={() => openSheet({ name: 'goal', id: g.id })} className="hv-w75" style={{ height: 36, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--surface)', color: k, fontSize: 14, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>Add money</button>
+              <button onClick={() => openSheet({ name: 'goal', id: g.id })} className="hv-w75" style={{ height: 36, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--surface)', color: k, fontSize: 15, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>Add money</button>
             </div>
           </div>
         );
@@ -129,13 +129,13 @@ export default function Budget() {
         {line(sum.planGap < 0 ? 'Over your income by' : 'Free for bills and saving', fmt(Math.abs(sum.planGap)), undefined, sum.planGap < 0 ? RED : undefined)}
         <div style={{ height: 1, background: LINE, margin: '2px 0' }} />
         {/* Just the verdict here; the numbers are one tap away (MoneyCheckSheet). */}
-        <button onClick={() => openSheet({ name: 'moneyCheck' })} role={sum.real > 0.004 ? 'alert' : undefined} className="pr97" style={{ border: 0, font: 'inherit', textAlign: 'left', cursor: 'pointer', borderRadius: 22, padding: 18, display: 'flex', flexDirection: 'column', gap: 2, ...(sum.real > 0.004 ? { background: 'var(--color-accent-100)', color: 'var(--color-accent-800)' } : { background: 'var(--safe-g-bg)', color: 'var(--safe-g-label)' }) }}>
+        <button onClick={() => openSheet({ name: 'moneyCheck' })} role={sum.real > 0.004 ? 'alert' : undefined} className="pr97" style={{ border: 0, font: 'inherit', textAlign: 'left', cursor: 'pointer', borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 2, ...(sum.real > 0.004 ? { background: 'var(--color-accent-100)', color: 'var(--color-accent-800)' } : { background: 'var(--safe-g-bg)', color: 'var(--safe-g-label)' }) }}>
           <span style={{ fontSize: 13, fontWeight: 600 }}>{sum.real > 0.004 ? 'Missing to cover your pockets' : 'Your accounts cover every pocket'}</span>
           <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: sum.real > 0.004 ? 'var(--color-accent-900)' : 'var(--safe-g-amt)' }}>{fmt(Math.abs(sum.real))}</span>
           <span style={{ fontSize: 13, lineHeight: 1.4 }}>{sum.real > 0.004 ? 'Your pockets promise more than your accounts have.' : 'Left over after every pocket.'}</span>
           <span style={{ marginTop: 8, alignSelf: 'flex-end', display: 'flex', alignItems: 'center', gap: 2, fontSize: 13, fontWeight: 700 }}>See the details<I.Chevron size={14} /></span>
         </button>
-        {mm.orphan.length > 0 &&         <button onClick={() => openSheet({ name: 'reconcile' })} className="hv-n200" style={{ height: 42, borderRadius: 999, border: 0, background: issues ? 'oklch(0.96 0.055 92)' : 'var(--color-neutral-100)', color: issues ? 'oklch(0.33 0.07 70)' : TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>
+        {mm.orphan.length > 0 &&         <button onClick={() => openSheet({ name: 'reconcile' })} className="hv-n200" style={{ height: 42, borderRadius: 999, border: 0, background: issues ? 'oklch(0.96 0.055 92)' : 'var(--color-neutral-100)', color: issues ? 'oklch(0.33 0.07 70)' : TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
           {issues ? `Money counted twice? (${issues})` : 'Money counted twice?'}
         </button>}
       </div>

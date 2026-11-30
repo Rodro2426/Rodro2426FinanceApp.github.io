@@ -148,7 +148,7 @@ export default function Setup() {
       <div style={{ position: 'relative', maxWidth: 520, margin: '0 auto', padding: 'calc(var(--top) + 8px) 18px calc(var(--tb) + 40px)', minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
         <div style={{ height: 44, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           {/* Back only while this visit remembers what the earlier step looked like (not after the app was reopened). */}
-          <button onClick={back} disabled={busy} aria-label="Back" style={{ ...ghost, width: 44, fontSize: 26, visibility: prev && before.current[prev] ? 'visible' : 'hidden' }}>‹</button>
+          <button onClick={back} disabled={busy} aria-label="Back" style={{ ...ghost, width: 44, fontSize: 28, visibility: prev && before.current[prev] ? 'visible' : 'hidden' }}>‹</button>
           {step !== 'done' && step !== 'hello' && <button onClick={next} disabled={busy} style={{ ...ghost, width: 'auto', padding: '0 14px', fontSize: 15, fontWeight: 600 }}>Skip</button>}
         </div>
         <div style={{ display: 'flex', justifyContent: 'center', margin: '0 0 26px' }}>
@@ -157,7 +157,7 @@ export default function Setup() {
         <div ref={shape} style={{ position: 'relative' }}>
           <div ref={ring} aria-hidden="true" style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}><div className="setup-spin" /></div>
           <div ref={panel} aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'var(--su-panel)' }} />
-          <div ref={q} aria-live="polite" style={{ position: 'absolute', left: 24, right: 24, top: 0, height: PILL, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontSize: 18, fontWeight: 600, pointerEvents: 'none' }}>{QUESTION[step]}</div>
+          <div ref={q} aria-live="polite" style={{ position: 'absolute', left: 24, right: 24, top: 0, height: PILL, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontSize: 17, fontWeight: 600, pointerEvents: 'none' }}>{QUESTION[step]}</div>
           <div ref={body} style={{ position: 'relative', padding: '28px 22px 22px', minHeight: 180, pointerEvents: busy ? 'none' : undefined }}>
             {step === 'hello' && <Hello name={name} onStart={next} />}
             {step === 'currency' && <CurrencyStep onDone={next} />}
@@ -180,16 +180,16 @@ export default function Setup() {
 }
 
 /* ---------------- Pieces ---------------- */
-const ghost: CSSProperties = { height: 44, borderRadius: 999, border: 0, background: 'var(--su-fill)', color: INK, fontSize: 26, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' };
-const field: CSSProperties = { width: '100%', boxSizing: 'border-box', border: 0, borderRadius: 16, background: 'var(--su-fill)', color: INK, fontSize: 17, fontWeight: 600, padding: '14px 16px', outline: 'none' };
+const ghost: CSSProperties = { height: 44, borderRadius: 999, border: 0, background: 'var(--su-fill)', color: INK, fontSize: 28, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' };
+const field: CSSProperties = { width: '100%', boxSizing: 'border-box', border: 0, borderRadius: 14, background: 'var(--su-fill)', color: INK, fontSize: 17, fontWeight: 600, padding: '14px 16px', outline: 'none' };
 const H = ({ children }: { children: ReactNode }) => <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1 }}>{children}</div>;
 const Sub = ({ children }: { children: ReactNode }) => <div style={{ marginTop: 8, fontSize: 15, lineHeight: 1.4, color: SOFT }}>{children}</div>;
 const Label = ({ children }: { children: ReactNode }) => <div style={{ margin: '18px 2px 8px', fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: SOFT }}>{children}</div>;
 function Chip({ on, onClick, children, icon }: { on?: boolean; onClick: () => void; children: ReactNode; icon?: ReactNode }) {
-  return <button onClick={onClick} aria-pressed={!!on} className="pr97" style={{ height: 44, padding: icon ? '0 16px 0 7px' : '0 16px', borderRadius: 22, border: 0, background: on ? MINT : 'var(--su-fill)', color: on ? DEEP : INK, fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8, transition: 'background .25s, color .25s' }}>{icon}{children}</button>;
+  return <button onClick={onClick} aria-pressed={!!on} className="pr97" style={{ height: 44, padding: icon ? '0 16px 0 7px' : '0 16px', borderRadius: 24, border: 0, background: on ? MINT : 'var(--su-fill)', color: on ? DEEP : INK, fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8, transition: 'background .25s, color .25s' }}>{icon}{children}</button>;
 }
 function Main({ onClick, children, disabled }: { onClick: () => void; children: ReactNode; disabled?: boolean }) {
-  return <button onClick={onClick} disabled={disabled} className="pr97" style={{ width: '100%', height: 54, marginTop: 24, borderRadius: 27, border: 0, background: MINT, color: DEEP, fontSize: 17, fontWeight: 700, cursor: 'pointer', opacity: disabled ? 0.4 : 1, transition: 'opacity .2s' }}>{children}</button>;
+  return <button onClick={onClick} disabled={disabled} className="pr97" style={{ width: '100%', height: 54, marginTop: 24, borderRadius: 24, border: 0, background: MINT, color: DEEP, fontSize: 17, fontWeight: 700, cursor: 'pointer', opacity: disabled ? 0.4 : 1, transition: 'opacity .2s' }}>{children}</button>;
 }
 const Money = ({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) => <MoneyInput value={value} onChange={onChange} ariaLabel={label} style={field} />;
 /** A box to type your own name for something the suggestions don't have, with an Add button. */
@@ -199,7 +199,7 @@ function OwnName({ placeholder, onAdd, label }: { placeholder: string; onAdd: (n
   return (
     <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
       <input value={v} onChange={e => setV(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') add(); }} placeholder={placeholder} aria-label={label} enterKeyHint="done" style={{ ...field, flex: 1, minWidth: 0 }} />
-      <button onClick={add} disabled={!v.trim()} className="pr97" style={{ flex: 'none', padding: '0 16px', borderRadius: 16, border: 0, background: v.trim() ? INK : 'var(--su-fill)', color: v.trim() ? DEEP : SOFT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Add</button>
+      <button onClick={add} disabled={!v.trim()} className="pr97" style={{ flex: 'none', padding: '0 16px', borderRadius: 14, border: 0, background: v.trim() ? INK : 'var(--su-fill)', color: v.trim() ? DEEP : SOFT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Add</button>
     </div>
   );
 }
@@ -217,14 +217,14 @@ function OwnLogo({ name, photo, onPhoto }: { name: string; photo: string | null;
     setState('busy');
     findLogo(site).then(u => { if (u) { onPhoto(u); setSite(''); } setState(u ? 'idle' : 'none'); });
   };
-  const small: CSSProperties = { flex: 'none', height: 40, padding: '0 14px', borderRadius: 14, border: 0, background: 'var(--su-fill2)', color: INK, fontSize: 14, fontWeight: 600, cursor: 'pointer' };
+  const small: CSSProperties = { flex: 'none', height: 40, padding: '0 14px', borderRadius: 14, border: 0, background: 'var(--su-fill2)', color: INK, fontSize: 15, fontWeight: 600, cursor: 'pointer' };
   return (
-    <div style={{ margin: '8px 0 6px', padding: 10, borderRadius: 16, background: 'var(--su-card2)' }}>
+    <div style={{ margin: '8px 0 6px', padding: 10, borderRadius: 14, background: 'var(--su-card2)' }}>
       <div style={{ fontSize: 13, color: SOFT, margin: '0 2px 8px' }}>{`Logo for ${name}`}</div>
       <button onClick={() => pickPhoto().then(p => p && onPhoto(p))} className="pr97" style={{ ...small, width: '100%' }}>{photo ? 'Change photo' : 'Add photo'}</button>
       <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
         <input value={site} onChange={e => { setSite(e.target.value); setState('idle'); }} onKeyDown={e => { if (e.key === 'Enter') get(); }} placeholder="or its website" aria-label={`Website of ${name}`} inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-          style={{ ...field, flex: 1, minWidth: 0, padding: '10px 12px', fontSize: 14, height: 40 }} />
+          style={{ ...field, flex: 1, minWidth: 0, padding: '10px 12px', fontSize: 15, height: 40 }} />
         {site.trim() && <button onClick={get} disabled={!siteHost(site) || state === 'busy'} className="pr97" style={{ ...small, background: MINT, color: DEEP }}>{state === 'busy' ? '…' : 'Logo'}</button>}
       </div>
       {state === 'none' && <div style={{ marginTop: 6, fontSize: 13, color: SOFT }}>No logo found for that website. Check the address, or add a photo instead.</div>}
@@ -251,10 +251,10 @@ function CurrencyStep({ onDone }: { onDone: () => void }) {
     <Sub>Amounts in Pockets use it. You can still add a purchase in dollars, and change this later in Profile.</Sub>
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 18 }}>
       {CURRENCY_LIST.map(k => (
-        <button key={k} onClick={() => pick(k)} aria-pressed={k === now} className="pr97" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderRadius: 18, border: 0, background: k === now ? MINT : 'var(--su-fill)', color: k === now ? DEEP : INK, fontSize: 16, fontWeight: 600, cursor: 'pointer', textAlign: 'left' }}>
-          <span aria-hidden="true" style={{ fontSize: 22 }}>{CURRENCIES[k].flag}</span>
+        <button key={k} onClick={() => pick(k)} aria-pressed={k === now} className="pr97" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderRadius: 14, border: 0, background: k === now ? MINT : 'var(--su-fill)', color: k === now ? DEEP : INK, fontSize: 17, fontWeight: 600, cursor: 'pointer', textAlign: 'left' }}>
+          <span aria-hidden="true" style={{ fontSize: 20 }}>{CURRENCIES[k].flag}</span>
           <span style={{ flex: 1 }}>{CURRENCIES[k].country}</span>
-          <span style={{ fontSize: 14, opacity: 0.75 }}>{k}</span>
+          <span style={{ fontSize: 15, opacity: 0.75 }}>{k}</span>
         </button>
       ))}
     </div>
@@ -289,7 +289,7 @@ function AccountStep({ onDone }: { onDone: () => void }) {
       <div key={r.name} style={{ marginTop: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <Logo src={own(r.name) ? r.photo ?? null : bankLogo(r.name)} size={36} pad={padded(r.name)} />
-          <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
           <div style={{ width: '52%' }}><Money value={r.bal} onChange={v => setRows(x => x.map(y => (y.name === r.name ? { ...y, bal: v } : y)))} label={`Balance of ${r.name}`} /></div>
         </div>
         {own(r.name) && <OwnLogo name={r.name} photo={r.photo ?? null} onPhoto={p => setPhoto(r.name, p)} />}
@@ -382,7 +382,7 @@ function PocketsStep({ onDone }: { onDone: () => void }) {
     <H>Your pockets</H>
     <Sub>Money for each kind of spending. Type what you spend on each one a month. We suggested amounts from your income.</Sub>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
-      {picks.map(p => <Chip key={p.key} on={p.on} onClick={() => upd(p.key, { on: !p.on })} icon={<span style={{ width: 32, height: 32, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>{glyph(p.emoji)}</span>}>{p.name}</Chip>)}
+      {picks.map(p => <Chip key={p.key} on={p.on} onClick={() => upd(p.key, { on: !p.on })} icon={<span style={{ width: 32, height: 32, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 17 }}>{glyph(p.emoji)}</span>}>{p.name}</Chip>)}
     </div>
     <OwnName placeholder="Your own pocket" label="Your own pocket name" onAdd={n => setPicks(p => [...p, { key: 'own:' + n + p.length, name: n, emoji: 'pk:pocket', share: 0, on: true, monthly: 0 }])} />
     <Label>How you want to follow them</Label>
@@ -390,16 +390,16 @@ function PocketsStep({ onDone }: { onDone: () => void }) {
       <Chip on={!onlyMonth} onClick={() => setOnlyMonth(false)}>Week by week</Chip>
       <Chip on={onlyMonth} onClick={() => setOnlyMonth(true)}>Just the month</Chip>
     </div>
-    <div style={{ marginTop: 8, fontSize: 13.5, lineHeight: 1.4, color: SOFT }}>{onlyMonth ? 'One amount per pocket for the whole month. It starts over on the 1st.' : 'Each pocket gets a weekly budget that starts over every Monday.'}</div>
+    <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.4, color: SOFT }}>{onlyMonth ? 'One amount per pocket for the whole month. It starts over on the 1st.' : 'Each pocket gets a weekly budget that starts over every Monday.'}</div>
     {picks.some(p => p.on) && <Label>Each month</Label>}
     {picks.filter(p => p.on).map(p => (
       <div key={p.key} style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
         <span style={{ width: 28, display: 'inline-flex', justifyContent: 'center', fontSize: 20 }}>{glyph(p.emoji)}</span>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
         <div style={{ width: '48%' }}><Money value={p.monthly ? String(p.monthly) : ''} onChange={v => upd(p.key, { monthly: num(v) })} label={`Monthly budget for ${p.name}`} /></div>
       </div>
     ))}
-    {income > 0 && <div style={{ marginTop: 16, padding: '12px 14px', borderRadius: 16, background: free < 0 ? 'rgba(229,72,77,0.16)' : 'var(--su-good)', fontSize: 15, fontWeight: 600 }}>
+    {income > 0 && <div style={{ marginTop: 16, padding: '12px 14px', borderRadius: 14, background: free < 0 ? 'rgba(229,72,77,0.16)' : 'var(--su-good)', fontSize: 15, fontWeight: 600 }}>
       {free < 0 ? `Over your income by ${fmt(-free)} a month` : `Left free each month: ${fmt(free)}`}
     </div>}
     <Main onClick={save} disabled={!picks.some(p => p.on)}>Continue</Main>
@@ -433,7 +433,7 @@ function SplitStep({ onDone }: { onDone: () => void }) {
     <div style={{ marginTop: 18, padding: 16, borderRadius: 24, background: 'var(--su-card)', boxShadow: '0 0 0 1px var(--su-line)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
         <span style={{ fontSize: 13, fontWeight: 600, color: SOFT }}>Monthly income</span>
-        <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em' }}>{fmt(income)}</span>
+        <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em' }}>{fmt(income)}</span>
       </div>
       <div aria-hidden="true" style={{ marginTop: 12, height: 22, borderRadius: 999, background: 'var(--su-fill)', display: 'flex', gap: 2, overflow: 'hidden' }}>
         {segs.map(([c, v], i) => <div key={i} style={{ flex: `0 0 calc(${(v / whole) * 100}% - 2px)`, background: c, opacity: i === segs.length - 1 ? 0.35 : 1, transition: 'flex-basis .25s cubic-bezier(0.23, 1, 0.32, 1)' }} />)}
@@ -441,17 +441,17 @@ function SplitStep({ onDone }: { onDone: () => void }) {
       <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: '6px 12px', fontSize: 12, fontWeight: 600, color: SOFT }}>
         {[...d.pockets.map(p => [color(p.hue), p.name]), ...(bills ? [['var(--su-soft)', 'Bills']] : []), ['var(--su-accent)', 'Savings']].map(([c, n]) => <span key={n} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 8, height: 8, borderRadius: 4, background: c }} />{n}</span>)}
       </div>
-      <div aria-live="polite" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--su-line)', display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 14, fontWeight: 700, color: rest < 0 ? 'var(--su-red)' : INK }}>
+      <div aria-live="polite" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--su-line)', display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 15, fontWeight: 700, color: rest < 0 ? 'var(--su-red)' : INK }}>
         {rest >= 0 ? <><span>Left to save</span><span>{`${fmt(rest)} · ${pct(rest)}`}</span></> : <><span>Over your income by</span><span>{fmt(-rest)}</span></>}
       </div>
     </div>
     {d.pockets.map(p => {
       const m = month[p.id] ?? 0, c = color(p.hue), txt = `oklch(var(--su-hue-l) 0.13 ${p.hue})`, per = periodsInMonth(p, weeks);
-      return <div key={p.id} style={{ marginTop: 10, padding: 14, borderRadius: 22, background: 'var(--su-card)', boxShadow: '0 0 0 1px var(--su-line)' }}>
+      return <div key={p.id} style={{ marginTop: 10, padding: 14, borderRadius: 24, background: 'var(--su-card)', boxShadow: '0 0 0 1px var(--su-line)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ width: 28, display: 'inline-flex', justifyContent: 'center', fontSize: 20, color: txt }}>{glyph(p.emoji || 'pk:pocket')}</span>
-          <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
-          <span style={{ fontSize: 16, fontWeight: 800, color: txt, fontVariantNumeric: 'tabular-nums' }}>{pct(m)}</span>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+          <span style={{ fontSize: 17, fontWeight: 800, color: txt, fontVariantNumeric: 'tabular-nums' }}>{pct(m)}</span>
         </div>
         <input type="range" className="su-range" min={0} max={max} step={10000} value={m} aria-label={`${p.name} per month`} aria-valuetext={fmt(m)}
           onChange={e => setMonth(x => ({ ...x, [p.id]: Number(e.target.value) }))}
@@ -482,7 +482,7 @@ function BillsStep({ onDone }: { onDone: () => void }) {
     {picks.some(b => b.on) && <Label>Amount and day of the month</Label>}
     {picks.filter(b => b.on).map(b => (
       <div key={b.key} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</span>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</span>
         <div style={{ width: '42%' }}><Money value={b.amt ? String(b.amt) : ''} onChange={v => upd(b.key, { amt: num(v) })} label={`Amount of ${b.name}`} /></div>
         <input inputMode="numeric" value={String(b.day)} onChange={e => upd(b.key, { day: num(e.target.value.replace(/\D/g, '').slice(0, 2)) })} aria-label={`Day of ${b.name}`} style={{ ...field, width: 64, textAlign: 'center', padding: '14px 6px' }} />
       </div>
@@ -502,14 +502,14 @@ export function StartOverButton() {
     setUI({ setup: true, tab: 'home', page: null });
   };
   return ask ? (
-    <div role="alertdialog" aria-label="Start over" style={{ marginTop: 12, background: 'var(--color-accent-100)', borderRadius: 20, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <span style={{ fontSize: 14, lineHeight: 1.45, color: 'var(--color-accent-900)' }}>This erases your accounts, pockets, income, bills and transactions on this phone and in your cloud copy, then opens the setup. Your name and settings stay. It can't be undone: make a backup first if you might want them back.</span>
+    <div role="alertdialog" aria-label="Start over" style={{ marginTop: 12, background: 'var(--color-accent-100)', borderRadius: 24, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <span style={{ fontSize: 15, lineHeight: 1.45, color: 'var(--color-accent-900)' }}>This erases your accounts, pockets, income, bills and transactions on this phone and in your cloud copy, then opens the setup. Your name and settings stay. It can't be undone: make a backup first if you might want them back.</span>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={go} style={{ flex: 1, height: 44, borderRadius: 999, border: 0, background: 'var(--color-accent-700)', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Erase and start the setup</button>
-        <button onClick={() => setAsk(false)} style={{ flex: 'none', padding: '0 18px', height: 44, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Cancel</button>
+        <button onClick={go} style={{ flex: 1, height: 44, borderRadius: 999, border: 0, background: 'var(--color-accent-700)', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Erase and start the setup</button>
+        <button onClick={() => setAsk(false)} style={{ flex: 'none', padding: '0 18px', height: 44, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Cancel</button>
       </div>
     </div>
-  ) : <button onClick={() => setAsk(true)} className="hv-n200" style={{ marginTop: 12, height: 46, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-accent-700)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Start over with the setup</button>;
+  ) : <button onClick={() => setAsk(true)} className="hv-n200" style={{ marginTop: 12, height: 46, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-accent-700)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Start over with the setup</button>;
 }
 
 function Done({ name, onFinish }: { name: string; onFinish: () => void }) {
@@ -521,7 +521,7 @@ function Done({ name, onFinish }: { name: string; onFinish: () => void }) {
     <H>{name ? `You're all set, ${name}` : "You're all set"}</H>
     {total > 0 ? <>
       <Sub>{weekly ? 'This week you can spend' : `In ${monthName(c.month)} you can spend`}</Sub>
-      <div style={{ marginTop: 6, fontSize: 40, fontWeight: 800, letterSpacing: '-0.03em', color: MINT }}>{fmt(total)}</div>
+      <div style={{ marginTop: 6, fontSize: 44, fontWeight: 800, letterSpacing: '-0.03em', color: MINT }}>{fmt(total)}</div>
       <Sub>Every expense comes out of a pocket. When a pocket runs out, Pockets helps you move money from another one.</Sub>
     </> : <Sub>You can add accounts, income and pockets anytime from their tabs.</Sub>}
     <Main onClick={onFinish}>Go to Pockets</Main>

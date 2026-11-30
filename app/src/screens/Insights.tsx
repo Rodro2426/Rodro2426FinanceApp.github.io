@@ -46,10 +46,10 @@ export default function Insights() {
     haptic();
     setData(b.paidMonths.includes(c.month) ? undoOccurrence(x, b, c.month) : applyOccurrence(x, b, c.month, c.today));
   };
-  const card = { background: 'var(--surface)', borderRadius: 26, padding: 20, display: 'flex', flexDirection: 'column' } as const;
+  const card = { background: 'var(--surface)', borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column' } as const;
   const [allBills, setAllBills] = useState(false);
   const [allTags, setAllTags] = useState(false);
-  const seeAll = { alignSelf: 'flex-start' as const, padding: '10px 0 4px', border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 14, fontWeight: 700, cursor: 'pointer' };
+  const seeAll = { alignSelf: 'flex-start' as const, padding: '10px 0 4px', border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 15, fontWeight: 700, cursor: 'pointer' };
   const catSums = new Map<string, number>();
   monthExp.forEach(e => { const k = catOf(e)[0]; catSums.set(k, (catSums.get(k) ?? 0) + e.amt); });
   const topCat = [...catSums.entries()].sort((a, b) => b[1] - a[1])[0];
@@ -58,38 +58,38 @@ export default function Insights() {
       <span style={{ display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>{icon}<I.Chevron size={16} color="var(--color-neutral-500)" /></span>
       <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, width: '100%' }}>
         <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em' }}>{title}</span>
-        <span style={{ fontSize: 12.5, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>
+        <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>
       </span>
     </button>
   );
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ padding: '4px 4px 0', fontSize: 30, fontWeight: 700, letterSpacing: '-0.03em' }}>Insights</div>
+      <div style={{ padding: '4px 4px 0', fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Insights</div>
 
       <Blocks page="insights" title="Insights" blocks={[
         ...(best && goal0 ? [{ id: 'tip', name: 'Savings tip', desc: 'Move leftovers to a goal', node: (
 
-        <div style={{ background: 'var(--tip-bg)', borderRadius: 26, padding: 18, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+        <div style={{ background: 'var(--tip-bg)', borderRadius: 24, padding: 18, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
           <div style={{ width: 38, height: 38, borderRadius: 999, background: 'var(--tip-icon-bg)', color: 'var(--tip-icon)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I.Bulb size={18} /></div>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <span style={{ fontSize: 14, lineHeight: 1.4, color: 'var(--tip-ink)', textWrap: 'pretty' }}>{best.name} still has {fmt(best.left)} this week. Move some to {goal0.name}?</span>
-            <button onClick={() => openSheet({ name: 'move', id: best.id, to: goal0.id })} style={{ alignSelf: 'flex-start', height: 36, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--tip-btn)', color: 'var(--tip-btn-ink)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Move to goal</button>
+            <span style={{ fontSize: 15, lineHeight: 1.4, color: 'var(--tip-ink)', textWrap: 'pretty' }}>{best.name} still has {fmt(best.left)} this week. Move some to {goal0.name}?</span>
+            <button onClick={() => openSheet({ name: 'move', id: best.id, to: goal0.id })} style={{ alignSelf: 'flex-start', height: 36, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--tip-btn)', color: 'var(--tip-btn-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Move to goal</button>
           </div>
         </div>
         ) }] : []),
         { id: 'month', name: 'Spent this month', desc: 'Month total by pocket', node: <>
       <div style={{ ...card, gap: 12 }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: 14, color: 'var(--color-neutral-700)' }}>Spent in {monthName(c.month)} so far</span>
-          <span style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.03em' }}>{fmt(spentMonth)}</span>
+          <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>Spent in {monthName(c.month)} so far</span>
+          <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>{fmt(spentMonth)}</span>
         </div>
         <div style={{ display: 'flex', height: 14, borderRadius: 999, overflow: 'hidden', gap: 3, background: split.length ? 'transparent' : 'var(--color-neutral-200)' }}>
           {split.map(s => <div key={s.id} style={{ height: 14, width: (s.month / spentMonth * 100).toFixed(1) + '%', background: s.hue < 0 ? 'var(--color-neutral-400)' : mid(s.hue), borderRadius: 999 }} />)}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {split.map(s => (
-            <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', fontSize: 14 }}>
+            <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', fontSize: 15 }}>
               <span style={{ width: 10, height: 10, borderRadius: 999, background: s.hue < 0 ? 'var(--color-neutral-400)' : mid(s.hue), flex: 'none' }} />
               <span style={{ flex: 1 }}>{s.name}</span>
               <span style={{ color: 'var(--color-neutral-700)' }}>{Math.round(s.month / spentMonth * 100)}%</span>
@@ -107,7 +107,7 @@ export default function Insights() {
       </> },
         { id: 'bills', name: 'Bills and subscriptions', desc: 'All your bills this month', node: <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '10px 4px 0', gap: 8 }}>
-        <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}>Bills and subscriptions</span>
+        <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Bills and subscriptions</span>
         <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{fmt(bills.filter(b => !b.others).reduce((a, b) => a + approxLocal(d, b), 0))} / mo</span>
       </div>
       <ListCard>
@@ -136,7 +136,7 @@ export default function Insights() {
         { id: 'tags', name: 'Spending by tag', desc: 'Totals for each tag', node: <>
       <div style={{ ...card, gap: 6 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <span style={{ fontSize: 14, color: 'var(--color-neutral-700)' }}>Spending by tag</span>
+          <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>Spending by tag</span>
           <span style={{ display: 'flex', gap: 14 }}>
             {d.tags.length > 0 && <span onClick={() => openSheet({ name: 'tags' })} style={{ fontSize: 13, color: 'var(--brand)', fontWeight: 600, cursor: 'pointer' }}>Edit tags</span>}
             <span onClick={() => openSheet({ name: 'search' })} style={{ fontSize: 13, color: 'var(--brand)', fontWeight: 600, cursor: 'pointer' }}>Search</span>
@@ -144,7 +144,7 @@ export default function Insights() {
         </div>
         {tagTotals.slice(0, allTags ? tagTotals.length : 3).map(x => (
           <div key={x.t} onClick={() => openSheet({ name: 'search', tag: x.t })} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 0', cursor: 'pointer' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15 }}>
               <span style={{ fontWeight: 700, color: ink(tagHue(x.t)), background: tint(tagHue(x.t)), padding: '4px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>#{x.t}</span>
               <span style={{ flex: 1, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{plural(x.n, 'expense')}</span>
               <span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(x.sum)}</span>
@@ -153,12 +153,12 @@ export default function Insights() {
           </div>
         ))}
         {tagTotals.length > 3 && <button onClick={() => setAllTags(v => !v)} style={seeAll}>{allTags ? 'Show less' : `See all ${tagTotals.length}`}</button>}
-        {tagTotals.length === 0 && <span style={{ fontSize: 14, color: 'var(--color-neutral-700)', padding: '6px 0' }}>Add tags to your expenses to see them here.</span>}
+        {tagTotals.length === 0 && <span style={{ fontSize: 15, color: 'var(--color-neutral-700)', padding: '6px 0' }}>Add tags to your expenses to see them here.</span>}
       </div>
       </> },
         { id: 'week', name: 'This week vs last week', desc: 'Weekly comparison', node: <>
       <div style={{ ...card, gap: 12 }}>
-        <span style={{ fontSize: 14, color: 'var(--color-neutral-700)' }}>This week vs last week</span>
+        <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>This week vs last week</span>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}><span style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>This week</span><span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(weekSpent)}</span></div>
           <Bar h={12} pct={pctOf(weekSpent, maxW)} track="var(--color-neutral-200)" fill="var(--color-accent)" />

@@ -12,7 +12,7 @@ import { SheetFrame } from './Sheet';
 import { useSocial } from '../screens/Social';
 
 const EMOJI = ['✈️', '🏖️', '🏔️', '🍽️', '🎉', '🏠', '🚗', '⚽', '🎁', '🛒'];
-const chip = (on: boolean) => ({ height: 36, padding: '0 13px', borderRadius: 999, border: 0, background: on ? TEXT : 'var(--surface)', color: on ? 'var(--surface)' : TEXT, fontSize: 13.5, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' as const, boxShadow: on ? 'none' : 'inset 0 0 0 1px var(--color-neutral-200)' });
+const chip = (on: boolean) => ({ height: 36, padding: '0 13px', borderRadius: 999, border: 0, background: on ? TEXT : 'var(--surface)', color: on ? 'var(--surface)' : TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' as const, boxShadow: on ? 'none' : 'inset 0 0 0 1px var(--color-neutral-200)' });
 
 /* ---------------- New trip ---------------- */
 export function TripNewSheet() {
@@ -35,7 +35,7 @@ export function TripNewSheet() {
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <FieldLabel m="4px 4px 6px">Name</FieldLabel>
         <input value={name} onChange={e => setName(e.target.value)} placeholder="Cartagena 2027" aria-label="Trip name" style={textInput} />
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>{EMOJI.map(e => <button key={e} onClick={() => setEmoji(e)} aria-label={e} style={{ width: 42, height: 42, borderRadius: 12, border: 0, background: emoji === e ? 'var(--color-neutral-200)' : 'transparent', fontSize: 22, cursor: 'pointer' }}>{e}</button>)}</div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>{EMOJI.map(e => <button key={e} onClick={() => setEmoji(e)} aria-label={e} style={{ width: 42, height: 42, borderRadius: 14, border: 0, background: emoji === e ? 'var(--color-neutral-200)' : 'transparent', fontSize: 20, cursor: 'pointer' }}>{e}</button>)}</div>
         <FieldLabel>Friends</FieldLabel>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {friends.map(f => { const on = sel.includes(f.uid); return <button key={f.uid} onClick={() => setSel(s => (on ? s.filter(x => x !== f.uid) : [...s, f.uid]))} aria-pressed={on} style={chip(on)}>{on ? '✓ ' : ''}{f.name}</button>; })}
@@ -44,7 +44,7 @@ export function TripNewSheet() {
         <FieldLabel>Guests without an account (optional)</FieldLabel>
         <div style={{ display: 'flex', gap: 8 }}>
           <input value={guest} onChange={e => setGuest(e.target.value)} placeholder="Name" aria-label="Guest name" style={{ ...textInput, flex: 1 }} />
-          <button onClick={() => { if (guest.trim()) { setGuests(g => [...g, guest.trim()]); setGuest(''); } }} style={{ height: 52, padding: '0 16px', borderRadius: 18, border: 0, background: TEXT, color: 'var(--surface)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Add</button>
+          <button onClick={() => { if (guest.trim()) { setGuests(g => [...g, guest.trim()]); setGuest(''); } }} style={{ height: 52, padding: '0 16px', borderRadius: 14, border: 0, background: TEXT, color: 'var(--surface)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Add</button>
         </div>
         {guests.length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>{guests.map((g, i) => <button key={g + i} onClick={() => setGuests(x => x.filter((_, j) => j !== i))} style={chip(true)}>{g} ✕</button>)}</div>}
         <PrimaryBtn onClick={create} disabled={!name.trim() || busy} mt={18}>{busy ? <Wait>Creating…</Wait> : 'Create trip'}</PrimaryBtn>
@@ -63,7 +63,7 @@ export function TripPeopleSheet({ trip }: { trip: string }) {
   const [links, setLinks] = useState<Record<string, string>>({});
   const [splitPast, setSplitPast] = useState(false);
   const [busy, setBusy] = useState(false);
-  if (!t) return <SheetFrame title="Add people"><span style={{ fontSize: 14 }}>This trip isn't available anymore.</span></SheetFrame>;
+  if (!t) return <SheetFrame title="Add people"><span style={{ fontSize: 15 }}>This trip isn't available anymore.</span></SheetFrame>;
   const me = myUid();
   const friends = so.friends.filter(f => f.status === 'accepted' && !t.members.includes(f.uid));
   const linkable = friends.filter(f => !sel.includes(f.uid));
@@ -98,19 +98,19 @@ export function TripPeopleSheet({ trip }: { trip: string }) {
         <FieldLabel>Guests without an account</FieldLabel>
         <div style={{ display: 'flex', gap: 8 }}>
           <input value={guest} onChange={e => setGuest(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && guest.trim()) { setGuests(g => [...g, guest.trim()]); setGuest(''); } }} placeholder="Name" aria-label="Guest name" style={{ ...textInput, flex: 1 }} />
-          <button onClick={() => { if (guest.trim()) { setGuests(g => [...g, guest.trim()]); setGuest(''); } }} style={{ height: 52, padding: '0 16px', borderRadius: 18, border: 0, background: TEXT, color: 'var(--surface)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Add</button>
+          <button onClick={() => { if (guest.trim()) { setGuests(g => [...g, guest.trim()]); setGuest(''); } }} style={{ height: 52, padding: '0 16px', borderRadius: 14, border: 0, background: TEXT, color: 'var(--surface)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Add</button>
         </div>
         {guests.length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>{guests.map((g, i) => <button key={g + i} onClick={() => setGuests(x => x.filter((_, j) => j !== i))} style={chip(true)}>{g} ✕</button>)}</div>}
 
         {t.guests.length > 0 && (linkable.length > 0 || linked.length > 0) && <>
           <FieldLabel>A guest joined Pockets?</FieldLabel>
-          <span style={{ margin: '-2px 4px 8px', fontSize: 12.5, color: 'var(--color-neutral-700)', lineHeight: 1.4 }}>Link the guest to their account: everything they paid and owe moves to them, and they see the trip in their app.</span>
+          <span style={{ margin: '-2px 4px 8px', fontSize: 12, color: 'var(--color-neutral-700)', lineHeight: 1.4 }}>Link the guest to their account: everything they paid and owe moves to them, and they see the trip in their app.</span>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {t.guests.map(g => (
-              <label key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface)', borderRadius: 16, padding: '8px 8px 8px 14px' }}>
-                <span style={{ flex: 1, fontSize: 14.5, fontWeight: 600 }}>{g.name}</span>
+              <label key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface)', borderRadius: 14, padding: '8px 8px 8px 14px' }}>
+                <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{g.name}</span>
                 <select value={links[g.id] ?? ''} onChange={e => setLinks(l => ({ ...l, [g.id]: e.target.value }))} aria-label={`Link ${g.name} to a friend`}
-                  style={{ height: 38, borderRadius: 12, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 14, fontWeight: 600, padding: '0 10px', maxWidth: 180 }}>
+                  style={{ height: 38, borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 15, fontWeight: 600, padding: '0 10px', maxWidth: 180 }}>
                   <option value="">Keep as guest</option>
                   {friends.filter(f => !sel.includes(f.uid) && (links[g.id] === f.uid || !Object.values(links).includes(f.uid))).map(f => <option key={f.uid} value={f.uid}>Is {f.name}</option>)}
                 </select>
@@ -120,11 +120,11 @@ export function TripPeopleSheet({ trip }: { trip: string }) {
         </>}
 
         {joining.length > 0 && exps > 0 && (
-          <div style={{ marginTop: 16, background: 'var(--surface)', borderRadius: 20, padding: '14px 14px 14px 16px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ marginTop: 16, background: 'var(--surface)', borderRadius: 24, padding: '14px 14px 14px 16px', display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>Split past expenses with them too</span>
-                <span style={{ fontSize: 12.5, color: 'var(--color-neutral-700)', lineHeight: 1.35 }}>{wide.length ? `${wide.length} of ${exps} expenses were split equally with the whole group; they'd include the new ${joining.length === 1 ? 'person' : 'people'} too.` : 'None of the past expenses were split equally with the whole group, so nothing would change.'}</span>
+                <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', lineHeight: 1.35 }}>{wide.length ? `${wide.length} of ${exps} expenses were split equally with the whole group; they'd include the new ${joining.length === 1 ? 'person' : 'people'} too.` : 'None of the past expenses were split equally with the whole group, so nothing would change.'}</span>
               </span>
               <Toggle on={splitPast} onChange={setSplitPast} label="Split past expenses with them too" />
             </div>
@@ -211,21 +211,21 @@ export function TripItemSheet({ trip, id, payment }: { trip: string; id: string 
         </> : <>
           <FieldLabel>Split</FieldLabel>
           <Segmented items={[['equal', 'Equally'], ['amounts', 'By amount'], ['percent', 'By %']]} value={mode} onPick={setMode} mt={0} h={36} />
-          <div style={{ marginTop: 8, background: 'var(--surface)', borderRadius: 20, padding: '4px 12px' }}>
+          <div style={{ marginTop: 8, background: 'var(--surface)', borderRadius: 24, padding: '4px 12px' }}>
             {members.map((m, i) => {
               const on = among.includes(m.id), share = on && !problem ? sharesOf(draft, moneyScale())[m.id] ?? 0 : 0;
               return (
                 <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: i ? '1px solid var(--color-neutral-200)' : 0 }}>
-                  <button onClick={() => setAmong(s => (on ? s.filter(x => x !== m.id) : [...s, m.id]))} aria-pressed={on} aria-label={`Include ${nameOf(m.id)}`} style={{ width: 26, height: 26, borderRadius: 8, border: on ? 0 : '2px solid var(--color-neutral-300)', background: on ? TEXT : 'transparent', color: 'var(--surface)', fontSize: 14, fontWeight: 800, cursor: 'pointer', flex: 'none' }}>{on ? '✓' : ''}</button>
-                  <span style={{ flex: 1, fontSize: 14.5, fontWeight: 600, opacity: on ? 1 : 0.5 }}>{nameOf(m.id)}</span>
-                  {on && mode !== 'equal' && <div style={{ display: 'flex', alignItems: 'baseline', gap: 2, background: 'var(--color-neutral-100)', borderRadius: 12, padding: '6px 10px', width: 110 }}>
+                  <button onClick={() => setAmong(s => (on ? s.filter(x => x !== m.id) : [...s, m.id]))} aria-pressed={on} aria-label={`Include ${nameOf(m.id)}`} style={{ width: 26, height: 26, borderRadius: 10, border: on ? 0 : '2px solid var(--color-neutral-300)', background: on ? TEXT : 'transparent', color: 'var(--surface)', fontSize: 15, fontWeight: 800, cursor: 'pointer', flex: 'none' }}>{on ? '✓' : ''}</button>
+                  <span style={{ flex: 1, fontSize: 15, fontWeight: 600, opacity: on ? 1 : 0.5 }}>{nameOf(m.id)}</span>
+                  {on && mode !== 'equal' && <div style={{ display: 'flex', alignItems: 'baseline', gap: 2, background: 'var(--color-neutral-100)', borderRadius: 14, padding: '6px 10px', width: 110 }}>
                     {mode === 'amounts' && <span style={{ fontSize: 13, color: 'var(--color-neutral-600)' }}>$</span>}
                     {mode === 'amounts'
                       ? <MoneyInput value={vals[m.id] ?? ''} onChange={x => setVals(s => ({ ...s, [m.id]: x }))} ariaLabel={`${nameOf(m.id)} amount`} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 15, fontWeight: 700, color: TEXT, padding: 0, outline: 'none', textAlign: 'right' }} />
                       : <input inputMode="decimal" value={vals[m.id] ?? ''} onChange={e => setVals(s => ({ ...s, [m.id]: e.target.value.replace(',', '.').replace(/[^\d.]/g, '') }))} aria-label={`${nameOf(m.id)} percent`} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 15, fontWeight: 700, color: TEXT, padding: 0, outline: 'none', textAlign: 'right' }} />}
                     {mode === 'percent' && <span style={{ fontSize: 13, color: 'var(--color-neutral-600)' }}>%</span>}
                   </div>}
-                  {on && <span style={{ width: 84, textAlign: 'right', fontSize: 13.5, fontWeight: 700, color: 'var(--color-neutral-700)' }}>{problem ? '—' : fmt(share)}</span>}
+                  {on && <span style={{ width: 84, textAlign: 'right', fontSize: 13, fontWeight: 700, color: 'var(--color-neutral-700)' }}>{problem ? '—' : fmt(share)}</span>}
                 </div>
               );
             })}
@@ -236,25 +236,25 @@ export function TripItemSheet({ trip, id, payment }: { trip: string; id: string 
         {problem && v > 0 && <span role="alert" style={{ margin: '10px 4px 0', fontSize: 13, color: RED }}>{problem}</span>}
 
         {kind === 'expense' && myShare > 0 && !alreadyLogged && (
-          <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 20, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: 14.5, fontWeight: 700 }}>Add my share ({fmt(myShare)}) to my budget</span>
+                <span style={{ fontSize: 15, fontWeight: 700 }}>Add my share ({fmt(myShare)}) to my budget</span>
                 <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>Counts it as your own spending. Only your share, not the whole bill.</span>
               </span>
               <Toggle on={log} onChange={setLog} label="Add my share to my budget" />
             </div>
             {log && <>
-              <span style={{ fontSize: 12.5, fontWeight: 600, color: cat ? 'var(--color-neutral-700)' : RED }}>Category{cat ? '' : ' · required'}</span>
-              <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>{d.cats.map(k => <button key={k.name} onClick={() => setCat(k.name)} style={{ ...chip(cat === k.name), flex: 'none', height: 32, fontSize: 12.5 }}>{k.name}</button>)}</div>
-              <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Pocket</span>
-              <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>{[{ id: '', name: 'No pocket' }, ...d.pockets].map(p => <button key={p.id} onClick={() => setPocket(p.id)} style={{ ...chip(pocket === p.id), flex: 'none', height: 32, fontSize: 12.5 }}>{p.name}</button>)}</div>
-              <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Paid with</span>
-              <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>{d.accounts.map(a => <button key={a.id} onClick={() => setAcct(a.id)} style={{ ...chip(acct === a.id), flex: 'none', height: 32, fontSize: 12.5 }}>{a.name}</button>)}</div>
+              <span style={{ fontSize: 12, fontWeight: 600, color: cat ? 'var(--color-neutral-700)' : RED }}>Category{cat ? '' : ' · required'}</span>
+              <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>{d.cats.map(k => <button key={k.name} onClick={() => setCat(k.name)} style={{ ...chip(cat === k.name), flex: 'none', height: 32, fontSize: 12 }}>{k.name}</button>)}</div>
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Pocket</span>
+              <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>{[{ id: '', name: 'No pocket' }, ...d.pockets].map(p => <button key={p.id} onClick={() => setPocket(p.id)} style={{ ...chip(pocket === p.id), flex: 'none', height: 32, fontSize: 12 }}>{p.name}</button>)}</div>
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Paid with</span>
+              <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>{d.accounts.map(a => <button key={a.id} onClick={() => setAcct(a.id)} style={{ ...chip(acct === a.id), flex: 'none', height: 32, fontSize: 12 }}>{a.name}</button>)}</div>
             </>}
           </div>
         )}
-        {alreadyLogged && <span style={{ margin: '12px 4px 0', fontSize: 12.5, color: 'var(--color-neutral-700)' }}>Your share of this is already in your budget.</span>}
+        {alreadyLogged && <span style={{ margin: '12px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>Your share of this is already in your budget.</span>}
         {base && <GhostDanger onClick={remove}>{confirmDel ? 'Tap again to delete it for everyone' : 'Delete'}</GhostDanger>}
         <span style={{ margin: '8px 4px 0', fontSize: 12, color: 'var(--color-neutral-600)', textAlign: 'center' }}>Everyone in the trip sees this. {kind === 'payment' ? 'It doesn\'t move money in your accounts.' : ''}</span>
       </div>

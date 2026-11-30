@@ -16,10 +16,10 @@ function Row({ label, sub, value, color, bold, first }: { label: string; sub?: s
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, padding: '10px 0', borderTop: first ? 0 : `1px solid ${LINE}` }}>
       <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <span style={{ fontSize: 14, fontWeight: bold ? 700 : 500 }}>{label}</span>
+        <span style={{ fontSize: 15, fontWeight: bold ? 700 : 500 }}>{label}</span>
         {sub && <span style={{ fontSize: 12, color: 'var(--color-neutral-600)' }}>{sub}</span>}
       </span>
-      <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', color: color ?? 'var(--color-text)' }}>{value}</span>
+      <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: color ?? 'var(--color-text)' }}>{value}</span>
     </div>
   );
 }
@@ -29,7 +29,7 @@ function WhatIf({ on, onChange, title, sub }: { on: boolean; onChange: (v: boole
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderTop: `1px solid ${LINE}` }}>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span style={{ fontSize: 15, fontWeight: 600 }}>{title}</span>
-        <span style={{ fontSize: 12.5, color: 'var(--color-neutral-700)', lineHeight: 1.35 }}>{sub}</span>
+        <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', lineHeight: 1.35 }}>{sub}</span>
       </span>
       <Toggle on={on} onChange={onChange} label={title} />
     </div>
@@ -57,7 +57,7 @@ export function MoneyCheckSheet() {
           <span style={{ fontSize: 13, color: tone.label }}>{short ? (extra > 0 ? 'Even counting what you turned on below.' : 'Your pockets promise more than your accounts have.') : (extra > 0 ? 'Left over, counting what you turned on below.' : 'Left over after every pocket.')}</span>
         </div>
 
-        <div style={{ background: 'var(--surface)', borderRadius: 22, padding: '4px 16px' }}>
+        <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '4px 16px' }}>
           <Row label="Left to spend in pockets" sub="what your pockets still promise this month" value={fmt(sum.toSpend)} bold first />
           {accts.map(a => <Row key={a.id} label={a.name} sub={a.type === 'card' ? 'Card debt' : undefined} value={a.type === 'card' ? (a.bal > 0 ? '−' + fmt(a.bal) : fmt(0)) : fmt(a.bal)} color={a.type === 'card' && a.bal > 0 ? RED : undefined} />)}
           {debts.backInTime > 0.004 && <Row label="Friends pay you back in time" value={'+' + fmt(debts.backInTime)} color={GOOD} />}
@@ -65,13 +65,13 @@ export function MoneyCheckSheet() {
           <Row label="In your accounts" sub="debit, savings and cash, minus card debt" value={fmt(sum.balance)} bold />
         </div>
 
-        <div style={{ background: 'var(--surface)', borderRadius: 22, padding: '4px 16px' }}>
+        <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '4px 16px' }}>
           <div style={{ padding: '12px 0 8px', fontSize: 13, fontWeight: 700, color: 'var(--color-neutral-700)' }}>What if…</div>
           <WhatIf on={withNext} onChange={setWithNext} title={`Count ${monthName(next)}'s income`} sub={nextIncome > 0 ? `Adds ${fmt(nextIncome)}, the income you expect next month.` : 'You have no monthly income set yet.'} />
-          {withNext && nextIncome > 0 && <div style={{ margin: '0 0 12px', background: 'var(--safe-g-bg)', color: 'var(--safe-g-label)', borderRadius: 16, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <span style={{ fontSize: 14, fontWeight: 600 }}>{`In ${monthName(next)} you'll start with`}</span>
-            <span style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--safe-g-amt)' }}>{fmt(startNext)}</span>
-            <span style={{ fontSize: 12.5 }}>{borrowed <= 0.004 ? "This month doesn't need any of it." : startNext <= 0.004 ? 'This month uses all of it.' : `Your ${fmt(nextIncome)} income minus ${fmt(borrowed)} that covers this month.`}</span>
+          {withNext && nextIncome > 0 && <div style={{ margin: '0 0 12px', background: 'var(--safe-g-bg)', color: 'var(--safe-g-label)', borderRadius: 14, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={{ fontSize: 15, fontWeight: 600 }}>{`In ${monthName(next)} you'll start with`}</span>
+            <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--safe-g-amt)' }}>{fmt(startNext)}</span>
+            <span style={{ fontSize: 12 }}>{borrowed <= 0.004 ? "This month doesn't need any of it." : startNext <= 0.004 ? 'This month uses all of it.' : `Your ${fmt(nextIncome)} income minus ${fmt(borrowed)} that covers this month.`}</span>
           </div>}
           <WhatIf on={withOwed} onChange={setWithOwed} title="Count what people owe you" sub={debts.late > 0.004 ? `Adds ${fmt(debts.late)} that friends owe you with no date or after this month.` : 'Nobody owes you money that is late or has no date.'} />
           {extra > 0 && <Row label="Counted from what-ifs" value={'+' + fmt(extra)} color={GOOD} />}
@@ -79,7 +79,7 @@ export function MoneyCheckSheet() {
         </div>
 
         {sum.real > 0.004 && allStats(d, c).some(p => p.left > 0.004) && <button onClick={() => openSheet({ name: 'cover' })} style={{ height: 48, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Cover it with this week's leftovers</button>}
-        <span style={{ margin: '0 6px', fontSize: 12.5, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>The switches only change this screen, to see how it would look. Your plan keeps counting the money you have today.</span>
+        <span style={{ margin: '0 6px', fontSize: 12, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>The switches only change this screen, to see how it would look. Your plan keeps counting the money you have today.</span>
       </div>
     </SheetFrame>
   );

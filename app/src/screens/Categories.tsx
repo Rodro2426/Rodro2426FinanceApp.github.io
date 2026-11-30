@@ -43,7 +43,7 @@ function NameEditor({ name, clash, onSave }: { name: string; clash: (to: string)
 }
 
 const small = { height: 34, padding: '0 14px', borderRadius: 999, border: 0, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' as const };
-const selectStyle = { flex: 1, minWidth: 0, height: 38, borderRadius: 12, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 14, fontWeight: 600, padding: '0 10px' } as const;
+const selectStyle = { flex: 1, minWidth: 0, height: 38, borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 15, fontWeight: 600, padding: '0 10px' } as const;
 
 /**
  * A category's transactions, newest first. Tick some, pick where they go, tap Move.
@@ -73,7 +73,7 @@ function TxnMover({ rows, kind, targets, subsOf, onMove }: {
         <button onClick={() => setSel(live.length === rows.length ? [] : rows.map(r => r.id))} style={{ border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 0 }}>{live.length === rows.length ? 'Select none' : 'Select all'}</button>
       </div>
       {live.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, background: 'var(--color-neutral-100)', borderRadius: 16, padding: 10 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, background: 'var(--color-neutral-100)', borderRadius: 14, padding: 10 }}>
           <span style={{ fontSize: 13, fontWeight: 700 }}>{live.length === 1 ? 'Move 1 transaction to' : `Move ${live.length} transactions to`}</span>
           <div style={{ display: 'flex', gap: 6 }}>
             <select value={to} onChange={e => { setTo(e.target.value); setSub(''); }} aria-label="Move to category" style={{ ...selectStyle, background: 'var(--surface)' }}>
@@ -94,10 +94,10 @@ function TxnMover({ rows, kind, targets, subsOf, onMove }: {
               <button onClick={() => toggle(r.id)} aria-pressed={on} aria-label={`Select ${r.note}`} style={{ width: 26, height: 26, borderRadius: 999, border: `2px solid ${on ? 'var(--color-accent)' : 'var(--color-neutral-300)'}`, background: on ? 'var(--color-accent)' : 'transparent', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}>{on && <I.Check size={13} sw={3} />}</button>
               <button onClick={() => openSheet({ name: 'txn', kind, id: r.id })} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, border: 0, background: 'transparent', color: TEXT, textAlign: 'left', cursor: 'pointer', padding: 0, font: 'inherit' }}>
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.note}</span>
+                  <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.note}</span>
                   <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.meta}</span>
                 </span>
-                <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>{kind === 'income' ? '+' : ''}{fmt(r.amt)}</span>
+                <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{kind === 'income' ? '+' : ''}{fmt(r.amt)}</span>
               </button>
             </div>
           );
@@ -138,7 +138,7 @@ function IncomeCategories() {
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '10px 4px 0', gap: 8 }}>
-        <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}>Income categories</span>
+        <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Income categories</span>
         <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{plural(list.length, 'category', 'categories')}</span>
       </div>
       <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '4px 16px' }}>
@@ -166,13 +166,13 @@ function IncomeCategories() {
             </div>
           );
         })}
-        {list.length === 0 && <span style={{ display: 'block', padding: '12px 0', fontSize: 14, color: 'var(--color-neutral-700)' }}>Create at least one so you can file your incomes.</span>}
+        {list.length === 0 && <span style={{ display: 'block', padding: '12px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>Create at least one so you can file your incomes.</span>}
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
         <input value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') add(); }} placeholder="New category, like Rent" aria-label="New income category" style={{ ...textInput, flex: 1 }} />
         <button onClick={add} disabled={!name.trim()} style={{ ...small, height: 50, padding: '0 18px', display: 'flex', alignItems: 'center', gap: 6, background: 'var(--action)', color: 'var(--action-ink)', opacity: name.trim() ? 1 : 0.4 }}><I.Plus size={16} />Create</button>
       </div>
-      <span style={{ margin: '0 4px', fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Deleting a category only removes it from these lists. Expenses and incomes already in it keep their category, so your history doesn't change.</span>
+      <span style={{ margin: '0 4px', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Deleting a category only removes it from these lists. Expenses and incomes already in it keep their category, so your history doesn't change.</span>
     </>
   );
 }
@@ -227,7 +227,7 @@ function ManageCategories() {
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '10px 4px 0', gap: 8 }}>
-        <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}>Expense categories</span>
+        <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Expense categories</span>
         <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{plural(d.cats.length, 'category', 'categories')}</span>
       </div>
       <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '4px 16px' }}>
@@ -268,7 +268,7 @@ function ManageCategories() {
                     </div>
                     <span style={{ fontSize: 12, color: 'var(--color-neutral-600)' }}>Tap a subcategory to rename it.</span>
                     <div style={{ display: 'flex', gap: 6 }}>
-                      <input value={newSub} onChange={e => setNewSub(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addSub(k.name); }} placeholder="New subcategory" aria-label={`New subcategory in ${k.name}`} style={{ ...textInput, flex: 1, padding: '9px 14px', fontSize: 14, background: 'var(--color-neutral-100)' }} />
+                      <input value={newSub} onChange={e => setNewSub(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addSub(k.name); }} placeholder="New subcategory" aria-label={`New subcategory in ${k.name}`} style={{ ...textInput, flex: 1, padding: '9px 14px', fontSize: 15, background: 'var(--color-neutral-100)' }} />
                       <button onClick={() => addSub(k.name)} disabled={!newSub.trim()} style={{ ...small, background: TEXT, color: 'var(--on-text)', opacity: newSub.trim() ? 1 : 0.4 }}>Add</button>
                     </div>
                   </div>
@@ -324,13 +324,13 @@ export function CategoryTable({ kind = 'expense' }: { kind?: 'expense' | 'income
   const acctName = (id: string) => d.accounts.find(a => a.id === id)?.name ?? '';
   const toggle = (k: string) => setSel(s0 => (s0.includes(k) ? s0.filter(x => x !== k) : [...s0, k]));
   const label = { week: 'this week', month: monthName(c.month), last: monthName(prevMonthKey(c.month)), all: 'all time' }[period];
-  const th = { fontSize: 11.5, fontWeight: 700, color: 'var(--color-neutral-600)', textTransform: 'uppercase' as const, letterSpacing: '.04em' };
+  const th = { fontSize: 11, fontWeight: 700, color: 'var(--color-neutral-600)', textTransform: 'uppercase' as const, letterSpacing: '.04em' };
   const chip = (on: boolean) => ({ flex: 'none' as const, height: 34, padding: '0 12px', borderRadius: 999, border: 0, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' as const });
 
   return (
-    <div aria-label={inc ? 'Income by category' : 'Spending by category'} style={{ background: 'var(--surface)', borderRadius: 26, padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div aria-label={inc ? 'Income by category' : 'Spending by category'} style={{ background: 'var(--surface)', borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-        <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}>By category</span>
+        <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>By category</span>
         <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{label}</span>
       </div>
       <div style={{ display: 'flex', background: 'var(--color-neutral-100)', borderRadius: 999, padding: 3, gap: 2 }}>
@@ -355,7 +355,7 @@ export function CategoryTable({ kind = 'expense' }: { kind?: 'expense' | 'income
           const subs = [...r.subs.entries()].sort((a, b) => b[1].sum - a[1].sum);
           return (
             <div key={r.k} style={{ borderBottom: `1px solid ${LINE}` }}>
-              <div role="row" onClick={() => toggle(r.k)} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 34px 96px 40px', gap: 8, alignItems: 'center', padding: '10px 0 6px', cursor: 'pointer', fontSize: 14 }}>
+              <div role="row" onClick={() => toggle(r.k)} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 34px 96px 40px', gap: 8, alignItems: 'center', padding: '10px 0 6px', cursor: 'pointer', fontSize: 15 }}>
                 <span role="cell" style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                   <span style={{ width: 10, height: 10, borderRadius: 999, background: mid(h), flex: 'none' }} />
                   <span style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.k}</span>
@@ -377,9 +377,9 @@ export function CategoryTable({ kind = 'expense' }: { kind?: 'expense' | 'income
             </div>
           );
         })}
-        {rows.length === 0 && <span style={{ padding: '14px 0', fontSize: 14, color: 'var(--color-neutral-700)' }}>{inc ? (period === 'all' ? 'No income yet.' : `No income in ${label}.`) : (period === 'all' ? 'No expenses yet.' : `No expenses in ${label}.`)}</span>}
+        {rows.length === 0 && <span style={{ padding: '14px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>{inc ? (period === 'all' ? 'No income yet.' : `No income in ${label}.`) : (period === 'all' ? 'No expenses yet.' : `No expenses in ${label}.`)}</span>}
         {rows.length > 0 && (
-          <div role="row" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 34px 96px 40px', gap: 8, padding: '10px 0 0', fontSize: 14, fontWeight: 800 }}>
+          <div role="row" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 34px 96px 40px', gap: 8, padding: '10px 0 0', fontSize: 15, fontWeight: 800 }}>
             <span role="cell">{active.length ? 'Selected' : 'Total'}</span>
             <span role="cell" style={{ textAlign: 'right' }}>{shownN}</span>
             <span role="cell" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{fmt(shownTotal)}</span>
@@ -400,10 +400,10 @@ export function CategoryTable({ kind = 'expense' }: { kind?: 'expense' | 'income
             <SwipeRow key={t.id} kind="income" id={t.id}>
               <div onClick={() => openSheet({ name: 'txn', kind: 'income', id: t.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: `1px solid ${i === Math.min(incList.length, 40) - 1 ? 'transparent' : LINE}`, cursor: 'pointer' }}>
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                  <span translate="no" style={{ fontSize: 14.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.note || incCatOf(d, t)}</span>
+                  <span translate="no" style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.note || incCatOf(d, t)}</span>
                   <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[incCatOf(d, t), acctName(t.a), shortDate(t.date)].filter(Boolean).join(' · ')}</span>
                 </span>
-                <span style={{ fontSize: 14.5, fontWeight: 700, whiteSpace: 'nowrap', color: 'var(--money-in)' }}>+{fmt(t.amt)}</span>
+                <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: 'var(--money-in)' }}>+{fmt(t.amt)}</span>
               </div>
             </SwipeRow>
           ))}

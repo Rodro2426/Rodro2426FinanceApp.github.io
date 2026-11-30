@@ -33,9 +33,9 @@ export function DaySummary({ day }: { day: string }) {
     <>
       <SectionHead title={ended ? 'How that week went' : 'How this week is going'} right={`${shortDate(c.weekStart)} – ${shortDate(c.weekEnd)}`} muted />
       <Segmented items={[['day', 'That day'], ['week', 'Whole week']]} value={view} onPick={setView} mt={0} h={36} />
-      <div style={{ background: tone.bg, borderRadius: 22, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <div style={{ background: tone.bg, borderRadius: 24, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 3 }}>
         <span style={{ fontSize: 13, fontWeight: 700, color: tone.fg }}>{view === 'week' ? (over.length ? (over.length === 1 ? '1 pocket ended in the red' : `${over.length} pockets ended in the red`) : ended ? 'Every pocket ended in the green' : 'Every pocket is in the green') : day === today ? 'Today' : 'That day'}</span>
-        <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15, color: 'var(--color-text)' }}>{head}</span>
+        <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15, color: 'var(--color-text)' }}>{head}</span>
         <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{note}</span>
       </div>
       <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '4px 16px' }}>
@@ -50,13 +50,13 @@ export function DaySummary({ day }: { day: string }) {
             <div key={s.id} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '11px 0', borderTop: i ? '1px solid var(--color-neutral-200)' : 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <PocketDot st={s} size={30} fs={13} bg={tint(s.hue)} color={ink(s.hue)} />
-                <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.name}</span>
-                {view === 'week' && s.period !== 'week' && <span style={{ fontSize: 11.5, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>{`${shortDate(s.from)} – ${shortDate(s.to)}`}</span>}
+                <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.name}</span>
+                {view === 'week' && s.period !== 'week' && <span style={{ fontSize: 11, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>{`${shortDate(s.from)} – ${shortDate(s.to)}`}</span>}
               </div>
-              <div role="progressbar" aria-label={`${s.name}: ${line}`} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} style={{ height: 7, borderRadius: 9, background: tint(s.hue), overflow: 'hidden' }}>
-                <div style={{ width: `${pct}%`, height: '100%', borderRadius: 9, background: red ? RED : ink(s.hue) }} />
+              <div role="progressbar" aria-label={`${s.name}: ${line}`} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} style={{ height: 7, borderRadius: 10, background: tint(s.hue), overflow: 'hidden' }}>
+                <div style={{ width: `${pct}%`, height: '100%', borderRadius: 10, background: red ? RED : ink(s.hue) }} />
               </div>
-              <span style={{ fontSize: 12.5, color: red ? RED : 'var(--color-neutral-700)', fontWeight: red ? 700 : 500 }}>{line}</span>
+              <span style={{ fontSize: 12, color: red ? RED : 'var(--color-neutral-700)', fontWeight: red ? 700 : 500 }}>{line}</span>
             </div>
           );
         })}

@@ -34,9 +34,9 @@ export function PrivacyBody() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <span style={{ fontSize: 15, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Your money is personal. This is exactly what Pockets keeps, where, and who can see it.</span>
       {PARTS.map(([icon, title, lines]) => (
-        <div key={title} style={{ background: 'var(--surface)', borderRadius: 22, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 700 }}><span aria-hidden="true" style={{ display: 'flex', fontSize: 20, color: 'var(--brand)' }}>{glyph(icon)}</span>{title}</span>
-          {lines.map(l => <span key={l} style={{ fontSize: 14, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>{l}</span>)}
+        <div key={title} style={{ background: 'var(--surface)', borderRadius: 24, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 17, fontWeight: 700 }}><span aria-hidden="true" style={{ display: 'flex', fontSize: 20, color: 'var(--brand)' }}>{glyph(icon)}</span>{title}</span>
+          {lines.map(l => <span key={l} style={{ fontSize: 15, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>{l}</span>)}
         </div>
       ))}
     </div>

@@ -60,11 +60,11 @@ export function TradeSheet({ ticker: t0, side: s0 }: { ticker?: string; side?: '
         <FieldLabel m="14px 4px 6px">Ticker</FieldLabel>
         <input value={ticker} placeholder="AAPL, VOO, ECOPETROL…" autoCapitalize="characters" onChange={e => setTicker(e.target.value.toUpperCase().replace(/\s/g, ''))} disabled={!!t0} style={{ ...textInput, fontWeight: 700, letterSpacing: '.02em' }} />
         {matches.length > 0 && !matches.some(m => m.symbol === T) && (
-          <div style={{ marginTop: 6, background: 'var(--surface)', borderRadius: 18, padding: '2px 14px' }}>
+          <div style={{ marginTop: 6, background: 'var(--surface)', borderRadius: 14, padding: '2px 14px' }}>
             {matches.map((m, i) => (
               <button key={m.symbol} onClick={() => { setTicker(m.symbol); setName(m.description); setCurrency(m.symbol.endsWith('.CO') ? 'COP' : 'USD'); setMatches([]); }}
                 style={{ width: '100%', display: 'flex', justifyContent: 'space-between', gap: 10, padding: '10px 0', border: 0, borderBottom: `1px solid ${i === matches.length - 1 ? 'transparent' : LINE}`, background: 'transparent', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
-                <span style={{ fontSize: 14, fontWeight: 700 }}>{m.symbol}</span>
+                <span style={{ fontSize: 15, fontWeight: 700 }}>{m.symbol}</span>
                 <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.description}</span>
               </button>
             ))}
@@ -93,7 +93,7 @@ export function TradeSheet({ ticker: t0, side: s0 }: { ticker?: string; side?: '
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
             <span style={{ margin: '0 4px', fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Date</span>
-            <input type="date" value={date} max={todayISO()} onChange={e => setDate(e.target.value || todayISO())} style={{ ...textInput, fontWeight: 600, width: '100%', fontSize: 16, minHeight: 52, WebkitAppearance: 'none', appearance: 'none' }} />
+            <input type="date" value={date} max={todayISO()} onChange={e => setDate(e.target.value || todayISO())} style={{ ...textInput, fontWeight: 600, width: '100%', fontSize: 17, minHeight: 52, WebkitAppearance: 'none', appearance: 'none' }} />
           </div>
         </div>
         <div style={{ margin: '14px 4px 0', fontSize: 13, color: tooMany ? RED : 'var(--color-neutral-700)' }}>
@@ -134,7 +134,7 @@ export function HoldingSheet({ ticker }: { ticker: string }) {
     if (getData().investments.trades.every(t => t.ticker !== ticker)) closeSheet();
   };
   const stat = (l: string, v: string, col = TEXT) => (
-    <div key={l} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '9px 0', borderBottom: `1px solid ${LINE}`, fontSize: 14 }}>
+    <div key={l} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '9px 0', borderBottom: `1px solid ${LINE}`, fontSize: 15 }}>
       <span style={{ color: 'var(--color-neutral-700)' }}>{l}</span><span style={{ fontWeight: 700, color: col, whiteSpace: 'nowrap' }}>{v}</span>
     </div>
   );
@@ -145,14 +145,14 @@ export function HoldingSheet({ ticker }: { ticker: string }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 4 }}>
           <TickerLogo h={{ ticker, quote: q }} size={52} color={colorOf(all, ticker)} />
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: 14, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h?.name || ticker}</span>
-            <span style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em' }}>{fmtNative(h?.price ?? q?.price ?? 0, cur)}</span>
+            <span style={{ fontSize: 15, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h?.name || ticker}</span>
+            <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>{fmtNative(h?.price ?? q?.price ?? 0, cur)}</span>
             {q && !q.manual ? <span style={{ fontSize: 13, fontWeight: 700, color: q.change >= 0 ? UP : RED }}>{q.change >= 0 ? '+' : '−'}{fmtNative(Math.abs(q.change), cur)} ({q.changePct >= 0 ? '+' : ''}{q.changePct.toFixed(2).replace('.', ',')}%) today</span>
               : <span style={{ fontSize: 12, color: 'var(--color-neutral-600)' }}>{q?.manual ? 'Price typed in by you' : 'No live price yet'}</span>}
           </div>
         </div>
         {h && (
-          <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 22, padding: '2px 16px 6px' }}>
+          <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 24, padding: '2px 16px 6px' }}>
             {stat('Market value', fmt(h.valueLocal))}
             {stat('Shares', fmtQty(h.qty))}
             {stat('Average cost', fmtNative(h.avgCost, cur))}
@@ -171,18 +171,18 @@ export function HoldingSheet({ ticker }: { ticker: string }) {
           {cur === 'USD'
             ? <input type="text" inputMode="decimal" placeholder={q ? String(q.price) : '0.00'} value={manual} onChange={e => setManual(decInput(e.target.value))} style={{ ...textInput, flex: 1, fontWeight: 600 }} />
             : <MoneyInput value={manual} onChange={setManual} style={{ ...textInput, flex: 1, fontWeight: 600 }} />}
-          <button onClick={setPrice} disabled={!(num(manual) > 0)} style={{ height: 52, padding: '0 18px', borderRadius: 18, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 14, fontWeight: 700, cursor: 'pointer', opacity: num(manual) > 0 ? 1 : 0.45 }}>Set</button>
+          <button onClick={setPrice} disabled={!(num(manual) > 0)} style={{ height: 52, padding: '0 18px', borderRadius: 14, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer', opacity: num(manual) > 0 ? 1 : 0.45 }}>Set</button>
         </div>
         <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>
           Useful for Colombian stocks or funds without a live price. {q?.manual && finnhubKey(d) && <button onClick={useLive} style={{ border: 0, padding: 0, background: 'transparent', color: 'var(--brand)', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Use live price again</button>}
         </span>
 
         <FieldLabel>Trades</FieldLabel>
-        <div style={{ background: 'var(--surface)', borderRadius: 22, padding: '2px 16px' }}>
+        <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '2px 16px' }}>
           {trades.map((t, i) => (
             <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 0', borderBottom: `1px solid ${i === trades.length - 1 ? 'transparent' : LINE}` }}>
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: 14, fontWeight: 700 }}>{t.side === 'buy' ? 'Bought' : 'Sold'} {fmtQty(t.qty)} × {fmtNative(t.price, t.currency)}</span>
+                <span style={{ fontSize: 15, fontWeight: 700 }}>{t.side === 'buy' ? 'Bought' : 'Sold'} {fmtQty(t.qty)} × {fmtNative(t.price, t.currency)}</span>
                 <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{t.date}{t.fee ? ` · fee ${fmtNative(t.fee, t.currency)}` : ''}</span>
               </div>
               <button onClick={() => delTrade(t.id)} style={{ border: 0, background: confirm === t.id ? 'var(--color-accent-100)' : 'transparent', color: 'var(--color-accent-700)', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: '6px 10px', borderRadius: 999 }}>{confirm === t.id ? 'Tap to delete' : 'Delete'}</button>
@@ -212,25 +212,25 @@ export function PriceSettingsSheet() {
   return (
     <SheetFrame title="Prices">
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <span style={{ margin: '0 4px', fontSize: 14, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>US stocks and ETFs update on their own when you open Investments. For anything without a live price, open the stock and type its price yourself.</span>
+        <span style={{ margin: '0 4px', fontSize: 15, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>US stocks and ETFs update on their own when you open Investments. For anything without a live price, open the stock and type its price yourself.</span>
 
         {d.settings.currency === 'COP' && <>
           <FieldLabel m="20px 4px 6px">Dollar rate (1 USD in COP)</FieldLabel>
           <div style={{ display: 'flex', gap: 8 }}>
             <MoneyInput value={rate} onChange={setRate} style={{ ...textInput, flex: 1, fontWeight: 600 }} />
-            <button onClick={() => { const r = num(rate); if (r > 0) { setData(x => ({ investments: { ...x.investments, usdRate: r, usdManual: true, usdRateAt: Date.now() } })); flash('Dollar rate set'); } }} style={{ height: 52, padding: '0 18px', borderRadius: 18, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Set</button>
+            <button onClick={() => { const r = num(rate); if (r > 0) { setData(x => ({ investments: { ...x.investments, usdRate: r, usdManual: true, usdRateAt: Date.now() } })); flash('Dollar rate set'); } }} style={{ height: 52, padding: '0 18px', borderRadius: 14, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Set</button>
           </div>
           <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>
             {inv.usdManual ? 'Using your rate. ' : 'Updated automatically a few times a day. '}
             {inv.usdManual && <button onClick={() => { setData(x => ({ investments: { ...x.investments, usdManual: false } })); refreshUsdRate(true).then(() => setRate(String(Math.round(getData().investments.usdRate)))); }} style={{ border: 0, padding: 0, background: 'transparent', color: 'var(--brand)', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Update automatically</button>}
           </span>
         </>}
-        <details style={{ marginTop: 20, background: 'var(--surface)', borderRadius: 20, padding: '12px 14px' }}>
+        <details style={{ marginTop: 20, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px' }}>
           <summary style={{ cursor: 'pointer', fontSize: 15, fontWeight: 700 }}>Advanced</summary>
           <span style={{ display: 'block', margin: '10px 0 0', fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Prices come from Finnhub. If they stop updating, you can use your own free key: create an account at finnhub.io, copy the key and paste it here. It stays on this phone.</span>
           <a href="https://finnhub.io/register" target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 6, fontSize: 13, fontWeight: 700, color: 'var(--brand)' }}>Open finnhub.io</a>
           <FieldLabel m="12px 0 6px">Finnhub key</FieldLabel>
-          <input value={key} onChange={e => setKey(e.target.value.trim())} placeholder="Paste your key" autoCapitalize="off" autoCorrect="off" spellCheck={false} style={{ ...textInput, fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 16 }} />
+          <input value={key} onChange={e => setKey(e.target.value.trim())} placeholder="Paste your key" autoCapitalize="off" autoCorrect="off" spellCheck={false} style={{ ...textInput, fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 17 }} />
           <PrimaryBtn onClick={saveKey} disabled={testing} mt={10} h={46} fs={15}>{testing ? <Wait>Checking…</Wait> : 'Save key'}</PrimaryBtn>
           {d.settings.finnhubKey && <GhostDanger onClick={() => { setKey(''); setData(x => ({ settings: { ...x.settings, finnhubKey: undefined } })); flash('Key removed'); }}>Remove key</GhostDanger>}
         </details>

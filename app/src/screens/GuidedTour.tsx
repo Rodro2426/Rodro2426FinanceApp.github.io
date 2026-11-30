@@ -103,11 +103,11 @@ export default function GuidedTour() {
       {/* The dim: a huge shadow around the spotlight, so the target stays sharp and clickable-looking. */}
       <div aria-hidden="true" style={{ position: 'fixed', left: spot.x, top: spot.y, width: spot.w, height: spot.h, borderRadius: hole ? radius : 0, boxShadow: `0 0 0 200vmax rgba(8,8,8,${hole ? 0.66 : 0.6})`, transition: motion, pointerEvents: 'none' }} />
       <div aria-hidden="true" className="guided-ring" style={{ position: 'fixed', left: spot.x - 3, top: spot.y - 3, width: spot.w + 6, height: spot.h + 6, borderRadius: (hole ? radius : 0) + 3, opacity: hole ? 1 : 0, transition: motion, pointerEvents: 'none' }} />
-      <div ref={card} key={i} style={{ position: 'fixed', ...pos, width: cw, background: 'var(--su-panel)', color: 'var(--su-ink)', borderRadius: 22, boxShadow: '0 0 0 1px var(--su-line), 0 20px 50px rgba(0,0,0,.35)', textAlign: hole ? 'left' : 'center' }}>
+      <div ref={card} key={i} style={{ position: 'fixed', ...pos, width: cw, background: 'var(--su-panel)', color: 'var(--su-ink)', borderRadius: 24, boxShadow: '0 0 0 1px var(--su-line), 0 20px 50px rgba(0,0,0,.35)', textAlign: hole ? 'left' : 'center' }}>
         <div ref={inner} style={{ padding: hole ? '16px 18px 14px' : '22px 22px 18px' }}>
           {!hole && <span style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}><img className="su-mark-dark" src="./pockets-mark-dark.svg" alt="" width={48} height={48} /><img className="su-mark-light" src="./pockets-mark.svg" alt="" width={48} height={48} /></span>}
           <div style={{ fontSize: hole ? 17 : 21, fontWeight: 800, letterSpacing: '-0.01em' }}>{s.title}</div>
-          <div style={{ marginTop: 6, fontSize: 14, lineHeight: 1.45, color: 'var(--su-soft)' }}>{desk && s.desk ? s.desk : s.text}</div>
+          <div style={{ marginTop: 6, fontSize: 15, lineHeight: 1.45, color: 'var(--su-soft)' }}>{desk && s.desk ? s.desk : s.text}</div>
           <div style={{ marginTop: 14, display: 'flex', alignItems: 'center', justifyContent: hole ? 'space-between' : 'center', gap: 10 }}>
             {hole && <span aria-hidden="true" style={{ display: 'flex', gap: 5 }}>{STOPS.slice(1, -1).map((_, k) => <i key={k} style={{ width: k === i - 1 ? 16 : 6, height: 6, borderRadius: 3, background: k === i - 1 ? 'var(--su-accent)' : 'var(--su-dot)', transition: 'width .3s' }} />)}</span>}
             <span style={{ display: 'flex', gap: 8 }}>
@@ -121,4 +121,4 @@ export default function GuidedTour() {
     </div>
   );
 }
-const btn = (main: boolean): CSSProperties => ({ height: 36, padding: '0 18px', borderRadius: 18, border: 0, background: main ? 'var(--su-accent)' : 'var(--su-fill)', color: main ? 'var(--su-on-accent)' : 'var(--su-ink)', fontSize: 14, fontWeight: 700, cursor: 'pointer' });
+const btn = (main: boolean): CSSProperties => ({ height: 36, padding: '0 18px', borderRadius: 14, border: 0, background: main ? 'var(--su-accent)' : 'var(--su-fill)', color: main ? 'var(--su-on-accent)' : 'var(--su-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' });

@@ -93,7 +93,7 @@ export function ScheduleSheet({ id, day, kind: kind0 }: { id: string | null; day
                 <span style={{ fontSize: 15, fontWeight: 600 }}>{label}</span>
                 <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{v ? sub : 'Off'}</span>
               </span>
-              {v && <input type="time" value={v} onChange={e => set(e.target.value || def)} aria-label={`${label}: time`} style={{ height: 40, borderRadius: 12, border: 0, background: 'var(--color-neutral-100)', color: TEXT, padding: '0 10px', fontSize: 16, fontWeight: 700, fontFamily: 'inherit' }} />}
+              {v && <input type="time" value={v} onChange={e => set(e.target.value || def)} aria-label={`${label}: time`} style={{ height: 40, borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', color: TEXT, padding: '0 10px', fontSize: 17, fontWeight: 700, fontFamily: 'inherit' }} />}
               <Toggle on={!!v} onChange={on => set(on ? def : null)} label={label} />
             </div>
           );
@@ -106,17 +106,17 @@ export function ScheduleSheet({ id, day, kind: kind0 }: { id: string | null; day
   return (
     <SheetFrame title={base ? `Edit ${KIND_LABEL[base.kind].toLowerCase()}` : 'New scheduled item'} action={{ label: base ? 'Save' : 'Add', onClick: save, disabled: cant }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 4, marginTop: 6, background: 'var(--color-neutral-200)', borderRadius: 22, padding: 4 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 4, marginTop: 6, background: 'var(--color-neutral-200)', borderRadius: 24, padding: 4 }}>
           {KIND_ITEMS.map(([k, label]) => (
-            <button key={k} onClick={() => pickKind(k)} style={{ height: 38, borderRadius: 18, border: 0, background: kind === k ? 'var(--surface)' : 'transparent', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', boxShadow: kind === k ? 'var(--shadow-sm)' : 'none', transition: 'background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease' }}>{label}</button>
+            <button key={k} onClick={() => pickKind(k)} style={{ height: 38, borderRadius: 14, border: 0, background: kind === k ? 'var(--surface)' : 'transparent', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', boxShadow: kind === k ? 'var(--shadow-sm)' : 'none', transition: 'background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease' }}>{label}</button>
           ))}
         </div>
         {cardPay ? <>
           <FieldLabel m="14px 4px 6px">Card to pay</FieldLabel>
           <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
             {cards.map(c => (
-              <button key={c.id} onClick={() => { setToCard(c.id); if (!base) setDueDay(payDayOf(c) || dueDay); }} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 18, border: `2px solid ${c.id === toCard ? ink(c.hue) : 'var(--surface)'}`, background: c.id === toCard ? tint(c.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
-                <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>{c.name}</span>
+              <button key={c.id} onClick={() => { setToCard(c.id); if (!base) setDueDay(payDayOf(c) || dueDay); }} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${c.id === toCard ? ink(c.hue) : 'var(--surface)'}`, background: c.id === toCard ? tint(c.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
+                <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{c.name}</span>
                 <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{cardDueLabel(d, c, todayISO()) ? `${fmt(c.bal)} owed · due ${cardDueLabel(d, c, todayISO())}` : `${fmt(c.bal)} owed`}</span>
               </button>
             ))}
@@ -129,7 +129,7 @@ export function ScheduleSheet({ id, day, kind: kind0 }: { id: string | null; day
             {payMode === 'full' ? (cy?.cycle ? `Pays what you bought up to the cutoff and haven't paid yet (now ${fmt(cy.statement)}). What you buy after the cutoff waits for the next cycle.` : `Pays whatever the card owes that day${card ? ` (now ${fmt(card.bal)})` : ''}. Add the card's cutoff day to leave out what you buy after it.`) : 'Never more than the card owes.'} If the account doesn't have enough, it pays what's there.
           </span>
         </> : <>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, background: 'var(--surface)', borderRadius: 22, padding: 12, marginTop: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, background: 'var(--surface)', borderRadius: 24, padding: 12, marginTop: 12 }}>
           <BillBadge b={{ name: name || PLACEHOLDER[kind], hue, kind, photo }} size={56} radius={18} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
             <button onClick={() => pickPhoto().then(p => p && setPhoto(p))} style={{ height: 34, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -152,10 +152,10 @@ export function ScheduleSheet({ id, day, kind: kind0 }: { id: string | null; day
           )}
         </div>
         {usd ? (
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 18, padding: '13px 18px' }}>
-            <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--color-neutral-400)' }}>US$</span>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 18px' }}>
+            <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>US$</span>
             <input type="text" inputMode="decimal" placeholder="0,00" value={amt.replace('.', ',')} onChange={e => setAmt(e.target.value.replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d{2}).+/, '$1'))}
-              style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 18, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
+              style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
           </div>
         ) : <SmallAmount value={amt} onChange={setAmt} />}
         {usd && (
@@ -170,15 +170,15 @@ export function ScheduleSheet({ id, day, kind: kind0 }: { id: string | null; day
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Day of the month</span>
           <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-600)' }}>Every {ordinal(dueDay)}</span>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 4, background: 'var(--surface)', borderRadius: 22, padding: 8 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 4, background: 'var(--surface)', borderRadius: 24, padding: 8 }}>
           {Array.from({ length: 31 }, (_, i) => i + 1).map(n => (
-            <button key={n} onClick={() => setDueDay(n)} style={{ height: 36, borderRadius: 12, border: 0, background: n === dueDay ? ink(hue) : 'transparent', color: n === dueDay ? 'var(--on-text)' : TEXT, fontSize: 14, fontWeight: 600, cursor: 'pointer', padding: 0 }}>{n}</button>
+            <button key={n} onClick={() => setDueDay(n)} style={{ height: 36, borderRadius: 14, border: 0, background: n === dueDay ? ink(hue) : 'transparent', color: n === dueDay ? 'var(--on-text)' : TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer', padding: 0 }}>{n}</button>
           ))}
         </div>
         {dueDay > 28 && <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>In shorter months it happens on the last day.</span>}
 
         {!income && !cardPay && (
-          <div style={{ marginTop: 16, background: 'var(--surface)', borderRadius: 20, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ marginTop: 16, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: 15, fontWeight: 600 }}>Not paid by me</span>
               <span style={{ fontSize: 12, lineHeight: 1.35, color: 'var(--color-neutral-700)' }}>{others ? 'Someone else pays it. It stays on your list and you still get reminders, but no money is taken and it isn’t counted in your totals.' : 'Turn on for things you use but someone else pays, like a shared family plan.'}</span>
@@ -191,15 +191,15 @@ export function ScheduleSheet({ id, day, kind: kind0 }: { id: string | null; day
         <FieldLabel>{income ? 'Goes into' : 'Paid from'}</FieldLabel>
         <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
           {accounts.map(a => (
-            <button key={a.id} onClick={() => setAcct(a.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 18, border: `2px solid ${a.id === acct ? ink(a.hue) : 'var(--surface)'}`, background: a.id === acct ? tint(a.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
-              <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>{a.name}</span>
+            <button key={a.id} onClick={() => setAcct(a.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${a.id === acct ? ink(a.hue) : 'var(--surface)'}`, background: a.id === acct ? tint(a.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
+              <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{a.name}</span>
               <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{a.type === 'card' ? `${fmt((a.limit || 0) - a.bal)} available` : fmt(a.bal)}</span>
             </button>
           ))}
           {accounts.length === 0 && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', padding: '6px 0' }}>Add {income ? 'a bank or cash account' : 'an account'} first, in the Accounts tab.</span>}
         </div>
 
-        <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 20, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: 15, fontWeight: 600 }}>{income ? 'Add to my balance automatically' : 'Pay automatically'}</span>
             <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>
@@ -227,7 +227,7 @@ export function ScheduleSheet({ id, day, kind: kind0 }: { id: string | null; day
         </>}
 
         <FieldLabel m="18px 4px 6px">Notifications</FieldLabel>
-        <div style={{ background: 'var(--surface)', borderRadius: 20, padding: '2px 14px' }}>
+        <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '2px 14px' }}>
           {notifRow('The day before', income ? 'A reminder that it arrives tomorrow' : 'A reminder that it\'s due tomorrow', before, setBefore, DEFAULT_BEFORE)}
           <div style={{ height: 1, background: 'var(--color-neutral-200)' }} />
           {notifRow('On the day', income ? 'When it arrives' : auto && !notMineOn ? 'When it\'s charged' : 'When it\'s due', onDay, setOnDay, DEFAULT_DAY)}
@@ -287,7 +287,7 @@ export function NotificationsSheet() {
         )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {list.map(n => (
-            <div key={n.id} onClick={n.kind === 'reminder' ? () => { dismiss(n.id); openSheet({ name: 'add' }); } : n.card ? () => openSheet({ name: 'cardLink', card: n.card! }) : n.txn ? () => { dismiss(n.id); openSheet({ name: 'txn', kind: 'expense', id: n.txn!, back: { name: 'notifications' } }); } : n.link ? () => { dismiss(n.id); openTripLink(n.link!); } : undefined} style={{ background: 'var(--surface)', borderRadius: 20, padding: '12px 10px 12px 14px', display: 'flex', alignItems: 'flex-start', gap: 12, cursor: n.link ? 'pointer' : 'default' }}>
+            <div key={n.id} onClick={n.kind === 'reminder' ? () => { dismiss(n.id); openSheet({ name: 'add' }); } : n.card ? () => openSheet({ name: 'cardLink', card: n.card! }) : n.txn ? () => { dismiss(n.id); openSheet({ name: 'txn', kind: 'expense', id: n.txn!, back: { name: 'notifications' } }); } : n.link ? () => { dismiss(n.id); openTripLink(n.link!); } : undefined} style={{ background: 'var(--surface)', borderRadius: 24, padding: '12px 10px 12px 14px', display: 'flex', alignItems: 'flex-start', gap: 12, cursor: n.link ? 'pointer' : 'default' }}>
               <div style={{ width: 38, height: 38, borderRadius: 999, background: NOTIF_TONE[n.kind].bg, color: NOTIF_TONE[n.kind].fg, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><NotifIcon kind={n.kind} /></div>
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{n.title}</span>
@@ -299,7 +299,7 @@ export function NotificationsSheet() {
             </div>
           ))}
           {list.length === 0 && (
-            <div style={{ background: 'var(--surface)', borderRadius: 22, padding: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center' }}>
+            <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center' }}>
               <div style={{ width: 44, height: 44, borderRadius: 999, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-500)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><I.Bell size={20} /></div>
               <span style={{ fontSize: 15, fontWeight: 700 }}>You're all caught up</span>
               <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>Bills due tomorrow, money that arrives or leaves automatically, budget warnings and news from your shared trips show up here.</span>

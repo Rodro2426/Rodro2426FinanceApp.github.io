@@ -39,36 +39,36 @@ export default function InstallGuide({ onClose, fromProfile }: { onClose: () => 
           <div className="setup-logo" style={{ width: 72, height: 72 }}>
             <span style={{ display: 'block' }}><img className="su-mark-dark" src="./pockets-mark-dark.svg" alt="" width={72} height={72} /><img className="su-mark-light" src="./pockets-mark.svg" alt="" width={72} height={72} /></span>
           </div>
-          <span style={{ marginTop: 6, fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1 }}>Add Pockets to your Home Screen</span>
+          <span style={{ marginTop: 6, fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1 }}>Add Pockets to your Home Screen</span>
           <span style={{ fontSize: 15, lineHeight: 1.45, color: SOFT, maxWidth: 340 }}>It opens full screen like an app. You create your account there, once.</span>
           <span style={{ marginTop: 4, padding: '6px 14px', borderRadius: 999, background: 'var(--su-good)', color: 'var(--su-accent)', fontSize: 13, fontWeight: 700 }}>5 taps · about a minute</span>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 26 }}>
           {STEPS.map((s, i) => (
-            <div key={s.img} style={{ background: 'var(--su-panel)', borderRadius: 26, padding: 14, display: 'flex', flexDirection: 'column', gap: 12, boxShadow: '0 0 0 1px var(--su-line)', ...enter(i + 1) }}>
+            <div key={s.img} style={{ background: 'var(--su-panel)', borderRadius: 24, padding: 14, display: 'flex', flexDirection: 'column', gap: 12, boxShadow: '0 0 0 1px var(--su-line)', ...enter(i + 1) }}>
               <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
                 <span style={{ width: 30, height: 30, borderRadius: 999, background: 'var(--su-accent)', color: 'var(--su-on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 15, flex: 'none' }}>{i + 1}</span>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2, paddingTop: 3 }}>
-                  <span style={{ fontSize: 16, fontWeight: 700 }}>{s.title}</span>
-                  <span style={{ fontSize: 13.5, lineHeight: 1.4, color: SOFT }}>{s.body}</span>
+                  <span style={{ fontSize: 17, fontWeight: 700 }}>{s.title}</span>
+                  <span style={{ fontSize: 13, lineHeight: 1.4, color: SOFT }}>{s.body}</span>
                 </div>
               </div>
               <div style={{ position: 'relative', width: '100%', maxWidth: s.w > 600 ? '100%' : '78%', alignSelf: 'center' }}>
                 <img src={`./install/${s.img}`} alt={s.title} loading="lazy" width={s.w} height={s.h}
-                  style={{ width: '100%', height: 'auto', borderRadius: 16, display: 'block', boxShadow: '0 0 0 1px var(--su-line)' }} />
+                  style={{ width: '100%', height: 'auto', borderRadius: 14, display: 'block', boxShadow: '0 0 0 1px var(--su-line)' }} />
                 {s.icon && <img src="./icon-180.png" alt="" style={{ position: 'absolute', left: `${s.icon.left}%`, top: `${s.icon.top}%`, width: `${s.icon.size}%`, aspectRatio: '1', borderRadius: '22%' }} />}
               </div>
             </div>
           ))}
-          <div style={{ background: 'var(--su-accent)', color: 'var(--su-on-accent)', borderRadius: 26, padding: 16, display: 'flex', gap: 12, alignItems: 'center', ...enter(STEPS.length + 1) }}>
+          <div style={{ background: 'var(--su-accent)', color: 'var(--su-on-accent)', borderRadius: 24, padding: 16, display: 'flex', gap: 12, alignItems: 'center', ...enter(STEPS.length + 1) }}>
             <span style={{ width: 30, height: 30, borderRadius: 999, background: 'var(--su-on-accent)', color: 'var(--su-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 15, flex: 'none' }}>6</span>
             <span style={{ fontSize: 15, lineHeight: 1.45 }}><b>Open Pockets from your Home Screen</b> and create your account there. Safari keeps a separate copy, so there's no need to sign in here.</span>
           </div>
         </div>
 
         <button onClick={() => { if (!fromProfile) skipInstallGuide(); onClose(); }}
-          style={{ display: 'block', margin: '20px auto 0', border: 0, background: 'transparent', color: SOFT, fontSize: 14, fontWeight: 700, cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+          style={{ display: 'block', margin: '20px auto 0', border: 0, background: 'transparent', color: SOFT, fontSize: 15, fontWeight: 700, cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 3 }}>
           {fromProfile ? 'Close' : 'Continue in the browser instead'}
         </button>
       </div>

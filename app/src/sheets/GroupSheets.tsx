@@ -45,14 +45,14 @@ export function GroupSheet({ id }: { id: string | null }) {
         <FieldLabel m="14px 4px 6px">Name</FieldLabel>
         <input value={name} onChange={e => setName(e.target.value)} placeholder="Real estate" aria-label="Group name" style={textInput} />
         <FieldLabel m="14px 4px 6px">Icon</FieldLabel>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6,minmax(0,1fr))', gap: 4, background: 'var(--surface)', borderRadius: 20, padding: 8 }}>
-          {EMOJI.map(e => <button key={e} onClick={() => setEmoji(e)} aria-label={e} style={{ aspectRatio: '1', borderRadius: 12, border: 0, background: emoji === e ? tint(hue) : 'transparent', fontSize: 22, cursor: 'pointer' }}>{e}</button>)}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6,minmax(0,1fr))', gap: 4, background: 'var(--surface)', borderRadius: 24, padding: 8 }}>
+          {EMOJI.map(e => <button key={e} onClick={() => setEmoji(e)} aria-label={e} style={{ aspectRatio: '1', borderRadius: 14, border: 0, background: emoji === e ? tint(hue) : 'transparent', fontSize: 20, cursor: 'pointer' }}>{e}</button>)}
         </div>
         <FieldLabel m="14px 4px 6px">Color</FieldLabel>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {HUES.map(h => <button key={h} onClick={() => setHue(h)} aria-label={`Color ${h}`} style={{ width: 36, height: 36, borderRadius: 999, border: hue === h ? `3px solid ${ink(h)}` : '3px solid transparent', background: tint(h), cursor: 'pointer' }} />)}
         </div>
-        <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 20, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
           <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: 15, fontWeight: 600 }}>Count in net worth</span>
             <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{inNW ? 'Its total adds to your net worth' : 'Shown here, but left out of your net worth'}</span>
@@ -97,8 +97,8 @@ export function GroupItemSheet({ group, id }: { group: string; id: string | null
         <input value={name} onChange={e => setName(e.target.value)} placeholder={debt ? 'Mortgage with Bancolombia' : 'Apartment in Chapinero'} aria-label="Item name" style={textInput} />
         <FieldLabel m="14px 4px 6px">{debt ? 'How much you still owe' : 'What it is worth today'}</FieldLabel>
         <div style={{ ...textInput, display: 'flex', alignItems: 'baseline', gap: 4 }}>
-          <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--color-neutral-400)' }}>$</span>
-          <MoneyInput value={value} onChange={setValue} ariaLabel="Value" style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 18, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
+          <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>$</span>
+          <MoneyInput value={value} onChange={setValue} ariaLabel="Value" style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
         </div>
         <FieldLabel m="14px 4px 6px">Note (optional)</FieldLabel>
         <input value={note} onChange={e => setNote(e.target.value)} placeholder={debt ? '120 months left' : 'Appraisal 2026'} aria-label="Note" style={textInput} />
