@@ -183,6 +183,9 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .dot:nth-child(3) { animation-delay: .3s; }
 @media (prefers-reduced-motion: reduce) { .sheet-panel, .sheet-scrim, .dot, .banner, .page, .tab-in-r, .tab-in-l, [data-sheet].closing > * { animation: none !important; } .fold { transition: none; } }
 
+/* What shows above the content when pulling down at the top: the status bar's colour (Home's band, else the page). */
+.pull-fill { position: absolute; left: 0; right: 0; top: 0; height: 0; z-index: 0; background: var(--status); pointer-events: none; }
+.desk .pull-fill { display: none; }
 /* Brand lockup shown behind the content when pulling down at the top. */
 .brand-reveal {
   position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 6px); z-index: 0;
