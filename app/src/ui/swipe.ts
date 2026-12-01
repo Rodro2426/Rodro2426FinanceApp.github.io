@@ -220,7 +220,7 @@ export function useSwipeNav({ tabs, enabled, scroller, peek, setPeek }: {
         else if (s.free && !ui.sheet && !ui.page) {
           const side: 1 | -1 = dx < 0 ? 1 : -1, i = tabs.indexOf(ui.tab), to = tabs[i + side];
           if (i >= 0 && to) { s.mode = 'tab'; s.side = side; s.to = to; s.bar = barStart(ui.tab, to); setPeek({ tab: to, side }); }
-          else if (i >= 0) { s.mode = 'tab'; s.side = side; s.to = null; } // first or last tab: it stretches a little and springs back
+          else if (i >= 0) { s.mode = 'tab'; s.side = side; s.to = null; } // first or last tab: it stays put
           else s.mode = 'none';
         } else s.mode = 'none';
       }
@@ -240,7 +240,8 @@ export function useSwipeNav({ tabs, enabled, scroller, peek, setPeek }: {
       }
       // tab: only toward the neighbour that was picked; a little resistance past the start
       s.dx = s.side === 1 ? Math.min(0, dx) : Math.max(0, dx);
-      if (!s.to) { slide(scroller.current, `translateX(${s.dx * 0.22}px)`, false); return; }
+      // First or last tab: nothing to that side, so the screen stays put (a stretch showed the background behind it).
+      if (!s.to) return;
       const tp = Math.min(1, Math.abs(s.dx) / (scroller.current?.clientWidth || window.innerWidth));
       // The tab you leave sinks back a little, so the two read as layers instead of one flat strip.
       slide(scroller.current, `translateX(${s.dx}px) scale(${1 - TAB_SINK * tp})`, false);
