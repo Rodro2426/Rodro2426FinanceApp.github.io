@@ -115,9 +115,9 @@ export function ScheduleSheet({ id, day, kind: kind0 }: { id: string | null; day
           <FieldLabel m="14px 4px 6px">Card to pay</FieldLabel>
           <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
             {cards.map(c => (
-              <button key={c.id} onClick={() => { setToCard(c.id); if (!base) setDueDay(payDayOf(c) || dueDay); }} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${c.id === toCard ? ink(c.hue) : 'var(--surface)'}`, background: c.id === toCard ? tint(c.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
+              <button key={c.id} onClick={() => { setToCard(c.id); if (!base) setDueDay(payDayOf(c) || dueDay); }} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${c.id === toCard ? ink(c.hue) : 'var(--surface)'}`, background: c.id === toCard ? tint(c.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: c.id === toCard ? ink(c.hue) : TEXT }}>
                 <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{c.name}</span>
-                <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{cardDueLabel(d, c, todayISO()) ? `${fmt(c.bal)} owed · due ${cardDueLabel(d, c, todayISO())}` : `${fmt(c.bal)} owed`}</span>
+                <span style={{ fontSize: 12, color: 'inherit', opacity: 0.75, whiteSpace: 'nowrap' }}>{cardDueLabel(d, c, todayISO()) ? `${fmt(c.bal)} owed · due ${cardDueLabel(d, c, todayISO())}` : `${fmt(c.bal)} owed`}</span>
               </button>
             ))}
             {cards.length === 0 && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', padding: '6px 0' }}>Add a credit card first, in the Accounts tab.</span>}
@@ -191,9 +191,9 @@ export function ScheduleSheet({ id, day, kind: kind0 }: { id: string | null; day
         <FieldLabel>{income ? 'Goes into' : 'Paid from'}</FieldLabel>
         <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
           {accounts.map(a => (
-            <button key={a.id} onClick={() => setAcct(a.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${a.id === acct ? ink(a.hue) : 'var(--surface)'}`, background: a.id === acct ? tint(a.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
+            <button key={a.id} onClick={() => setAcct(a.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${a.id === acct ? ink(a.hue) : 'var(--surface)'}`, background: a.id === acct ? tint(a.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: a.id === acct ? ink(a.hue) : TEXT }}>
               <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{a.name}</span>
-              <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{a.type === 'card' ? `${fmt((a.limit || 0) - a.bal)} available` : fmt(a.bal)}</span>
+              <span style={{ fontSize: 12, color: 'inherit', opacity: 0.75, whiteSpace: 'nowrap' }}>{a.type === 'card' ? `${fmt((a.limit || 0) - a.bal)} available` : fmt(a.bal)}</span>
             </button>
           ))}
           {accounts.length === 0 && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', padding: '6px 0' }}>Add {income ? 'a bank or cash account' : 'an account'} first, in the Accounts tab.</span>}

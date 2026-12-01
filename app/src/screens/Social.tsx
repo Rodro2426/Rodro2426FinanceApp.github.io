@@ -1,3 +1,4 @@
+import { ScreenBand } from '../ui/ScreenBand';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { glyph } from '../ui/PocketIcons';
 import { useApp, setUI, openSheet, closeSheet, flash } from '../lib/store';
@@ -58,7 +59,8 @@ export default function SocialPage() {
   const sync = useSync();
   const so = useSocial();
   useEffect(() => { if (sync.uid) refreshSocial(); }, [sync.uid]);
-  return <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+  return <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <ScreenBand />
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
       <span style={{ flex: 1, fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Friends & trips</span>
       {sync.uid && <button onClick={() => refreshSocial()} className="hv-n200" style={{ height: 40, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: so.loading ? 0.5 : 1 }}>{so.loading ? <Wait>Loading…</Wait> : 'Refresh'}</button>}

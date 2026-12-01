@@ -134,9 +134,9 @@ export default function Accounts() {
         { id: 'cards', name: 'Credit cards', desc: 'Card balances and payments', node: <>
       <FoldHead title="Credit cards" open={!isFolded('cards')} onToggle={() => toggle('cards')} summary={`${plural(cards.length, 'card')} · ${fmt(cards.filter(x => !x.notMine).reduce((a, x) => a + x.bal, 0))} owed`} />
       {!isFolded('cards') && cards.map(a => {
-        const { k } = cardInk(a);
+        const { btnBg, btnInk } = cardInk(a);
         return <HoldRow key={a.id} id={a.id}><CardFace a={{ ...a, due: cardDueLabel(d, a, todayISO()) }} onClick={() => openSheet({ name: 'acct', id: a.id })}
-          action={<button onClick={e => { e.stopPropagation(); openSheet({ name: 'pay', id: a.id }); }} className="hv-w75" style={{ height: 36, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--surface)', color: a.cardImg ? '#141414' : k, fontSize: 15, fontWeight: 700, cursor: 'pointer', textShadow: 'none' }}>Pay</button>} /></HoldRow>;
+          action={<button onClick={e => { e.stopPropagation(); openSheet({ name: 'pay', id: a.id }); }} className="pr97" style={{ height: 36, padding: '0 16px', borderRadius: 999, border: 0, background: btnBg, color: btnInk, fontSize: 15, fontWeight: 700, cursor: 'pointer', textShadow: 'none' }}>Pay</button>} /></HoldRow>;
       })}
       </> },
         { id: 'investments', name: 'Investments', desc: 'Stocks and CDTs', node: <>

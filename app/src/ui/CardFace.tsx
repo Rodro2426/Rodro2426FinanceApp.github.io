@@ -1,19 +1,27 @@
 // A credit card as it appears on Accounts: the account's color, or a photo of the real card's design.
 import type { ReactNode } from 'react';
-import { ink, tint } from '../lib/constants';
+import { ink, isCustomColor, tint } from '../lib/constants';
 import { fmt, initialOf, pctOf } from '../lib/derive';
 import { AcctBadge } from './bits';
 import { CARD_RATIO } from './Cropper';
 
 export interface CardLook { name: string; hue: number; photo?: string | null; cardImg?: string | null; cardText?: 'light' | 'dark'; bal: number; limit?: number; due?: string; notMine?: boolean }
 
-/** Colors for text and the small glass chips, on a plain color or on a card photo. */
+/**
+ * Colors for text, the small glass chips and the Pay button, on a plain color or on a card photo. The button is the
+ * text colour filled, with the card's colour as its text, so it reads on any card (a white chip on a black custom
+ * card used to hide its white text).
+ */
 export function cardInk(a: CardLook) {
-  if (!a.cardImg) return { k: ink(a.hue), glass: 'var(--glass)', shadow: 'none' };
+  if (!a.cardImg) {
+    const k = ink(a.hue);
+    // A custom colour can be anything from black to white: a grey see-through chip works on all of them.
+    return { k, glass: isCustomColor(a.hue) ? 'rgba(128,128,128,.28)' : 'var(--glass)', shadow: 'none', btnBg: k, btnInk: tint(a.hue) };
+  }
   const light = (a.cardText ?? 'light') === 'light';
   return light
-    ? { k: '#ffffff', glass: 'rgba(255,255,255,.22)', shadow: '0 1px 3px rgba(0,0,0,.45)' }
-    : { k: '#141414', glass: 'rgba(255,255,255,.6)', shadow: '0 1px 2px rgba(255,255,255,.5)' };
+    ? { k: '#ffffff', glass: 'rgba(255,255,255,.22)', shadow: '0 1px 3px rgba(0,0,0,.45)', btnBg: '#ffffff', btnInk: '#141414' }
+    : { k: '#141414', glass: 'rgba(255,255,255,.6)', shadow: '0 1px 2px rgba(255,255,255,.5)', btnBg: '#141414', btnInk: '#ffffff' };
 }
 
 export function CardFace({ a, onClick, action }: { a: CardLook; onClick?: () => void; action?: ReactNode }) {
@@ -28,7 +36,7 @@ export function CardFace({ a, onClick, action }: { a: CardLook; onClick?: () => 
       style={{ background: a.cardImg ? `${scrim}, url(${a.cardImg}) center / cover no-repeat` : tint(a.hue), borderRadius: a.cardImg ? 22 : 28, padding: 20, display: 'flex', flexDirection: 'column', gap: 4, cursor: onClick ? 'pointer' : 'default', transition: 'transform .15s', textShadow: shadow, ...(a.cardImg ? { aspectRatio: String(CARD_RATIO), justifyContent: 'space-between', boxShadow: '0 10px 26px rgba(0,0,0,.18)' } : {}) }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, fontSize: 15, fontWeight: 700, color: k }}>
-          {!a.cardImg && <AcctBadge photo={a.photo} initial={initialOf(a.name)} size={34} radius={12} bg="var(--glass)" color={k} fs={14} />}
+          {!a.cardImg && <AcctBadge photo={a.photo} initial={initialOf(a.name)} size={34} radius={12} bg={glass} color={k} fs={14} />}
           <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}</span>
         </span>
         <span style={{ fontSize: 12, fontWeight: 600, color: k, background: glass, padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap', backdropFilter: a.cardImg ? 'blur(8px)' : undefined, WebkitBackdropFilter: a.cardImg ? 'blur(8px)' : undefined }}>Due {a.due || '—'}</span>

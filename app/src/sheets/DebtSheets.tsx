@@ -29,9 +29,9 @@ export function TimingNote({ d, x, today }: { d: Data; x: Debt; today: string })
 /** Account choices as pills, plus "No account". */
 function AcctPills({ accts, value, onPick, none }: { accts: Account[]; value: string; onPick: (id: string) => void; none: string }) {
   const pill = (key: string, on: boolean, hue: number | null, label: ReactNode, sub: string) => (
-    <button key={key} onClick={() => onPick(key)} aria-pressed={on} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${on ? (hue == null ? TEXT : ink(hue)) : 'var(--surface)'}`, background: on ? (hue == null ? 'var(--color-neutral-100)' : tint(hue)) : 'var(--surface)', color: TEXT, cursor: 'pointer', textAlign: 'left' }}>
+    <button key={key} onClick={() => onPick(key)} aria-pressed={on} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${on ? (hue == null ? TEXT : ink(hue)) : 'var(--surface)'}`, background: on ? (hue == null ? 'var(--color-neutral-100)' : tint(hue)) : 'var(--surface)', color: on && hue != null ? ink(hue) : TEXT, cursor: 'pointer', textAlign: 'left' }}>
       <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{label}</span>
-      <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{sub}</span>
+      <span style={{ fontSize: 12, color: 'inherit', opacity: 0.75, whiteSpace: 'nowrap' }}>{sub}</span>
     </button>
   );
   return (

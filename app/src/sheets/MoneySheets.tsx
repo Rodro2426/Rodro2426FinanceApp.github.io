@@ -18,7 +18,7 @@ import { requestCrop } from '../ui/Cropper';
 import { HuePicker } from '../ui/HuePicker';
 import { useApp, setData, openSheet, closeSheet, flash, setUI, getData } from '../lib/store';
 import { syncLabel, useSync } from './CloudSheet';
-import { ACCT_KIND, ACCT_TYPE_LABEL, HUES, LINE, RED, TEXT, ink, tint } from '../lib/constants';
+import { ACCT_KIND, ACCT_TYPE_LABEL, HUES, LINE, RED, TEXT, glassOn, ink, tint } from '../lib/constants';
 import { acctTxns, editedBalance, fmt, initialOf, isCOP, num, pctOf, plural, roundAmt, uid } from '../lib/derive';
 import { allMonths, downloadCSV, exportData } from '../lib/exportData';
 import { monthLabel, shortDate, todayISO } from '../lib/dates';
@@ -152,7 +152,7 @@ export function AcctSheet({ id }: { id: string }) {
         <div style={{ background: tint(a.hue), borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <button onClick={() => pickPhoto().then(p => p && setPhoto(p))} aria-label="Change photo" style={{ border: 0, padding: 0, cursor: 'pointer', background: 'transparent', borderRadius: 14 }}>
-              <AcctBadge photo={a.photo} initial={initialOf(a.name)} size={56} radius={18} bg="var(--glass)" color={k} fs={20} />
+              <AcctBadge photo={a.photo} initial={initialOf(a.name)} size={56} radius={18} bg={glassOn(a.hue)} color={k} fs={20} />
             </button>
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: 13, fontWeight: 600, color: k }}>{a.kind}</span>
@@ -162,13 +162,13 @@ export function AcctSheet({ id }: { id: string }) {
           <span style={{ marginTop: 10, fontSize: 34, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: k }}>{fmt(a.bal)}</span>
           {earnsInterest(a) && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: GREEN_TEXT, background: 'var(--glass)', padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>+{fmt(a.earned || 0)} earned</span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: k, background: 'var(--glass)', padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>{String(a.rate).replace('.', ',')}% E.A. · +{fmt(perDay(a))} a day</span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: GREEN_TEXT, background: glassOn(a.hue), padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>+{fmt(a.earned || 0)} earned</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: k, background: glassOn(a.hue), padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>{String(a.rate).replace('.', ',')}% E.A. · +{fmt(perDay(a))} a day</span>
             </div>
           )}
           {card && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10 }}>
-              <Bar pct={pctOf(a.bal, lim)} track="var(--glass)" fill={k} ease="0s" />
+              <Bar pct={pctOf(a.bal, lim)} track={glassOn(a.hue)} fill={k} ease="0s" />
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12, color: k }}><span style={{ whiteSpace: 'nowrap' }}>Limit {fmt(lim)}</span><span style={{ whiteSpace: 'nowrap' }}>{fmt(lim - a.bal)} available</span></div>
             </div>
           )}

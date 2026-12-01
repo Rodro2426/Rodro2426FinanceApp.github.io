@@ -1739,7 +1739,6 @@ You can replay the tour anytime from Profile.|Puedes repetir el recorrido cuando
 Hi,|Hola,
 Search transactions|Buscar movimientos
 Safe to spend|Puedes gastar
-Today, week and month, with net worth and spending|Hoy, semana y mes, con patrimonio y gastos
 Today, week and month cards|Tarjetas de hoy, semana y mes
 Safe to spend today|Puedes gastar hoy
 No pocket has today as a spending day|Ningún bolsillo tiene hoy como día de gasto

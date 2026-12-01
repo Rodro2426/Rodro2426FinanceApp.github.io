@@ -24,6 +24,10 @@ export const mid = (h: number) => (h >= CUSTOM ? hexOfColor(h) : `oklch(var(--mi
 /** Text/icon color for a hue on its tint; follows light/dark mode. On a custom color: white or dark, for contrast. */
 export const ink = (h: number) => (h >= CUSTOM ? textOn(hexOfColor(h)) : `oklch(var(--ink-l) var(--ink-c) ${h})`);
 
+/** See-through chip or bar track on a hue's tint. A custom colour can be black to white and its text white or dark,
+ *  so it gets a grey that works under either; app hues keep the soft white glass. */
+export const glassOn = (h: number) => (h >= CUSTOM ? 'rgba(128,128,128,.28)' : 'var(--glass)');
+
 export const RED = 'var(--color-accent-700)';
 export const TEXT = 'var(--color-text)';
 export const LINE = 'var(--color-neutral-200)';

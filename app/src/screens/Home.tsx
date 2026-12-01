@@ -2,7 +2,7 @@ import { useApp, openSheet, setUI, setData } from '../lib/store';
 import { glyph } from '../ui/PocketIcons';
 import { getLang } from '../lib/i18n';
 import { EyeToggle } from '../ui/EyeToggle';
-import { LINE, RED, ink, tint } from '../lib/constants';
+import { LINE, RED, glassOn, ink, tint } from '../lib/constants';
 import { allStats, byDateDesc, ctxOf, dayLabel, dayStats, fmt, monthAhead, monthExpenses, pctOf, weekShare, type PocketStats } from '../lib/derive';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { holdTopBand } from '../lib/bg';
@@ -228,8 +228,8 @@ export default function Home({ live }: { live?: boolean }) {
         </div>
       </div>
 
-      <Blocks page="home" title="Home" blocks={[
-        { id: 'safe', name: 'Safe to spend', desc: 'Today, week and month, with net worth and spending', node: <>
+      {/* Safe to spend always stays first, under the greeting: it's what the band is built around, so Edit layout can't move it. */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {/* All of this sits on the band; the bottom padding leaves room for the meter along the band's edge. */}
       <div ref={safeBox} className="on-band" style={{ paddingBottom: 26, display: 'flex', flexDirection: 'column', gap: 16, color: '#fff' }}><Pager label="Safe to spend" names={['today', 'this week', 'this month']} tabs={['Today', 'Week', 'Month']} initial={safeFace} pinned={safeFace} onPin={i => pinFace('safe', i)} onPage={setFace} pages={[
         <SafeHero key="d" tour title="Safe to spend" left={todayLeft}
@@ -248,7 +248,9 @@ export default function Home({ live }: { live?: boolean }) {
         </div>
       </div></div>
 
-      </> },
+      </div>
+
+      <Blocks page="home" title="Home" blocks={[
         { id: 'pockets', name: 'Pockets', desc: 'What is left in each pocket', node: <>
       <SectionHead title={getLang() === 'es' ? 'Bolsillos' : 'Pockets'} right={pocketPage === 0 ? 'Today' : pocketPage === 1 ? `Week ${c.weekNo} (${weekDays(c.weekStart, c.weekEnd)})` : `All of ${monthName(c.month)}`} muted />
       {all.length > 0 && <Pager label="Pockets" names={['today', 'this week', 'this month']} initial={pocketFace} pinned={pocketFace} onPin={i => pinFace('pockets', i)} onPage={setPocketPage} pages={[
@@ -352,7 +354,7 @@ function PocketGrid({ items, tour, view }: { items: { p: PocketStats; left: numb
         <div key={p.id} data-tour={tour ? 'pocket' : undefined} onClick={() => openSheet({ name: 'pocket', id: p.id, view })} className="pr97" style={{ background: tint(p.hue), borderRadius: 24, padding: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 10, transition: 'transform .15s ease' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 4 }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
-              <span style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: 'var(--glass)', position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 700, color: ink(p.hue), flex: 'none' }}>{glyph(p.initial)}<Fill src={p.photoBg} /></span>
+              <span style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: glassOn(p.hue), position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 700, color: ink(p.hue), flex: 'none' }}>{glyph(p.initial)}<Fill src={p.photoBg} /></span>
               <span style={{ minWidth: 0, fontSize: 15, fontWeight: 600, color: ink(p.hue), lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'break-word' }}>{p.name}</span>
             </span>
           </div>
@@ -365,7 +367,7 @@ function PocketGrid({ items, tour, view }: { items: { p: PocketStats; left: numb
               <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
                 <span style={{ minWidth: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', color: left < 0 ? RED : ink(p.hue) }}><RollingMoney value={left} chip={false} /></span>
                 <svg width="26" height="26" viewBox="0 0 40 40" style={{ flex: 'none', transform: 'rotate(-90deg)' }}>
-                  <circle cx="20" cy="20" r="16" style={{ fill: 'none', stroke: 'var(--glass)', strokeWidth: 6 }} />
+                  <circle cx="20" cy="20" r="16" style={{ fill: 'none', stroke: glassOn(p.hue), strokeWidth: 6 }} />
                   <circle cx="20" cy="20" r="16" style={{ fill: 'none', stroke: ink(p.hue), strokeWidth: 6, strokeLinecap: 'round', strokeDasharray: `${(budget > 0 ? Math.max(0, left) / budget : 0) * C} ${C}`, transition: 'stroke-dasharray .5s ease' }} />
                 </svg>
               </span>

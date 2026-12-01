@@ -2,7 +2,7 @@ import { moneyHidden } from '../lib/privacy';
 import { glyph, lastEmoji, POCKET_ICONS } from '../ui/PocketIcons';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useApp, setData, setUI, openSheet, closeSheet, flash } from '../lib/store';
-import { HUES, LINE, RED, TEXT, ink, tint } from '../lib/constants';
+import { HUES, LINE, RED, TEXT, glassOn, ink, tint } from '../lib/constants';
 import { curCode, moneyScale, curInfo, isMonthly, periodsInMonth, weekBase, weeksText, weeksWorth, DAY_LETTERS, DAY_NAMES, catOf, editMove, incomeMoves, moveInPeriod, moveMax, moveMonth, moveTime, undoMove, allStats, monthAhead, byDateDesc, chargeAccount, ctxOf, curSymbol, dayLabel, dayStats, fmt, isHalf, monthExpenses, monthPlanOf, monthStats, num, pctOf, periodAt, pocketCtx, pocketStats, weekdayOf, roundAmt, sortedExpenses, uid, weekExpenses, weeksLeft, type DayStats, myExpenses } from '../lib/derive';
 import { formatNumber } from '../lib/currency';
 import { latestRate } from '../lib/trm';
@@ -21,7 +21,7 @@ import { SheetFrame } from './Sheet';
 import { SwipeRow } from '../ui/SwipeRow';
 import * as I from '../ui/icons';
 
-const pill = (k: string) => ({ fontSize: 12, fontWeight: 600, color: k, background: 'var(--glass)', padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }) as const;
+const pill = (k: string, h: number) => ({ fontSize: 12, fontWeight: 600, color: k, background: glassOn(h), padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }) as const;
 
 /* ---------------- Search ---------------- */
 export function SearchSheet({ tag, cat }: { tag?: string | null; cat?: string | null }) {
@@ -171,9 +171,9 @@ function IncomeForm({ day }: { day?: string }) {
       <FieldLabel>Goes into</FieldLabel>
       <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
         {accounts.map(x => (
-          <button key={x.id} onClick={() => setA(x.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${x.id === a ? ink(x.hue) : 'var(--surface)'}`, background: x.id === a ? tint(x.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
+          <button key={x.id} onClick={() => setA(x.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${x.id === a ? ink(x.hue) : 'var(--surface)'}`, background: x.id === a ? tint(x.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: x.id === a ? ink(x.hue) : TEXT }}>
             <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{x.name}</span>
-            <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{fmt(x.bal)}</span>
+            <span style={{ fontSize: 12, color: x.id === a ? 'inherit' : 'var(--color-neutral-700)', opacity: x.id === a ? 0.8 : 1, whiteSpace: 'nowrap' }}>{fmt(x.bal)}</span>
           </button>
         ))}
         {accounts.length === 0 && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', padding: '6px 0' }}>Add a bank or cash account first, in the Accounts tab.</span>}
@@ -383,9 +383,9 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
         <FieldLabel>Paid with</FieldLabel>
         <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
           {d.accounts.map(x => (
-            <button key={x.id} onClick={() => setA(x.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${x.id === a ? ink(x.hue) : 'var(--surface)'}`, background: x.id === a ? tint(x.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
+            <button key={x.id} onClick={() => setA(x.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${x.id === a ? ink(x.hue) : 'var(--surface)'}`, background: x.id === a ? tint(x.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: x.id === a ? ink(x.hue) : TEXT }}>
               <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{x.name}</span>
-              <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{x.type === 'card' ? `${fmt((x.limit || 0) - x.bal)} available` : fmt(x.bal)}</span>
+              <span style={{ fontSize: 12, color: x.id === a ? 'inherit' : 'var(--color-neutral-700)', opacity: x.id === a ? 0.8 : 1, whiteSpace: 'nowrap' }}>{x.type === 'card' ? `${fmt((x.limit || 0) - x.bal)} available` : fmt(x.bal)}</span>
             </button>
           ))}
         </div>
@@ -437,7 +437,7 @@ export function PocketSheet({ id, view: v0 }: { id: string; view?: PocketView })
           {vw === 'day' ? (
             ds.active ? <>
               {big(ds.left < 0 ? 'Over today’s amount by' : 'You can spend today', ds.left)}
-              <div style={{ marginTop: 12 }}><Bar pct={pctOf(ds.spentToday, ds.allowance)} track="var(--glass)" fill={k} /></div>
+              <div style={{ marginTop: 12 }}><Bar pct={pctOf(ds.spentToday, ds.allowance)} track={glassOn(s.hue)} fill={k} /></div>
               <span style={{ marginTop: 8, fontSize: 13, lineHeight: 1.4, color: k }}>
                 {fmt(ds.allowance)} for today: {fmt(s.left + ds.spentToday)} {half ? `left until ${shortDate(s.to)}` : 'left this week'} ÷ {ds.week.filter(x => x.active && !x.past).length} {ds.week.filter(x => x.active && !x.past).length === 1 ? 'spending day' : 'spending days'} left (today included).{ds.spentToday > 0 ? ` Spent ${fmt(ds.spentToday)} so far.` : ''}
               </span>
@@ -451,23 +451,23 @@ export function PocketSheet({ id, view: v0 }: { id: string; view?: PocketView })
             </>
           ) : vw === 'week' ? <>
             {big(mon ? (s.left < 0 ? `Over budget in ${monthName(c.month)}` : `Left in ${monthName(c.month)}`) : half ? (s.left < 0 ? `Over budget until ${shortDate(s.to)}` : `Left until ${shortDate(s.to)}`) : s.left < 0 ? 'Over budget this week' : 'Left this week', s.left)}
-            <div style={{ marginTop: 12 }}><Bar pct={pctOf(s.spent, s.budget)} track="var(--glass)" fill={k} /></div>
+            <div style={{ marginTop: 12 }}><Bar pct={pctOf(s.spent, s.budget)} track={glassOn(s.hue)} fill={k} /></div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
-              <span style={pill(k)}>Planned {fmt(s.weekly)}</span>
-              <span style={pill(k)}>Spent {fmt(s.spent)}</span>
-              {s.mIn - s.mOut > 0.004 && <span style={pill(k)}>{`From other pockets ${fmt(s.mIn - s.mOut, true)}`}</span>}
-              {s.mIn - s.mOut < -0.004 && <span style={pill(k)}>{`Given to other pockets ${fmt(s.mIn - s.mOut, true)}`}</span>}
-              {s.carry !== 0 && <span style={pill(k)}>{`${mon ? 'From last month' : half ? 'From last quincena' : 'From last week'} ${fmt(s.carry, true)}`}</span>}
-              <span style={pill(k)}>{`Fills up again ${shortDate(addDays(s.to, 1))}`}</span>
+              <span style={pill(k, s.hue)}>Planned {fmt(s.weekly)}</span>
+              <span style={pill(k, s.hue)}>Spent {fmt(s.spent)}</span>
+              {s.mIn - s.mOut > 0.004 && <span style={pill(k, s.hue)}>{`From other pockets ${fmt(s.mIn - s.mOut, true)}`}</span>}
+              {s.mIn - s.mOut < -0.004 && <span style={pill(k, s.hue)}>{`Given to other pockets ${fmt(s.mIn - s.mOut, true)}`}</span>}
+              {s.carry !== 0 && <span style={pill(k, s.hue)}>{`${mon ? 'From last month' : half ? 'From last quincena' : 'From last week'} ${fmt(s.carry, true)}`}</span>}
+              <span style={pill(k, s.hue)}>{`Fills up again ${shortDate(addDays(s.to, 1))}`}</span>
             </div>
           </> : <>
             {big(ma.left < 0 ? `Over budget in ${monthName(c.month)}` : `Left in ${monthName(c.month)}`, ma.left)}
-            <div style={{ marginTop: 12 }}><Bar pct={pctOf(ma.budget - ma.left, ma.budget)} track="var(--glass)" fill={k} /></div>
+            <div style={{ marginTop: 12 }}><Bar pct={pctOf(ma.budget - ma.left, ma.budget)} track={glassOn(s.hue)} fill={k} /></div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
-              <span style={pill(k)}>Planned {fmt(monthPlanOf(pk, c))}</span>
-              <span style={pill(k)}>Spent {fmt(ms.spent)}</span>
-              {Math.abs(ma.saved) >= 0.5 && <span style={pill(k)}>{ma.saved > 0 ? `Left over earlier ${fmt(ma.saved)}` : `Over earlier ${fmt(-ma.saved)}`}</span>}
-              {Math.abs(ms.extra) > 0.004 && <span style={pill(k)}>{`${ms.extra > 0 ? 'From other pockets' : 'Given to other pockets'} ${fmt(ms.extra, true)}`}</span>}
+              <span style={pill(k, s.hue)}>Planned {fmt(monthPlanOf(pk, c))}</span>
+              <span style={pill(k, s.hue)}>Spent {fmt(ms.spent)}</span>
+              {Math.abs(ma.saved) >= 0.5 && <span style={pill(k, s.hue)}>{ma.saved > 0 ? `Left over earlier ${fmt(ma.saved)}` : `Over earlier ${fmt(-ma.saved)}`}</span>}
+              {Math.abs(ms.extra) > 0.004 && <span style={pill(k, s.hue)}>{`${ms.extra > 0 ? 'From other pockets' : 'Given to other pockets'} ${fmt(ms.extra, true)}`}</span>}
             </div>
             <span style={{ marginTop: 8, fontSize: 12, color: k }}>{half ? `${fmt(num(pk?.weeklyStr))} every 15 days × 2` : `${fmt(num(pk?.weeklyStr))} a week × ${weeksText(periodsInMonth(pk, c.month))} weeks`}{ms.extra ? `, ${ms.extra > 0 ? 'plus' : 'minus'} ${fmt(Math.abs(ms.extra))} moved this month` : ''}.</span>
           </>}
@@ -697,7 +697,7 @@ export function SavedSheet({ id }: { id: string }) {
         <div style={{ marginTop: 10, background: tint(s.hue), borderRadius: 24, padding: 22, display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span style={{ fontSize: 15, fontWeight: 600, color: k }}>{s.name} · {s.left < 0 ? 'Over budget this week' : 'Left this week'}</span>
           <span style={{ fontSize: 44, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: s.left < 0 ? RED : k }}>{fmt(Math.abs(s.left))}</span>
-          <div style={{ marginTop: 12 }}><Bar pct={pctOf(s.spent, s.budget)} track="var(--glass)" fill={k} /></div>
+          <div style={{ marginTop: 12 }}><Bar pct={pctOf(s.spent, s.budget)} track={glassOn(s.hue)} fill={k} /></div>
           <span style={{ marginTop: 8, fontSize: 13, color: k }}>{fmt(s.spent)} spent of {fmt(s.budget)}</span>
         </div>
         <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>

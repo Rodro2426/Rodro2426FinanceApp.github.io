@@ -4,7 +4,7 @@ import { glyph } from '../ui/PocketIcons';
 import { Blocks } from '../ui/Blocks';
 import { useApp, openSheet, setData, setUI } from '../lib/store';
 import { extraIncomes, findMismatches, monthSummary } from '../lib/plan';
-import { LINE, RED, TEXT, ink, tint } from '../lib/constants';
+import { LINE, RED, TEXT, glassOn, ink, tint } from '../lib/constants';
 import { allStats, ctxOf, curSymbol, fmt, isHalf, isMonthly, monthPlanOf, num, pctOf, periodsInMonth, weeksText } from '../lib/derive';
 import { monthLabel, monthName } from '../lib/dates';
 import { Bar, Fill } from '../ui/bits';
@@ -111,7 +111,7 @@ export default function Budget() {
               <span style={{ fontSize: 13, fontWeight: 700, color: k }}>{Math.round(g.saved / g.target * 100)}%</span>
             </div>
             <span style={{ fontSize: 13, color: k }}>{fmt(g.saved)} of {fmt(g.target)}</span>
-            <div style={{ marginTop: 8 }}><Bar pct={pctOf(g.saved, g.target)} track="var(--glass)" fill={k} /></div>
+            <div style={{ marginTop: 8 }}><Bar pct={pctOf(g.saved, g.target)} track={glassOn(g.hue)} fill={k} /></div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, gap: 10 }}>
               <span style={{ fontSize: 12, color: k }}>{rem <= 0 ? 'Goal reached' : `${fmt(rem / g.months)}/mo to finish in ${g.months} months`}</span>
               <button onClick={() => openSheet({ name: 'goal', id: g.id })} className="hv-w75" style={{ height: 36, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--surface)', color: k, fontSize: 15, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>Add money</button>
