@@ -5,7 +5,7 @@ import { EyeToggle } from '../ui/EyeToggle';
 import { LINE, RED, ink, tint } from '../lib/constants';
 import { allStats, byDateDesc, ctxOf, dayLabel, dayStats, fmt, monthAhead, monthExpenses, pctOf, weekShare, type PocketStats } from '../lib/derive';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { setTopBand } from '../lib/bg';
+import { holdTopBand } from '../lib/bg';
 import { daysBetween, daysInMonth, relDay } from '../lib/dates';
 import type { PocketView } from '../lib/types';
 import { fmtDay, monthName, shortDate, weekDays } from '../lib/dates';
@@ -98,11 +98,7 @@ export default function Home({ live }: { live?: boolean }) {
     { tone, spent: weekSpent, budget: weekBudget },
     { tone: monthTone, spent: monthBudget - monthLeft, budget: monthBudget }
   ][face] ?? { tone, spent: weekSpent, budget: weekBudget };
-  useEffect(() => {
-    if (!live || desk || ui.page) return;
-    setTopBand(getComputedStyle(document.documentElement).getPropertyValue('--band').trim() || null);
-    return () => setTopBand(null);
-  }, [live, desk, ui.page]);
+  useEffect(() => (!live || desk || ui.page ? undefined : holdTopBand()), [live, desk, ui.page]);
   const comingList = (
       <ListCard>
         {upcoming.map((b, i) => (

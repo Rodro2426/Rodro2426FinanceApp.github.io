@@ -10,7 +10,7 @@ import { MoneyInput } from '../ui/MoneyInput';
 import { SheetFrame } from './Sheet';
 import { TickerLogo, fmtNative, fmtQty } from '../screens/Investments';
 
-const UP = 'oklch(0.5 0.12 150)';
+const UP = 'var(--money-in)';
 const decInput = (v: string) => v.replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1');
 
 /* ---------------- Add a buy or sell ---------------- */

@@ -176,7 +176,7 @@ const btn = (bg: string, fg: string): React.CSSProperties => ({ width: '100%', m
 
 const GROUPS: [Group, string][] = [['streak', 'Streak'], ['start', 'First steps'], ['control', 'Control'], ['saving', 'Saving'], ['hidden', 'Hidden']];
 const TONE: Record<Group, [string, string]> = {
-  streak: ['var(--brand)', 'var(--action-ink)'], start: ['var(--brand)', 'var(--action-ink)'],
+  streak: ['var(--action)', 'var(--action-ink)'], start: ['var(--action)', 'var(--action-ink)'],
   control: ['var(--stamp)', 'var(--stamp-ink)'], saving: ['var(--gold)', 'var(--gold-ink)'], hidden: ['var(--stamp)', 'var(--stamp-ink)']
 };
 

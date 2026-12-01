@@ -372,7 +372,7 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
               </div>
             ))}
             <button onClick={() => setParts(ps => [...ps, { id: uid('pt'), cat: ['', ''], amt: rest > 0 ? String(rest) : '' }])} style={{ height: 44, borderRadius: 999, border: '2px dashed var(--color-neutral-300)', background: 'transparent', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><I.Plus size={15} sw={2.5} />Add another category</button>
-            <span style={{ margin: '0 4px', fontSize: 12, fontWeight: 600, color: Math.abs(rest) < 0.005 ? 'oklch(0.5 0.12 150)' : RED }}>{Math.abs(rest) < 0.005 ? `✓ All ${fmt(v)} has a category` : rest > 0 ? `${fmt(rest)} left to assign` : `${fmt(-rest)} more than the total`}</span>
+            <span style={{ margin: '0 4px', fontSize: 12, fontWeight: 600, color: Math.abs(rest) < 0.005 ? 'var(--money-in)' : RED }}>{Math.abs(rest) < 0.005 ? `✓ All ${fmt(v)} has a category` : rest > 0 ? `${fmt(rest)} left to assign` : `${fmt(-rest)} more than the total`}</span>
           </div>
         )}
         <FieldLabel>Pocket</FieldLabel>
@@ -789,7 +789,7 @@ export function MoveSheet({ id, to }: { id: string; to?: string }) {
         <div aria-label="Move check" style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
           <span style={{ fontWeight: 700 }}>{onlyNext ? 'Only moved in time' : nums[COVER] > 0 ? 'Only for this week' : 'Only a transfer for this week'}</span>
           <span style={{ lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{onlyNext ? `Nothing is created or lost: this money leaves ${s.name} now and is added to it when the next ${mon ? 'month' : half ? 'quincena' : 'week'} starts. Your month income and plan stay the same.` : nums[COVER] > 0 ? <>Money given up to the shortfall leaves {s.name} for this week and stays in your account. Your month income and plan stay the same, and next Monday every pocket starts again from its own budget.</> : <>No new money is created: what {s.name} gives, the others get. Your month income and plan stay the same, and next Monday every pocket starts again from its own budget.</>}</span>
-          {sumB.real > 0.004 && <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><span style={{ color: 'var(--color-neutral-700)' }}>Missing to cover your pockets</span><span style={{ whiteSpace: 'nowrap' }}>{fmt(Math.max(0, sumB.real))} → <b style={{ color: sumA.real > 0.004 ? RED : 'oklch(0.5 0.12 150)' }}>{fmt(Math.max(0, sumA.real))}</b></span></div>}
+          {sumB.real > 0.004 && <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><span style={{ color: 'var(--color-neutral-700)' }}>Missing to cover your pockets</span><span style={{ whiteSpace: 'nowrap' }}>{fmt(Math.max(0, sumB.real))} → <b style={{ color: sumA.real > 0.004 ? RED : 'var(--money-in)' }}>{fmt(Math.max(0, sumA.real))}</b></span></div>}
           {[['Month income', sumB.income, sumA.income], ['Month plan', sumB.plan, sumA.plan], ['All pockets this week', all.reduce((a, x) => a + x.budget, 0), allStats(after, c).reduce((a, x) => a + x.budget, 0)]].map(([l, b, a]) => (
             <div key={l as string} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
               <span style={{ color: 'var(--color-neutral-700)' }}>{l as string}</span>

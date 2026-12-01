@@ -1,3 +1,4 @@
+import { ScreenBand } from '../ui/ScreenBand';
 import { useState, type ReactNode } from 'react';
 import { haptic } from '../ui/haptic';
 import { Blocks } from '../ui/Blocks';
@@ -64,7 +65,8 @@ export default function Insights() {
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <ScreenBand />
       <div style={{ padding: '4px 4px 0', fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Insights</div>
 
       <Blocks page="insights" title="Insights" blocks={[

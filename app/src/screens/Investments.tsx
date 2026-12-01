@@ -15,7 +15,7 @@ import { fmtDay } from '../lib/dates';
 import { ListCard, Segmented } from '../ui/bits';
 import * as I from '../ui/icons';
 
-const UP = 'oklch(0.5 0.12 150)', DOWN = 'var(--color-accent-700)';
+const UP = 'var(--money-in)', DOWN = 'var(--color-accent-700)';
 const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n)).replace('−', '');
 /** Short form for small tiles: $23,1 M instead of $23.054.398 once numbers get long. */
 const compact = (s: string) => {

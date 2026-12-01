@@ -11,7 +11,8 @@ import { applyBg } from './lib/bg';
 import { registerSW, syncReminders } from './lib/push';
 import { LockGate } from './ui/LockScreen';
 import { openTripLink, pollTrips } from './lib/tripNotify';
-import { publishPhoto, syncDebts } from './lib/social';
+import { publishPhoto, refreshSocial, syncDebts } from './lib/social';
+import { haptic } from './ui/haptic';
 import { ReminderSheet } from './sheets/ReminderSheet';
 import { useSync } from './sheets/CloudSheet';
 import { CloudSheet, ConflictChoice } from './sheets/CloudSheet';
@@ -155,11 +156,13 @@ export default function App() {
   const { ui, data } = useApp();
   const scroll = useRef<HTMLDivElement>(null);
   const brand = useRef<HTMLDivElement>(null);
-  // Pull down at the top (iPhone rubber-band) to reveal the logo behind the content.
+  // Friends only: pull down at the top (iPhone rubber-band) to reveal the logo, and let go past it to reload.
+  const pulled = useRef(0);
   const onScroll = () => {
     const el = scroll.current, b = brand.current;
     if (!el || !b) return;
     const pull = Math.max(0, -el.scrollTop), t = Math.min(1, Math.max(0, (pull - 14) / 70));
+    pulled.current = Math.max(pulled.current, pull);
     b.style.opacity = String(t);
     b.style.transform = `translateY(${Math.min(0, pull * 0.45 - 40)}px) scale(${0.86 + 0.14 * t})`;
   };
@@ -342,15 +345,16 @@ export default function App() {
     <div className={desk ? 'shell desk' : 'shell'} data-nav={nav.current}>
       {desk && <TopBar tabs={TABS} />}
       <div className="main">
-      <div ref={brand} className="brand-reveal" aria-hidden="true">
+      {ui.tab === 'social' && <div ref={brand} className="brand-reveal" aria-hidden="true">
         <img className="brand-flower" src="./pockets-mark.svg" alt="" width={58} height={58} />
         <span className="wordmark">Pockets</span>
-      </div>
+      </div>}
       {/* The current tab, plus the one sliding beside it while you swipe (see ui/swipe.ts). Each is keyed by its tab and listed
           in tab order, so when a swipe ends and the two swap roles React only changes their styles: nothing is redrawn from scratch
           (that redraw made letting go of a swipe stutter). */}
       {TABS.filter(([t]) => t === ui.tab || t === peek?.tab).map(([t]) => t === ui.tab
-        ? <div key={t} ref={scroll} onScroll={onScroll} className="noscroll scroller" style={{ flex: 1, minHeight: 0, position: 'relative', zIndex: 1 }}>
+        ? <div key={t} ref={scroll} onScroll={t === 'social' ? onScroll : undefined} onTouchStart={() => { pulled.current = 0; }}
+            onTouchEnd={() => { if (t === 'social' && pulled.current > 84) { haptic(); refreshSocial(); } pulled.current = 0; }} className="noscroll scroller" style={{ flex: 1, minHeight: 0, position: 'relative', zIndex: 1 }}>
             <div className={`scroll-body ${tabAnim.current}`} style={{ padding: `var(--top) 18px calc(var(--tb) + 100px)`, boxSizing: 'border-box' }}><TabView tab={t} live /></div>
           </div>
         : <div key={t} ref={peekRef} aria-hidden="true" className="noscroll scroller" style={{ position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none', transform: `translateX(${peek!.side * 100}%)` }}>

@@ -27,7 +27,7 @@
   --ok-bg: oklch(0.95 0.045 155); --ok-ink: oklch(0.36 0.08 155);
   --warn-bg: oklch(0.96 0.055 85); --warn-ink: oklch(0.38 0.08 70);
   --glass: rgba(255,255,255,.8);
-  --tint-l: 0.94; --tint-c: 0.04; --ink-l: 0.42; --ink-c: 0.1; --mid-l: 0.78;
+  --tint-l: 0.94; --tint-c: 0.04; --ink-l: 0.39; --ink-c: 0.1; --mid-l: 0.78;
   /* "Billete Pockets" ground: printed like a peso bill (colour wash, pocket watermark, wave lines). The
      website adds rows of microtext and a line screen; the app leaves them out so screens stay calm. Dark values are in the dark block. */
   /* Savings tip card in Insights (dark values in the dark block, so it never glares on a dark screen). */
@@ -563,7 +563,7 @@ input[style*="var(--surface)"], textarea[style*="var(--surface)"], select[style*
 .stamp-day { aspect-ratio: 1; min-height: 36px; border: 0; border-radius: 11px; padding: 0; font: inherit; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--color-text) 6%, transparent); color: var(--color-neutral-700); cursor: pointer; transition: transform .12s ease, background-color .2s; -webkit-tap-highlight-color: transparent; }
 .stamp-day:active:not(:disabled) { transform: scale(.92); }
 .stamp-day:disabled { cursor: default; }
-.stamp-day.spent { background: var(--brand); color: var(--action-ink); }
+.stamp-day.spent { background: var(--action); color: var(--action-ink); }
 .stamp-day.zero { background: var(--stamp-tint); color: var(--stamp); }
 .stamp-day.today { background: transparent; color: var(--brand); outline: 2px dashed var(--brand); outline-offset: -2px; }
 .stamp-day.future { background: transparent; color: var(--color-neutral-600); }
@@ -616,3 +616,14 @@ input[style*="var(--surface)"], textarea[style*="var(--surface)"], select[style*
   -webkit-mask: url("/pockets-p.svg") center / contain no-repeat; mask: url("/pockets-p.svg") center / contain no-repeat; }
 .band-note > div { background: rgba(255,255,255,.13) !important; color: #fff !important; }
 .band-note small { color: rgba(255,255,255,.8) !important; }
+
+/* ---------- The cobalt band on the other tabs (ui/ScreenBand.tsx): phone only ---------- */
+.has-band { position: relative; isolation: isolate; }
+.sb-under { position: absolute; z-index: -2; left: -18px; right: -18px; bottom: calc(-1 * (var(--tb) + 100px)); background: var(--page); }
+.sb-band { position: absolute; z-index: -1; left: -18px; right: -18px; top: calc(-1 * var(--top) - 600px); background: var(--band); border-radius: 0 0 28px 28px; }
+.shell.desk .sb-under, .shell.desk .sb-band { display: none; }
+/* The title row on the band: white text, see-through buttons. */
+.shell:not(.desk) .has-band > :nth-child(3) { color: #fff; }
+.shell:not(.desk) .has-band > :nth-child(3) * { color: inherit !important; }
+.shell:not(.desk) .has-band > :nth-child(3) span + span { opacity: .82; }
+.shell:not(.desk) .has-band > :nth-child(3) button { background: rgba(255,255,255,.16) !important; border-color: transparent !important; box-shadow: none !important; }

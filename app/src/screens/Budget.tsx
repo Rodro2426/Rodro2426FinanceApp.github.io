@@ -1,3 +1,4 @@
+import { ScreenBand } from '../ui/ScreenBand';
 import { salaryBills, withIncome } from '../lib/salary';
 import { glyph } from '../ui/PocketIcons';
 import { Blocks } from '../ui/Blocks';
@@ -35,7 +36,8 @@ export default function Budget() {
   const chipStyle = { fontSize: 13, fontWeight: 600, background: 'var(--color-neutral-200)', padding: '7px 12px', borderRadius: 999, whiteSpace: 'nowrap' } as const;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <ScreenBand />
       <div style={{ padding: '4px 4px 0', display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Budget</span>
         <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{monthLabel(c.month)}</span>

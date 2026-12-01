@@ -12,7 +12,7 @@ import { MoneyInput } from '../ui/MoneyInput';
 import { SheetFrame } from './Sheet';
 import { STARS, moneyHidden } from '../lib/privacy';
 
-const UP = 'oklch(0.5 0.12 150)', DOWN = 'var(--color-accent-700)';
+const UP = 'var(--money-in)', DOWN = 'var(--color-accent-700)';
 const pct = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: 2 }) + '%';
 const chip = (on: boolean) => ({ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: on ? TEXT : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' as const, flex: 'none' as const, boxShadow: on ? 'none' : 'inset 0 0 0 1px var(--color-neutral-200)' });
 const half = { display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 } as const;

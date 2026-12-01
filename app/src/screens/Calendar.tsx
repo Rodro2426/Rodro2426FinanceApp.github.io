@@ -1,3 +1,4 @@
+import { ScreenBand } from '../ui/ScreenBand';
 import { useState } from 'react';
 import { StreakStrip, ZeroDayButton } from '../ui/Streak';
 import { DaySummary } from '../ui/DaySummary';
@@ -21,7 +22,7 @@ import { BillBadge, Fill, ListCard, SectionHead, Toggle, expView } from '../ui/b
 import * as I from '../ui/icons';
 import { approxLocal, billAmount } from '../lib/schedule';
 
-const CARD = '#2a78d6', GREEN = 'oklch(0.62 0.12 160)', GREEN_TEXT = 'oklch(0.5 0.12 150)', BILL = 'var(--color-accent)', SPEND = 'var(--color-neutral-400)';
+const CARD = '#2a78d6', GREEN = 'oklch(0.62 0.12 160)', GREEN_TEXT = 'var(--money-in)', BILL = 'var(--color-accent)', SPEND = 'var(--color-neutral-400)';
 const pad = (n: number) => String(n).padStart(2, '0');
 const nextMonth = (m: string) => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? `${y + 1}-01` : `${y}-${pad(mo + 1)}`; };
 
@@ -60,7 +61,8 @@ export default function CalendarScreen() {
   const go = (m: string) => { setMonth(m); setSel(m === c.month ? c.today : `${m}-01`); };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <ScreenBand />
       <div style={{ padding: '4px 4px 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Calendar</span>

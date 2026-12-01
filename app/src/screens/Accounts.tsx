@@ -1,3 +1,4 @@
+import { ScreenBand } from '../ui/ScreenBand';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useLongPress } from '../ui/longPress';
 import { glyph } from '../ui/PocketIcons';
@@ -6,7 +7,7 @@ import { EyeToggle } from '../ui/EyeToggle';
 import { RollingMoney } from '../ui/RollingMoney';
 import { earnsInterest } from '../lib/interest';
 
-const GREEN_TEXT = 'oklch(0.5 0.12 150)';
+const GREEN_TEXT = 'var(--money-in)';
 import { LINE, ink, tint } from '../lib/constants';
 import { acctTxns, fmt, initialOf, pctOf, plural } from '../lib/derive';
 import { AcctBadge, ListCard } from '../ui/bits';
@@ -41,7 +42,8 @@ export default function Accounts() {
   const pos = 'oklch(0.62 0.12 160)', neg = 'oklch(0.9 0.05 25)';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <ScreenBand />
       <div style={{ padding: '4px 4px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
         <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Accounts</span>
         <div style={{ display: 'flex', gap: 8 }}>

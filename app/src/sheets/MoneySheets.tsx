@@ -36,7 +36,7 @@ import * as I from '../ui/icons';
 import { MoneyInput } from '../ui/MoneyInput';
 
 const TYPES = Object.entries(ACCT_TYPE_LABEL) as [AcctType, string][];
-const GREEN_TEXT = 'oklch(0.5 0.12 150)';
+const GREEN_TEXT = 'var(--money-in)';
 
 /* ---------------- Excel export ---------------- */
 export function ExportSheet({ acct }: { acct: string }) {

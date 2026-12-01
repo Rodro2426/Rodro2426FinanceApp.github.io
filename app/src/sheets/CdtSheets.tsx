@@ -9,7 +9,7 @@ import { Bar, FieldLabel, GhostDanger, Segmented, Toggle, textInput } from '../u
 import { MoneyInput } from '../ui/MoneyInput';
 import { SheetFrame } from './Sheet';
 
-const UP = 'oklch(0.5 0.12 150)';
+const UP = 'var(--money-in)';
 const pct = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: 2 }) + '%';
 const longDate = (s: string) => fmtDay(s, { month: 'short', day: 'numeric', year: 'numeric' });
 const rateInput = (v: string) => v.replace('.', ',').replace(/[^\d,]/g, '').replace(/(,.*),/g, '$1').replace(/(,\d{2}).+/, '$1');

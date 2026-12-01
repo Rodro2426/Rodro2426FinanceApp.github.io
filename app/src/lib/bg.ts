@@ -31,19 +31,20 @@ export function dimmed(hex: string, k = 0.3): string {
   return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v * (1 - k) + ink[i] * k).toString(16).padStart(2, '0')).join('');
 }
 
-let topBand: string | null = null;
+let holds = 0;
 /**
- * Home's band colour while Home shows (null otherwise). In a Safari tab or on a computer the status bar follows it
- * right away. The home-screen app only reads it at start-up, so there index.html sets it (always the band's cobalt).
+ * A screen with the cobalt band is showing (phone): the status bar takes the band's colour; returns the release.
+ * Counted, since a tab and the one peeking in during a swipe can both hold it. In a Safari tab or on a computer the
+ * status bar follows right away; the home-screen app only reads it at start-up (index.html sets it to the band).
  */
-export function setTopBand(color: string | null) {
-  topBand = color;
-  paintTop();
+export function holdTopBand() {
+  holds++; paintTop();
+  return () => { holds--; paintTop(); };
 }
 function paintTop() {
   const mode: Mode = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-  const c = topBand ?? (document.documentElement.style.getPropertyValue('--page') || DEFAULT_BG[mode]);
-  // The iPhone reads it when the app starts (index.html sets it from the saved colour); elsewhere it follows right away.
+  const band = holds > 0 ? getComputedStyle(document.documentElement).getPropertyValue('--band').trim() : '';
+  const c = band || document.documentElement.style.getPropertyValue('--page') || DEFAULT_BG[mode];
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c);
   document.documentElement.style.setProperty('--status', c);
 }
