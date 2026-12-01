@@ -5,7 +5,7 @@ import { emptyData, sampleData } from './seed';
 import { ctxAt } from './dates';
 import { monthPlanOf, num } from './derive';
 import { makeAccount, makeIncome } from './setup';
-import { allDebts, applyMonthChange, applyRestOfMonth, daysLeft, moneyToDate, remainingAmounts, dueThisMonth, monthAmounts, needsMonthChange, perDayWeek, prevMonth, recommend, sliderStep } from './monthChange';
+import { allDebts, applyMonthChange, applyRestOfMonth, daysLeft, moneyToDate, remainingAmounts, monthAmounts, needsMonthChange, perDayWeek, prevMonth, recommend, sliderStep } from './monthChange';
 import { baseIncome, setMonthIncome } from './salary';
 
 const world = (): Data => {
@@ -67,14 +67,14 @@ describe('month change', () => {
     expect(after.monthIncome?.['2026-12']).toBeUndefined();
   });
 
-  it('lists the card statements and the debts due this month', () => {
+  it('lists every debt carried into the month, soonest first, also ones due later', () => {
     const d = world();
     const card = { id: 'v', name: 'Visa', kind: 'Visa', type: 'card' as const, bal: 1_500_000, hue: 0, payDay: 15 };
     const mine = { ...d, accounts: [...d.accounts, card, { ...card, id: 'n', name: 'Not mine', notMine: true }],
       debts: [{ id: 'o', ts: 0, dir: 'owe' as const, name: 'Ana', amt: 200_000, date: '2026-11-10', due: '2026-12-20', pays: [] },
         { id: 'l', ts: 0, dir: 'owe' as const, name: 'Later', amt: 90_000, date: '2026-11-10', due: '2027-02-01', pays: [] }] };
-    const due = dueThisMonth(mine, '2026-12-01');
-    expect(due.map(x => [x.name, x.amt])).toEqual([['Visa', 1_500_000], ['Ana', 200_000]]);
+    const due = allDebts(mine, '2026-12-01');
+    expect(due.map(x => [x.name, x.amt])).toEqual([['Visa', 1_500_000], ['Ana', 200_000], ['Later', 90_000]]);
   });
 
   it('per day and per week, and a slider step that suits the income', () => {

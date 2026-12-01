@@ -2312,7 +2312,6 @@ Carried into {0}|Pasa a {0}
 For {0} you owe {1}|Para {0} debes {1}
 Due {0}|Vence el {0}
 Share out your {0}|Reparte tus {0}
-{0} due this month · it stays in your accounts|{0} vence este mes · se queda en tus cuentas
 {0} a day · {1} a week|{0} al día · {1} a la semana
 {0} more than comes in|{0} más de lo que te entra
 Not in a pocket: {0}|Sin bolsillo: {0}

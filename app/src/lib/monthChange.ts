@@ -33,17 +33,6 @@ export function recapOf(d: Data, today: string): Recap {
 }
 
 export interface DueItem { id: string; name: string; amt: number; due: string | null }
-/** What you have to pay this month: card statements due by the month's end, and money you owe people (due this month or with no date). */
-export function dueThisMonth(d: Data, today: string): DueItem[] {
-  const end = lastDay(monthKey(today)), out: DueItem[] = [];
-  for (const a of d.accounts) {
-    if (a.type !== 'card' || a.notMine) continue;
-    const cy = cardCycle(d, a, today);
-    if (cy.statement > 0.004 && (!cy.due || cy.due <= end)) out.push({ id: a.id, name: a.name, amt: cy.statement, due: cy.due });
-  }
-  for (const x of debtsOf(d).filter(isOpen)) if (x.dir === 'owe' && (!x.due || x.due <= end)) out.push({ id: x.id, name: x.name, amt: leftOf(x), due: x.due ?? null });
-  return out;
-}
 
 /** Each pocket's money for the whole month as it is now. */
 export const monthAmounts = (d: Data, c: Ctx) => Object.fromEntries(d.pockets.map(p => [p.id, whole(d, monthPlanOf(p, c))]));

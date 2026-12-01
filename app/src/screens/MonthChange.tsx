@@ -1,13 +1,13 @@
 // The month plan, as a story. A step's bar fills when you finish it. Saving is lib/monthChange.ts.
 // Start of the month (opens on its own, with the calendar turning over): last month's recap → this month's income
-//   → change the pockets? → what's due this month → each pocket's month with sliders.
+//   → change the pockets? → everything you owe → each pocket's month with sliders.
 // Any day (from Budget): last month's recap → your money to date → everything you owe → adjust pockets for it?
 //   → what's left in each pocket until the month ends, with sliders. Only the rest of this month changes.
 import { useEffect, useMemo, useState } from 'react';
 import { flash, setData, setUI, useApp } from '../lib/store';
 import { ctxOf, fmt, num } from '../lib/derive';
 import { addDays, daysInMonth, fmtDay, monthName } from '../lib/dates';
-import { allDebts, applyMonthChange, applyRestOfMonth, daysLeft, dueThisMonth, moneyToDate, monthAmounts, perDayWeek, prevMonth, recapOf, recommend, remainingAmounts, sliderStep, startIncome } from '../lib/monthChange';
+import { allDebts, applyMonthChange, applyRestOfMonth, daysLeft, moneyToDate, monthAmounts, perDayWeek, prevMonth, recapOf, recommend, remainingAmounts, sliderStep, startIncome } from '../lib/monthChange';
 import { baseIncome } from '../lib/salary';
 import { MoneyInput } from '../ui/MoneyInput';
 import { haptic } from '../ui/haptic';
@@ -32,7 +32,7 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
   const c = ctxOf(d), today = c.today, month = monthName(c.month), Month = cap(month);
   // Worked out once when it opens, so the numbers don't move while you decide.
   const recap = useMemo(() => recapOf(d, today), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const due = useMemo(() => (anyDay ? allDebts(d, today) : dueThisMonth(d, today)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const due = useMemo(() => allDebts(d, today), []); // eslint-disable-line react-hooks/exhaustive-deps
   const start = useMemo(() => (anyDay ? remainingAmounts(d, c) : monthAmounts(d, c)), []); // eslint-disable-line react-hooks/exhaustive-deps
   const owed = due.reduce((a, x) => a + x.amt, 0);
   const lastIncome = baseIncome(d, prevMonth(c.month)), normal = num(d.incomeStr);
@@ -241,7 +241,7 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
         {seg(reserve, DEBT, 'r')}{d.pockets.map(p => seg(amounts[p.id] ?? 0, hueColor(p.hue), p.id))}{seg(Math.max(0, free), 'rgba(255,255,255,0.12)', 'f')}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
-        {payDebt && <Slide name="To pay what you owe" note={anyDay ? 'It stays in your accounts to pay your debts' : `${fmt(owed)} due this month · it stays in your accounts`} color={DEBT} value={reserve} max={max} step={stepAmt} days={days} anyDay={anyDay} onChange={setReserve} />}
+        {payDebt && <Slide name="To pay what you owe" note="It stays in your accounts to pay your debts" color={DEBT} value={reserve} max={max} step={stepAmt} days={days} anyDay={anyDay} onChange={setReserve} />}
         {d.pockets.map(p => {
           const v = amounts[p.id] ?? 0, pd = perDayWeek(d, v, c.month, days);
           return <Slide key={p.id} name={p.name} note={`${fmt(pd.day)} a day · ${fmt(pd.week)} a week`} color={hueColor(p.hue)} value={v} max={max} step={stepAmt} days={days} anyDay={anyDay} onChange={n => setAmounts(a => ({ ...a, [p.id]: n }))} />;
