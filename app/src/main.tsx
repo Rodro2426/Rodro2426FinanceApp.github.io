@@ -1,10 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
-import { getData, getState, loadData } from './lib/store';
-import { fixBandOnStart } from './lib/band';
+import { getState, loadData } from './lib/store';
 import { holdOnOpen } from './ui/ArrivalVeil';
-import { isHomeScreenApp, returnAfterRestart } from './lib/restart';
+import { returnAfterRestart } from './lib/restart';
 import { watchForUpdates } from './lib/update';
 import './styles.css';
 import { startTranslator } from './lib/i18n';
@@ -54,8 +53,6 @@ window.addEventListener('touchmove', e => {
 watchForUpdates();
 
 loadData().then(() => {
-  // Home-screen app: if Home's colour changed since last time, reload once now so the status bar matches it.
-  if (isHomeScreenApp() && !getState().ui.welcome && fixBandOnStart(getData())) return;
   if (!getState().ui.welcome) holdOnOpen();
   returnAfterRestart();
   createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

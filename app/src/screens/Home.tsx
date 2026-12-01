@@ -76,10 +76,9 @@ export default function Home({ live }: { live?: boolean }) {
   const [pocketPage, setPocketPage] = useState(pocketFace);
   const desk = useDesk();
   const [view, setView] = useState<'day' | 'week' | 'month'>((['day', 'week', 'month'] as const)[safeFace] ?? 'week');
-  // Top band (phone): the safe-to-spend card on screen gives its colour (green, yellow, red), or always green if
-  // Profile says "App color". It reaches up under the iPhone status bar, which takes the same colour.
+  // Top band (phone): always the app's cobalt, up under the iPhone status bar. Its bottom edge is a meter for the
+  // safe-to-spend page showing (today, week or month): blue doing fine, yellow careful, red over.
   const [face, setFace] = useState(safeFace);
-  const mode = typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
   const root = useRef<HTMLDivElement>(null), head = useRef<HTMLDivElement>(null), safeBox = useRef<HTMLDivElement>(null);
   const [bandH, setBandH] = useState(0);
   useLayoutEffect(() => {
@@ -94,12 +93,16 @@ export default function Home({ live }: { live?: boolean }) {
     const ro = new ResizeObserver(measure); ro.observe(r);
     return () => ro.disconnect();
   }, [desk]);
-  const bandKey = (d.settings.headerTone ?? 'card') === 'app' ? 'green' : [todayTone, tone, monthTone][face]?.key ?? 'green';
+  const meter = [
+    { tone: todayTone, spent: todaySpent, budget: todayBudget },
+    { tone, spent: weekSpent, budget: weekBudget },
+    { tone: monthTone, spent: monthBudget - monthLeft, budget: monthBudget }
+  ][face] ?? { tone, spent: weekSpent, budget: weekBudget };
   useEffect(() => {
     if (!live || desk || ui.page) return;
-    setTopBand(getComputedStyle(document.documentElement).getPropertyValue(`--band-${bandKey}`).trim() || null);
+    setTopBand(getComputedStyle(document.documentElement).getPropertyValue('--band').trim() || null);
     return () => setTopBand(null);
-  }, [live, desk, ui.page, bandKey, mode]);
+  }, [live, desk, ui.page]);
   const comingList = (
       <ListCard>
         {upcoming.map((b, i) => (
@@ -202,19 +205,25 @@ export default function Home({ live }: { live?: boolean }) {
     <div ref={root} style={{ display: 'flex', flexDirection: 'column', gap: 14, position: 'relative', isolation: 'isolate' }}>
       {/* The page colour under everything below the band (behind the shell, the top half is the band's colour for the pull-down). */}
       <div aria-hidden="true" style={{ position: 'absolute', zIndex: -2, left: -18, right: -18, top: Math.max(0, bandH - 40), bottom: 'calc(-1 * (var(--tb) + 100px))', background: 'var(--page)' }} />
-      {/* The band: from far above (so a pull-down bounce shows colour, not white) down past the card. */}
-      <div aria-hidden="true" style={{ position: 'absolute', zIndex: -1, left: -18, right: -18, top: 'calc(-1 * var(--top) - 600px)', height: `calc(${bandH}px + var(--top) + 600px)`, background: `var(--band-${bandKey})`, borderRadius: '0 0 28px 28px', transition: 'background-color .35s ease' }} />
-      <div ref={head} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 4px 0' }}>
+      {/* The band: from far above (so a pull-down bounce shows colour, not white) down past safe to spend, with a big
+          faint p behind the number and the meter along its bottom edge. */}
+      <div aria-hidden="true" style={{ position: 'absolute', zIndex: -1, left: -18, right: -18, top: 'calc(-1 * var(--top) - 600px)', height: `calc(${bandH}px + var(--top) + 600px)`, background: 'var(--band)', borderRadius: '0 0 28px 28px', overflow: 'hidden' }}>
+        <span className="band-p" />
+        <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 8, background: 'rgba(255,255,255,.18)' }}>
+          <span style={{ display: 'block', height: '100%', width: pctOf(meter.spent, meter.budget), background: METER[meter.tone.key], borderRadius: '0 999px 999px 0', transition: 'width .45s var(--ease-out), background-color .3s ease' }} />
+        </span>
+      </div>
+      <div ref={head} className="on-band" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 4px 0', color: '#fff' }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{fmtDay(c.today, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
+          <span style={{ fontSize: 13, color: 'rgba(255,255,255,.8)' }}>{fmtDay(c.today, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
           <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em' }}>Hi, {d.settings.name}</span>
         </div>
         <div className="desk-hide" style={{ display: 'flex', gap: 8 }}>
-          <button data-tour="bell" onClick={() => openSheet({ name: 'notifications' })} aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'} className="hv-n200" style={{ position: 'relative', width: 44, height: 44, borderRadius: 999, background: 'var(--surface)', border: 0, color: 'var(--color-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+          <button data-tour="bell" onClick={() => openSheet({ name: 'notifications' })} aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'} style={{ position: 'relative', width: 44, height: 44, borderRadius: 999, background: 'rgba(255,255,255,.16)', border: 0, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
             <I.Bell size={19} />
-            {unread > 0 && <span style={{ position: 'absolute', top: 6, right: 6, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999, background: 'var(--color-accent)', color: '#fff', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px #fff' }}>{unread > 9 ? '9+' : unread}</span>}
+            {unread > 0 && <span style={{ position: 'absolute', top: 6, right: 6, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999, background: 'var(--color-accent)', color: '#fff', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px var(--band)' }}>{unread > 9 ? '9+' : unread}</span>}
           </button>
-          <button data-tour="search" onClick={() => openSheet({ name: 'search' })} aria-label="Search transactions" className="hv-n200" style={{ width: 44, height: 44, borderRadius: 999, background: 'var(--surface)', border: 0, color: 'var(--color-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+          <button data-tour="search" onClick={() => openSheet({ name: 'search' })} aria-label="Search transactions" style={{ width: 44, height: 44, borderRadius: 999, background: 'rgba(255,255,255,.16)', border: 0, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
             <I.Search size={19} />
           </button>
           <button data-tour="profile" onClick={() => openSheet({ name: 'settings' })} aria-label="Profile and settings" style={{ width: 44, height: 44, borderRadius: 999, background: 'var(--color-accent-200)', color: 'var(--color-accent-800)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 17, border: 0, padding: 0, cursor: 'pointer', overflow: 'hidden' }}>
@@ -224,29 +233,24 @@ export default function Home({ live }: { live?: boolean }) {
       </div>
 
       <Blocks page="home" title="Home" blocks={[
-        { id: 'safe', name: 'Safe to spend', desc: 'Today, week and month cards', node: <>
-      {/* The bottom padding is the band's edge under the dots, before the next block. */}
-      <div ref={safeBox} style={{ paddingBottom: 14 }}><Pager label="Safe to spend" names={['today', 'this week', 'this month']} initial={safeFace} pinned={safeFace} onPin={i => pinFace('safe', i)} onPage={setFace} pages={[
-        <SafeCard key="d" tour tone={todayTone} title="Safe to spend today" left={todayLeft} budget={todayBudget} spent={todaySpent}
+        { id: 'safe', name: 'Safe to spend', desc: 'Today, week and month, with net worth and spending', node: <>
+      {/* All of this sits on the band; the bottom padding leaves room for the meter along the band's edge. */}
+      <div ref={safeBox} className="on-band" style={{ paddingBottom: 26, display: 'flex', flexDirection: 'column', gap: 16, color: '#fff' }}><Pager label="Safe to spend" names={['today', 'this week', 'this month']} tabs={['Today', 'Week', 'Month']} initial={safeFace} pinned={safeFace} onPin={i => pinFace('safe', i)} onPage={setFace} pages={[
+        <SafeHero key="d" tour title="Safe to spend" left={todayLeft}
           sub={todayActive.length ? `of ${fmt(todayBudget)} for ${todayActive.length === all.length ? 'all your pockets' : todayActive.length === 1 ? '1 pocket' : `${todayActive.length} pockets`} today` : 'No pocket has today as a spending day'} />,
-        <SafeCard key="w" tour tone={tone} title="Safe to spend this week" left={weekLeft} budget={weekBudget} spent={weekSpent} sub={weekSub} />,
-        <SafeCard key="m" tour tone={monthTone} title={`Left to spend in ${monthName(c.month)}`} left={monthLeft} budget={monthBudget} spent={monthBudget - monthLeft} sub={monthDaysLeft === 1 ? `of ${fmt(monthBudget)} · last day of the month` : `of ${fmt(monthBudget)} · ${monthDaysLeft === 1 ? '1 day' : `${monthDaysLeft} days`} left in the month`} extra={savedNote} />
-      ]} /></div>
-
-      </> },
-        { id: 'stats', name: 'Net worth and spending', desc: 'Net worth and spent this month', node: <>
+        <SafeHero key="w" tour title="Safe to spend" left={weekLeft} sub={weekSub} />,
+        <SafeHero key="m" tour title={`Left to spend in ${monthName(c.month)}`} left={monthLeft} sub={monthDaysLeft === 1 ? `of ${fmt(monthBudget)} · last day of the month` : `of ${fmt(monthBudget)} · ${monthDaysLeft === 1 ? '1 day' : `${monthDaysLeft} days`} left in the month`} extra={savedNote} />
+      ]} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
-        <div onClick={() => setUI({ tab: 'accounts' })} className="hv-n100" style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>Net worth</span>
-          <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}><RollingMoney value={assets - debt} chip={false} /></span>
-          <span style={{ fontSize: 12, color: 'var(--color-neutral-600)' }}>{`${d.accounts.length} accounts${nw.includeInvestments && nw.investments ? ' + investments' : ''}${nw.groups.some(x => x.counted) ? ' + groups' : ''}${nw.includeOwed && nw.owedToMe > 0 ? ' + owed to you' : ''}`}</span>
+        <div onClick={() => setUI({ tab: 'accounts' })} className="band-glass">
+          <span style={{ fontSize: 12.5, opacity: 0.8 }}>Net worth</span>
+          <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}><RollingMoney value={assets - debt} chip={false} /></span>
         </div>
-        <div onClick={() => setUI({ tab: 'insights' })} className="hv-n100" style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>Spent in {monthName(c.month)}</span>
-          <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}><RollingMoney value={spent} chip={false} /></span>
-          <span style={{ fontSize: 12, color: 'var(--color-neutral-600)' }}>{income > 0 ? Math.round(spent / income * 100) + '%' : '—'} of income</span>
+        <div onClick={() => setUI({ tab: 'insights' })} className="band-glass">
+          <span style={{ fontSize: 12.5, opacity: 0.8, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Spent in {monthName(c.month)}</span>
+          <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}><RollingMoney value={spent} chip={false} /></span>
         </div>
-      </div>
+      </div></div>
 
       </> },
         { id: 'pockets', name: 'Pockets', desc: 'What is left in each pocket', node: <>
@@ -276,9 +280,11 @@ export default function Home({ live }: { live?: boolean }) {
 
 /** Below $0 is always red, even when the budget itself went negative (lib/band.ts). */
 const toneOf = (r: number, left = 0) => SAFE_TONES[bandOf(r, left)];
+/** The meter along the band's edge, in Colombia's colours. */
+const METER: Record<string, string> = { green: 'var(--meter-ok)', yellow: 'var(--meter-warn)', red: 'var(--meter-bad)' };
 
 /** Side-by-side pages you swipe between, with dots below. Opens on page `initial`. */
-function Pager({ pages, label, names, initial = 0, onPage, pinned, onPin }: { pages: ReactNode[]; label: string; names: string[]; initial?: number; onPage?: (i: number) => void; pinned?: number; onPin?: (i: number) => void }) {
+function Pager({ pages, label, names, tabs, initial = 0, onPage, pinned, onPin }: { pages: ReactNode[]; label: string; names: string[]; tabs?: string[]; initial?: number; onPage?: (i: number) => void; pinned?: number; onPin?: (i: number) => void }) {
   const [i, setI] = useState(initial);
   const box = useRef<HTMLDivElement>(null);
   const step = () => (box.current ? box.current.clientWidth + 10 : 1);
@@ -297,8 +303,22 @@ function Pager({ pages, label, names, initial = 0, onPage, pinned, onPin }: { pa
     if (n !== i) { setI(n); onPage?.(n); }
   };
   const go = (n: number) => box.current?.scrollTo({ left: n * step(), behavior: 'smooth' });
+  const pin = onPin && <button onClick={() => onPin(i)} aria-pressed={pinned === i} aria-label={pinned === i ? `${label} opens on ${names[i]}` : `Always open ${label} on ${names[i]}`}
+    className="pr97" style={tabs
+      ? { position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', width: 34, height: 34, borderRadius: 999, border: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: pinned === i ? 'transparent' : 'rgba(255,255,255,.16)', color: '#fff', opacity: pinned === i ? 0.6 : 1 }
+      : { position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', height: 28, padding: '0 10px', borderRadius: 999, border: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 700,
+        background: pinned === i ? 'transparent' : 'var(--surface)', color: pinned === i ? 'var(--color-neutral-500)' : 'var(--color-text)' }}>
+    <I.Pin size={13} />{!tabs && (pinned === i ? 'Pinned' : 'Pin')}
+  </button>;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {/* With tabs (Home's band), a Today / Week / Month switch sits above the pages instead of dots below. */}
+      {tabs && <div style={{ position: 'relative', display: 'flex', justifyContent: 'center' }}>
+        <div className="hero-seg" role="tablist" aria-label={label}>
+          {tabs.map((t, k) => <button key={k} role="tab" aria-selected={k === i} className={k === i ? 'on' : ''} onClick={() => go(k)}>{t}</button>)}
+        </div>
+        {pin}
+      </div>}
       {/* The height lives on a clipping wrapper, never on the scroller: resizing a snap scroller mid-swipe leaves iOS stuck between pages. */}
       <div style={{ height: h, overflow: 'hidden', transition: 'height .25s cubic-bezier(.32,.72,0,1)' }}>
       <div ref={box} onScroll={onScroll} className="noscroll" aria-roledescription="carousel" aria-label={label}
@@ -306,36 +326,25 @@ function Pager({ pages, label, names, initial = 0, onPage, pinned, onPin }: { pa
         {pages.map((pg, k) => <div key={k} aria-hidden={k !== i} style={{ flex: '0 0 100%', minWidth: 0, scrollSnapAlign: 'start', scrollSnapStop: 'always', display: 'flex', flexDirection: 'column' }}>{pg}</div>)}
       </div>
       </div>
-      <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6, minHeight: 7 }}>
+      {!tabs && <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6, minHeight: 7 }}>
         {pages.map((_, k) => <button key={k} aria-label={`${label}: ${names[k]}`} aria-current={k === i} onClick={() => go(k)}
           style={{ width: k === i ? 18 : 7, height: 7, borderRadius: 99, border: 0, padding: 0, cursor: 'pointer', background: k === i ? 'var(--color-text)' : 'var(--color-neutral-300)', transition: 'width .2s, background .2s' }} />)}
         {/* Pin: this page is the one the card opens on. Filled when the page showing is the pinned one. */}
-        {onPin && <button onClick={() => onPin(i)} aria-pressed={pinned === i} aria-label={pinned === i ? `${label} opens on ${names[i]}` : `Always open ${label} on ${names[i]}`}
-          className="pr97" style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', height: 28, padding: '0 10px', borderRadius: 999, border: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 700,
-            background: pinned === i ? 'transparent' : 'var(--surface)', color: pinned === i ? 'var(--color-neutral-500)' : 'var(--color-text)' }}>
-          <I.Pin size={13} />{pinned === i ? 'Pinned' : 'Pin'}
-        </button>}
-      </div>
+        {pin}
+      </div>}
     </div>
   );
 }
 
-function SafeCard({ tone, title, left: leftNow, budget, spent: spentNow, sub, tour, extra }: { tone: typeof SAFE_TONES.green; title: string; left: number; budget: number; spent: number; sub: string; tour?: boolean; extra?: ReactNode }) {
-  // Number and bar wait for the add/edit sheet to drop away, then move together (see useSettled).
+/** Safe to spend on Home's band (phone): centred and white, no box of its own; its state shows on the band's meter. */
+function SafeHero({ title, left: leftNow, sub, tour, extra }: { title: string; left: number; sub: string; tour?: boolean; extra?: ReactNode }) {
   const left = useSettled(leftNow);
-  const spent = useSettled(spentNow);
   return (
-    <div data-tour={tour ? 'safe' : undefined} className="safe-p" style={{ position: 'relative', flex: 1, backgroundColor: tone.bg, color: tone.label, borderRadius: 24, padding: '22px 22px 20px', display: 'flex', flexDirection: 'column', gap: 6, transition: 'background-color .4s ease' }}>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
-        <span style={{ fontSize: 15, color: tone.label, fontWeight: 600 }}>{title}</span>
-        <EyeToggle size={34} tone={tone.label} />
-      </span>
-      <span style={{ fontSize: 44, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: tone.amount }}><RollingMoney value={left} /></span>
-      <span style={{ fontSize: 13, color: tone.label }}>{sub}</span>
-      <div style={{ marginTop: 10, height: 10, borderRadius: 999, background: 'var(--surface)', overflow: 'hidden' }}>
-        <div className="bar-fill" style={{ height: 10, borderRadius: 999, width: '100%', clipPath: `inset(0 calc(100% - ${pctOf(spent, budget)}) 0 0 round 999px)`, background: tone.bar }} />
-      </div>
-      {extra}
+    <div data-tour={tour ? 'safe' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 2, padding: '10px 0 2px', color: '#fff' }}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, fontWeight: 600 }}>{title}<EyeToggle size={28} tone="#fff" /></span>
+      <span style={{ fontSize: 52, fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1.05 }}><RollingMoney value={left} /></span>
+      <span style={{ fontSize: 13.5, color: 'rgba(255,255,255,.82)' }}>{sub}</span>
+      {extra && <div className="band-note" style={{ alignSelf: 'stretch', textAlign: 'left' }}>{extra}</div>}
     </div>
   );
 }

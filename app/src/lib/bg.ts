@@ -1,6 +1,6 @@
 // Background color: the user's own color for the app's page background, one for light mode and one for dark mode.
 export type Mode = 'light' | 'dark';
-export const DEFAULT_BG: Record<Mode, string> = { light: '#ffffff', dark: '#000000' };  // Plain white and black; Home's band carries the colour (2026-11-30)
+export const DEFAULT_BG: Record<Mode, string> = { light: '#ffffff', dark: '#070b1a' };  // White, and "Medianoche" navy-black; Home's cobalt band carries the colour (2026-12-01)
 const TEXT: Record<Mode, string> = { light: '#201e1d', dark: '#f2efea' };
 
 export const PRESETS: Record<Mode, [string, string][]> = {
@@ -34,8 +34,7 @@ export function dimmed(hex: string, k = 0.3): string {
 let topBand: string | null = null;
 /**
  * Home's band colour while Home shows (null otherwise). In a Safari tab or on a computer the status bar follows it
- * right away. The home-screen app only reads it at start-up, so there lib/band.ts (fixBandOnStart) and index.html
- * handle it instead.
+ * right away. The home-screen app only reads it at start-up, so there index.html sets it (always the band's cobalt).
  */
 export function setTopBand(color: string | null) {
   topBand = color;

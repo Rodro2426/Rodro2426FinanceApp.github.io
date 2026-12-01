@@ -12,11 +12,12 @@
   /* A faint outline so glass boxes keep their shape on plain backgrounds (sheets). */
   --glass-line: rgba(32,30,29,0.07);
   --page: #ffffff;
-  /* Home's top band, behind the greeting and the safe-to-spend card: a deeper shade of the card's own colour
-     (green, yellow or red), so the card stands out from it. The iPhone status bar takes the same colour. */
-  --band-green: #aee8c1; --band-yellow: #f0da95; --band-red: #fdd3c9;
-  --brand: #1f5f5a; --brand-tint: #dcefe6;
-  --action: #1f5f5a; --action-press: #174a46; --action-ink: #fff;
+  /* Home's top band (cobalt, the app's colour, light and dark), behind the greeting and safe to spend. The iPhone
+     status bar takes the same colour. Its bottom edge is a meter in Colombia's colours: blue fine, yellow careful, red over. */
+  --band: #2f4fe0;
+  --meter-ok: #5a9cff; --meter-warn: #FCD116; --meter-bad: #ff5a5f;
+  --brand: #2f4fe0; --brand-tint: #e3e8fd;
+  --action: #2f4fe0; --action-press: #2440c4; --action-ink: #fff;
   --lavender: #7a68b8;
   /* Streak stamp (lavender) and saving badges (gold). */
   --stamp: #6a58a8; --stamp-ink: #fff; --stamp-tint: #ece3fb; --gold: #b8892a; --gold-ink: #2e2205;
@@ -209,33 +210,33 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 /* Same tokens, dark values. Set by Profile > Appearance (System follows the iPhone setting). */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface: #141716;
-  --surface-solid: #1d1c1b;
+  --surface: #131a30;
+  --surface-solid: #1a2240;
   --surface-row: var(--surface);
   --glass-edge: rgba(255,255,255,0.08);
   --glass-line: transparent;
-  --page: #000000;
-  --band-green: #072614; --band-yellow: #2a1d00; --band-red: #331510;
-  --on-text: #141312;
+  /* "Medianoche": black with a touch of the cobalt, so dark mode matches the band. */
+  --page: #070b1a;
+  --on-text: #0d1224;
   --money-in: oklch(0.78 0.14 150);
   --ok-bg: oklch(0.3 0.05 155); --ok-ink: oklch(0.88 0.08 155);
   --warn-bg: oklch(0.32 0.05 80); --warn-ink: oklch(0.9 0.08 85);
   --glass: rgba(255,255,255,.12);
-  --color-bg: #121211;
-  --color-surface: #262524;
-  --color-text: #f2efea;
-  --brand: #8fd6cb; --brand-tint: #16302c;
+  --color-bg: #0d1224;
+  --color-surface: #1a2240;
+  --color-text: #eef0f7;
+  --brand: #8ea6ff; --brand-tint: #1a2550;
   --stamp: #b9aae6; --stamp-ink: #1c1633; --stamp-tint: #2a2547; --gold: #f0c766; --gold-ink: #2e2205;
-  --action: #8fd6cb; --action-press: #7cc6ba; --action-ink: #0f2b28;
-  --color-neutral-100: #262524;
-  --color-neutral-200: #302e2d;
-  --color-neutral-300: #403d3b;
-  --color-neutral-400: #58544f;
-  --color-neutral-500: #7b7671;
-  --color-neutral-600: #9c9791;
-  --color-neutral-700: #b8b3ad;
-  --color-neutral-800: #d4d0cb;
-  --color-neutral-900: #ece9e5;
+  --action: #2f4fe0; --action-press: #2440c4; --action-ink: #fff;
+  --color-neutral-100: #1c2440;
+  --color-neutral-200: #252e4d;
+  --color-neutral-300: #343e60;
+  --color-neutral-400: #4c5677;
+  --color-neutral-500: #6f7895;
+  --color-neutral-600: #9199b3;
+  --color-neutral-700: #b3b9cd;
+  --color-neutral-800: #d2d6e3;
+  --color-neutral-900: #eceef5;
   --color-accent-100: #3b1711;
   --color-accent-200: #4f1c12;
   --color-accent-300: #7c2817;
@@ -603,3 +604,15 @@ input[style*="var(--surface)"], textarea[style*="var(--surface)"], select[style*
 .mc-range::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #f2efea; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
 .mc-range:focus-visible { outline: 2px solid #8fd6cb; outline-offset: 2px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { .mc-step, .mc-month, .mc-cal, .mc-hello { animation: none; } .mc-tear { animation: none; opacity: 0; } .mc-fill { transition: none; } }
+
+/* ---------- Home's band: the Today / Week / Month switch and the glass tiles on cobalt ---------- */
+.hero-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(0,0,0,.18); }
+.hero-seg button { border: 0; background: transparent; color: #fff; font: inherit; font-size: 13px; font-weight: 700; padding: 7px 14px; border-radius: 999px; cursor: pointer; opacity: .8; transition: background-color .2s, color .2s, opacity .2s; }
+.hero-seg button.on { background: #fff; color: var(--band); opacity: 1; }
+.on-band .hv-w75, .on-band .hv-w75:hover { background: rgba(255,255,255,.16) !important; }
+.band-glass { background: rgba(255,255,255,.13); border-radius: 22px; padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 1px; color: #fff; min-width: 0; }
+.band-glass:active { background: rgba(255,255,255,.2); }
+.band-p { position: absolute; left: 50%; bottom: -70px; width: 250px; height: 325px; margin-left: -125px; opacity: .07; background: #fff; pointer-events: none;
+  -webkit-mask: url("/pockets-p.svg") center / contain no-repeat; mask: url("/pockets-p.svg") center / contain no-repeat; }
+.band-note > div { background: rgba(255,255,255,.13) !important; color: #fff !important; }
+.band-note small { color: rgba(255,255,255,.8) !important; }

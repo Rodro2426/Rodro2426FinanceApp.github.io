@@ -568,10 +568,7 @@ export function SettingsSheet() {
         <FieldLabel m="18px 4px 0">Appearance</FieldLabel>
         <Segmented items={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} value={st.theme ?? 'system'} onPick={v => setS({ theme: v as 'system' | 'light' | 'dark' })} mt={8} />
         <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>System follows your iPhone's light or dark mode.</span>
-        <FieldLabel m="18px 4px 0">Top of Home</FieldLabel>
-        <Segmented items={[['card', 'Follows the card'], ['app', 'App color']]} value={st.headerTone ?? 'card'} onPick={v => setS({ headerTone: v as 'card' | 'app' })} mt={8} />
-        <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>{(st.headerTone ?? 'card') === 'card' ? 'The top of Home turns green, yellow or red with your safe-to-spend card.' : 'The top of Home always keeps the app\'s green.'}</span>
-        <button onClick={() => setUI({ sheet: null, guide: true })} className="hv-n200" style={{ marginTop: 22, height: 46, borderRadius: 999, border: 0, background: '#1d4a2e', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>App tutorial</button>
+        <button onClick={() => setUI({ sheet: null, guide: true })} className="hv-n200" style={{ marginTop: 22, height: 46, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>App tutorial</button>
         {sync.uid && <LogOutBlock email={sync.email ?? ''} />}
       </div>
     </SheetFrame>

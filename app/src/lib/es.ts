@@ -1,10 +1,6 @@
 // Spanish for every English text in Pockets, one per line: English|Spanish.
 // Texts with changing parts ({0}, {1}…) are in ES_PATTERNS. Brand, bank and store names stay as they are.
 export const ES_WORDS = `
-Top of Home|Arriba en Inicio
-Follows the card|Según la caja
-App color|Color de la app
-The top of Home turns green, yellow or red with your safe-to-spend card.|La parte de arriba de Inicio se pone verde, amarilla o roja según tu tarjeta de "Puedes gastar".
 To date|A la fecha
 This is all the money you have today|Esta es toda la plata que tienes hoy
 Change it|Cambiarla
@@ -1743,6 +1739,7 @@ You can replay the tour anytime from Profile.|Puedes repetir el recorrido cuando
 Hi,|Hola,
 Search transactions|Buscar movimientos
 Safe to spend|Puedes gastar
+Today, week and month, with net worth and spending|Hoy, semana y mes, con patrimonio y gastos
 Today, week and month cards|Tarjetas de hoy, semana y mes
 Safe to spend today|Puedes gastar hoy
 No pocket has today as a spending day|Ningún bolsillo tiene hoy como día de gasto
@@ -2286,7 +2283,6 @@ Friends are people with a Pockets account. Sign in to add them by email.|Los ami
 `;
 
 export const ES_PATTERNS = `
-The top of Home always keeps the app's green.|La parte de arriba de Inicio siempre queda con el verde de la app.
 Your accounts add up to {0} · this is only for this plan, your accounts don't change|Tus cuentas suman {0} · esto es solo para este plan, tus cuentas no cambian
 You owe {0} in all|Debes {0} en total
 Overdue since {0}|Vencida desde el {0}
