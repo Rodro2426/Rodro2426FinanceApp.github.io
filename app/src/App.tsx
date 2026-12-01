@@ -70,7 +70,7 @@ import { AcctActionsSheet, AcctSheet, AddAcctSheet, EditAcctSheet, ExportSheet, 
 import * as I from './ui/icons';
 
 const TABS: [Tab, string, (p: { size?: number; sw?: number }) => ReactNode][] = [
-  ['home', 'Home', I.Home], ['accounts', 'Accounts', I.Card], ['budget', 'Budget', I.Wallet], ['calendar', 'Calendar', I.Calendar], ['insights', 'Insights', I.Chart], ['social', 'Friends', People]
+  ['home', 'Home', I.Home], ['accounts', 'Accounts', I.Wallet], ['budget', 'Budget', I.Pocket], ['calendar', 'Calendar', I.Calendar], ['insights', 'Insights', I.Chart], ['social', 'Friends', People]
 ];
 
 // memo: the screens read their own data, so a tab doesn't need to redraw just because the App did (e.g. when a swipe ends).
