@@ -84,7 +84,8 @@ const barReset = (bar: Bar) => { if (bar) { bar.a.style.cssText = bar.saved[0]; 
    one coming in, so the two read as one band reshaping (no step or gap where the tabs meet). ---- */
 const bandIn = (pane: HTMLElement | null) => pane?.querySelector<HTMLElement>('.tab-band') ?? null;
 const bandH = (h: number) => `calc(${h}px + var(--top) + 600px)`;
-/** p: 0 = the band of the tab you're on, 1 = the next one's. ms > 0 glides there. */
+/** p: 0 = the band of the tab you're on, 1 = the next one's. ms > 0 glides there: the bands settle into their final
+ *  height and their inner corners round off as the join slides out of view, so nothing changes once the glide ends. */
 function bandsAt(from: HTMLElement | null, to: HTMLElement | null, side: 1 | -1, p: number, ms = 0) {
   const a = bandIn(from), b = bandIn(to);
   const ha = Number(a?.dataset.h), hb = Number(b?.dataset.h);
@@ -92,16 +93,19 @@ function bandsAt(from: HTMLElement | null, to: HTMLElement | null, side: 1 | -1,
   const sa = from!.scrollTop, sb = to!.scrollTop;
   const end = ha - sa + (hb - sb - (ha - sa)) * p; // where both bands end, in screen terms
   for (const [el, top] of [[a, sa], [b, sb]] as const) {
-    el.style.transition = ms ? `height ${ms}ms ${TAB_EASE}` : 'none';
+    // The corners wait for the last stretch, when the join is already at the screen's edge, so no notch opens mid-glide.
+    el.style.transition = ms ? `height ${ms}ms ${TAB_EASE}, border-radius ${Math.round(ms * 0.35)}ms ease-out ${Math.round(ms * 0.65)}ms` : 'none';
     el.style.height = bandH(end + top);
   }
-  // Only the outer corners stay round; where the two tabs touch, the bands join flat.
+  if (ms) { a.style.borderRadius = b.style.borderRadius = ROUND; return; }
+  // While the finger is down only the outer corners are round; where the two tabs touch, the bands join flat.
   a.style.borderRadius = side === 1 ? '0 0 0 28px' : '0 0 28px 0';
   b.style.borderRadius = side === 1 ? '0 0 28px 0' : '0 0 0 28px';
 }
-/** Back to each band's own height and corners (what React drew). */
+const ROUND = '0 0 28px 28px'; // a band's own corners (Home.tsx and .sb-band draw the same)
+/** Back to each band's own height and corners, exactly what React drew, so nothing moves. */
 function bandsReset(...panes: (HTMLElement | null)[]) {
-  for (const el of panes.map(bandIn)) if (el) { el.style.transition = ''; el.style.borderRadius = ''; if (el.dataset.h) el.style.height = bandH(Number(el.dataset.h)); }
+  for (const el of panes.map(bandIn)) if (el) { el.style.transition = ''; el.style.borderRadius = ROUND; if (el.dataset.h) el.style.height = bandH(Number(el.dataset.h)); }
 }
 
 const clear = (el: HTMLElement | null) => {

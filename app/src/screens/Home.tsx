@@ -98,6 +98,7 @@ export default function Home({ live }: { live?: boolean }) {
     { tone, spent: weekSpent, budget: weekBudget },
     { tone: monthTone, spent: monthBudget - monthLeft, budget: monthBudget }
   ][face] ?? { tone, spent: weekSpent, budget: weekBudget };
+  // Over the limit the meter is full and red, even when the budget itself is $0 or below (then there's no share to show).
   useEffect(() => (!live || desk || ui.page ? undefined : holdTopBand()), [live, desk, ui.page]);
   const comingList = (
       <ListCard>
@@ -206,7 +207,7 @@ export default function Home({ live }: { live?: boolean }) {
       <div aria-hidden="true" className="tab-band" data-h={bandH} style={{ position: 'absolute', zIndex: -1, left: -18, right: -18, top: 'calc(-1 * var(--top) - 600px)', height: `calc(${bandH}px + var(--top) + 600px)`, background: 'var(--band)', borderRadius: '0 0 28px 28px', overflow: 'hidden' }}>
         <span className="band-p" />
         <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 8, background: 'rgba(255,255,255,.18)' }}>
-          <span style={{ display: 'block', height: '100%', width: pctOf(meter.spent, meter.budget), background: METER[meter.tone.key], borderRadius: '0 999px 999px 0', transition: 'width .45s var(--ease-out), background-color .3s ease' }} />
+          <span style={{ display: 'block', height: '100%', width: meter.tone.key === 'red' ? '100%' : pctOf(meter.spent, meter.budget), background: METER[meter.tone.key], borderRadius: '0 999px 999px 0', transition: 'width .45s var(--ease-out), background-color .3s ease' }} />
         </span>
       </div>
       <div ref={head} className="on-band" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 4px 0', color: '#fff' }}>
