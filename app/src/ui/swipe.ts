@@ -19,7 +19,7 @@ const MS = 300;         // longest slide after letting go (a fast flick finishes
 const TAB_FLICK = 0.3;  // px/ms: tabs take a gentler flick than the back swipe
 const TAB_MS = [500, 620]; // a tab change glides in slower than the back swipe, like paging in Apple's own apps
 const TAB_EASE = 'cubic-bezier(.32,.72,0,1)'; // iOS's own curve: a gentler start and a long, soft landing
-const TAB_SINK = 0.06;  // tab swipe: how much smaller the tab you leave gets
+const TAB_SINK = 0;     // tab swipe: how much smaller the tab you leave gets (none: the cobalt band runs across both tabs)
 export const EASE ='cubic-bezier(.22,1,.36,1)'; // quick start, soft landing, like iOS
 
 /** True once after a finger swipe changed the tab (so the App doesn't animate it a second time). */
@@ -78,6 +78,31 @@ function barAt(bar: Bar, p: number, ms = 0) {
 }
 /** Back to exactly what React drew (after a swipe that sprang back). */
 const barReset = (bar: Bar) => { if (bar) { bar.a.style.cssText = bar.saved[0]; bar.b.style.cssText = bar.saved[1]; } };
+
+/* ---- The cobalt band at the top of each tab (Home's, and ui/ScreenBand's): `.tab-band`, its own height in data-h.
+   While you swipe, both tabs' bands end at the same spot on screen, moving from the height of the tab you leave to the
+   one coming in, so the two read as one band reshaping (no step or gap where the tabs meet). ---- */
+const bandIn = (pane: HTMLElement | null) => pane?.querySelector<HTMLElement>('.tab-band') ?? null;
+const bandH = (h: number) => `calc(${h}px + var(--top) + 600px)`;
+/** p: 0 = the band of the tab you're on, 1 = the next one's. ms > 0 glides there. */
+function bandsAt(from: HTMLElement | null, to: HTMLElement | null, side: 1 | -1, p: number, ms = 0) {
+  const a = bandIn(from), b = bandIn(to);
+  const ha = Number(a?.dataset.h), hb = Number(b?.dataset.h);
+  if (!a || !b || !ha || !hb) return;
+  const sa = from!.scrollTop, sb = to!.scrollTop;
+  const end = ha - sa + (hb - sb - (ha - sa)) * p; // where both bands end, in screen terms
+  for (const [el, top] of [[a, sa], [b, sb]] as const) {
+    el.style.transition = ms ? `height ${ms}ms ${TAB_EASE}` : 'none';
+    el.style.height = bandH(end + top);
+  }
+  // Only the outer corners stay round; where the two tabs touch, the bands join flat.
+  a.style.borderRadius = side === 1 ? '0 0 0 28px' : '0 0 28px 0';
+  b.style.borderRadius = side === 1 ? '0 0 28px 0' : '0 0 0 28px';
+}
+/** Back to each band's own height and corners (what React drew). */
+function bandsReset(...panes: (HTMLElement | null)[]) {
+  for (const el of panes.map(bandIn)) if (el) { el.style.transition = ''; el.style.borderRadius = ''; if (el.dataset.h) el.style.height = bandH(Number(el.dataset.h)); }
+}
 
 const clear = (el: HTMLElement | null) => {
   if (el) { el.style.transition = ''; el.style.transform = ''; el.style.boxShadow = ''; el.style.borderRadius = ''; el.style.opacity = ''; el.style.transformOrigin = ''; el.style.willChange = ''; el.style.pointerEvents = ''; }
@@ -217,6 +242,7 @@ export function useSwipeNav({ tabs, enabled, scroller, peek, setPeek }: {
       slide(scroller.current, `translateX(${s.dx}px) scale(${1 - TAB_SINK * tp})`, false);
       slide(peek.current, `translateX(calc(${s.side * 100}% + ${s.dx}px))`, false);
       barAt(s.bar, tp);
+      bandsAt(scroller.current, peek.current, s.side, tp);
     };
 
     const up = (e: TouchEvent) => {
@@ -263,15 +289,17 @@ export function useSwipeNav({ tabs, enabled, scroller, peek, setPeek }: {
         if (inc) inc.style.pointerEvents = 'auto';
         if (sc) sc.style.pointerEvents = 'none';
         barAt(g.bar, 1, tabDur);
+        bandsAt(sc, inc, g.side, 1, tabDur);
         // The tab only becomes official once the glide is over: that redraw is heavy, and doing it on release made the
         // start of the glide stutter. The App keeps both screens (keyed by tab), so the one under your finger stays put.
         // React then draws the bar the same way, so only its normal transition is handed back.
-        later(() => { swiped = true; setUI({ tab: g.to! }); setPeek(null); clear(scroller.current); if (g.bar) g.bar.a.style.transition = g.bar.b.style.transition = g.bar.tr; busy = false; }, tabDur);
+        later(() => { bandsReset(sc, inc); swiped = true; setUI({ tab: g.to! }); setPeek(null); clear(scroller.current); if (g.bar) g.bar.a.style.transition = g.bar.b.style.transition = g.bar.tr; busy = false; }, tabDur);
       } else {
         slide(scroller.current, 'translateX(0) scale(1)', true, dur);
         slide(peek.current, `translateX(${g.side * 100}%)`, true, dur);
         barAt(g.bar, 0, dur);
-        later(() => { clear(scroller.current); setPeek(null); barReset(g.bar); busy = false; }, dur);
+        bandsAt(scroller.current, peek.current, g.side, 0, dur);
+        later(() => { bandsReset(scroller.current, peek.current); clear(scroller.current); setPeek(null); barReset(g.bar); busy = false; }, dur);
       }
     };
     const cancel = () => {
@@ -279,7 +307,7 @@ export function useSwipeNav({ tabs, enabled, scroller, peek, setPeek }: {
       if (!g) return;
       if (g.mode === 'bar') endBar(g, false);
       if (g.mode === 'back') { clear(g.layer); if (g.layer) g.layer.style.animation = ''; g.dim?.remove(); }
-      if (g.mode === 'tab') { clear(scroller.current); setPeek(null); barReset(g.bar); }
+      if (g.mode === 'tab') { bandsReset(scroller.current, peek.current); clear(scroller.current); setPeek(null); barReset(g.bar); }
     };
 
     // Tapping a page's back button: the page slides away to the right first, then goes back.

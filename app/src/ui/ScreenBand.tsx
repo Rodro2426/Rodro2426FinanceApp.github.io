@@ -28,7 +28,7 @@ export function ScreenBand({ take = 1 }: { take?: number }) {
   }, [desk, take]);
   useEffect(() => (desk || ui.page ? undefined : holdTopBand()), [desk, ui.page]);
   return <>
-    <div ref={me} aria-hidden="true" className="sb-under" style={{ top: Math.max(0, h - 40) }} />
-    <div aria-hidden="true" className="sb-band" style={{ height: `calc(${h}px + var(--top) + 600px)` }} />
+    <div ref={me} aria-hidden="true" className="sb-under" />
+    <div aria-hidden="true" className="sb-band tab-band" data-h={h} style={{ height: `calc(${h}px + var(--top) + 600px)` }} />
   </>;
 }

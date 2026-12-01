@@ -200,10 +200,10 @@ export default function Home({ live }: { live?: boolean }) {
   return (
     <div ref={root} style={{ display: 'flex', flexDirection: 'column', gap: 14, position: 'relative', isolation: 'isolate' }}>
       {/* The page colour under everything below the band (behind the shell, the top half is the band's colour for the pull-down). */}
-      <div aria-hidden="true" style={{ position: 'absolute', zIndex: -2, left: -18, right: -18, top: Math.max(0, bandH - 40), bottom: 'calc(-1 * (var(--tb) + 100px))', background: 'var(--page)' }} />
+      <div aria-hidden="true" style={{ position: 'absolute', zIndex: -2, left: -18, right: -18, top: 0, bottom: 'calc(-1 * (var(--tb) + 100px))', background: 'var(--page)' }} />
       {/* The band: from far above (so a pull-down bounce shows colour, not white) down past safe to spend, with a big
           faint p behind the number and the meter along its bottom edge. */}
-      <div aria-hidden="true" style={{ position: 'absolute', zIndex: -1, left: -18, right: -18, top: 'calc(-1 * var(--top) - 600px)', height: `calc(${bandH}px + var(--top) + 600px)`, background: 'var(--band)', borderRadius: '0 0 28px 28px', overflow: 'hidden' }}>
+      <div aria-hidden="true" className="tab-band" data-h={bandH} style={{ position: 'absolute', zIndex: -1, left: -18, right: -18, top: 'calc(-1 * var(--top) - 600px)', height: `calc(${bandH}px + var(--top) + 600px)`, background: 'var(--band)', borderRadius: '0 0 28px 28px', overflow: 'hidden' }}>
         <span className="band-p" />
         <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 8, background: 'rgba(255,255,255,.18)' }}>
           <span style={{ display: 'block', height: '100%', width: pctOf(meter.spent, meter.budget), background: METER[meter.tone.key], borderRadius: '0 999px 999px 0', transition: 'width .45s var(--ease-out), background-color .3s ease' }} />

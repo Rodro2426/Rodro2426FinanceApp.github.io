@@ -619,7 +619,7 @@ input[style*="var(--surface)"], textarea[style*="var(--surface)"], select[style*
 
 /* ---------- The cobalt band on the other tabs (ui/ScreenBand.tsx): phone only ---------- */
 .has-band { position: relative; isolation: isolate; }
-.sb-under { position: absolute; z-index: -2; left: -18px; right: -18px; bottom: calc(-1 * (var(--tb) + 100px)); background: var(--page); }
+.sb-under { position: absolute; z-index: -2; left: -18px; right: -18px; top: 0; bottom: calc(-1 * (var(--tb) + 100px)); background: var(--page); }
 .sb-band { position: absolute; z-index: -1; left: -18px; right: -18px; top: calc(-1 * var(--top) - 600px); background: var(--band); border-radius: 0 0 28px 28px; }
 .shell.desk .sb-under, .shell.desk .sb-band { display: none; }
 /* The title row on the band: white text, see-through buttons. */
