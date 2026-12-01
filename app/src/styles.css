@@ -34,6 +34,8 @@
   --tip-bg: oklch(0.95 0.04 160); --tip-ink: oklch(0.32 0.07 160); --tip-icon-bg: var(--surface); --tip-icon: oklch(0.42 0.09 160); --tip-btn: oklch(0.42 0.09 160); --tip-btn-ink: #fff;
   /* The status bar's colour: Home's band (set at start-up from last time, see index.html, and by lib/bg.ts). */
   --status: var(--page);
+  /* Loading screens: the page, but the strip under the status bar keeps the status bar's colour (iOS can take it from there at start-up). */
+  --veil-bg: linear-gradient(var(--status) 0 env(safe-area-inset-top, 0px), var(--page) 0) var(--page);
   --ground: var(--page);
   /* The safe-to-spend card is engraved like a banknote, in its own ink. */
   /* Motion: strong ease-out for things that respond or arrive; iOS drawer curve for sheets. */

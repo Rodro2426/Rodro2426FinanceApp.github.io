@@ -37,7 +37,7 @@
       var back = JSON.parse(sessionStorage.getItem('pockets-return') || 'null');
       if (back && back.text) {
         var el = document.createElement('div'); el.id = 'restart-splash'; el.setAttribute('role', 'status');
-        el.style.cssText = 'position:fixed;inset:0;z-index:1001;background:var(--page,' + (document.documentElement.dataset.theme === 'dark' ? '#000000' : '#ffffff') + ');display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px';
+        el.style.cssText = 'position:fixed;inset:0;z-index:1001;background:var(--veil-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px';
         var img = document.createElement('img'); img.src = './pockets-mark.svg'; img.alt = ''; img.width = 64; img.height = 64; img.className = 'arrive-mark';
         var tx = document.createElement('span'); tx.textContent = back.text; tx.setAttribute('translate', 'no');
         tx.style.cssText = 'font-family:var(--font-body,-apple-system,system-ui,sans-serif);font-size:15px;font-weight:600;color:var(--color-neutral-600,' + (document.documentElement.dataset.theme === 'dark' ? '#9c9791' : '#7d7979') + ')';

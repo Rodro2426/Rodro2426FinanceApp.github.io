@@ -43,7 +43,10 @@ export function holdTopBand() {
 }
 function paintTop() {
   const mode: Mode = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-  const band = holds > 0 ? getComputedStyle(document.documentElement).getPropertyValue('--band').trim() : '';
+  // Home-screen app: always the band. iOS reads the colour around start-up only, and every tab has the band, so a
+  // moment with nothing holding it (start-up, a page) must not leave the plain page colour there (dark mode showed navy).
+  const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  const band = holds > 0 || standalone ? getComputedStyle(document.documentElement).getPropertyValue('--band').trim() : '';
   const c = band || document.documentElement.style.getPropertyValue('--page') || DEFAULT_BG[mode];
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c);
   document.documentElement.style.setProperty('--status', c);
