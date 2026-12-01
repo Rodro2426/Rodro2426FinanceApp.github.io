@@ -7,7 +7,7 @@ import type { ExportPayload } from './exportData';
 type Style = Record<string, any>;
 const PCT = '0.0%';
 const DATE = 'yyyy-mm-dd';
-const C = { deep: '123C38', teal: '1F5F5A', mint: '8FD6CB', page: 'F5F8F4', line: 'E2DEDB', ink: '201E1D', ink3: '6B6764', green: 'DCF3E3', blue: 'D9E8FB', butter: 'FBEEC9', lilac: 'ECE3FB', red: 'D4301A', ok: '2E7D4F' };
+const C = { deep: '1A2A6E', teal: '2F4FE0', mint: '8EA6FF', page: 'F5F8F4', line: 'E2DEDB', ink: '201E1D', ink3: '6B6764', green: 'DCF3E3', blue: 'D9E8FB', butter: 'FBEEC9', lilac: 'ECE3FB', red: 'D4301A', ok: '2E7D4F' };
 const fill = (rgb: string) => ({ patternType: 'solid', fgColor: { rgb } });
 const line = (rgb = C.line) => ({ style: 'thin', color: { rgb } });
 const S: Record<string, Style> = {

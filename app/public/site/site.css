@@ -11,7 +11,7 @@
 
 :root {
   color-scheme: light;
-  --page: #f5f8f4;
+  --page: #f6f8ff;
   --surface: #ffffff;
   --sunk: #efecea;
   --ink: #201e1d;
@@ -19,14 +19,14 @@
   --ink-3: #6b6764;
   --line: #e2dedb;
   --red: #d4301a;                 /* errors only */
-  --action: #1f5f5a;
+  --action: #2f4fe0;
   --action-press: #174a46;
   --action-ink: #fff;
-  --navy: #1f5f5a;                /* brand teal (name kept so old rules still work) */
-  --navy-deep: #123c38;
-  --lilac: #8fd6cb;           /* the closing headline's second line: mint on teal (name kept) */
-  --tile: #dcefe9;
-  --tile-ink: #1f5f5a;
+  --navy: #2f4fe0;                /* brand teal (name kept so old rules still work) */
+  --navy-deep: #1a2a6e;
+  --lilac: #FCD116;           /* the closing headline's second line: gold on cobalt (name kept) */
+  --tile: #e3e8fd;
+  --tile-ink: #2f4fe0;
   --font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -37,18 +37,18 @@
   --gutter-r: max(20px, env(safe-area-inset-right, 0px));
   --nav-h: 64px;
   --radius: 24px;
-  --hatch: repeating-linear-gradient(135deg, rgba(31, 95, 90, 0.05) 0 1px, transparent 1px 6px);
+  --hatch: repeating-linear-gradient(135deg, rgba(47, 79, 224, 0.05) 0 1px, transparent 1px 6px);
   /* The tint behind the hero phone: a soft glow with no edges, so it reaches the sides on any screen width. */
-  --hero-wash: radial-gradient(1200px 760px at calc(50% + 300px) 440px, rgba(185, 225, 215, 0.7), rgba(214, 238, 229, 0.45) 45%, transparent 78%);
+  --hero-wash: radial-gradient(1200px 760px at calc(50% + 300px) 440px, rgba(190, 204, 255, 0.7), rgba(220, 228, 255, 0.45) 45%, transparent 78%);
   --tex-hero: url("tex/billete-hero.svg");
   --tex-tile: url("tex/billete-tile.svg");
 
   /* Theme-dependent roles (light values; dark below) */
   --brand-ink: var(--navy);        /* navy words, icons, focus ring */
-  --select: #cfe9e3;
+  --select: #cfd8fb;
   --scroll-thumb: #cbc6c2;
   --shadow: 32, 30, 29;            /* rgb of every soft shadow */
-  --app-page: #f5f8f4;             /* the app's own ground, behind the phone status bar */
+  --app-page: #f6f8ff;             /* the app's own ground, behind the phone status bar */
   --tl: 0.945; --tc: 0.045;        /* pocket tint lightness and chroma (the app's oklch tint) */
   --pk-l: 0.42; --pk-c: 0.1;       /* pocket ink */
   --red-tile: #fde4df;
@@ -62,22 +62,22 @@
 /* Dark: the app's own dark mode (near-black warm ground, dark pocket tints), and the bill texture in lilac ink. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #0e0e0d;
+  --page: #070b1a;
   --surface: #1d1c1b;
   --sunk: #262524;
   --ink: #f2efea;
   --ink-2: #b8b3ad;
   --ink-3: #9c9791;
   --line: #302e2d;
-  --navy-deep: #0c2724;
-  --hatch: repeating-linear-gradient(135deg, rgba(143, 214, 203, 0.06) 0 1px, transparent 1px 6px);
-  --hero-wash: radial-gradient(1200px 760px at calc(50% + 300px) 440px, rgba(22, 80, 72, 0.55), rgba(15, 58, 53, 0.3) 45%, transparent 78%);
+  --navy-deep: #0d1640;
+  --hatch: repeating-linear-gradient(135deg, rgba(142, 166, 255, 0.06) 0 1px, transparent 1px 6px);
+  --hero-wash: radial-gradient(1200px 760px at calc(50% + 300px) 440px, rgba(36, 56, 160, 0.55), rgba(20, 32, 100, 0.3) 45%, transparent 78%);
   --tex-hero: url("tex/billete-hero-dark.svg");
   --tex-tile: url("tex/billete-tile-dark.svg");
-  --brand-ink: #8fd6cb;
-  --action: #8fd6cb; --action-press: #7cc6ba; --action-ink: #0f2b28;
+  --brand-ink: #8ea6ff;
+  --action: #8ea6ff; --action-press: #7f9cff; --action-ink: #0b1440;
   --tile: #16302c;
-  --tile-ink: #8fd6cb;
+  --tile-ink: #8ea6ff;
   --select: #1c3b37;
   --scroll-thumb: #403d3b;
   --shadow: 0, 0, 0;
@@ -271,10 +271,10 @@ html { scrollbar-color: var(--scroll-thumb) var(--page); }
 }
 .back > img { width: 92px; content: url("../pockets-mark-dark.svg"); }
 .back .cam { position: absolute; top: 22px; left: 22px; width: 112px; height: 112px; border-radius: 34px; background: #2a7069; }
-.back .cam i { position: absolute; width: 40px; height: 40px; border-radius: 50%; background: #0a1a18; box-shadow: 0 0 0 4px #164a45; }
+.back .cam i { position: absolute; width: 40px; height: 40px; border-radius: 50%; background: #0a1a18; box-shadow: 0 0 0 4px #2440c4; }
 .back .cam i:nth-child(1) { top: 12px; left: 12px; }
 .back .cam i:nth-child(2) { bottom: 12px; left: 12px; }
-.back .cam i:nth-child(3) { top: 36px; right: 12px; width: 22px; height: 22px; box-shadow: 0 0 0 3px #164a45; }
+.back .cam i:nth-child(3) { top: 36px; right: 12px; width: 22px; height: 22px; box-shadow: 0 0 0 3px #2440c4; }
 .screen { position: relative; width: 100%; height: 100%; border-radius: 44px; overflow: hidden; background: var(--app-page); }
 .island { position: absolute; top: 10px; left: 50%; translate: -50% 0; width: 94px; height: 28px; border-radius: 20px; background: #000; z-index: 3; }
 .status { position: absolute; inset: 0 0 auto; height: 44px; padding: 14px 26px 0; display: flex; justify-content: space-between; font-weight: 800; font-size: 13px; z-index: 2; color: var(--ink); }
@@ -389,18 +389,18 @@ html:not(.js) .story-stage { display: none; }
 
 /* ---------- Close ---------- */
 .close {
-  background: radial-gradient(70% 60% at 50% 0%, #2b7b72 0%, var(--navy) 45%, var(--navy-deep) 100%);
+  background: radial-gradient(70% 60% at 50% 0%, #4466f2 0%, var(--navy) 45%, var(--navy-deep) 100%);
   color: #fff; padding-block: 120px 110px; text-align: center; border-radius: 48px 48px 0 0; overflow: hidden; position: relative;
 }
 .close-in { display: flex; flex-direction: column; align-items: center; gap: 22px; }
 .close-mark { width: 88px; content: url("../pockets-mark-dark.svg"); filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.4)); }
 .h-close { font-size: clamp(3rem, 7vw, 5.75rem); font-weight: 900; letter-spacing: -0.04em; line-height: 0.96; }
 .h-close span { color: var(--lilac); }
-.close p { color: #f4faf8; font-size: 1.25rem; font-weight: 600; }
+.close p { color: #f5f7fe; font-size: 1.25rem; font-weight: 600; }
 .close .btn { margin-top: 10px; }
 .close :focus-visible { outline-color: #fff; }
 
-.foot { background: var(--navy-deep); color: #b9ddd6; padding-block: 28px calc(28px + env(safe-area-inset-bottom, 0px)); }
+.foot { background: var(--navy-deep); color: #c9d4ff; padding-block: 28px calc(28px + env(safe-area-inset-bottom, 0px)); }
 .foot-in { display: flex; align-items: center; gap: 12px 28px; flex-wrap: wrap; }
 .foot .brand { color: #fff; font-size: 17px; }
 .foot .brand img { width: 22px; content: url("../pockets-mark-dark.svg"); }

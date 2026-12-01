@@ -13,12 +13,12 @@ import { MoneyInput } from '../ui/MoneyInput';
 import { haptic } from '../ui/haptic';
 
 type Step = 'recap' | 'income' | 'money' | 'ask' | 'debt' | 'debtAsk' | 'split';
-const BG = '#0b0b0a', INK = '#f2efea', SOFT = '#a9a49e', MINT = '#8fd6cb', DEEP = '#0f2b28', GOLD = '#f2c76e', RED = '#ef8a8a', DEBT = '#c94f4f';
-const PURPLE = 'radial-gradient(120% 80% at 80% 15%, #7a68b8 0%, #2a2346 55%, #0b0b0a 100%)', WINE = 'radial-gradient(120% 70% at 30% 15%, #6b3434 0%, #2a1616 50%, #0b0b0a 100%)';
+const BG = '#070b1a', INK = '#f2efea', SOFT = '#a9a49e', MINT = '#8ea6ff', DEEP = '#0b1440', GOLD = '#f2c76e', RED = '#ef8a8a', DEBT = '#c94f4f';
+const PURPLE = 'radial-gradient(120% 80% at 80% 15%, #7a68b8 0%, #2a2346 55%, #070b1a 100%)', WINE = 'radial-gradient(120% 70% at 30% 15%, #6b3434 0%, #2a1616 50%, #070b1a 100%)';
 const SLIDE_BG: Record<Step, string> = {
-  recap: 'radial-gradient(120% 80% at 20% 10%, #2f8f84 0%, #0f2b28 55%, #0b0b0a 100%)',
+  recap: 'radial-gradient(120% 80% at 20% 10%, #2f4fe0 0%, #0b1440 55%, #070b1a 100%)',
   income: PURPLE, money: PURPLE,
-  ask: 'radial-gradient(120% 70% at 50% 30%, #1f4f4a 0%, #0b0b0a 70%)',
+  ask: 'radial-gradient(120% 70% at 50% 30%, #1a2a6e 0%, #070b1a 70%)',
   debt: WINE, debtAsk: WINE,
   split: BG
 };
@@ -248,7 +248,7 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
         })}
       </div>
       <div role="status" style={{ marginTop: 12, minHeight: 44, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px', textAlign: 'center', fontSize: 14, fontWeight: 700,
-        background: free < -0.004 ? 'rgba(239,138,138,0.16)' : 'rgba(143,214,203,0.14)', color: free < -0.004 ? RED : MINT }}>
+        background: free < -0.004 ? 'rgba(239,138,138,0.16)' : 'rgba(142,166,255,0.14)', color: free < -0.004 ? RED : MINT }}>
         {free < -0.004 ? (anyDay ? `${fmt(-free)} more than you have` : `${fmt(-free)} more than comes in`) : free > 0.004 ? `Not in a pocket: ${fmt(free)}` : (anyDay ? 'All your money has a pocket ✓' : 'All your income has a pocket ✓')}
       </div>
       <span style={{ flex: 1, minHeight: 16 }} />
@@ -338,7 +338,7 @@ function Calendar({ from, to, onDone }: { from: string; to: string; onDone: () =
   return (
     <button onClick={onDone} aria-label="Continue" style={{ flex: 1, border: 0, background: 'transparent', color: INK, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 36, perspective: 1200 }}>
       <div className="mc-cal" style={{ position: 'relative', width: 200, height: 224 }}>
-        {[['to', to, '#2f8f84'], ['from', from, '#6f6b66']].map(([k, day, color]) => (
+        {[['to', to, '#2f4fe0'], ['from', from, '#6f6b66']].map(([k, day, color]) => (
           <div key={k} className={k === 'from' ? 'mc-page mc-tear' : 'mc-page'} style={{ position: 'absolute', inset: 0, borderRadius: 26, background: INK, color: BG, display: 'flex', flexDirection: 'column', alignItems: 'center', overflow: 'hidden', transformOrigin: 'center top' }}>
             <span style={{ width: '100%', height: 60, background: color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 800, letterSpacing: '0.14em' }}>{mon(day)}</span>
             <span style={{ flex: 1, display: 'flex', alignItems: 'center', fontSize: 108, fontWeight: 800, letterSpacing: '-0.06em' }}>{Number(day.slice(8))}</span>

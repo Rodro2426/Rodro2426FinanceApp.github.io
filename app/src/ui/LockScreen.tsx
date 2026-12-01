@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { bioName, disableLock, lockOn, markHidden, needsUnlock, unlockWithBiometrics } from '../lib/lock';
 import { auth, signIn, signInGoogle } from '../lib/cloud';
 
-const NAVY = '#1f5f5a', NAVY2 = '#3c6b66';
+const NAVY = '#2f4fe0', NAVY2 = '#5a73e8';
 
 export function LockGate() {
   // Locked on a cold start when the lock is on; "cover" hides the app while it's in the background.
@@ -51,7 +51,7 @@ export function LockGate() {
   };
 
   return (
-    <div className="force-light" role="dialog" aria-label="Pockets is locked" data-modal style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'linear-gradient(180deg, #f5f8f4 0%, #dcefe9 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 28, textAlign: 'center' }}>
+    <div className="force-light" role="dialog" aria-label="Pockets is locked" data-modal style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'linear-gradient(180deg, #f6f8ff 0%, #dfe6ff 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 28, textAlign: 'center' }}>
       <img src="./pockets-mark.svg" alt="" width={68} height={68} />
       <span className="wordmark" style={{ fontSize: 28, fontWeight: 800, color: NAVY }}>Pockets</span>
       {locked && <>
