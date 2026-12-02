@@ -10,7 +10,7 @@ import { daysBetween, daysInMonth, relDay } from '../lib/dates';
 import type { PocketView } from '../lib/types';
 import { fmtDay, monthName, shortDate, weekDays } from '../lib/dates';
 import { billRows } from '../lib/bills';
-import { BillBadge, Fill, ExpRow, ListCard, SectionHead, Segmented, expView } from '../ui/bits';
+import { BillBadge, Fill, ExpRow, ListCard, SectionHead, expView } from '../ui/bits';
 import * as I from '../ui/icons';
 import { netWorth } from '../lib/networth';
 import { Blocks } from '../ui/Blocks';
@@ -146,30 +146,41 @@ export default function Home({ live }: { live?: boolean }) {
       : view === 'week' ? { p, left: p.left, budget: p.budget, off: '' } : { p, left: months[i].left, budget: months[i].budget, off: '' });
     return (
       <div className="dh">
-        <header className="dh-head">
-          <h1 className="dh-verdict">{verdict}</h1>
-          <p className="dh-date"><span>{fmtDay(c.today, { weekday: 'long', month: 'long', day: 'numeric' })}</span><span aria-hidden="true">·</span><span>{`Week ${c.weekNo} (${weekDays(c.weekStart, c.weekEnd)})`}</span></p>
-        </header>
-
-        {!hidden.includes('safe') && <DeskSafe view={view} setView={setView} {...safe} />}
-
-        {!hidden.includes('stats') && <div className="dh-figs">
-          <button onClick={() => setUI({ tab: 'accounts' })}>
-            <span className="dh-fig-l">Net worth</span>
-            <span className="dh-fig-n"><RollingMoney value={assets - debt} chip={false} /></span>
-            <span className="dh-fig-s">{`${d.accounts.length} accounts${nw.includeInvestments && nw.investments ? ' + investments' : ''}${nw.groups.some(x => x.counted) ? ' + groups' : ''}${nw.includeOwed && nw.owedToMe > 0 ? ' + owed to you' : ''}`}</span>
-          </button>
-          <button onClick={() => setUI({ tab: 'insights' })}>
-            <span className="dh-fig-l">Spent in {monthName(c.month)}</span>
-            <span className="dh-fig-n"><RollingMoney value={spent} chip={false} /></span>
-            <span className="dh-fig-s">{income > 0 ? Math.round(spent / income * 100) + '%' : '—'} of income</span>
-          </button>
-          <button onClick={() => setUI({ tab: 'budget' })}>
-            <span className="dh-fig-l">Monthly income</span>
-            <span className="dh-fig-n">{fmt(income)}</span>
-            <span className="dh-fig-s">{`${all.length} pockets`}</span>
-          </button>
-        </div>}
+        {/* The cobalt band, as on the phone: the verdict, the Today / Week / Month switch, the number in the middle, three
+            glass figures, and the meter along the band's edge. It runs the full width under the top bar. */}
+        <section className="dh-hero on-band" data-tour="safe">
+          <span className="dh-band" aria-hidden="true">
+            <span className="dh-band-p" />
+            <span className="dh-meter"><i style={{ width: safe.tone.key === 'red' ? '100%' : pctOf(safe.spent, safe.budget), background: METER[safe.tone.key] }} /></span>
+          </span>
+          <div className="dh-hero-top">
+            <div>
+              <p className="dh-date"><span>{fmtDay(c.today, { weekday: 'long', month: 'long', day: 'numeric' })}</span><span aria-hidden="true">·</span><span>{`Week ${c.weekNo} (${weekDays(c.weekStart, c.weekEnd)})`}</span></p>
+              <h1 className="dh-verdict">{verdict}</h1>
+            </div>
+            <div className="dh-hero-tools">
+              <div className="hero-seg" role="tablist" aria-label="Safe to spend">
+                {(['day', 'week', 'month'] as const).map((k, i) => <button key={k} role="tab" aria-selected={view === k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{['Today', 'Week', 'Month'][i]}</button>)}
+              </div>
+              <EyeToggle size={38} tone="#fff" />
+            </div>
+          </div>
+          <DeskSafe {...safe} />
+          <div className="dh-glass">
+            <button className="band-glass" onClick={() => setUI({ tab: 'accounts' })}>
+              <span className="dh-fig-l">Net worth</span>
+              <span className="dh-fig-n"><RollingMoney value={assets - debt} chip={false} /></span>
+            </button>
+            <button className="band-glass" onClick={() => setUI({ tab: 'insights' })}>
+              <span className="dh-fig-l">Spent in {monthName(c.month)}</span>
+              <span className="dh-fig-n"><RollingMoney value={spent} chip={false} /></span>
+            </button>
+            <button className="band-glass" onClick={() => setUI({ tab: 'budget' })}>
+              <span className="dh-fig-l">Monthly income</span>
+              <span className="dh-fig-n">{fmt(income)}</span>
+            </button>
+          </div>
+        </section>
 
         {!hidden.includes('pockets') && <section className="dh-sec">
           <SectionHead title={getLang() === 'es' ? 'Bolsillos' : 'Pockets'} right={view === 'day' ? 'Today' : view === 'week' ? `Week ${c.weekNo} (${weekDays(c.weekStart, c.weekEnd)})` : `All of ${monthName(c.month)}`} muted />
@@ -402,20 +413,15 @@ function SavedNote({ amt, weeks }: { amt: number; weeks: boolean }) {
 }
 
 /** The desktop safe-to-spend panel: the card with the faint p, wide, with a Today / Week / Month switch instead of swiping. */
-function DeskSafe({ view, setView, tone, title, left: leftNow, budget, spent: spentNow, sub, extra }: { view: 'day' | 'week' | 'month'; setView: (v: 'day' | 'week' | 'month') => void; tone: typeof SAFE_TONES.green; title: string; left: number; budget: number; spent: number; sub: string; extra?: ReactNode }) {
+/** Safe to spend on the desktop band: centred and white, like the phone; its state shows on the band's meter. */
+function DeskSafe({ title, left: leftNow, sub, extra }: { title: string; left: number; sub: string; extra?: ReactNode }) {
   const left = useSettled(leftNow);
-  const spent = useSettled(spentNow);
   return (
-    <section data-tour="safe" className="dh-safe safe-p" style={{ backgroundColor: tone.bg, color: tone.label }}>
-      <div className="dh-safe-top">
-        <span className="dh-safe-title">{title}</span>
-        <div className="dh-switch"><Segmented items={[['day', 'Today'], ['week', 'This week'], ['month', 'This month']]} value={view} onPick={setView} h={34} mt={0} /></div>
-        <EyeToggle size={38} tone={tone.label} />
-      </div>
-      <div className="dh-safe-num" style={{ color: tone.amount }}><RollingMoney value={left} /></div>
+    <div className="dh-safe">
+      <span className="dh-safe-title">{title}</span>
+      <div className="dh-safe-num"><RollingMoney value={left} /></div>
       <span className="dh-safe-sub">{sub}</span>
-      <div className="dh-safe-track"><div className="bar-fill" style={{ height: '100%', borderRadius: 999, width: '100%', clipPath: `inset(0 calc(100% - ${pctOf(spent, budget)}) 0 0 round 999px)`, background: tone.bar }} /></div>
-      {extra}
-    </section>
+      {extra && <div className="band-note dh-safe-extra">{extra}</div>}
+    </div>
   );
 }

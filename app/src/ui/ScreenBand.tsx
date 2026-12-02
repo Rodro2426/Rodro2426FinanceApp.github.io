@@ -11,7 +11,7 @@ export function ScreenBand({ take = 1 }: { take?: number }) {
   const me = useRef<HTMLDivElement>(null);
   const [h, setH] = useState(0);
   useLayoutEffect(() => {
-    const root = me.current?.parentElement; if (!root || desk) return;
+    const root = me.current?.parentElement; if (!root) return;
     const measure = () => {
       const kids = [...root.children] as HTMLElement[], head = kids[2]; if (!head) return;
       // Blocks pages keep their blocks in one grid; other pages list them straight after the title.

@@ -623,9 +623,55 @@ input[style*="var(--surface)"], textarea[style*="var(--surface)"], select[style*
 .has-band { position: relative; isolation: isolate; }
 .sb-under { position: absolute; z-index: -2; left: -18px; right: -18px; top: 0; bottom: calc(-1 * (var(--tb) + 100px)); background: var(--page); }
 .sb-band { position: absolute; z-index: -1; left: -18px; right: -18px; top: calc(-1 * var(--top) - 600px); background: var(--band); border-radius: 0 0 28px 28px; }
-.shell.desk .sb-under, .shell.desk .sb-band { display: none; }
 /* The title row on the band: white text, see-through buttons. */
-.shell:not(.desk) .has-band > :nth-child(3) { color: #fff; }
-.shell:not(.desk) .has-band > :nth-child(3) * { color: inherit !important; }
-.shell:not(.desk) .has-band > :nth-child(3) span + span { opacity: .82; }
-.shell:not(.desk) .has-band > :nth-child(3) button { background: rgba(255,255,255,.16) !important; border-color: transparent !important; box-shadow: none !important; }
+.shell .has-band > :nth-child(3) { color: #fff; }
+.shell .has-band > :nth-child(3) * { color: inherit !important; }
+.shell .has-band > :nth-child(3) span + span { opacity: .82; }
+.shell .has-band > :nth-child(3) button { background: rgba(255,255,255,.16) !important; border-color: transparent !important; box-shadow: none !important; }
+
+/* ---------- Computer: the same cobalt band as the phone ----------
+   The top bar is cobalt and joins each tab's band, which runs the full width of the window under the reading column. */
+@media (min-width: 1024px) and (min-height: 560px) {
+  .topbar { background: var(--band); border-bottom: 0; color: #fff; }
+  .top-brand img { content: url("/pockets-mark-dark.svg"); }
+  .top-brand .wordmark { color: #fff; }
+  .top-tab { color: rgba(255,255,255,.78); }
+  .top-tab.on { color: #fff; }
+  .top-tab.on::after { background: #fff; }
+  .top-search { background: rgba(255,255,255,.16); color: rgba(255,255,255,.9); box-shadow: none; }
+  .top-search kbd { background: rgba(255,255,255,.18); color: #fff; }
+  .top-icon { color: #fff; }
+  .top-badge { box-shadow: 0 0 0 2px var(--band); }
+  .top-add { background: #fff; color: var(--band); }
+  .top-add.hv-acc600:hover { background: #eef1fd !important; }
+  @media (hover: hover) and (pointer: fine) {
+    .top-tab:hover { color: #fff; background: rgba(255,255,255,.12); }
+    .top-icon:hover { background: rgba(255,255,255,.14); }
+    .top-search:hover { box-shadow: none; background: rgba(255,255,255,.22); }
+  }
+  /* Tab bands: full width under the column (the column is centred, so 50% of it is the window's middle). */
+  .shell.desk .sb-band, .shell.desk .sb-under { left: 50%; right: auto; width: 100vw; translate: -50% 0; }
+  .shell.desk .sb-band { border-radius: 0 0 48px 48px; }
+
+  /* Home: the hero on the band */
+  .dh-hero { position: relative; isolation: isolate; color: #fff; display: flex; flex-direction: column; gap: 26px; padding-bottom: 40px; }
+  .dh-band { position: absolute; z-index: -1; left: 50%; width: 100vw; translate: -50% 0; top: -40px; bottom: 0; background: var(--band); border-radius: 0 0 48px 48px; overflow: hidden; }
+  .dh-band-p { position: absolute; right: 14%; bottom: -80px; width: 380px; aspect-ratio: 585 / 758; background: #fff; opacity: .07;
+    -webkit-mask: url("/pockets-p.svg") center / contain no-repeat; mask: url("/pockets-p.svg") center / contain no-repeat; }
+  .dh-meter { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: rgba(255,255,255,.18); }
+  .dh-meter i { display: block; height: 100%; border-radius: 0 99px 99px 0; transition: width .45s var(--ease-out), background-color .3s ease; }
+  .dh-hero-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-top: 4px; }
+  .dh-hero .dh-date { color: rgba(255,255,255,.82); }
+  .dh-hero .dh-verdict { color: #fff; margin-top: 8px; }
+  .dh-hero-tools { display: flex; align-items: center; gap: 10px; }
+  .dh-hero .hero-seg button { padding: 9px 18px; font-size: 14px; }
+  .dh-safe { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 8px 0 4px; border-radius: 0; }
+  .dh-safe-title { font-size: 17px; font-weight: 700; color: rgba(255,255,255,.92); }
+  .dh-safe-num { margin-top: 2px; font-size: 92px; font-weight: 800; letter-spacing: -0.05em; line-height: 1.02; color: #fff; }
+  .dh-safe-sub { font-size: 16px; font-weight: 600; color: rgba(255,255,255,.82); }
+  .dh-safe-extra { align-self: stretch; max-width: 560px; margin: 10px auto 0; text-align: left; width: 100%; }
+  .dh-glass { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .dh-glass .band-glass { border: 0; font: inherit; text-align: left; padding: 16px 20px; border-radius: 22px; }
+  .dh-glass .dh-fig-l { color: rgba(255,255,255,.82); }
+  .dh-glass .dh-fig-n { color: #fff; }
+}
