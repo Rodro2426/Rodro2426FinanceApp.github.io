@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Bill, Data, Pocket } from './types';
 import { ctxAt } from './dates';
 import { emptyData, sampleData } from './seed';
-import { freeMode, freeView, livePockets } from './free';
+import { freeMode, freeView, livePockets, toggleFreePart } from './free';
 import { monthSummary, splitAmong } from './plan';
 
 const exp = (id: string, amt: number, date: string, extra = {}) => ({ id, ts: 1, p: '', a: 'bank', amt, note: id, date, tags: [], cat: 'Other', sub: '', ...extra });
@@ -28,18 +28,21 @@ describe('freeMode', () => {
   });
 });
 
+const acct = (id: string, bal: number, extra: Record<string, unknown> = {}) => ({ id, name: id, kind: 'Checking', type: 'bank' as const, bal, hue: 85, ...extra });
+
 describe('freeView: month', () => {
-  it('income − bills (paid at what was charged, unpaid at their amount) − spending without bills; today = left ÷ days left', () => {
+  it('accounts − what cards owe − bills still to pay; spending is already in those balances, so it is not taken off again', () => {
     const d = world({
+      accounts: [acct('bank', 2000000), acct('save', 500000, { kind: 'Savings', type: 'savings' }), acct('mom', 999, { notMine: true }),
+        acct('visa', 300000, { kind: 'Card', type: 'card' }), acct('momcard', 50, { kind: 'Card', type: 'card', notMine: true })],
       bills: [bill('luz', 180000, 15), bill('arr', 1000000, 5, { paidMonths: ['2026-12'] }), bill('sal', 4500000, 1, { kind: 'Income' })],
       expenses: [exp('rent', 1020000, '2026-12-05', { ruleId: 'arr', ruleMonth: '2026-12' }), exp('a', 300000, '2026-12-03'), exp('b', 20000, '2026-12-10'), exp('nov', 99, '2026-11-30')]
     });
     const v = freeView(d, c);
-    expect(v.income).toBe(monthSummary(d, c).income);
+    expect([v.cash, v.cards, v.billsLeft, v.spent]).toEqual([2500000, 300000, 180000, 320000]);
     expect(v.bills).toBe(1020000 + 180000);
-    expect(v.billsLeft).toBe(180000);
-    expect(v.spent).toBe(320000);
-    expect(v.left).toBe(v.income - 1200000 - 320000);
+    expect(v.left).toBe(2500000 - 300000 - 180000);
+    expect(v.budget).toBe(v.left + 320000);
     expect(v.daysLeft).toBe(22);
     expect(v.today.budget).toBeCloseTo((v.left + 20000) / 22);
     expect(v.today.left).toBeCloseTo(v.today.budget - 20000);
@@ -48,11 +51,28 @@ describe('freeView: month', () => {
     const d = world({ bills: [bill('gym', 90000, 3, { start: '2026-12-20' })] });
     expect(freeView(d, c).bills).toBe(0);
   });
-  it('overspent: today has nothing to spend and shows what went over today', () => {
-    const d = world({ incomeStr: '100000', expenses: [exp('a', 150000, '2026-12-03'), exp('b', 5000, '2026-12-10')] });
+  it('overspent: cards owe more than the accounts have, so today has nothing to spend and shows what went over today', () => {
+    const d = world({ accounts: [acct('bank', 100000), acct('visa', 150000, { kind: 'Card', type: 'card' })], expenses: [exp('a', 150000, '2026-12-03'), exp('b', 5000, '2026-12-10')] });
     const v = freeView(d, c);
+    expect(v.left).toBe(-50000);
     expect(v.today.budget).toBe(0);
     expect(v.today.left).toBe(-5000);
+  });
+});
+
+describe('freeView: money moving', () => {
+  it('paying a bill, paying a card or moving between own accounts leaves free money and budget unchanged; an overpaid card is not a credit', () => {
+    const before = world({ accounts: [acct('bank', 1000000), acct('save', 0, { type: 'savings' }), acct('visa', 200000, { type: 'card' })],
+      bills: [bill('luz', 100000, 15), bill('pay', 200000, 12, { kind: 'CardPayment' })], expenses: [exp('a', 50000, '2026-12-03', { a: 'visa' })] });
+    // luz paid (bank -100000, expense with ruleId), visa paid 200000 from bank, 300000 bank -> savings
+    const after = world({ accounts: [acct('bank', 400000), acct('save', 300000, { type: 'savings' }), acct('visa', 0, { type: 'card' })],
+      bills: [bill('luz', 100000, 15, { paidMonths: ['2026-12'] }), bill('pay', 200000, 12, { kind: 'CardPayment', paidMonths: ['2026-12'] })],
+      expenses: [exp('a', 50000, '2026-12-03', { a: 'visa' }), exp('l', 100000, '2026-12-05', { ruleId: 'luz', ruleMonth: '2026-12' })] });
+    const x = freeView(before, c), y = freeView(after, c);
+    expect([x.left, x.budget]).toEqual([700000, 750000]);
+    expect([y.left, y.budget]).toEqual([700000, 750000]);
+    const over = freeView(world({ accounts: [acct('bank', 100), acct('visa', -5000, { type: 'card' })] }), c);
+    expect([over.cards, over.left]).toEqual([0, 100]);
   });
 });
 
@@ -120,10 +140,11 @@ describe('freeView: week', () => {
     expect(v.week.daysLeft).toBe(4);
   });
   it('spending less in week 1 makes this week bigger; spending this week lowers only its left', () => {
-    const lean = freeView(world({ incomeStr: '3100000', expenses: [exp('a', 100000, '2026-12-02')] }), c);
-    const big = freeView(world({ incomeStr: '3100000', expenses: [exp('a', 600000, '2026-12-02')] }), c);
+    // Each expense also came out of the account: 3.100.000 at the start of the month.
+    const lean = freeView(world({ accounts: [acct('bank', 3000000)], expenses: [exp('a', 100000, '2026-12-02')] }), c);
+    const big = freeView(world({ accounts: [acct('bank', 2500000)], expenses: [exp('a', 600000, '2026-12-02')] }), c);
     expect(lean.week.budget - big.week.budget).toBeCloseTo(500000 * 7 / 25);
-    const now = freeView(world({ incomeStr: '3100000', expenses: [exp('a', 100000, '2026-12-02'), exp('b', 50000, '2026-12-08')] }), c);
+    const now = freeView(world({ accounts: [acct('bank', 2950000)], expenses: [exp('a', 100000, '2026-12-02'), exp('b', 50000, '2026-12-08')] }), c);
     expect(now.week.budget).toBeCloseTo(lean.week.budget);
     expect(now.week.left).toBeCloseTo(lean.week.budget - 50000);
   });
@@ -133,6 +154,31 @@ describe('freeView: week', () => {
     const v = freeView(d, c);
     expect([v.week.from, v.week.to]).toEqual(['2026-12-09', '2026-12-11']);
     expect(v.week.budget).toBeCloseTo(900000);
+  });
+});
+
+describe('freeView: what you owe people, what they owe you, and lines switched off', () => {
+  const debt = (id: string, dir: 'owed' | 'owe', amt: number, paid = 0) => ({ id, ts: 1, dir, name: id, amt, date: '2026-12-01', pays: paid ? [{ id: id + 'p', ts: 1, amt: paid, date: '2026-12-02' }] : [] });
+  const base = () => world({
+    accounts: [acct('bank', 1000000), acct('save', 600000, { type: 'savings' }), acct('visa', 200000, { kind: 'Card', type: 'card' })],
+    bills: [bill('luz', 100000, 20)],
+    debts: [debt('ana', 'owed', 80000), debt('leo', 'owe', 50000, 20000), debt('old', 'owe', 9, 9)]
+  });
+  it('subtracts what you still owe people and adds what they still owe you', () => {
+    const v = freeView(base(), c);
+    expect(v.parts.map(p => [p.key, p.amt, p.on])).toEqual([['acct:bank', 1000000, true], ['acct:save', 600000, true], ['cards', -200000, true], ['bills', -100000, true], ['iowe', -30000, true], ['owed', 80000, true]]);
+    expect(v.left).toBe(1000000 + 600000 - 200000 - 100000 - 30000 + 80000);
+  });
+  it('a switched-off line stays in the list but no longer counts, and switches back on', () => {
+    let d = base();
+    d = { ...d, ...toggleFreePart(d, 'acct:save') };
+    d = { ...d, ...toggleFreePart(d, 'owed') };
+    const v = freeView(d, c);
+    expect(v.parts.find(p => p.key === 'acct:save')).toMatchObject({ amt: 600000, on: false });
+    expect(v.left).toBe(1000000 - 200000 - 100000 - 30000);
+    d = { ...d, ...toggleFreePart(d, 'owed') };
+    expect(freeView(d, c).left).toBe(1000000 - 200000 - 100000 - 30000 + 80000);
+    expect(d.settings.freeOff).toEqual(['acct:save']);
   });
 });
 

@@ -1,8 +1,8 @@
 import type { Data } from './types';
 import { daysBetween, lastOfMonth, weekPart, type Ctx } from './dates';
-import { livePockets, myExpenses } from './derive';
-import { monthSummary } from './plan';
+import { livePockets, myAccounts, myExpenses } from './derive';
 import { approxLocal, dueDate, notMine } from './schedule';
+import { debtTotals } from './debts';
 
 export { livePockets };
 
@@ -18,11 +18,18 @@ export function freeMode(d: Data, c: Ctx): 'pockets' | 'month' | 'trip' {
   return d.settings.noPockets || !livePockets(d).length ? 'month' : 'pockets';
 }
 
+/** One line of the month's free-money summary. Off lines (settings.freeOff) are shown but don't count. */
+export interface FreePart { key: string; kind: 'acct' | 'cards' | 'bills' | 'iowe' | 'owed'; name?: string; amt: number; on: boolean }
+
 export interface FreeView {
   kind: 'month' | 'trip'; from: string; to: string;
-  /** Month: income. Trip: the vacation budget. */
+  /** Trip: the vacation budget. Month: 0 (a month starts from what you have, not from income). */
   income: number;
-  /** Month: bills and subscriptions due this month (paid or not). Trip: 0. */
+  /** Month: what's in your own bank, savings and cash accounts today, and what your own cards owe today. Trip: 0. */
+  cash: number; cards: number;
+  /** Month: each line of the summary, signed (+ money you have, − money that will leave), and whether it counts. Trip: none. */
+  parts: FreePart[];
+  /** Month: bills and subscriptions due this month (paid or not), and the part still to pay. Trip: 0. */
   bills: number; billsLeft: number;
   budget: number; spent: number; left: number; daysLeft: number;
   today: { budget: number; spent: number; left: number };
@@ -31,8 +38,10 @@ export interface FreeView {
 }
 
 /**
- * What's free to spend. Month: income − this month's bills − what you spent (bills you paid are left out of spent,
- * they're already in bills). Trip: the vacation budget − what you spent during it.
+ * What's free to spend. Month: what's in your accounts today − what your cards owe − this month's bills still to pay
+ * − what you owe people + what people owe you; any of those lines can be switched off (settings.freeOff).
+ * Spending is already in those balances (out of an account, or onto a card), so it isn't taken off again; `spent` is
+ * shown, and `budget` (free + spent) is what you had for the month. Trip: the vacation budget − what you spent during it.
  * "Today" spreads what's left evenly over the days left, today included. "Week" does the same at the start of the week:
  * what was left then, times the week's share of the days left. Spending less one week leaves more for the next ones.
  */
@@ -44,7 +53,11 @@ export function freeView(d: Data, c: Ctx): FreeView {
   const mine = myExpenses(d).filter(e => !(e.ruleId && billIds.has(e.ruleId)) && e.date >= from && e.date <= to);
   const spent = mine.reduce((a, e) => a + e.amt, 0);
   const spentToday = mine.filter(e => e.date === c.today).reduce((a, e) => a + e.amt, 0);
-  let income = v ? v.amt : monthSummary(d, c).income, bills = 0, billsLeft = 0;
+  const accts = v ? [] : myAccounts(d);
+  const cash = accts.filter(a => a.type !== 'card').reduce((x, a) => x + a.bal, 0);
+  const cards = accts.filter(a => a.type === 'card').reduce((x, a) => x + Math.max(0, a.bal), 0);
+  const income = v ? v.amt : 0;
+  let bills = 0, billsLeft = 0;
   if (!v) for (const b of d.bills) {
     if (b.kind === 'Income' || b.kind === 'CardPayment' || notMine(b)) continue;
     const due = dueDate(b, c.month), paid = b.paidMonths.includes(c.month);
@@ -55,14 +68,26 @@ export function freeView(d: Data, c: Ctx): FreeView {
     bills += amt;
     if (!paid) billsLeft += amt;
   }
-  const budget = income - bills, left = budget - spent;
+  const off = new Set(d.settings.freeOff ?? []), dt = debtTotals(d);
+  const parts: FreePart[] = v ? [] : [
+    ...accts.filter(a => a.type !== 'card').map(a => ({ key: 'acct:' + a.id, kind: 'acct' as const, name: a.name, amt: a.bal })),
+    { key: 'cards', kind: 'cards' as const, amt: -cards }, { key: 'bills', kind: 'bills' as const, amt: -billsLeft },
+    { key: 'iowe', kind: 'iowe' as const, amt: -dt.iOwe }, { key: 'owed', kind: 'owed' as const, amt: dt.owedToMe }
+  ].map(x => ({ ...x, on: !off.has(x.key) }));
+  const left = v ? income - spent : parts.filter(x => x.on).reduce((a, x) => a + x.amt, 0), budget = left + spent;
   const daysLeft = Math.max(1, daysBetween(c.today, to) + 1);
   const todayBudget = Math.max(0, (left + spentToday) / daysLeft);
   const [w0, w1] = weekPart(c.today), wFrom = w0 < from ? from : w0, wTo = w1 > to ? to : w1;
   const spentBefore = mine.filter(e => e.date < wFrom).reduce((a, e) => a + e.amt, 0);
   const spentWeek = mine.filter(e => e.date >= wFrom && e.date <= wTo).reduce((a, e) => a + e.amt, 0);
   const weekBudget = Math.max(0, budget - spentBefore) * (daysBetween(wFrom, wTo) + 1) / (daysBetween(wFrom, to) + 1);
-  return { kind: v ? 'trip' : 'month', from, to, income, bills, billsLeft, budget, spent, left, daysLeft,
+  return { kind: v ? 'trip' : 'month', from, to, income, cash, cards, parts, bills, billsLeft, budget, spent, left, daysLeft,
     today: { budget: todayBudget, spent: spentToday, left: todayBudget - spentToday },
     week: { budget: weekBudget, spent: spentWeek, left: weekBudget - spentWeek, from: wFrom, to: wTo, daysLeft: daysBetween(c.today, wTo) + 1 } };
 }
+
+/** Switches one line of the month's summary on or off. */
+export const toggleFreePart = (d: Data, key: string): Partial<Data> => {
+  const off = d.settings.freeOff ?? [];
+  return { settings: { ...d.settings, freeOff: off.includes(key) ? off.filter(k => k !== key) : [...off, key] } };
+};

@@ -395,6 +395,13 @@ The last day must be after the first.|El último día debe ser después del prim
 How much do you want to spend?|¿Cuánto quieres gastar?
 Free today|Libre hoy
 Free this week|Libre esta semana
+Nothing free until money comes in|Nada libre hasta que entre plata
+Lines you untick are left out, here and on Home.|Lo que desmarcas no cuenta, ni aquí ni en Inicio.
+Untick a line to leave it out and see another scenario.|Desmarca un renglón para sacarlo de la cuenta y ver otro escenario.
+What you have|Lo que tienes
+What still goes out|Lo que aún tiene que salir
+Count everything again|Contar todo otra vez
+Bills still to pay|Facturas por pagar
 Compared with before|Comparado con antes
 This week and month against the same days before|Esta semana y este mes frente a los mismos días de antes
 A ring of this month, biggest categories first|Una dona del mes, con las categorías más grandes primero
@@ -2360,6 +2367,8 @@ export const ES_PATTERNS = `
 since {0}|desde el {0}
 {0} without pockets|{0} sin bolsillos
 Free in {0}|Libre en {0}
+You've spent {0} this month; it's already in these balances.|Ya gastaste {0} este mes; está dentro de estos saldos.
+Count {0}|Contar {0}
 {0} by this day last week|{0} a esta altura la semana pasada
 {0} by this day in {1}|{0} a esta altura en {1}
 {0} up this month|{0} más este mes
