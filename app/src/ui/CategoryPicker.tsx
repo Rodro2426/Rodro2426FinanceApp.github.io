@@ -86,10 +86,10 @@ export function CategoryPicker({ value, onChange, compact }: { value: CatPick; o
               <option value="__new">+ New subcategory…</option>
             </select>
           ) : (
-            <span style={{ flex: 1, display: 'flex', gap: 6 }}>
+            <span style={{ flex: 1, minWidth: 0, display: 'flex', gap: 6 }}>
               <input autoFocus value={newSub} onChange={e => setNewSub(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addSub(); }} placeholder="New subcategory" aria-label="New subcategory"
                 style={{ flex: 1, minWidth: 0, height: 38, borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 17, padding: '0 10px', outline: 'none' }} />
-              <button onClick={addSub} style={{ height: 38, padding: '0 12px', borderRadius: 14, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Add</button>
+              <button onClick={addSub} style={{ flex: 'none', height: 38, padding: '0 12px', borderRadius: 14, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Add</button>
             </span>
           )}
         </div>
