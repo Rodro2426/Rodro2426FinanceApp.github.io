@@ -395,11 +395,10 @@ The last day must be after the first.|El último día debe ser después del prim
 How much do you want to spend?|¿Cuánto quieres gastar?
 Free today|Libre hoy
 Free this week|Libre esta semana
+What you have, what still goes out, and what's left|Lo que tienes, lo que aún sale y lo que queda
+Your month in numbers|Tu mes en números
 Tick it to count it|Márcalo para contarlo
 Back to normal|Volver a lo normal
-What you change counts here and on Home.|Lo que cambies cuenta aquí y en Inicio.
-What you change only counts in this summary.|Lo que cambies solo cuenta en este resumen.
-Open a group and tick or untick a line to see another scenario.|Abre un grupo y marca o desmarca un renglón para ver otro escenario.
 1 pay coming|1 pago por llegar
 What your pockets still spend|Lo que les queda a tus bolsillos
 Your month with pockets|Tu mes con bolsillos
@@ -2384,6 +2383,7 @@ export const ES_PATTERNS = `
 since {0}|desde el {0}
 {0} without pockets|{0} sin bolsillos
 Free in {0}|Libre en {0}
+{0} a day|{0} al día
 Next statement: pay by {0}|Próximo extracto: paga hasta el {0}
 This statement: pay by {0}|Este extracto: paga hasta el {0}
 Cuts on {0}|Corta el {0}
@@ -2403,7 +2403,6 @@ until {0}|hasta el {0}
 {0} lines left out|{0} renglones fuera
 Owes you, by {0}|Te debe, para el {0}
 You owe them, by {0}|Le debes, para el {0}
-You've spent {0} this month; it's already in these balances.|Ya gastaste {0} este mes; está dentro de estos saldos.
 Count {0}|Contar {0}
 {0} by this day last week|{0} a esta altura la semana pasada
 {0} by this day in {1}|{0} a esta altura en {1}

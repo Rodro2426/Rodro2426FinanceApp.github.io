@@ -1,7 +1,7 @@
 // How "free to spend" is worked out (lib/free.ts), read top to bottom like a sum: what you have, what still goes out,
 // a heavy rule, and the result. In "Just the month" both groups start folded (a big total with an arrow); open one to
 // see every account, person, card, bill and debt on its own line, and tap a line to leave it out and try a scenario.
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { coverView, onByDefault, resetFreeParts, toggleFreePart, type FreePart, type FreeView } from '../lib/free';
 import { findMismatches } from '../lib/plan';
 import { openSheet, setData, useApp } from '../lib/store';
@@ -77,10 +77,32 @@ function PartRow({ p, last, today }: { p: FreePart; last: boolean; today: string
 /** A folded group: its name, what's in it in plain words, its total (only lines that count) and an arrow. Open, every line. */
 function Group({ title, parts, counts, today, line }: { title: string; parts: FreePart[]; counts: string[]; today: string; line?: boolean }) {
   const [open, setOpen] = useState(false);
+  const body = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
   const total = parts.filter(p => p.on).reduce((a, p) => a + p.amt, 0), off = parts.filter(p => !p.on && onByDefault(p.key)).length;
+  const still = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const toggle = () => {
+    const el = body.current;
+    if (!open) { setOpen(true); return; }
+    setOpen(false);
+    if (!el || still()) return;
+    el.getAnimations().forEach(a => a.cancel());
+    el.animate([{ height: `${el.offsetHeight}px` }, { height: '0px' }], { duration: 220, easing: 'cubic-bezier(.32, .72, 0, 1)' });
+  };
+  // The lines are built once and kept (folded to 0 height), so opening or closing only moves the height, never rebuilds them.
+  const lines = useMemo(() => parts.length
+    ? parts.map((p, i) => <PartRow key={p.key} p={p} last={i === parts.length - 1} today={today} />)
+    : <span style={{ display: 'block', padding: '4px 0 10px', fontSize: 13, color: 'var(--color-neutral-700)' }}>Nothing here.</span>, [parts, today]);
+  // Opening: once the lines are in, grow from 0 to their height and let them fade down into place.
+  useLayoutEffect(() => {
+    const el = body.current, list = inner.current;
+    if (!open || !el || !list || still()) return;
+    el.getAnimations().forEach(a => a.cancel());
+    el.animate([{ height: '0px' }, { height: `${list.offsetHeight}px` }], { duration: 320, easing: 'cubic-bezier(.32, .72, 0, 1)' });
+    list.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 40, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'backwards' });
+  }, [open]);
   return (
     <div style={{ borderBottom: line ? `1px solid ${LINE}` : 0 }}>
-      <button onClick={() => setOpen(o => !o)} aria-expanded={open} className="hv-n100"
+      <button onClick={toggle} aria-expanded={open} className="hv-n100"
         style={{ width: '100%', display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 0', border: 0, background: 'transparent', color: 'var(--color-text)', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-700)' }}>{title}</span>
@@ -96,31 +118,27 @@ function Group({ title, parts, counts, today, line }: { title: string; parts: Fr
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
         </span>
       </button>
-      {/* Grows from 0 to its own height (grid rows 0fr → 1fr), so opening slides the lines in. */}
-      <div style={{ display: 'grid', gridTemplateRows: open ? '1fr' : '0fr', transition: 'grid-template-rows .28s cubic-bezier(.32, .72, 0, 1)' }}>
-        <div inert={!open} style={{ overflow: 'hidden', minHeight: 0 }}>
-          <div style={{ paddingBottom: 6 }}>
-            {parts.length ? parts.map((p, i) => <PartRow key={p.key} p={p} last={i === parts.length - 1} today={today} />) : <span style={{ display: 'block', padding: '4px 0 10px', fontSize: 13, color: 'var(--color-neutral-700)' }}>Nothing here.</span>}
-          </div>
-        </div>
+      {/* Opening animates the measured height (drawer curve, 320 ms) while the lines fade down into place; closing runs
+          back in 220 ms. Folded, the lines stay built but take no room and can't be reached. */}
+      <div ref={body} inert={!open} style={{ height: open ? 'auto' : 0, overflow: 'hidden' }}>
+        <div ref={inner} style={{ paddingBottom: 6 }}>{lines}</div>
       </div>
     </div>
   );
 }
 
-/** The result under the heavy rule: what it adds up to, big (red when short), with a line saying what it means. */
-const Result = ({ label, sub, amt }: { label: string; sub: string; amt: number }) => (
-  <div style={{ borderTop: '2px solid var(--color-text)', marginTop: 10, padding: '12px 0 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
+/** The result: a solid cobalt block (red when short) with what it all adds up to, big and white. */
+const Result = ({ label, sub, amt }: { label: string; sub?: string; amt: number }) => (
+  <div style={{ marginTop: 14, borderRadius: 18, padding: '14px 16px', background: amt < 0 ? RED : 'var(--band)', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
     <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
       <span style={{ fontSize: 15, fontWeight: 700 }}>{label}</span>
-      <span style={{ fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{sub}</span>
+      {sub && <span style={{ fontSize: 12.5, color: 'rgba(255,255,255,.85)' }}>{sub}</span>}
     </span>
-    <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: amt < 0 ? RED : undefined }}>{fmt(amt)}</span>
+    <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{fmt(amt)}</span>
   </div>
 );
-const freeSub = (v: FreeView) => (v.left > 0 ? `${fmt(v.today.budget)} a day until ${shortDate(v.to)}` : 'Nothing free until money comes in');
+const freeSub = (v: FreeView) => (v.left > 0 ? `${fmt(v.today.budget)} a day` : undefined);
 
-const Note = ({ children }: { children: ReactNode }) => <span style={{ display: 'block', fontSize: 12.5, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>{children}</span>;
 const count = (n: number, one: string, many: string) => (n ? [plural(n, one, many)] : []);
 const pill: React.CSSProperties = { alignSelf: 'flex-start', height: 36, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-text)', fontSize: 13.5, fontWeight: 700, cursor: 'pointer' };
 const ResetButton = () => <button onClick={() => setData(resetFreeParts)} className="hv-n200" style={pill}>Back to normal</button>;
@@ -153,11 +171,7 @@ export function FreeBreakdown({ v }: { v: FreeView }) {
       <Group title="What you have" parts={have} today={today} line counts={haveCounts(of)} />
       <Group title="What still goes out" parts={out} today={today} counts={outCounts(of)} />
       <Result label={`Free in ${monthName(v.from.slice(0, 7))}`} sub={freeSub(v)} amt={v.left} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
-        <Note>{anyOff ? 'What you change counts here and on Home.' : 'Open a group and tick or untick a line to see another scenario.'}</Note>
-        {v.spent > 0 && <Note>{`You've spent ${fmt(v.spent)} this month; it's already in these balances.`}</Note>}
-        {anyOff && <ResetButton />}
-      </div>
+      {anyOff && <div style={{ marginTop: 10 }}><ResetButton /></div>}
     </div>
   );
 }
@@ -178,10 +192,8 @@ export function CoverBreakdown() {
       <Group title="What you have" parts={have} today={today} line counts={haveCounts(of)} />
       <Group title="What still goes out" parts={out} today={today} line counts={outCounts(of)} />
       <Group title="What your pockets still spend" parts={pockets} today={today} counts={[...count(pockets.length, 'pocket', 'pockets'), `until ${shortDate(v.to)}`]} />
-      <Result label={short ? `Short in ${month}` : `Left over in ${month}`} amt={v.left}
-        sub={short ? 'Your pockets promise more than you have.' : 'After paying everything and spending what your pockets have left.'} />
+      <Result label={short ? `Short in ${month}` : `Left over in ${month}`} amt={v.left} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
-        <Note>{anyOff ? 'What you change only counts in this summary.' : 'Open a group and tick or untick a line to see another scenario.'}</Note>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {short && liveStats(d, c).some(p => p.left > 0.004) && <button onClick={() => openSheet({ name: 'cover' })} className="hv-acc600" style={{ ...pill, background: 'var(--action)', color: 'var(--action-ink)' }}>Cover the shortfall</button>}
           {anyOff && <ResetButton />}

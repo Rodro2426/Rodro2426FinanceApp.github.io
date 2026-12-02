@@ -13,6 +13,8 @@ import { HUES, ink, tint, RED, LINE } from '../lib/constants';
 import { Donut, VIZ } from './charts';
 import { AcctBadge, Bar, BillBadge, SectionHead } from './bits';
 import { PkIcon } from './PocketIcons';
+import { CoverBreakdown, FreeBreakdown } from './FreeCard';
+import { freeMode, freeView } from '../lib/free';
 
 const GREEN = 'oklch(0.62 0.12 160)', GREEN_INK = 'var(--safe-g-label)';
 const Card = ({ children, onClick, gap = 12 }: { children: ReactNode; onClick?: () => void; gap?: number }) =>
@@ -187,6 +189,16 @@ function TagsBox() {
 }
 
 /* ---------------- Your money ---------------- */
+
+/** Budget's money summary on Home: with pockets, what's left over at the end of the month; without, what's free. */
+function SummaryBox() {
+  const { data: d } = useApp();
+  const c = ctxOf(d), mode = freeMode(d, c);
+  return <>
+    <SectionHead title="Your month in numbers" right="Budget" onRight={() => setUI({ tab: 'budget' })} />
+    {mode === 'pockets' ? <CoverBreakdown /> : <FreeBreakdown v={freeView(d, c)} />}
+  </>;
+}
 
 function NetWorthBox() {
   const { data: d } = useApp();
@@ -369,6 +381,7 @@ export const HOME_BOXES: { id: string; name: string; desc: string; icon: string;
   { id: 'last7', name: 'Last 7 days', desc: 'Spending per day, against your free money per day', icon: 'pk:bars', group: 'spend', C: LastWeekBox },
   { id: 'compare', name: 'Compared with before', desc: 'This week and month against the same days before', icon: 'pk:compare', group: 'spend', C: CompareBox },
   { id: 'tags', name: 'By tag', desc: 'What each tag cost this month', icon: 'pk:tag', group: 'spend', C: TagsBox },
+  { id: 'summary', name: 'Your month in numbers', desc: "What you have, what still goes out, and what's left", icon: 'pk:money', group: 'money', C: SummaryBox },
   { id: 'networth', name: 'Net worth', desc: 'What you have minus what you owe, month by month', icon: 'pk:trend', group: 'money', C: NetWorthBox },
   { id: 'accounts', name: 'Your accounts', desc: 'Every bank, savings and cash balance', icon: 'pk:bank', group: 'money', C: AccountsBox },
   { id: 'cards', name: 'Credit cards', desc: 'What to pay on each card, and by when', icon: 'pk:card', group: 'money', C: CardsBox },
