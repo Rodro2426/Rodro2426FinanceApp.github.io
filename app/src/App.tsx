@@ -324,8 +324,8 @@ export default function App() {
       document.documentElement.dataset.theme = t;
       // The page is plain white or black (the custom background colour was removed on 2026-11-30).
       applyBg(undefined, t);
-      // iOS colors the status bar from the page's appearance, so it follows the app's setting, not the phone's.
-      document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', t);
+      // The page-level color-scheme hint stays "dark" (index.html): iOS repaints the status bar from it, and the bar is always
+      // the cobalt band with white text, in light and dark. Form controls follow the CSS color-scheme on :root instead.
       try { localStorage.setItem('pockets-theme', theme); } catch { /* not saved */ }
       setUI({});
     };
