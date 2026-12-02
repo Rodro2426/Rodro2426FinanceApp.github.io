@@ -29,7 +29,7 @@
     'hero.facts': 'Free · No app store · English and Spanish',
     'frag.bill.t': 'Spotify is due tomorrow', 'frag.bill.s': '$16.900 will be paid automatically from Visa Gold.',
     'frag.pocket': 'Transport', 'frag.pocket.s': 'left of $120.000', 'frag.settle.t': 'Laura pays you',
-    'rail.0': 'Home', 'nav.number': 'Your number', 'num.h': 'Watch your week get spent.', 'det.3m': 'Light by day, Medianoche by night.',
+    'rail.0': 'Home', 'rail.label': 'App screens', 'nav.number': 'Your number', 'num.h': 'Watch your week get spent.', 'det.3m': 'Light by day, Medianoche by night.',
     'note.pay': 'Your quincena arrives today', 'note.card': 'Visa Gold is due on the 15th', 'rail.1': 'Pockets', 'rail.2': 'Accounts', 'rail.3': 'Calendar', 'rail.4': 'Insights', 'rail.6': 'Friends', 'nav.label': 'Sections',
     'meter.p': 'The bar along the bottom tells you how you are doing, in the colours of Colombia.', 'meter.label': 'Examples',
     'meter.ok': 'Blue: doing fine', 'meter.warn': 'Yellow: careful', 'meter.bad': 'Red: you went over',
@@ -114,7 +114,7 @@
   ES['err.network'] = 'No hay conexión a internet. Intenta de nuevo cuando tengas.'; ES['err.popup'] = 'La ventana de Google se cerró o se bloqueó. Prueba con correo y contraseña.';
   ES['err.many'] = 'Demasiados intentos. Espera un minuto e intenta de nuevo.'; ES['err.other'] = 'Algo salió mal. Intenta de nuevo.';
   ES['theme.toDark'] = 'Cambiar a modo oscuro'; ES['theme.toLight'] = 'Cambiar a modo claro';
-  ES['hide.show'] = 'Mostrar montos'; ES['nav.label'] = 'Secciones'; ES['meter.ok'] = 'Azul: vas bien'; ES['meter.warn'] = 'Amarillo: con cuidado'; ES['meter.bad'] = 'Rojo: te pasaste'; ES['meter.label'] = 'Ejemplos';
+  ES['hide.show'] = 'Mostrar montos'; ES['nav.label'] = 'Secciones'; ES['rail.label'] = 'Pantallas de la app'; ES['meter.ok'] = 'Azul: vas bien'; ES['meter.warn'] = 'Amarillo: con cuidado'; ES['meter.bad'] = 'Rojo: te pasaste'; ES['meter.label'] = 'Ejemplos';
 
   var lang = root.lang === 'en' ? 'en' : 'es';
   function t(key) { return (lang === 'en' ? EN : ES)[key] || ES[key] || ''; }
@@ -243,7 +243,7 @@
     var dir = i > current ? 1 : -1;
     current = i;
     caps.forEach(function (c, k) { c.classList.toggle('on', k === i); });
-    railItems.forEach(function (li, k) { li.classList.toggle('on', k === i); });
+    railItems.forEach(function (li, k) { li.classList.toggle('on', k === i); li.querySelector('button').setAttribute('aria-current', k === i ? 'true' : 'false'); });
     clearTimeout(swapT);
     if (reduce.matches) { showShot(i); return; }
     // The phone turns all the way round and comes back on the next screen (the swap happens while its back faces you).
@@ -253,6 +253,15 @@
     swapT = setTimeout(function () { showShot(i); }, 360);
   }
   railItems[0].classList.add('on');
+  // The buttons under the phone work like the app's tab bar: tap one and the page scrolls to that screen,
+  // so the phone turns round to it.
+  railItems.forEach(function (li, i) {
+    li.querySelector('button').addEventListener('click', function () {
+      var top = story.getBoundingClientRect().top + scrollY;
+      var span = story.offsetHeight - innerHeight;
+      scrollTo({ top: top + span * (i + 0.5) / caps.length, behavior: reduce.matches ? 'auto' : 'smooth' });
+    });
+  });
 
   var fmtCOP = function (v) { var s = Math.round(Math.abs(v)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return (v < 0 ? '−$' : '$') + s; };
   var BUDGET = 900000, FROM = 577000, TO = -84000, numKey = '';

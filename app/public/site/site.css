@@ -179,8 +179,11 @@ button.link-arrow { border: 0; background: none; font: inherit; cursor: pointer;
 .cap p { margin-top: 16px; font-size: 1.12rem; font-weight: 600; color: #b3b9cd; }
 .cap:nth-child(even) p { margin-left: auto; }
 .rail { position: absolute; bottom: 36px; left: 50%; translate: -50% 0; z-index: 2; display: flex; gap: 6px; list-style: none; margin: 0; padding: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
-.rail li { padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; color: #9199b3; transition: background-color 300ms ease, color 300ms ease; }
-.rail li.on { background: var(--band); color: #fff; }
+.rail li { display: flex; }
+.rail button { border: 0; background: transparent; cursor: pointer; padding: 8px 15px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 800; color: #b3b9cd; transition: background-color 300ms ease, color 300ms ease, transform 160ms var(--ease-out); }
+.rail button:active { transform: scale(0.95); }
+.rail li.on button { background: var(--band); color: #fff; }
+@media (hover: hover) and (pointer: fine) { .rail li:not(.on) button:hover { color: #fff; background: rgba(255, 255, 255, 0.1); } }
 
 /* ---------- The number: scroll and the week gets spent ---------- */
 .number { height: 260vh; position: relative; background: var(--band); color: #fff; }
@@ -335,7 +338,7 @@ html.js .hero .cta-row { animation: rise 700ms var(--ease-out) 200ms both; --fro
   .cap h2 { font-size: 1.7rem; }
   .cap p { font-size: 1rem; margin: 8px auto 0; }
   .rail { bottom: 24px; max-width: calc(100vw - 32px); overflow-x: auto; scrollbar-width: none; }
-  .rail li { padding: 5px 10px; font-size: 12px; white-space: nowrap; }
+  .rail button { padding: 7px 11px; font-size: 12px; white-space: nowrap; }
   .bento-grid { grid-template-columns: 1fr; }
   .tile-privacy, .tile-notes, .tile-dark, .tile-tour { grid-column: auto; grid-row: auto; }
   .duo { height: 240px; }
