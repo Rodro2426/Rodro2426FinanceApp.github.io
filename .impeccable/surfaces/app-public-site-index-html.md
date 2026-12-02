@@ -13,16 +13,18 @@ Chosen by the owner (2026-12-01) after the cobalt rebrand: "La banda que baja", 
 
 ## Direction contract
 
-THESIS: The page is the app. The cobalt band that crowns every tab of Pockets crowns every chapter of the page, reshaping to each tab's first block as you scroll, the way it does when you swipe in the phone. It refuses the split hero with a badge row and the grid of icon feature cards.
+Pinned by the owner (2026-12-02) after "La banda que baja" shipped and read as repetitive: "hazla con movimiento 3D como la página de Apple, que no sea tan repetitiva". The owner's brief beats the roll.
 
-OWN-WORLD: The app's own world after the rebrand: cobalt #2f4fe0 bands with 56px rounded bottoms owning whole regions, white (or Medianoche #070b1a in dark) below, the gold coin #FCD116 for the second line of the two big headlines (hero and close), the meter edge (blue #5a9cff, yellow #FCD116, red #ff5a5f) along the band's bottom, translucent white glass chips on the band, pastel pocket tints on the page (the details' icon tiles) and inside the real screens. Plus Jakarta Sans 800 at display sizes. Real app screenshots in a plain dark phone frame.
+THESIS: A product page for one real phone. The 3D iPhone stands up, turns between the app's tabs on a night stage, hands over to a number you watch get spent, then the details and a computer that opens. It refuses repeating one band per feature.
 
-STORY: See today's number on a real phone inside the band → each app tab as a chapter (Inicio, Bolsillos, Cuentas, Calendario, Análisis, Amigos; investments ride in Cuentas as they do in the app, because the sample data has no investments to show truthfully) under its own band → privacy, computer, little things → install in three steps → questions → close on a full cobalt band and open it.
+OWN-WORLD: White page (Medianoche #070b1a in dark), cobalt #2f4fe0 as the brand and the full-bleed number scene, a Medianoche story stage with a cobalt glow, the gold coin on the closing line, the meter's blue/yellow/red, bento tiles of mixed sizes (night, cobalt, pocket pastels). Plus Jakarta Sans 800. Real app screenshots in a 3D phone with a cobalt back.
 
-FIRST VIEWPORT: Desktop: one cobalt band ~78vh, nav inside it (white logo, ES/EN, theme, Entrar); left 6/12 headline ~88px white with the gold second line, one sentence, white Empezar gratis button and glass Ya tengo cuenta (both open the sign-in, the site's real action), with "Cómo instalarla" as a link in the facts line below; right a real phone with Home, standing in the band and crossing its bottom edge; the meter along the band's edge. The app's tab bar floats at the bottom of the viewport as the page menu. Phone: band with headline, sentence, actions, then the phone crossing the band edge.
+STORY: Headline and actions, phone stands up → the phone turns through Inicio, Bolsillos, Cuentas, Calendario, Análisis, Amigos → the week gets spent on screen → the details → on your computer → install → questions → close.
 
-FORM: The band that descends, structure 4 of 7 in the surface round. seed:73667a1c29a20da1
+FIRST VIEWPORT: Glass nav on top. Centred headline ~110px "Tu plata, en su lugar." with the cobalt second line, one sentence, Empezar gratis (cobalt) and Ya tengo cuenta (ghost), facts line with Cómo instalarla; the phone lying back in 3D at the bottom of the viewport.
 
-Signature interaction: the floating tab bar is the page's navigation; the active tab follows the chapter on screen, its pill slides like the app's, and each chapter's band grows from the previous band's height to its own as it arrives (scroll-driven, reduced motion: static).
+FORM: Owner-pinned product-page scroll scenes. seed: none (unavailable)
+
+Signature interaction: scroll-scrubbed 3D: the hero phone rises and faces you, the story phone spins 360° between tabs, the number counts down with the meter changing colour, the laptop opens. Reduced motion: static end states.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

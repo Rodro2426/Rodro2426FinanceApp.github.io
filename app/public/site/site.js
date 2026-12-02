@@ -1,4 +1,5 @@
-// POCKETS website: switches Spanish/English and light/dark, moves the tab bar with the chapters, signs in.
+// POCKETS website: builds the 3D phone, drives the scroll scenes (phone standing up, turning between tabs, the number
+// being spent, the computer opening), switches Spanish/English and light/dark, and signs in.
 (function () {
   'use strict';
   var root = document.documentElement;
@@ -28,7 +29,8 @@
     'hero.facts': 'Free · No app store · English and Spanish',
     'frag.bill.t': 'Spotify is due tomorrow', 'frag.bill.s': '$16.900 will be paid automatically from Visa Gold.',
     'frag.pocket': 'Transport', 'frag.pocket.s': 'left of $120.000', 'frag.settle.t': 'Laura pays you',
-    'rail.0': 'Home', 'rail.1': 'Pockets', 'rail.2': 'Accounts', 'rail.3': 'Calendar', 'rail.4': 'Insights', 'rail.6': 'Friends', 'nav.label': 'Sections',
+    'rail.0': 'Home', 'nav.number': 'Your number', 'num.h': 'Watch your week get spent.', 'det.3m': 'Light by day, Medianoche by night.',
+    'note.pay': 'Your quincena arrives today', 'note.card': 'Visa Gold is due on the 15th', 'rail.1': 'Pockets', 'rail.2': 'Accounts', 'rail.3': 'Calendar', 'rail.4': 'Insights', 'rail.6': 'Friends', 'nav.label': 'Sections',
     'meter.p': 'The bar along the bottom tells you how you are doing, in the colours of Colombia.', 'meter.label': 'Examples',
     'meter.ok': 'Blue: doing fine', 'meter.warn': 'Yellow: careful', 'meter.bad': 'Red: you went over',
     'hide.label': 'Safe to spend this week', 'hide.btn': 'Hide amounts', 'hide.show': 'Show amounts',
@@ -112,7 +114,7 @@
   ES['err.network'] = 'No hay conexión a internet. Intenta de nuevo cuando tengas.'; ES['err.popup'] = 'La ventana de Google se cerró o se bloqueó. Prueba con correo y contraseña.';
   ES['err.many'] = 'Demasiados intentos. Espera un minuto e intenta de nuevo.'; ES['err.other'] = 'Algo salió mal. Intenta de nuevo.';
   ES['theme.toDark'] = 'Cambiar a modo oscuro'; ES['theme.toLight'] = 'Cambiar a modo claro';
-  ES['hide.show'] = 'Mostrar montos'; ES['nav.label'] = 'Secciones'; ES['meter.label'] = 'Ejemplos';
+  ES['hide.show'] = 'Mostrar montos'; ES['nav.label'] = 'Secciones'; ES['meter.ok'] = 'Azul: vas bien'; ES['meter.warn'] = 'Amarillo: con cuidado'; ES['meter.bad'] = 'Rojo: te pasaste'; ES['meter.label'] = 'Ejemplos';
 
   var lang = root.lang === 'en' ? 'en' : 'es';
   function t(key) { return (lang === 'en' ? EN : ES)[key] || ES[key] || ''; }
@@ -135,8 +137,10 @@
   var themeBtn = document.getElementById('themeBtn');
   function theme() { return root.dataset.theme === 'dark' ? 'dark' : 'light'; }
   function applyShots() {
-    var dir = 'screens/' + lang + (theme() === 'dark' ? '-dark' : '') + '/';
-    document.querySelectorAll('img[data-shot]').forEach(function (img) { img.src = dir + img.dataset.shot + '.jpg'; });
+    document.querySelectorAll('img[data-shot]').forEach(function (img) {
+      var dark = img.dataset.fixed ? img.dataset.fixed === 'dark' : theme() === 'dark';
+      img.src = 'screens/' + lang + (dark ? '-dark' : '') + '/' + img.dataset.shot + '.jpg';
+    });
   }
   function themeLabel() { themeBtn.setAttribute('aria-label', t(theme() === 'dark' ? 'theme.toLight' : 'theme.toDark')); }
   function setTheme(next, save) {
@@ -163,45 +167,152 @@
     });
   });
 
+  /* ---------- The phone: a real 3D body ---------- */
+  // The phone's side: short strips standing round a w×h rounded rectangle, so it has a body from any angle.
+  function buildEdge(el, w, h, r, depth) {
+    var parts = [], STEPS = 6;
+    function strip(x, y, len, deg) { parts.push([x, y, len, deg]); }
+    strip(w / 2, 0, w - 2 * r, 0); strip(w, h / 2, h - 2 * r, 90); strip(w / 2, h, w - 2 * r, 180); strip(0, h / 2, h - 2 * r, 270);
+    [[w - r, r, -90], [w - r, h - r, 0], [r, h - r, 90], [r, r, 180]].forEach(function (c) {
+      for (var k = 0; k < STEPS; k++) {
+        var a = (c[2] + (k + 0.5) * 90 / STEPS) * Math.PI / 180;
+        strip(c[0] + r * Math.cos(a), c[1] + r * Math.sin(a), 2 * r * Math.sin(Math.PI / 4 / STEPS) * 1.08, c[2] + (k + 0.5) * 90 / STEPS + 90);
+      }
+    });
+    parts.forEach(function (p) {
+      var s = document.createElement('i'); s.className = 'edge';
+      s.style.width = p[2].toFixed(2) + 'px'; s.style.height = depth + 'px';
+      s.style.transform = 'translate3d(' + (p[0] - p[2] / 2).toFixed(2) + 'px,' + (p[1] - depth / 2).toFixed(2) + 'px,0) rotateZ(' + p[3].toFixed(2) + 'deg) rotateX(90deg)';
+      el.appendChild(s);
+    });
+  }
+  var turns = [];
+  var tpl = document.getElementById('phoneTpl');
+  document.querySelectorAll('.phone').forEach(function (ph) {
+    var turn = document.createElement('div'); turn.className = 'turn';
+    turn.appendChild(tpl.content.cloneNode(true));
+    var shots = turn.querySelector('.shots');
+    var names = ph.dataset.multi ? ph.dataset.multi.split(',') : [ph.dataset.shot];
+    names.forEach(function (n, i) {
+      var img = document.createElement('img');
+      img.dataset.shot = n; img.alt = ''; img.decoding = 'async';
+      if (i === 0) img.className = 'on'; else img.loading = 'lazy';
+      shots.appendChild(img);
+    });
+    buildEdge(turn, 300, 620, 54, 26);
+    ph.appendChild(turn);
+    turns.push(turn);
+  });
+  // Which side faces you decides whether the screen or the back shows.
+  function facesBack(turn) {
+    var m = new DOMMatrix(), e = turn, chain = [];
+    while (e && !e.classList.contains('story-stage') && !e.classList.contains('hero-stage')) { chain.unshift(e); e = e.parentElement; }
+    chain.forEach(function (x) { var tr = getComputedStyle(x).transform; if (tr && tr !== 'none') m = m.multiply(new DOMMatrix(tr)); });
+    return m.m33 < 0;
+  }
+  function refreshFacing(ms) {
+    var until = performance.now() + ms;
+    (function loop() { turns.forEach(function (t) { t.classList.toggle('facing-back', facesBack(t)); }); if (performance.now() < until) requestAnimationFrame(loop); })();
+  }
   applyLang();
 
-  /* ---------- Tab bar: the app's own, as the page menu ----------
-     The tab of the chapter on screen lights up and the pill slides to it, like the app when you change tabs. */
-  var bar = document.getElementById('tabbar');
-  var pill = bar.querySelector('.tab-pill');
-  var tabs = Array.prototype.slice.call(bar.querySelectorAll('a[data-tab]'));
-  var chapters = Array.prototype.slice.call(document.querySelectorAll('.ch'));
-  var onTab = null;
-  function placePill() {
-    var a = tabs.filter(function (x) { return x.dataset.tab === onTab; })[0];
-    if (!a) { pill.style.opacity = '0'; return; }
-    pill.style.opacity = '1';
-    pill.style.width = a.offsetWidth + 'px';
-    pill.style.transform = 'translateX(' + a.offsetLeft + 'px)';
+  /* ---------- Scroll scenes ---------- */
+  var nav = document.getElementById('nav');
+  var hero = document.querySelector('.hero'), heroCopy = document.querySelector('.hero-copy'), heroSticky = document.querySelector('.hero-sticky');
+  var story = document.getElementById('funciones'), spin = document.getElementById('spin'), storyRig = document.getElementById('storyRig');
+  var storyPhone = document.getElementById('storyPhone');
+  var caps = Array.prototype.slice.call(document.querySelectorAll('.cap'));
+  var railItems = Array.prototype.slice.call(document.querySelectorAll('#rail li'));
+  var numSec = document.getElementById('numero'), numBig = document.getElementById('numBig'), numState = document.getElementById('numState'), numMeter = document.getElementById('numMeter');
+  var laptop = document.getElementById('laptop'), desk = document.getElementById('computador');
+  var clamp = function (v) { return Math.max(0, Math.min(1, v)); };
+  // How far the page has scrolled through a tall section: 0 when it reaches the top, 1 when its end does.
+  function progress(sec) { var r = sec.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - innerHeight)); }
+
+  var current = 0, angle = 0, swapT = 0, wanted = 0;
+  function showShot(i) {
+    wanted = i;
+    var imgs = storyPhone.querySelectorAll('.shots img'), next = imgs[i];
+    next.loading = 'eager';
+    var swap = function () { if (wanted === i) imgs.forEach(function (img, k) { img.classList.toggle('on', k === i); }); };
+    if (next.complete && next.naturalWidth) swap();
+    else (next.decode ? next.decode() : Promise.reject()).then(swap, function () { next.addEventListener('load', swap, { once: true }); });
   }
-  function setTab(tab) {
-    if (tab === onTab) return;
-    onTab = tab;
-    tabs.forEach(function (a) { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
-    placePill();
+  function activate(i) {
+    if (i === current) return;
+    var dir = i > current ? 1 : -1;
+    current = i;
+    caps.forEach(function (c, k) { c.classList.toggle('on', k === i); });
+    railItems.forEach(function (li, k) { li.classList.toggle('on', k === i); });
+    clearTimeout(swapT);
+    if (reduce.matches) { showShot(i); return; }
+    // The phone turns all the way round and comes back on the next screen (the swap happens while its back faces you).
+    angle += 360 * dir;
+    spin.style.transform = 'rotateY(' + angle + 'deg)';
+    refreshFacing(1000);
+    swapT = setTimeout(function () { showShot(i); }, 360);
   }
-  // The chapter crossing the middle of the screen owns the bar; past the chapters (computer, install…) none does.
-  var seen = new Map();
-  var io = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) { seen.set(e.target, e.isIntersecting); });
-    var on = chapters.filter(function (c) { return seen.get(c); })[0];
-    setTab(on ? on.dataset.tab || null : null);
-  }, { rootMargin: '-50% 0px -49% 0px' });
-  chapters.forEach(function (c) { io.observe(c); });
-  setTab('home');
-  addEventListener('resize', placePill);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placePill);
+  railItems[0].classList.add('on');
+
+  var fmtCOP = function (v) { var s = Math.round(Math.abs(v)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return (v < 0 ? '−$' : '$') + s; };
+  var BUDGET = 900000, FROM = 577000, TO = -84000, numKey = '';
+  function frame() {
+    nav.classList.toggle('scrolled', scrollY > 8);
+    var still = reduce.matches;
+    // Hero: the phone lies back and stands up to face you; the words make room.
+    var hp = still ? 1 : progress(hero);
+    heroSticky.style.setProperty('--p', (1 - (1 - hp) * (1 - hp)).toFixed(3)); // eased: it rises fast, then settles
+    heroCopy.style.opacity = String(1 - clamp((hp - 0.08) / 0.3));
+    heroCopy.style.transform = 'translateY(' + (-hp * 90).toFixed(1) + 'px) scale(' + (1 - hp * 0.08).toFixed(3) + ')';
+    heroCopy.style.visibility = hp > 0.4 ? 'hidden' : '';
+    // Story: which tab is showing, and a slow sway while you scroll.
+    var sp = progress(story);
+    activate(Math.min(caps.length - 1, Math.floor(sp * caps.length * 0.999)));
+    if (!still) {
+      storyRig.style.setProperty('--ry', (Math.sin(sp * 6) * 14 - 8).toFixed(2) + 'deg');
+      storyRig.style.setProperty('--rx', (5 + Math.cos(sp * 5) * 4).toFixed(2) + 'deg');
+    }
+    // The number: the week gets spent as you scroll; the meter fills and turns yellow, then red.
+    var np = still ? 0.18 : clamp(progress(numSec) * 1.15);
+    var left = FROM + (TO - FROM) * np, spent = BUDGET - left, ratio = left / BUDGET;
+    numBig.textContent = fmtCOP(Math.round(left / 1000) * 1000);
+    numMeter.style.width = (clamp(spent / BUDGET) * 100).toFixed(1) + '%';
+    var key = left < 0 ? 'meter.bad' : ratio < 0.3 ? 'meter.warn' : 'meter.ok';
+    if (key !== numKey) {
+      numKey = key; numState.dataset.i18n = key; numState.textContent = t(key);
+      numMeter.style.backgroundColor = key === 'meter.bad' ? 'var(--meter-bad)' : key === 'meter.warn' ? 'var(--meter-warn)' : 'var(--meter-ok)';
+    }
+    // The computer opens as it comes up.
+    if (laptop) {
+      var r = desk.getBoundingClientRect(), d = still ? 1 : clamp((innerHeight - r.top) / (innerHeight * 0.9));
+      laptop.style.setProperty('--d', d.toFixed(3));
+    }
+  }
+  var queued = false;
+  function onScroll() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; frame(); }); } }
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+  frame();
+  // Warm the story's screens once it is close, so turns never show a blank screen.
+  new IntersectionObserver(function (entries, o) {
+    if (entries.some(function (e) { return e.isIntersecting; })) { storyPhone.querySelectorAll('.shots img').forEach(function (img) { img.loading = 'eager'; }); o.disconnect(); }
+  }, { rootMargin: '800px 0px' }).observe(story);
+
+  /* ---------- Bento tiles lean toward the pointer ---------- */
+  if (finePointer.matches && !reduce.matches) document.querySelectorAll('.tilt').forEach(function (tile) {
+    tile.addEventListener('pointermove', function (e) {
+      var r = tile.getBoundingClientRect();
+      tile.style.setProperty('--ty', (((e.clientX - r.left) / r.width - 0.5) * 8).toFixed(2) + 'deg');
+      tile.style.setProperty('--tx', (-((e.clientY - r.top) / r.height - 0.5) * 8).toFixed(2) + 'deg');
+    });
+    tile.addEventListener('pointerleave', function () { tile.style.setProperty('--tx', '0deg'); tile.style.setProperty('--ty', '0deg'); });
+  });
 
   /* ---------- Privacy: hide amounts, as in the app ---------- */
   var hideBtn = document.getElementById('hideBtn'), hideNum = document.getElementById('hideNum');
   var hidden = false;
   function hideLabel() { hideBtn.querySelector('span').textContent = t(hidden ? 'hide.show' : 'hide.btn'); }
-  window.__hideLang = hideLabel;
+  window.__hideLang = function () { hideLabel(); if (numKey) numState.textContent = t(numKey); };
   hideBtn.addEventListener('click', function () {
     hidden = !hidden;
     hideNum.classList.toggle('hidden', hidden);
