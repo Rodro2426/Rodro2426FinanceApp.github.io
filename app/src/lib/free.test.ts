@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import type { Bill, Data, Pocket } from './types';
 import { ctxAt } from './dates';
 import { emptyData, sampleData } from './seed';
-import { freeMode, freeView, livePockets, toggleFreePart } from './free';
-import { monthSummary, splitAmong } from './plan';
+import { coverView, freeMode, freeView, livePockets, resetFreeParts, toggleFreePart } from './free';
+import { applyOccurrence, undoOccurrence } from './schedule';
+import { monthSummary, pocketToSpend, splitAmong } from './plan';
 
 const exp = (id: string, amt: number, date: string, extra = {}) => ({ id, ts: 1, p: '', a: 'bank', amt, note: id, date, tags: [], cat: 'Other', sub: '', ...extra });
 const bill = (id: string, amt: number, dueDay: number, extra: Partial<Bill> = {}): Bill => ({ id, name: id, kind: 'Bill', amt, dueDay, hue: 1, paidMonths: [], ...extra });
@@ -41,7 +42,9 @@ describe('freeView: month', () => {
     const v = freeView(d, c);
     expect([v.cash, v.cards, v.billsLeft, v.spent]).toEqual([2500000, 300000, 180000, 320000]);
     expect(v.bills).toBe(1020000 + 180000);
-    expect(v.left).toBe(2500000 - 300000 - 180000);
+    // The 4.500.000 income due on the 1st hasn't arrived this month: it's money still to come.
+    expect(v.parts.find(p => p.key === 'income:sal')).toMatchObject({ amt: 4500000, on: true, due: '2026-12-01' });
+    expect(v.left).toBe(2500000 + 4500000 - 300000 - 180000);
     expect(v.budget).toBe(v.left + 320000);
     expect(v.daysLeft).toBe(22);
     expect(v.today.budget).toBeCloseTo((v.left + 20000) / 22);
@@ -182,6 +185,123 @@ describe('freeView: what you owe people, what they owe you, and lines switched o
     d = { ...d, ...toggleFreePart(d, 'debt:ana') };
     expect(freeView(d, c).left).toBe(1000000 - 200000 - 100000 - 30000 + 80000);
     expect(d.settings.freeOff).toEqual(['acct:save']);
+  });
+});
+
+describe('coverView: with pockets, what is left at the end of the month', () => {
+  const d0 = () => world({
+    accounts: [acct('bank', 2000000), acct('visa', 300000, { kind: 'Card', type: 'card' })],
+    pockets: [P('food', 100000), P('fun', 50000), P('rest', 40000, { off: true })],
+    bills: [bill('luz', 120000, 20), bill('gym', 90000, 25, { pocket: 'fun' }), bill('old', 70000, 3, { paidMonths: ['2026-12'] })],
+    debts: [{ id: 'leo', ts: 1, dir: 'owe', name: 'Leo', amt: 50000, date: '2026-12-01', pays: [] }]
+  });
+  it('accounts − cards − bills − debts − what each pocket that is on still has to spend; a bill tied to a pocket is not taken twice', () => {
+    const d = d0(), v = coverView(d, c);
+    const toSpend = (id: string) => pocketToSpend(d, id, c);
+    expect(v.parts.map(p => p.key)).toEqual(['acct:bank', 'acct:visa', 'bill:luz', 'debt:leo', 'pocket:food', 'pocket:fun']);
+    expect(v.parts.find(p => p.key === 'pocket:food')!.amt).toBeCloseTo(-toSpend('food'));
+    expect(v.left).toBeCloseTo(2000000 - 300000 - 120000 - 50000 - toSpend('food') - toSpend('fun'));
+    expect(v.to).toBe('2026-12-31');
+  });
+  it('a pocket left out of the summary stops counting', () => {
+    let d = d0();
+    const before = coverView(d, c).left, food = pocketToSpend(d, 'food', c);
+    d = { ...d, ...toggleFreePart(d, 'pocket:food') };
+    expect(coverView(d, c).left).toBeCloseTo(before + food);
+  });
+  it('without pockets (month mode) the gym bill is a bill again', () => {
+    const d = d0();
+    expect(freeView({ ...d, settings: { ...d.settings, noPockets: true } }, c).parts.some(p => p.key === 'bill:gym')).toBe(true);
+  });
+  it('a bill tied to a pocket bigger than what that pocket has left still counts in full', () => {
+    // food has 100000 and nothing spent; the 500000 bill is paid from it, so 500000 will leave, not 100000.
+    const d = world({ pockets: [P('food', 100000)], bills: [bill('rent', 500000, 20, { pocket: 'food' })] });
+    expect(coverView(d, c).left).toBe(1000000 - Math.max(pocketToSpend(d, 'food', c), 500000));
+    expect(coverView(d, c).left).toBe(500000);
+  });
+  it('a bill tied to a pocket that is off or deleted is a bill line; the off pocket adds no line', () => {
+    const d = world({ pockets: [P('a', 100000), P('off', 100000, { off: true })], expenses: [exp('x', 900000, '2026-12-03', { p: 'a' })],
+      bills: [bill('b1', 30000, 20, { pocket: 'off' }), bill('b2', 40000, 21, { pocket: 'gone' })] });
+    const v = coverView(d, c);
+        expect(v.parts.map(p => p.key)).toEqual(['acct:bank', 'bill:b1', 'bill:b2', 'pocket:a']);
+    expect(v.left).toBeCloseTo(1000000 - 70000 - pocketToSpend(d, 'a', c));
+  });
+  it('matches monthSummary.real when there are no bills, debts or cards', () => {
+    const d = world({ pockets: [P('a', 100000), P('b', 50000, { period: 'half' })], expenses: [exp('x', 20000, '2026-12-03', { p: 'a' })] });
+    expect(coverView(d, c).left).toBeCloseTo(-monthSummary(d, c).real);
+  });
+});
+
+describe('income still to come, the next one, and cards by statement', () => {
+  const inc = (id: string, amt: number, dueDay: number, extra: Partial<Bill> = {}) => bill(id, amt, dueDay, { kind: 'Income', ...extra });
+  it('income not arrived yet counts; income already here shows the next month, off until switched on', () => {
+    let d = world({ accounts: [acct('bank', 1000000)], bills: [inc('q1', 2000000, 1, { paidMonths: ['2026-12'] }), inc('q2', 2000000, 16)] });
+    let v = freeView(d, c);
+    expect(v.parts.filter(p => p.kind === 'income' || p.kind === 'next').map(p => [p.key, p.due, p.on])).toEqual([['next:q1', '2027-01-01', false], ['income:q2', '2026-12-16', true]]);
+    expect(v.left).toBe(3000000);
+    d = { ...d, ...toggleFreePart(d, 'next:q1') };
+    v = freeView(d, c);
+    expect(v.left).toBe(5000000);
+    expect(d.settings.freeOn).toEqual(['next:q1']);
+    d = { ...d, ...toggleFreePart(d, 'income:q2') };
+    expect(freeView(d, c).left).toBe(3000000);
+    d = { ...d, ...resetFreeParts(d) };
+    expect(freeView(d, c).left).toBe(3000000);
+  });
+  it('an income that starts later this month waits for next month', () => {
+    const d = world({ accounts: [acct('bank', 0)], bills: [inc('new', 900000, 1, { start: '2026-12-10' })] });
+    expect(freeView(d, c).parts.map(p => [p.key, p.due, p.on])).toEqual([['acct:bank', undefined, true], ['next:new', '2027-01-01', false]]);
+  });
+  it('a card with cutoff and pay-by days: this statement and the next one, each with its dates', () => {
+    // Cutoff on the 25th, pay by the 10th. Today Dec 10: the Nov 25 statement is due today; what was bought after it goes on the Dec 25 one, due Jan 10.
+    const d = world({ accounts: [acct('bank', 1000000), acct('visa', 500000, { kind: 'Card', type: 'card', cutDay: 25, payDay: 10 })],
+      expenses: [exp('late', 200000, '2026-11-30', { a: 'visa' })] });
+    const cards = freeView(d, c).parts.filter(p => p.kind === 'card');
+    expect(cards.map(p => [p.key, p.amt, p.stage, p.cut, p.due])).toEqual([
+      ['acct:visa', -300000, 'statement', '2026-11-25', '2026-12-10'], ['later:visa', -200000, 'later', '2026-12-25', '2027-01-10']]);
+    expect(freeView(d, c).left).toBe(1000000 - 500000);
+  });
+  it('income arriving on its own: pending before, next month after, never both; skipped, not-mine account, quincena, day 31, USD', () => {
+    const q = (id: string, day: number) => inc(id, 2000000, day, { auto: true, acct: 'bank' });
+    let d = world({ accounts: [acct('bank', 0)], bills: [q('q1', 1), q('q2', 31)] });
+    const on = (x: Data) => freeView(x, c).parts.filter(p => p.kind === 'income' || p.kind === 'next').map(p => p.key);
+    expect(on(d)).toEqual(['income:q1', 'income:q2']);
+    // q1 lands: the account rises by exactly the line that disappears (total unchanged).
+    const before = freeView(d, c).left;
+    d = { ...d, ...applyOccurrence(d, d.bills[0], '2026-12', '2026-12-01') };
+    expect(on(d)).toEqual(['next:q1', 'income:q2']);
+    expect(freeView(d, c).left).toBe(before);
+    // q2 is on day 31 in a 30-day month: it is due on the 30th.
+    expect(freeView(d, ctxAt('2026-11-10')).parts.find(p => p.key === 'income:q2')?.due).toBe('2026-11-30');
+    // Undone (skipped): nothing is pending any more, the next one shows instead.
+    d = { ...d, ...undoOccurrence(d, d.bills[0], '2026-12') };
+    expect(on(d)).toEqual(['next:q1', 'income:q2']);
+    // Paid into an account that isn't mine: no line.
+    expect(on({ ...d, accounts: [acct('bank', 0, { notMine: true })] })).toEqual([]);
+  });
+  it('salary lines follow "this month came in different"; USD income is counted in pesos', () => {
+    const d = world({ accounts: [acct('bank', 0)], incomeStr: '4000000', monthIncome: { '2026-12': { amt: 5000000, from: '2026-12-01', adj: {} } },
+      bills: [inc('s1', 0, 1, { salary: true }), inc('s2', 0, 16, { salary: true })] });
+    expect(freeView(d, c).parts.filter(p => p.kind === 'income').map(p => p.amt)).toEqual([2500000, 2500000]);
+    const u = world({ accounts: [acct('bank', 0)], bills: [inc('usd', 100, 20, { currency: 'USD' } as Partial<Bill>)] });
+    expect(freeView(u, c).parts.find(p => p.key === 'income:usd')!.amt).toBeGreaterThan(100);
+  });
+  it('card lines always add up to the balance; none for a paid card; one line with only a cutoff or only a pay-by day', () => {
+    const v = (extra: Record<string, unknown>, bal: number, ex: ReturnType<typeof exp>[] = []) =>
+      freeView(world({ accounts: [acct('bank', 0), acct('visa', bal, { kind: 'Card', type: 'card', ...extra })], expenses: ex }), c).parts.filter(p => p.kind === 'card');
+    const sum = (l: { amt: number }[]) => l.reduce((a, p) => a + p.amt, 0);
+    // Statement already paid in full, only post-cutoff purchases owed: just the later line.
+    const later = v({ cutDay: 25, payDay: 10 }, 100000, [exp('x', 100000, '2026-12-01', { a: 'visa' })]);
+    expect(later.map(p => p.key)).toEqual(['later:visa']);
+    expect(sum(later)).toBe(-100000);
+    // Overdue statement (pay-by day 5 passed on Dec 5): still a line, due in the past, balance intact.
+    const od = v({ cutDay: 25, payDay: 5 }, 250000, [exp('x', 50000, '2026-12-02', { a: 'visa' })]);
+    expect(od.map(p => [p.key, p.due])).toEqual([['acct:visa', '2026-12-05'], ['later:visa', '2027-01-05']]);
+    expect(sum(od)).toBe(-250000);
+    expect(v({ cutDay: 25 }, 70000).map(p => [p.key, p.amt])).toEqual([['acct:visa', -70000]]);
+    expect(v({ payDay: 25 }, 70000).map(p => [p.key, p.amt])).toEqual([['acct:visa', -70000]]);
+    expect(v({ cutDay: 25, payDay: 10 }, 0)).toEqual([]);
+    expect(v({ cutDay: 25, payDay: 10 }, -5000)).toEqual([]);
   });
 });
 

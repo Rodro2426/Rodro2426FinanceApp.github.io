@@ -1,9 +1,13 @@
 import type { Data } from './types';
 import { daysBetween, lastOfMonth, weekPart, type Ctx } from './dates';
+
+const nextMonthKey = (m: string) => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`; };
 import { livePockets, myAccounts, myExpenses } from './derive';
 import { approxLocal, dueDate, notMine } from './schedule';
 import { debtsOf, isOpen, leftOf } from './debts';
-import { cardCycle } from './cards';
+import { pocketToSpend } from './plan';
+import { cardCycle, payAfter, payDayOf } from './cards';
+import { salaryShare } from './salary';
 
 export { livePockets };
 
@@ -20,11 +24,16 @@ export function freeMode(d: Data, c: Ctx): 'pockets' | 'month' | 'trip' {
 }
 
 /**
- * One line of the month's free-money summary: an account, a person who owes you, a card, a bill still to pay, or a person
- * you owe. `amt` is signed (+ you have it, − it will leave), `due` is when (card pay-by day, bill due day, debt due date).
- * Off lines (settings.freeOff, by `key`) are shown but don't count.
+ * One line of the money summary: an account, income still to come this month (`income`) or the next one after it
+ * (`next`), a person who owes you, a card (with a cutoff day, split into this `statement` and the `later` one), a bill
+ * still to pay, a person you owe, or a pocket. `amt` is signed (+ you have it, − it will leave); `due` is when it lands or
+ * has to be paid, `cut` the card's cutoff. Lines count unless switched off (settings.freeOff); `next` lines are the
+ * other way round, off unless switched on (settings.freeOn), so a future month never sneaks into this one.
  */
-export interface FreePart { key: string; kind: 'acct' | 'owed' | 'card' | 'bill' | 'iowe'; ref: string; name: string; amt: number; due?: string; on: boolean }
+export interface FreePart { key: string; kind: 'acct' | 'income' | 'next' | 'owed' | 'card' | 'bill' | 'iowe' | 'pocket'; ref: string; name: string; amt: number; due?: string; cut?: string; stage?: 'statement' | 'later'; on: boolean }
+
+/** Whether a line counts when nobody has touched it. */
+export const onByDefault = (key: string) => !key.startsWith('next:');
 
 export interface FreeView {
   kind: 'month' | 'trip'; from: string; to: string;
@@ -62,27 +71,8 @@ export function freeView(d: Data, c: Ctx): FreeView {
   const cash = accts.filter(a => a.type !== 'card').reduce((x, a) => x + a.bal, 0);
   const cards = accts.filter(a => a.type === 'card').reduce((x, a) => x + Math.max(0, a.bal), 0);
   const income = v ? v.amt : 0;
-  let bills = 0, billsLeft = 0;
-  const unpaid: { id: string; name: string; amt: number; due: string }[] = [];
-  if (!v) for (const b of d.bills) {
-    if (b.kind === 'Income' || b.kind === 'CardPayment' || notMine(b)) continue;
-    const due = dueDate(b, c.month), paid = b.paidMonths.includes(c.month);
-    if (b.start && due < b.start && !paid) continue;
-    // A paid bill counts what was really charged (a dollar bill's TRM may differ from today's).
-    const charged = myExpenses(d).filter(e => e.ruleId === b.id && e.ruleMonth === c.month);
-    const amt = paid && charged.length ? charged.reduce((a, e) => a + e.amt, 0) : approxLocal(d, b);
-    bills += amt;
-    if (!paid) { billsLeft += amt; unpaid.push({ id: b.id, name: b.name, amt, due }); }
-  }
-  const off = new Set(d.settings.freeOff ?? []), open = debtsOf(d).filter(isOpen);
-  const debt = (dir: 'owed' | 'owe') => open.filter(x => x.dir === dir).map(x => ({ key: 'debt:' + x.id, kind: dir === 'owed' ? 'owed' as const : 'iowe' as const, ref: x.id, name: x.name, amt: dir === 'owed' ? leftOf(x) : -leftOf(x), due: x.due }));
-  const parts: FreePart[] = v ? [] : [
-    ...accts.filter(a => a.type !== 'card').map(a => ({ key: 'acct:' + a.id, kind: 'acct' as const, ref: a.id, name: a.name, amt: a.bal })),
-    ...debt('owed'),
-    ...accts.filter(a => a.type === 'card' && a.bal > 0.004).map(a => ({ key: 'acct:' + a.id, kind: 'card' as const, ref: a.id, name: a.name, amt: -a.bal, due: cardCycle(d, a, c.today).due ?? undefined })),
-    ...unpaid.sort((a, b) => (a.due < b.due ? -1 : 1)).map(b => ({ key: 'bill:' + b.id, kind: 'bill' as const, ref: b.id, name: b.name, amt: -b.amt, due: b.due })),
-    ...debt('owe')
-  ].map(x => ({ ...x, on: !off.has(x.key) }));
+  const bl = v ? { bills: 0, billsLeft: 0 } : billsOf(d, c), { bills, billsLeft } = bl;
+  const parts: FreePart[] = v ? [] : moneyParts(d, c);
   const left = v ? income - spent : parts.filter(x => x.on).reduce((a, x) => a + x.amt, 0), budget = left + spent;
   const daysLeft = Math.max(1, daysBetween(c.today, to) + 1);
   const todayBudget = Math.max(0, (left + spentToday) / daysLeft);
@@ -95,8 +85,85 @@ export function freeView(d: Data, c: Ctx): FreeView {
     week: { budget: weekBudget, spent: spentWeek, left: weekBudget - spentWeek, from: wFrom, to: wTo, daysLeft: daysBetween(c.today, wTo) + 1 } };
 }
 
-/** Switches one line of the month's summary on or off. */
+/** Switches one line of the summary on or off (a `next` line is kept in freeOn, every other one in freeOff). */
 export const toggleFreePart = (d: Data, key: string): Partial<Data> => {
-  const off = d.settings.freeOff ?? [];
-  return { settings: { ...d.settings, freeOff: off.includes(key) ? off.filter(k => k !== key) : [...off, key] } };
+  const k = onByDefault(key) ? 'freeOff' : 'freeOn', list = d.settings[k] ?? [];
+  return { settings: { ...d.settings, [k]: list.includes(key) ? list.filter(x => x !== key) : [...list, key] } };
 };
+/** Every line back as it comes: counted, except the next month's income. */
+export const resetFreeParts = (d: Data): Partial<Data> => ({ settings: { ...d.settings, freeOff: [], freeOn: [] } });
+
+/** This month's bills and subscriptions (yours): all of them (paid at what was charged) and the ones still to pay. */
+function billsOf(d: Data, c: Ctx) {
+  let bills = 0, billsLeft = 0;
+  const unpaid: { id: string; name: string; amt: number; due: string; pocket?: string }[] = [];
+  for (const b of d.bills) {
+    if (b.kind === 'Income' || b.kind === 'CardPayment' || notMine(b)) continue;
+    const due = dueDate(b, c.month), paid = b.paidMonths.includes(c.month);
+    if (b.start && due < b.start && !paid) continue;
+    // A paid bill counts what was really charged (a dollar bill's TRM may differ from today's).
+    const charged = myExpenses(d).filter(e => e.ruleId === b.id && e.ruleMonth === c.month);
+    const amt = paid && charged.length ? charged.reduce((a, e) => a + e.amt, 0) : approxLocal(d, b);
+    bills += amt;
+    if (!paid) { billsLeft += amt; unpaid.push({ id: b.id, name: b.name, amt, due, pocket: b.pocket }); }
+  }
+  return { bills, billsLeft, unpaid };
+}
+
+/**
+ * The lines of the money summary, each on its own: your accounts, people who owe you, your cards, bills still to pay,
+ * people you owe. With `pockets`, also what each pocket that's on still has to spend this month; a bill tied to one of
+ * those pockets is left out of the bills, because its pocket already holds that money.
+ */
+function moneyParts(d: Data, c: Ctx, pockets = false): FreePart[] {
+  const accts = myAccounts(d), off = new Set(d.settings.freeOff ?? []), on = new Set(d.settings.freeOn ?? []), open = debtsOf(d).filter(isOpen);
+  const live = new Set(pockets ? livePockets(d).map(p => p.id) : []), unpaid = billsOf(d, c).unpaid;
+  // A bill tied to a pocket that's on is paid out of it, but it can be bigger than what the pocket has left: count the bigger.
+  const owed = (id: string) => Math.max(pocketToSpend(d, id, c), unpaid.filter(b => b.pocket === id).reduce((a, b) => a + b.amt, 0));
+  const debt = (dir: 'owed' | 'owe') => open.filter(x => x.dir === dir).map(x => ({ key: 'debt:' + x.id, kind: dir === 'owed' ? 'owed' as const : 'iowe' as const, ref: x.id, name: x.name, amt: dir === 'owed' ? leftOf(x) : -leftOf(x), due: x.due }));
+  return [
+    ...accts.filter(a => a.type !== 'card').map(a => ({ key: 'acct:' + a.id, kind: 'acct' as const, ref: a.id, name: a.name, amt: a.bal })),
+    ...incomeParts(d, c),
+    ...debt('owed'),
+    ...accts.filter(a => a.type === 'card' && a.bal > 0.004).flatMap(a => cardParts(d, a, c.today)),
+    ...unpaid.filter(b => !(b.pocket && live.has(b.pocket))).sort((a, b) => (a.due < b.due ? -1 : 1)).map(b => ({ key: 'bill:' + b.id, kind: 'bill' as const, ref: b.id, name: b.name, amt: -b.amt, due: b.due })),
+    ...debt('owe'),
+    ...(pockets ? livePockets(d).map(p => ({ key: 'pocket:' + p.id, kind: 'pocket' as const, ref: p.id, name: p.name, amt: -owed(p.id), due: lastOfMonth(c.today) })).filter(x => x.amt < -0.004) : [])
+  ].map((x: Omit<FreePart, 'on'>) => ({ ...x, on: onByDefault(x.key) ? !off.has(x.key) : on.has(x.key) }));
+}
+
+/**
+ * Income items (the salary, a monthly freelance…): one that hasn't arrived yet this month is money still to come;
+ * one that already arrived shows its next payment (next month), off unless switched on, to try how that month would look.
+ */
+function incomeParts(d: Data, c: Ctx): Omit<FreePart, 'on'>[] {
+  const next = nextMonthKey(c.month);
+  const amtIn = (b: Data['bills'][number], m: string) => (b.salary ? salaryShare(d, b, m) : approxLocal(d, b));
+  // Income paid into an account that isn't yours never reaches the summary.
+  return d.bills.filter(b => b.kind === 'Income' && !d.accounts.some(a => a.id === b.acct && a.notMine)).sort((a, b) => a.dueDay - b.dueDay).flatMap((b): Omit<FreePart, 'on'>[] => {
+    const due = dueDate(b, c.month), counts = !b.start || due >= b.start;
+    if (counts && !b.paidMonths.includes(c.month) && !(b.skipMonths || []).includes(c.month)) return [{ key: 'income:' + b.id, kind: 'income', ref: b.id, name: b.name, amt: amtIn(b, c.month), due }];
+    const nd = dueDate(b, next);
+    return b.start && nd < b.start ? [] : [{ key: 'next:' + b.id, kind: 'next', ref: b.id, name: b.name, amt: amtIn(b, next), due: nd }];
+  }).filter(x => x.amt > 0.004);
+}
+
+/** A card with both a cutoff and a pay-by day is two lines: this statement (pay by its day) and what goes on the next one. */
+function cardParts(d: Data, a: Data['accounts'][number], today: string): Omit<FreePart, 'on'>[] {
+  const cy = cardCycle(d, a, today);
+  if (!cy.cycle) return [{ key: 'acct:' + a.id, kind: 'card', ref: a.id, name: a.name, amt: -a.bal, due: cy.due ?? undefined }];
+  const laterDue = payAfter(payDayOf(a), cy.nextCut!);
+  return [
+    ...(cy.statement > 0.004 ? [{ key: 'acct:' + a.id, kind: 'card' as const, ref: a.id, name: a.name, amt: -cy.statement, due: cy.due ?? undefined, cut: cy.lastCut ?? undefined, stage: 'statement' as const }] : []),
+    ...(cy.later > 0.004 ? [{ key: 'later:' + a.id, kind: 'card' as const, ref: a.id, name: a.name, amt: -cy.later, due: laterDue, cut: cy.nextCut ?? undefined, stage: 'later' as const }] : [])
+  ];
+}
+
+/**
+ * With pockets: what's left over at the end of the month after paying what's still due and spending what every pocket
+ * still has this month. Negative: your pockets promise more than you have.
+ */
+export function coverView(d: Data, c: Ctx) {
+  const parts = moneyParts(d, c, true);
+  return { parts, left: parts.filter(p => p.on).reduce((a, p) => a + p.amt, 0), to: lastOfMonth(c.today) };
+}

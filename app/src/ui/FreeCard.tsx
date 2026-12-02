@@ -2,12 +2,14 @@
 // a heavy rule, and the result. In "Just the month" both groups start folded (a big total with an arrow); open one to
 // see every account, person, card, bill and debt on its own line, and tap a line to leave it out and try a scenario.
 import { useState, type ReactNode } from 'react';
-import { toggleFreePart, type FreePart, type FreeView } from '../lib/free';
-import { setData, useApp } from '../lib/store';
-import { fmt, plural } from '../lib/derive';
+import { coverView, onByDefault, resetFreeParts, toggleFreePart, type FreePart, type FreeView } from '../lib/free';
+import { findMismatches } from '../lib/plan';
+import { openSheet, setData, useApp } from '../lib/store';
+import { ctxOf, fmt, liveStats, plural, pocketStats } from '../lib/derive';
 import { monthName, shortDate, todayISO } from '../lib/dates';
 import { LINE, RED, ink, tint } from '../lib/constants';
-import { AcctBadge, BillBadge } from './bits';
+import { AcctBadge, BillBadge, PocketDot } from './bits';
+import { IconTile } from './HomeBoxes';
 import * as I from './icons';
 
 const money = (n: number) => (n > 0 ? '+' : '') + fmt(n);
@@ -20,14 +22,26 @@ const Tick = ({ on }: { on: boolean }) => (
 );
 
 /** What a line is, in words: the account type, the card's pay-by day, the bill's due day, who owes whom. */
-function useLine(p: FreePart, today: string): { badge: ReactNode; sub: string; late: boolean } {
+function useLine(p: FreePart, today: string): { badge: ReactNode; sub: string; sub2?: string; late: boolean } {
   const { data: d } = useApp();
   const late = !!p.due && p.due < today;
   if (p.kind === 'acct' || p.kind === 'card') {
     const a = d.accounts.find(x => x.id === p.ref);
     const badge = <AcctBadge photo={a?.photo} initial={p.name.trim().charAt(0).toUpperCase()} size={34} radius={11} bg={tint(a?.hue ?? 250)} color={ink(a?.hue ?? 250)} fs={14} bank={p.name} />;
     if (p.kind === 'acct') return { badge, sub: a?.kind ?? '', late: false };
+    // A card with a cutoff day: this statement (pay by its day) and what goes on the next one, each with its dates.
+    if (p.stage === 'later') return { badge, sub: `Next statement: pay by ${shortDate(p.due!)}`, sub2: `Cuts on ${shortDate(p.cut!)}`, late: false };
+    if (p.stage === 'statement') return { badge, sub: late ? `This statement: overdue since ${shortDate(p.due!)}` : `This statement: pay by ${shortDate(p.due!)}`, sub2: `Cut on ${shortDate(p.cut!)}`, late };
     return { badge, sub: p.due ? (late ? `Overdue since ${shortDate(p.due)}` : `Pay by ${shortDate(p.due)}`) : 'Credit card', late };
+  }
+  if (p.kind === 'income' || p.kind === 'next') {
+    const badge = <IconTile code="pk:money" size={34} bg="var(--safe-g-bg)" color="var(--safe-g-label)" />;
+    if (p.kind === 'next') return { badge, sub: `Next pay, arrives ${shortDate(p.due!)}`, sub2: 'Tick it to count it', late: false };
+    return { badge, sub: late ? `Should have arrived ${shortDate(p.due!)}` : `Arrives ${shortDate(p.due!)}`, late: false };
+  }
+  if (p.kind === 'pocket') {
+    const st = pocketStats(d, p.ref, ctxOf(d));
+    return { badge: st ? <PocketDot st={st} size={34} fs={16} bg={tint(st.hue)} color={ink(st.hue)} radius={11} /> : null, sub: st?.period === 'month' ? 'Every month' : st?.period === 'half' ? 'Every 15 days' : 'Every week', late: false };
   }
   if (p.kind === 'bill') {
     const b = d.bills.find(x => x.id === p.ref);
@@ -38,19 +52,23 @@ function useLine(p: FreePart, today: string): { badge: ReactNode; sub: string; l
   return { badge, sub, late };
 }
 
+/** A line: tick, badge, the name with its amount on the right, and underneath, with the whole width, what it is and when. */
 function PartRow({ p, last, today }: { p: FreePart; last: boolean; today: string }) {
-  const { badge, sub, late } = useLine(p, today);
+  const { badge, sub, sub2, late } = useLine(p, today);
   return (
     <button role="checkbox" aria-checked={p.on} aria-label={`Count ${p.name}`} onClick={() => setData(x => toggleFreePart(x, p.key))} className="hv-n100"
       style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', border: 0, borderBottom: last ? 0 : `1px solid ${LINE}`, background: 'transparent', color: 'var(--color-text)', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
       <Tick on={p.on} />
       <span style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0, opacity: p.on ? 1 : 0.45, transition: 'opacity .18s' }}>
         {badge}
-        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
-          {sub && <span style={{ fontSize: 12, fontWeight: late ? 700 : 500, color: late ? RED : 'var(--color-neutral-700)' }}>{sub}</span>}
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <span style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+            <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', textDecoration: p.on ? 'none' : 'line-through' }}>{money(p.amt)}</span>
+          </span>
+          {sub && <span style={{ fontSize: 12, lineHeight: 1.35, fontWeight: late ? 700 : 500, color: late ? RED : 'var(--color-neutral-700)' }}>{sub}</span>}
+          {sub2 && <span style={{ fontSize: 12, lineHeight: 1.35, color: 'var(--color-neutral-700)' }}>{sub2}</span>}
         </span>
-        <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', textDecoration: p.on ? 'none' : 'line-through' }}>{money(p.amt)}</span>
       </span>
     </button>
   );
@@ -59,7 +77,7 @@ function PartRow({ p, last, today }: { p: FreePart; last: boolean; today: string
 /** A folded group: its name, what's in it in plain words, its total (only lines that count) and an arrow. Open, every line. */
 function Group({ title, parts, counts, today, line }: { title: string; parts: FreePart[]; counts: string[]; today: string; line?: boolean }) {
   const [open, setOpen] = useState(false);
-  const total = parts.filter(p => p.on).reduce((a, p) => a + p.amt, 0), off = parts.filter(p => !p.on).length;
+  const total = parts.filter(p => p.on).reduce((a, p) => a + p.amt, 0), off = parts.filter(p => !p.on && onByDefault(p.key)).length;
   return (
     <div style={{ borderBottom: line ? `1px solid ${LINE}` : 0 }}>
       <button onClick={() => setOpen(o => !o)} aria-expanded={open} className="hv-n100"
@@ -90,19 +108,26 @@ function Group({ title, parts, counts, today, line }: { title: string; parts: Fr
   );
 }
 
-/** The result under the heavy rule: the free amount, big, and what it gives per day. */
-const Result = ({ label, v }: { label: string; v: FreeView }) => (
+/** The result under the heavy rule: what it adds up to, big (red when short), with a line saying what it means. */
+const Result = ({ label, sub, amt }: { label: string; sub: string; amt: number }) => (
   <div style={{ borderTop: '2px solid var(--color-text)', marginTop: 10, padding: '12px 0 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
     <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
       <span style={{ fontSize: 15, fontWeight: 700 }}>{label}</span>
-      <span style={{ fontSize: 12.5, color: 'var(--color-neutral-700)' }}>{v.left > 0 ? `${fmt(v.today.budget)} a day until ${shortDate(v.to)}` : 'Nothing free until money comes in'}</span>
+      <span style={{ fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{sub}</span>
     </span>
-    <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: v.left < 0 ? RED : undefined }}>{fmt(v.left)}</span>
+    <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: amt < 0 ? RED : undefined }}>{fmt(amt)}</span>
   </div>
 );
+const freeSub = (v: FreeView) => (v.left > 0 ? `${fmt(v.today.budget)} a day until ${shortDate(v.to)}` : 'Nothing free until money comes in');
 
 const Note = ({ children }: { children: ReactNode }) => <span style={{ display: 'block', fontSize: 12.5, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>{children}</span>;
 const count = (n: number, one: string, many: string) => (n ? [plural(n, one, many)] : []);
+const pill: React.CSSProperties = { alignSelf: 'flex-start', height: 36, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-text)', fontSize: 13.5, fontWeight: 700, cursor: 'pointer' };
+const ResetButton = () => <button onClick={() => setData(resetFreeParts)} className="hv-n200" style={pill}>Back to normal</button>;
+const changed = (ps: FreePart[]) => ps.some(p => p.on !== onByDefault(p.key));
+const CARD: React.CSSProperties = { background: 'var(--surface)', borderRadius: 24, padding: '2px 16px 16px', display: 'flex', flexDirection: 'column' };
+const outCounts = (of: (k: FreePart['kind']) => FreePart[]) => [...count(new Set(of('card').map(p => p.ref)).size, 'card', 'cards'), ...count(of('bill').length, 'bill to pay', 'bills to pay'), ...count(of('iowe').length, 'debt', 'debts')];
+const haveCounts = (of: (k: FreePart['kind']) => FreePart[]) => [...count(of('acct').length, 'account', 'accounts'), ...count(of('income').length, 'pay coming', 'pays coming'), ...count(of('owed').length, 'person owes you', 'people owe you')];
 
 export function FreeBreakdown({ v }: { v: FreeView }) {
   const today = todayISO();
@@ -117,23 +142,51 @@ export function FreeBreakdown({ v }: { v: FreeView }) {
     return <div style={card}>
       {plain('Vacation budget', v.income, `${shortDate(v.from)} – ${shortDate(v.to)}`)}
       {plain('Spent', -v.spent, `since ${shortDate(v.from)}`)}
-      <Result label="Left for the vacation" v={v} />
+      <Result label="Left for the vacation" sub={freeSub(v)} amt={v.left} />
     </div>;
   }
   const of = (k: FreePart['kind']) => v.parts.filter(p => p.kind === k);
-  const have = [...of('acct'), ...of('owed')], out = [...of('card'), ...of('bill'), ...of('iowe')];
-  const anyOff = v.parts.some(p => !p.on);
+  const have = [...of('acct'), ...of('income'), ...of('next'), ...of('owed')], out = [...of('card'), ...of('bill'), ...of('iowe')];
+  const anyOff = changed(v.parts);
   return (
     <div style={card}>
-      <Group title="What you have" parts={have} today={today} line
-        counts={[...count(of('acct').length, 'account', 'accounts'), ...count(of('owed').length, 'person owes you', 'people owe you')]} />
-      <Group title="What still goes out" parts={out} today={today}
-        counts={[...count(of('card').length, 'card', 'cards'), ...count(of('bill').length, 'bill to pay', 'bills to pay'), ...count(of('iowe').length, 'debt', 'debts')]} />
-      <Result label={`Free in ${monthName(v.from.slice(0, 7))}`} v={v} />
+      <Group title="What you have" parts={have} today={today} line counts={haveCounts(of)} />
+      <Group title="What still goes out" parts={out} today={today} counts={outCounts(of)} />
+      <Result label={`Free in ${monthName(v.from.slice(0, 7))}`} sub={freeSub(v)} amt={v.left} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
-        <Note>{anyOff ? 'Lines you untick are left out, here and on Home.' : 'Open a group and untick a line to leave it out and see another scenario.'}</Note>
+        <Note>{anyOff ? 'What you change counts here and on Home.' : 'Open a group and tick or untick a line to see another scenario.'}</Note>
         {v.spent > 0 && <Note>{`You've spent ${fmt(v.spent)} this month; it's already in these balances.`}</Note>}
-        {anyOff && <button onClick={() => setData(x => ({ settings: { ...x.settings, freeOff: [] } }))} className="hv-n200" style={{ alignSelf: 'flex-start', height: 36, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-text)', fontSize: 13.5, fontWeight: 700, cursor: 'pointer' }}>Count everything again</button>}
+        {anyOff && <ResetButton />}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * With pockets (Budget, under the pockets): what you have, what still goes out, and what each pocket still has to spend
+ * this month; the result is what's left over at the end of the month, or what's missing to cover the pockets.
+ */
+export function CoverBreakdown() {
+  const { data: d } = useApp();
+  const c = ctxOf(d), v = coverView(d, c), today = c.today, month = monthName(c.month);
+  const of = (k: FreePart['kind']) => v.parts.filter(p => p.kind === k);
+  const have = [...of('acct'), ...of('income'), ...of('next'), ...of('owed')], out = [...of('card'), ...of('bill'), ...of('iowe')], pockets = of('pocket');
+  const anyOff = changed(v.parts), short = v.left < -0.004;
+  const mm = findMismatches(d, c), issues = mm.orphan.length;
+  return (
+    <div style={CARD}>
+      <Group title="What you have" parts={have} today={today} line counts={haveCounts(of)} />
+      <Group title="What still goes out" parts={out} today={today} line counts={outCounts(of)} />
+      <Group title="What your pockets still spend" parts={pockets} today={today} counts={[...count(pockets.length, 'pocket', 'pockets'), `until ${shortDate(v.to)}`]} />
+      <Result label={short ? `Short in ${month}` : `Left over in ${month}`} amt={v.left}
+        sub={short ? 'Your pockets promise more than you have.' : 'After paying everything and spending what your pockets have left.'} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
+        <Note>{anyOff ? 'What you change only counts in this summary.' : 'Open a group and tick or untick a line to see another scenario.'}</Note>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {short && liveStats(d, c).some(p => p.left > 0.004) && <button onClick={() => openSheet({ name: 'cover' })} className="hv-acc600" style={{ ...pill, background: 'var(--action)', color: 'var(--action-ink)' }}>Cover the shortfall</button>}
+          {anyOff && <ResetButton />}
+          {issues > 0 && <button onClick={() => openSheet({ name: 'reconcile' })} className="hv-n200" style={{ ...pill, background: 'oklch(0.96 0.055 92)', color: 'oklch(0.36 0.08 75)' }}>{`Money counted twice? (${issues})`}</button>}
+        </div>
       </div>
     </div>
   );
