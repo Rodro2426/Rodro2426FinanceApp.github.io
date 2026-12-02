@@ -66,6 +66,7 @@ import { TagsSheet } from './sheets/TagsSheet';
 import { MonthChange } from './screens/MonthChange';
 import { needsMonthChange } from './lib/monthChange';
 import { AdjustSheet } from './sheets/AdjustSheet';
+import { VacationSheet } from './sheets/VacationSheet';
 import { AcctActionsSheet, AcctSheet, AddAcctSheet, EditAcctSheet, ExportSheet, GoalSheet, NewGoalSheet, PaySheet, SettingsSheet, AppSettingsSheet, TransferSheet } from './sheets/MoneySheets';
 import * as I from './ui/icons';
 
@@ -125,6 +126,7 @@ function SheetRouter({ sheet }: { sheet: Sheet }) {
     case 'adjust': return <AdjustSheet id={sheet.id} />;
     case 'goal': return <GoalSheet id={sheet.id} />;
     case 'newGoal': return <NewGoalSheet />;
+    case 'vacation': return <VacationSheet />;
     case 'settings': return <SettingsSheet />;
     case 'appSettings': return <AppSettingsSheet />;
     case 'reminder': return <ReminderSheet id={sheet.id} />;

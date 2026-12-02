@@ -41,6 +41,8 @@ export const catOf = (e: Expense): [string, string] => (e.cat ? [e.cat, e.sub ||
 export const byDateDesc = (x: { date: string; ts: number }, y: { date: string; ts: number }) => (y.date > x.date ? 1 : y.date < x.date ? -1 : y.ts - x.ts);
 export const sortedExpenses = (d: Data) => [...d.expenses].sort(byDateDesc);
 /** Your own accounts and cards (not ones marked "This isn't mine"). */
+/** Pockets that are on. Turned-off ones keep their history but are left out of budgets and splits. */
+export const livePockets = (d: Data) => d.pockets.filter(p => !p.off);
 export const myAccounts = (d: Data) => d.accounts.filter(a => !a.notMine);
 /** Expenses that count as your spending: not the ones paid with someone else's account or card. */
 export function myExpenses(d: Data) {
@@ -217,6 +219,8 @@ export function pocketStats(d: Data, id: string, c: Ctx = ctxOf(d)): PocketStats
   };
 }
 export const allStats = (d: Data, c: Ctx = ctxOf(d)) => d.pockets.map(p => pocketStats(d, p.id, c)!);
+/** Like allStats, for the pockets that are on. */
+export const liveStats = (d: Data, c: Ctx = ctxOf(d)) => livePockets(d).map(p => pocketStats(d, p.id, c)!);
 /** A pocket's share of the current Mon–Sun week. Weekly pockets: their week. 15-day pockets: only this week's spending days inside the current quincena. */
 export function weekShare(d: Data, id: string, c: Ctx = ctxOf(d), s: PocketStats | null = pocketStats(d, id, c)): { budget: number; spent: number; left: number } {
   const p = d.pockets.find(x => x.id === id);

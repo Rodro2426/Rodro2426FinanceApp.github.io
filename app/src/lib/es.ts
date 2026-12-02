@@ -379,6 +379,33 @@ Choose any emoji|Elegir cualquier emoji
 Type or choose an emoji|Escribe o elige un emoji
 Money|Plata
 Vacation|Vacaciones
+Pockets|Bolsillos
+Vacation mode|Modo vacaciones
+Vacation budget|Presupuesto de vacaciones
+Budget for the vacation|Presupuesto para las vacaciones
+Left for the vacation|Queda para las vacaciones
+End vacation|Terminar vacaciones
+Enjoy your vacation|Disfruta tus vacaciones
+Vacation ended|Vacaciones terminadas
+Your pockets rest while you're away. Home shows what's left of this budget and how much you can spend each day.|Tus bolsillos descansan mientras estás fuera. Inicio muestra lo que queda de este presupuesto y cuánto puedes gastar cada día.
+From|Desde
+Until|Hasta
+Start|Empezar
+The last day must be after the first.|El último día debe ser después del primero.
+How much do you want to spend?|¿Cuánto quieres gastar?
+Free today|Libre hoy
+How it's worked out|Cómo se calcula
+All paid|Todo pago
+Where it went|En qué se fue
+Nothing spent yet this month.|Aún no has gastado nada este mes.
+Off|Apagado
+just the month|solo el mes
+every 15 days|cada 15 días
+How you budget|Cómo presupuestas
+One number: what's free this month after bills, and how much you can spend today. Your pockets stay saved.|Un solo número: lo que está libre este mes después de las facturas y cuánto puedes gastar hoy. Tus bolsillos quedan guardados.
+Split your income into pockets that fill up every week or quincena.|Reparte tu ingreso en bolsillos que se llenan cada semana o quincena.
+Go easy.|Con calma.
+Money is tight.|La plata está apretada.
 Tickets|Entradas
 Fuel|Gasolina
 Flights|Vuelos
@@ -2283,6 +2310,21 @@ Friends are people with a Pockets account. Sign in to add them by email.|Los ami
 `;
 
 export const ES_PATTERNS = `
+since {0}|desde el {0}
+{0} without pockets|{0} sin bolsillos
+Free in {0}|Libre en {0}
+On vacation until {0}|De vacaciones hasta el {0}
+Vacation from {0} to {1}|Vacaciones del {0} al {1}
+Vacation saved for {0}|Vacaciones guardadas para el {0}
+{0} left until {1}|Quedan {0} hasta el {1}
+{0} a day until {1}|{0} al día hasta el {1}
+{0} still to pay|{0} por pagar
+{0} / month|{0} / mes
+{0} days: about {1} a day.|{0} días: unos {1} al día.
+1 day: about {0} a day.|1 día: unos {0} al día.
+Go easy, {0}.|Con calma, {0}.
+Money is tight, {0}.|La plata está apretada, {0}.
+{0}: on|{0}: activo
 Your accounts add up to {0} · this is only for this plan, your accounts don't change|Tus cuentas suman {0} · esto es solo para este plan, tus cuentas no cambian
 You owe {0} in all|Debes {0} en total
 Overdue since {0}|Vencida desde el {0}

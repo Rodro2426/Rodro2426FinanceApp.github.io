@@ -3,7 +3,8 @@ import { glyph, lastEmoji, POCKET_ICONS } from '../ui/PocketIcons';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useApp, setData, setUI, openSheet, closeSheet, flash } from '../lib/store';
 import { HUES, LINE, RED, TEXT, glassOn, ink, tint } from '../lib/constants';
-import { curCode, moneyScale, curInfo, isMonthly, periodsInMonth, weekBase, weeksText, weeksWorth, DAY_LETTERS, DAY_NAMES, catOf, editMove, incomeMoves, moveInPeriod, moveMax, moveMonth, moveTime, undoMove, allStats, monthAhead, byDateDesc, chargeAccount, ctxOf, curSymbol, dayLabel, dayStats, fmt, isHalf, monthExpenses, monthPlanOf, monthStats, num, pctOf, periodAt, pocketCtx, pocketStats, weekdayOf, roundAmt, sortedExpenses, uid, weekExpenses, weeksLeft, type DayStats, myExpenses } from '../lib/derive';
+import { freeMode } from '../lib/free';
+import { livePockets, curCode, moneyScale, curInfo, isMonthly, periodsInMonth, weekBase, weeksText, weeksWorth, DAY_LETTERS, DAY_NAMES, catOf, editMove, incomeMoves, moveInPeriod, moveMax, moveMonth, moveTime, undoMove, allStats, monthAhead, byDateDesc, chargeAccount, ctxOf, curSymbol, dayLabel, dayStats, fmt, isHalf, monthExpenses, monthPlanOf, monthStats, num, pctOf, periodAt, pocketCtx, pocketStats, weekdayOf, roundAmt, sortedExpenses, uid, weekExpenses, weeksLeft, type DayStats, myExpenses } from '../lib/derive';
 import { formatNumber } from '../lib/currency';
 import { latestRate } from '../lib/trm';
 import { salaryBills } from '../lib/salary';
@@ -211,8 +212,8 @@ function IncomeForm({ day }: { day?: string }) {
             {chipBtn('Evenly', dist === 'even', () => setDist('even'))}
             {chipBtn('Manual', dist === 'manual', () => { setManual(Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, String(v)]))); setDist('manual'); })}
           </div>
-          {d.pockets.length > 0 && <span style={{ margin: '0 2px', fontSize: 12, color: 'var(--color-neutral-700)' }}>Tap a pocket to put it all there, or slide to choose a percent.</span>}
-          {d.pockets.map(p => {
+          {livePockets(d).length > 0 && <span style={{ margin: '0 2px', fontSize: 12, color: 'var(--color-neutral-700)' }}>Tap a pocket to put it all there, or slide to choose a percent.</span>}
+          {livePockets(d).map(p => {
             const ms0 = monthStats(d, p.id, c), part = parts[p.id] ?? 0;
             const perWeek = mode === 'month' ? largestRemainder(part, weekParts(c.month).slice(c.weekNo - 1).map(([x, y]) => daysBetween(x, y) + 1), scale)[0] : part; // the first week's share: weeks share by their days
             const st = allStats(d, c).find(x => x.id === p.id)!;
@@ -264,7 +265,7 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
   const today = todayISO();
   const [date, setDate] = useState(day ?? today);
   const c = ctxAt(date), otherWeek = c.weekStart !== ctxAt(today).weekStart;
-  const first = [pocket, ui.lastAdd.pocket].find(id => id && d.pockets.some(p => p.id === id)) || d.pockets[0]?.id || '';
+  const first = freeMode(d, ctxAt(today)) !== 'pockets' && !pocket ? '' : [pocket, ui.lastAdd.pocket].find(id => id && livePockets(d).some(p => p.id === id)) || livePockets(d)[0]?.id || '';
   const [amt, setAmt] = useState('');
   // In dollars: what's typed is USD; the expense is saved in the app's currency at today's rate, keeping the dollar amount.
   const [usd, setUsd] = useState(false);
@@ -377,7 +378,7 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
         )}
         <FieldLabel>Pocket</FieldLabel>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {all.map(x => <PickChip key={x.id} st={x} on={x.id === p} hue={x.hue} onClick={() => setP(x.id)} />)}
+          {all.filter(x => x.id === p || !d.pockets.find(y => y.id === x.id)?.off).map(x => <PickChip key={x.id} st={x} on={x.id === p} hue={x.hue} onClick={() => setP(x.id)} />)}
           <button onClick={() => setP('')} aria-pressed={p === ''} style={{ height: 44, padding: '0 14px', borderRadius: 999, border: p === '' ? `2px solid ${TEXT}` : '2px dashed var(--color-neutral-300)', background: p === '' ? TEXT : 'transparent', color: p === '' ? 'var(--on-text)' : TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>No pocket</button>
         </div>
         <FieldLabel>Paid with</FieldLabel>

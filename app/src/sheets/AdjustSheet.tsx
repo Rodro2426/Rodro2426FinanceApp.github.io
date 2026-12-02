@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useApp, setData, openSheet, flash } from '../lib/store';
 import { TEXT } from '../lib/constants';
-import { allStats, ctxOf, fmt, num, roundAmt } from '../lib/derive';
+import { liveStats, ctxOf, fmt, num, roundAmt } from '../lib/derive';
 import { adjustBalance, adjustGap } from '../lib/adjust';
 import { BigAmount, FieldLabel, PickChip, PrimaryBtn, Toggle, textInput } from '../ui/bits';
 import { SheetFrame } from './Sheet';
@@ -18,7 +18,7 @@ export function AdjustSheet({ id }: { id: string }) {
   if (!a) return <SheetFrame title="Adjust balance"><span style={{ fontSize: 15 }}>This account was deleted.</span></SheetFrame>;
   const card = a.type === 'card', typed = real.trim() !== '', v = roundAmt(num(real));
   const gap = typed ? adjustGap(d, id, v) : 0, spent = gap > 0.004, got = gap < -0.004;
-  const pockets = allStats(d, c);
+  const pockets = liveStats(d, c);
   const save = () => {
     const opts = a.notMine ? { note } : { pocket, toPockets, note };
     if (!adjustBalance(d, c, id, v, opts)) return;

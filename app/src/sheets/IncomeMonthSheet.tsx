@@ -2,7 +2,7 @@
 // Only this month changes; the next one goes back to the normal monthly income.
 import { useState } from 'react';
 import { closeSheet, flash, setData, useApp } from '../lib/store';
-import { allStats, ctxOf, fmt, moneyScale, monthPlanOf, monthStats, num } from '../lib/derive';
+import { liveStats, ctxOf, fmt, moneyScale, monthPlanOf, monthStats, num } from '../lib/derive';
 import { monthName } from '../lib/dates';
 import { setMonthIncome } from '../lib/salary';
 import { largestRemainder } from '../lib/split';
@@ -20,7 +20,7 @@ export function IncomeMonthSheet() {
   const [how, setHow] = useState<How>('spread');
   const [mine, setMine] = useState<Record<string, string>>({});
   const amt = num(amtStr), diff = Math.round((amt - normal) * moneyScale()) / moneyScale(), gap = Math.abs(diff);
-  const stats = allStats(d, c), month = monthName(c.month), Month = month.replace(/^./, x => x.toUpperCase());
+  const stats = liveStats(d, c), month = monthName(c.month), Month = month.replace(/^./, x => x.toUpperCase());
   // A cut comes only out of what each pocket still has this month (never below zero); more is shared by the plan.
   const room = Object.fromEntries(d.pockets.map(p => [p.id, Math.max(0, monthStats(d, p.id, c).left)]));
   const roomAll = Object.values(room).reduce((a, v) => a + v, 0), take = diff < 0 ? Math.min(gap, roomAll) : gap;

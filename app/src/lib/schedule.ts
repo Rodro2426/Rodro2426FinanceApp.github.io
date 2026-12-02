@@ -4,7 +4,8 @@ import { ringingToday } from './customReminders';
 // `runSchedule` is idempotent: it can run any number of times a day and only
 // applies or notifies what hasn't been handled yet.
 import type { Account, Bill, Data, Expense, FxOrig, Income, Notif, NotifKind } from './types';
-import { allStats, ctxOf, fmt, roundAmt, uid } from './derive';
+import { ctxOf, fmt, liveStats, roundAmt, uid } from './derive';
+import { freeMode } from './free';
 import { addDays, daysInMonth, monthKey, prevMonthKey, shortDate, todayISO } from './dates';
 import { fmtUsd, isUsd, latestRate, trmFor, usesTrm } from './trm';
 import { cardCycle } from './cards';
@@ -160,7 +161,7 @@ export function runSchedule(d0: Data, today = todayISO()): Partial<Data> | null 
 
   // 4. Budget warnings for this week.
   const c = ctxOf(d);
-  const stats = allStats(d, c);
+  const stats = freeMode(d, c) === 'pockets' ? liveStats(d, c) : [];
   for (const s of stats) {
     if (s.budget > 0 && s.left < 0) notify(`over:${s.id}:${c.weekStart}`, today, 'budget', `${s.name} is over budget`, `You've spent ${fmt(-s.left)} more than planned this week.`);
   }

@@ -2,7 +2,7 @@
 // see last month's recap, see what you owe this month, and set each pocket's amount for the month with sliders.
 import type { Data } from './types';
 import { addDays, ctxAt, daysInMonth, monthKey, type Ctx } from './dates';
-import { monthPlanOf, monthStats, num, periodsInMonth, isMonthly } from './derive';
+import { livePockets, monthPlanOf, monthStats, num, periodsInMonth, isMonthly } from './derive';
 import { largestRemainder, unitsFor } from './split';
 import { baseIncome, setMonthIncome, withIncome } from './salary';
 import { cardCycle } from './cards';
@@ -18,7 +18,7 @@ const lastDay = (month: string) => `${month}-${String(daysInMonth(month)).padSta
 /** Show it on its own: the month hasn't been done yet, it's early in the month, and the app was already used last month. */
 export function needsMonthChange(d: Data, today: string): boolean {
   const month = monthKey(today);
-  if (!d.pockets.length || d.settings.monthChange === month || Number(today.slice(8)) > 10) return false;
+  if (!livePockets(d).length || d.settings.noPockets || d.settings.monthChange === month || Number(today.slice(8)) > 10) return false;
   return d.expenses.some(e => e.date < month + '-01');
 }
 
@@ -26,7 +26,7 @@ export interface Recap { month: string; left: number; streak: number; best: stri
 /** Last month in three numbers: what was left in the pockets (negative = overspent), the streak, and the pocket that kept the biggest share. */
 export function recapOf(d: Data, today: string): Recap {
   const month = prevMonth(monthKey(today)), c = ctxAt(lastDay(month));
-  const stats = d.pockets.map(p => ({ p, s: monthStats(d, p.id, c) }));
+  const stats = livePockets(d).map(p => ({ p, s: monthStats(d, p.id, c) }));
   const left = whole(d, sum(stats.map(x => x.s.left)));
   const ranked = stats.filter(x => x.s.budget > 0 && x.s.left >= 0).sort((a, b) => b.s.left / b.s.budget - a.s.left / a.s.budget);
   return { month, left, streak: currentStreak(d, today), best: ranked[0]?.p.name ?? null };
@@ -35,7 +35,7 @@ export function recapOf(d: Data, today: string): Recap {
 export interface DueItem { id: string; name: string; amt: number; due: string | null }
 
 /** Each pocket's money for the whole month as it is now. */
-export const monthAmounts = (d: Data, c: Ctx) => Object.fromEntries(d.pockets.map(p => [p.id, whole(d, monthPlanOf(p, c))]));
+export const monthAmounts = (d: Data, c: Ctx) => Object.fromEntries(livePockets(d).map(p => [p.id, whole(d, monthPlanOf(p, c))]));
 
 /**
  * A plan that leaves `reserve` out of the pockets (to pay what you owe): if the pockets take more than the income
@@ -106,7 +106,7 @@ export function allDebts(d: Data, today: string): Owed[] {
 }
 
 /** What each pocket still has to spend this month (from today to the month's end). */
-export const remainingAmounts = (d: Data, c: Ctx) => Object.fromEntries(d.pockets.map(p => [p.id, whole(d, pocketToSpend(d, p.id, c))]));
+export const remainingAmounts = (d: Data, c: Ctx) => Object.fromEntries(livePockets(d).map(p => [p.id, whole(d, pocketToSpend(d, p.id, c))]));
 
 /**
  * Changes what's left in each pocket for the rest of this month only: the difference goes into the month's

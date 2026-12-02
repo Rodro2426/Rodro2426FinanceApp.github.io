@@ -1,7 +1,7 @@
 // The month's money in one place: income, plan, the two gaps, extra income splits and fixing mismatches.
 import type { Data, Income, Move } from './types';
 import { ctxAt, monthKey, weekParts, type Ctx } from './dates';
-import { incomeMoves, isHalf, isMonthly, monthPlanOf, monthStats, moveMonth, periodAt, pocketStats, uid, weeksLeft } from './derive';
+import { incomeMoves, livePockets, isHalf, isMonthly, monthPlanOf, monthStats, moveMonth, periodAt, pocketStats, uid, weeksLeft } from './derive';
 import { largestRemainder, unitsFor } from './split';
 import { debtOutlook } from './debts';
 import { baseIncome } from './salary';
@@ -33,8 +33,8 @@ export interface MonthSummary {
 export function monthSummary(d: Data, c: Ctx): MonthSummary {
   const base = baseIncome(d, c.month);
   const extra = sum(extraIncomes(d, c).map(t => t.amt));
-  const plan = sum(d.pockets.map(p => monthPlanOf(p, c))) + sum(incomeSplits(d, c).map(m => m.amt)) + sum(Object.values(d.monthIncome?.[c.month]?.adj ?? {}));
-  const toSpend = sum(d.pockets.map(p => pocketToSpend(d, p.id, c)));
+  const plan = sum(livePockets(d).map(p => monthPlanOf(p, c))) + sum(incomeSplits(d, c).filter(m => !d.pockets.some(p => p.off && p.id === m.to)).map(m => m.amt)) + sum(Object.entries(d.monthIncome?.[c.month]?.adj ?? {}).filter(([k]) => !d.pockets.some(p => p.off && p.id === k)).map(([, v]) => v));
+  const toSpend = sum(livePockets(d).map(p => pocketToSpend(d, p.id, c)));
   const debts = debtOutlook(d, c.today).net;
   const balance = sum(d.accounts.filter(a => !a.notMine).map(a => (a.type === 'card' ? -a.bal : a.bal))) + debts;
   const income = base + extra;
@@ -65,7 +65,7 @@ export type SplitDist = 'budget' | 'even' | 'manual';
 
 /** How `A` is shared between pockets: whole units that add up to exactly `A`. */
 export function splitAmong(d: Data, A: number, dist: SplitDist, manual: Record<string, number> = {}, c: Ctx = ctxAt()): Record<string, number> {
-  const ps = d.pockets;
+  const ps = livePockets(d);
   if (dist === 'manual') return Object.fromEntries(ps.map(p => [p.id, whole(d, manual[p.id] || 0)]));
   const parts = largestRemainder(A, ps.map(p => (dist === 'budget' ? monthPlanOf(p, c) : 1)), scale(d));
   return Object.fromEntries(ps.map((p, i) => [p.id, parts[i]]));
@@ -195,7 +195,7 @@ export const COVER = '_cover';
 
 /** This week's leftover in each pocket (what could be given up), biggest first. */
 export function leftovers(d: Data, c: Ctx) {
-  return d.pockets.map(p => ({ id: p.id, left: whole(d, Math.max(0, pocketStats(d, p.id, c)?.left ?? 0)) })).filter(x => x.left > 0).sort((a, b) => b.left - a.left);
+  return livePockets(d).map(p => ({ id: p.id, left: whole(d, Math.max(0, pocketStats(d, p.id, c)?.left ?? 0)) })).filter(x => x.left > 0).sort((a, b) => b.left - a.left);
 }
 
 /** A suggestion: take from the biggest leftovers first until the real shortfall is covered (or the leftovers run out). */

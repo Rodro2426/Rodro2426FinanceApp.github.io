@@ -3,7 +3,7 @@ import { glyph } from '../ui/PocketIcons';
 import { getLang } from '../lib/i18n';
 import { EyeToggle } from '../ui/EyeToggle';
 import { LINE, RED, glassOn, ink, tint } from '../lib/constants';
-import { allStats, byDateDesc, ctxOf, dayLabel, dayStats, fmt, monthAhead, monthExpenses, pctOf, weekShare, type PocketStats } from '../lib/derive';
+import { allStats, liveStats, byDateDesc, ctxOf, dayLabel, dayStats, fmt, monthAhead, monthExpenses, pctOf, weekShare, type PocketStats } from '../lib/derive';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { holdTopBand } from '../lib/bg';
 import { daysBetween, daysInMonth, relDay } from '../lib/dates';
@@ -21,6 +21,7 @@ import { DeskFriends, FriendsHomeCard } from './Debts';
 import { monthSummary } from '../lib/plan';
 import { billAmount } from '../lib/schedule';
 import { bandOf } from '../lib/band';
+import { freeMode, freeView } from '../lib/free';
 
 const C = 100.53; // ring circumference (r=16)
 
@@ -34,8 +35,15 @@ const SAFE_TONES = {
 export default function Home({ live }: { live?: boolean }) {
   const { data: d, ui } = useApp();
   const c = ctxOf(d);
-  const all = allStats(d, c);
-  const stats = new Map(all.map(x => [x.id, x]));
+  const all = liveStats(d, c);
+  const stats = new Map(allStats(d, c).map(x => [x.id, x]));
+  // No pockets on, "Just the month", or a vacation running: Home counts down one budget instead (lib/free.ts).
+  const fv = freeMode(d, c) === 'pockets' ? null : freeView(d, c);
+  const fvWhole = fv && { tone: toneOf(fv.budget > 0 ? fv.left / fv.budget : 0, fv.left), spent: fv.spent, budget: fv.budget };
+  const fvToday = fv && { tone: toneOf(fv.today.budget > 0 ? fv.today.left / fv.today.budget : fv.today.spent > 0 ? -1 : 1, fv.today.left), spent: fv.today.spent, budget: fv.today.budget };
+  const fvTitle = fv?.kind === 'trip' ? 'Left for the vacation' : `Free in ${monthName(c.month)}`;
+  const fvSub = fv && `of ${fmt(fv.budget)} · ${fv.daysLeft === 1 ? 'last day' : `${fv.daysLeft} days left`}`;
+  const fvTodaySub = fv && `${fmt(fv.left)} left until ${shortDate(fv.to)}`;
   const shares = all.map(x => weekShare(d, x.id, c, x));
   const weekBudget = shares.reduce((a, x) => a + x.budget, 0);
   const weekLeft = shares.reduce((a, x) => a + x.left, 0);
@@ -93,7 +101,7 @@ export default function Home({ live }: { live?: boolean }) {
     const ro = new ResizeObserver(measure); ro.observe(r);
     return () => ro.disconnect();
   }, [desk]);
-  const meter = [
+  const meter = fv ? (face === 0 ? fvToday! : fvWhole!) : [
     { tone: todayTone, spent: todaySpent, budget: todayBudget },
     { tone, spent: weekSpent, budget: weekBudget },
     { tone: monthTone, spent: monthBudget - monthLeft, budget: monthBudget }
@@ -132,13 +140,17 @@ export default function Home({ live }: { live?: boolean }) {
   if (desk) {
     // "Tu semana": the week as a short report, top to bottom (see .impeccable/surfaces/app-src-ui-desk-tsx.md).
     const hidden = d.settings.layouts?.home?.hidden ?? [];
-    const safe = view === 'day'
+    const safe = fv ? (view === 'day'
+      ? { tone: fvToday!.tone, title: 'Free today', left: fv.today.left, budget: fv.today.budget, spent: fv.today.spent, sub: fvTodaySub! }
+      : { tone: fvWhole!.tone, title: fvTitle, left: fv.left, budget: fv.budget, spent: fv.spent, sub: fvSub! }) : view === 'day'
       ? { tone: todayTone, title: 'Safe to spend today', left: todayLeft, budget: todayBudget, spent: todaySpent, sub: todayActive.length ? `of ${fmt(todayBudget)} for ${todayActive.length === all.length ? 'all your pockets' : todayActive.length === 1 ? '1 pocket' : `${todayActive.length} pockets`} today` : 'No pocket has today as a spending day' }
       : view === 'week'
         ? { tone, title: 'Safe to spend this week', left: weekLeft, budget: weekBudget, spent: weekSpent, sub: weekSub }
         : { tone: monthTone, title: `Left to spend in ${monthName(c.month)}`, left: monthLeft, budget: monthBudget, spent: monthBudget - monthLeft, sub: monthDaysLeft === 1 ? `of ${fmt(monthBudget)} · last day of ${monthName(c.month)}` : `of ${fmt(monthBudget)} · ${monthDaysLeft === 1 ? '1 day' : `${monthDaysLeft} days`} left in ${monthName(c.month)}`, extra: savedNote };
     const name = d.settings.name.trim();
-    const verdict = tone === SAFE_TONES.green ? (name ? `You're on track, ${name}.` : "You're on track.")
+    const vt = fvWhole?.tone ?? tone;
+    const verdict = vt === SAFE_TONES.green ? (name ? `You're on track, ${name}.` : "You're on track.")
+      : fv ? (vt === SAFE_TONES.yellow ? (name ? `Go easy, ${name}.` : 'Go easy.') : (name ? `Money is tight, ${name}.` : 'Money is tight.'))
       : tone === SAFE_TONES.yellow ? (name ? `Go easy this week, ${name}.` : 'Go easy this week.')
         : (name ? `This week is tight, ${name}.` : 'This week is tight.');
     const lines = all.map((p, i) => view === 'day'
@@ -160,7 +172,8 @@ export default function Home({ live }: { live?: boolean }) {
             </div>
             <div className="dh-hero-tools">
               <div className="hero-seg" role="tablist" aria-label="Safe to spend">
-                {(['day', 'week', 'month'] as const).map((k, i) => <button key={k} role="tab" aria-selected={view === k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{['Today', 'Week', 'Month'][i]}</button>)}
+                {fv ? (['day', 'month'] as const).map((k, i) => <button key={k} role="tab" aria-selected={(view === 'day') === (k === 'day')} className={(view === 'day') === (k === 'day') ? 'on' : ''} onClick={() => setView(k)}>{['Today', fv.kind === 'trip' ? 'Vacation' : 'Month'][i]}</button>)
+                  : (['day', 'week', 'month'] as const).map((k, i) => <button key={k} role="tab" aria-selected={view === k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{['Today', 'Week', 'Month'][i]}</button>)}
               </div>
               <EyeToggle size={38} tone="#fff" />
             </div>
@@ -182,7 +195,7 @@ export default function Home({ live }: { live?: boolean }) {
           </div>
         </section>
 
-        {!hidden.includes('pockets') && <section className="dh-sec">
+        {!hidden.includes('pockets') && !fv && <section className="dh-sec">
           <SectionHead title={getLang() === 'es' ? 'Bolsillos' : 'Pockets'} right={view === 'day' ? 'Today' : view === 'week' ? `Week ${c.weekNo} (${weekDays(c.weekStart, c.weekEnd)})` : `All of ${monthName(c.month)}`} muted />
           {all.length > 0 ? <div className="dh-lines" data-tour="pocket">
             {lines.map(({ p, left, budget, off }) => {
@@ -243,12 +256,15 @@ export default function Home({ live }: { live?: boolean }) {
       {/* Safe to spend always stays first, under the greeting: it's what the band is built around, so Edit layout can't move it. */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {/* All of this sits on the band; the bottom padding leaves room for the meter along the band's edge. */}
-      <div ref={safeBox} className="on-band" style={{ paddingBottom: 26, display: 'flex', flexDirection: 'column', gap: 16, color: '#fff' }}><Pager label="Safe to spend" names={['today', 'this week', 'this month']} tabs={['Today', 'Week', 'Month']} initial={safeFace} pinned={safeFace} onPin={i => pinFace('safe', i)} onPage={setFace} pages={[
+      <div ref={safeBox} className="on-band" style={{ paddingBottom: 26, display: 'flex', flexDirection: 'column', gap: 16, color: '#fff' }}>{fv ? <Pager key="free" label="Safe to spend" names={['today', fv.kind === 'trip' ? 'the vacation' : 'this month']} tabs={['Today', fv.kind === 'trip' ? 'Vacation' : 'Month']} initial={Math.min(safeFace, 1)} onPage={setFace} pages={[
+        <SafeHero key="d" tour title="Free today" left={fv.today.left} sub={fvTodaySub!} />,
+        <SafeHero key="m" tour title={fvTitle} left={fv.left} sub={fvSub!} />
+      ]} /> : <Pager key="pockets" label="Safe to spend" names={['today', 'this week', 'this month']} tabs={['Today', 'Week', 'Month']} initial={safeFace} pinned={safeFace} onPin={i => pinFace('safe', i)} onPage={setFace} pages={[
         <SafeHero key="d" tour title="Safe to spend" left={todayLeft}
           sub={todayActive.length ? `of ${fmt(todayBudget)} for ${todayActive.length === all.length ? 'all your pockets' : todayActive.length === 1 ? '1 pocket' : `${todayActive.length} pockets`} today` : 'No pocket has today as a spending day'} />,
         <SafeHero key="w" tour title="Safe to spend" left={weekLeft} sub={weekSub} />,
         <SafeHero key="m" tour title={`Left to spend in ${monthName(c.month)}`} left={monthLeft} sub={monthDaysLeft === 1 ? `of ${fmt(monthBudget)} · last day of the month` : `of ${fmt(monthBudget)} · ${monthDaysLeft === 1 ? '1 day' : `${monthDaysLeft} days`} left in the month`} extra={savedNote} />
-      ]} />
+      ]} />}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
         <div onClick={() => setUI({ tab: 'accounts' })} className="band-glass">
           <span style={{ fontSize: 12.5, opacity: 0.8 }}>Net worth</span>
@@ -283,7 +299,7 @@ export default function Home({ live }: { live?: boolean }) {
       <SectionHead title="Recent" right="Search" onRight={() => openSheet({ name: 'search' })} />
       {recentList}
       </> },
-      ]} />
+      ].filter(b => !(fv && b.id === 'pockets'))} />
     </div>
   );
 }
