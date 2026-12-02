@@ -1,4 +1,4 @@
-// Pockets website: builds the 3D phones, switches Spanish/English, and runs the turning phone in the story.
+// POCKETS website: switches Spanish/English and light/dark, moves the tab bar with the chapters, signs in.
 (function () {
   'use strict';
   var root = document.documentElement;
@@ -28,7 +28,14 @@
     'hero.facts': 'Free · No app store · English and Spanish',
     'frag.bill.t': 'Spotify is due tomorrow', 'frag.bill.s': '$16.900 will be paid automatically from Visa Gold.',
     'frag.pocket': 'Transport', 'frag.pocket.s': 'left of $120.000', 'frag.settle.t': 'Laura pays you',
-    'rail.0': 'Today', 'rail.1': 'Pockets', 'rail.2': 'Accounts', 'rail.3': 'Calendar', 'rail.4': 'Insights', 'rail.5': 'Investments', 'rail.6': 'Friends', 'rail.7': 'Privacy',
+    'rail.0': 'Home', 'rail.1': 'Pockets', 'rail.2': 'Accounts', 'rail.3': 'Calendar', 'rail.4': 'Insights', 'rail.6': 'Friends', 'nav.label': 'Sections',
+    'meter.p': 'The bar along the bottom tells you how you are doing, in the colours of Colombia.', 'meter.label': 'Examples',
+    'meter.ok': 'Blue: doing fine', 'meter.warn': 'Yellow: careful', 'meter.bad': 'Red: you went over',
+    'hide.label': 'Safe to spend this week', 'hide.btn': 'Hide amounts', 'hide.show': 'Show amounts',
+    'shot.home': 'Pockets Home: $577.000 safe to spend this week, with your pockets below',
+    'shot.budget': 'Pockets Budget: monthly income and weekly pockets', 'shot.accounts': 'Pockets Accounts: net worth, banks and cash',
+    'shot.calendar': 'Pockets Calendar: streak, days of the month and bills', 'shot.insights': 'Pockets Insights: a savings tip and spending by category',
+    'shot.social': 'Friends and trips in Pockets: who owes you and who you owe',
     'f0.h': 'One number. Every morning.',
     'f0.p': 'Open the app and see what you can spend today, this week and this month. No spreadsheets, no guessing.',
     'f0.c0': 'Today', 'f0.c1': 'This week', 'f0.c2': 'This month',
@@ -36,14 +43,14 @@
     'f1.p': 'Split each paycheck into pockets for groceries, transport, going out and savings. Each one starts over every week or every quincena.',
     'f1.c0': 'Monday to Sunday', 'f1.c1': '1st–15th and 16th–end', 'f1.c2': 'Leftovers carry over',
     'f2.h': 'All your accounts, together.',
-    'f2.p': 'Banks, savings, cash and credit cards in one place, with your net worth up to date and interest in % E.A.',
+    'f2.p': 'Banks, savings, cash, cards and your investments (stocks, CDTs, funds and cesantías) in one place, with your net worth up to date.',
     'f2.c0': 'Credit cards', 'f2.c1': 'Savings with interest', 'f2.c2': '“This isn’t mine”',
     'f3.h': 'No bill catches you off guard.',
     'f3.p': 'Income, bills, subscriptions and card payments repeat on their own. Pockets moves the money and tells you on the lock screen.',
     'f3.c0': 'Real notifications', 'f3.c1': 'Automatic payments', 'f3.c2': 'Monthly calendar',
     'f4.h': 'See where it all went.',
     'f4.p': 'Categories, budgets and monthly reports. Export everything to Excel, with a sheet ready to hand to an AI.',
-    'f4.c0': 'Categories', 'f4.c1': '13 reports', 'f4.c2': 'Excel with a "For AI" sheet',
+    'f4.c0': 'Categories', 'f4.c1': '5 charts', 'f4.c2': 'Excel with a "For AI" sheet',
     'f5.h': 'CDTs to stocks, one view.',
     'f5.p': "CDTs, investment funds, voluntary pension and cesantías next to your stocks, converted with today's TRM.",
     'f5.c2': 'Cesantías', 'f5.c3': 'Stocks in USD',
@@ -105,6 +112,7 @@
   ES['err.network'] = 'No hay conexión a internet. Intenta de nuevo cuando tengas.'; ES['err.popup'] = 'La ventana de Google se cerró o se bloqueó. Prueba con correo y contraseña.';
   ES['err.many'] = 'Demasiados intentos. Espera un minuto e intenta de nuevo.'; ES['err.other'] = 'Algo salió mal. Intenta de nuevo.';
   ES['theme.toDark'] = 'Cambiar a modo oscuro'; ES['theme.toLight'] = 'Cambiar a modo claro';
+  ES['hide.show'] = 'Mostrar montos'; ES['nav.label'] = 'Secciones'; ES['meter.label'] = 'Ejemplos';
 
   var lang = root.lang === 'en' ? 'en' : 'es';
   function t(key) { return (lang === 'en' ? EN : ES)[key] || ES[key] || ''; }
@@ -117,6 +125,7 @@
     document.querySelectorAll('[data-i18n-alt]').forEach(function (el) { var v = t(el.dataset.i18nAlt); if (v) el.alt = v; });
     document.querySelectorAll('[data-i18n-ph]').forEach(function (el) { var v = t(el.dataset.i18nPh); if (v) el.placeholder = v; });
     document.querySelectorAll('[data-i18n-label]:not(#themeBtn)').forEach(function (el) { var v = t(el.dataset.i18nLabel); if (v) el.setAttribute('aria-label', v); });
+    if (window.__hideLang) window.__hideLang();
     if (window.__authLang) window.__authLang();
     applyShots();
     themeLabel();
@@ -124,7 +133,6 @@
   }
   /* ---------- Light / dark ---------- */
   var themeBtn = document.getElementById('themeBtn');
-  var themeMeta = document.querySelector('meta[name="theme-color"]');
   function theme() { return root.dataset.theme === 'dark' ? 'dark' : 'light'; }
   function applyShots() {
     var dir = 'screens/' + lang + (theme() === 'dark' ? '-dark' : '') + '/';
@@ -134,7 +142,6 @@
   function setTheme(next, save) {
     var swap = function () {
       root.dataset.theme = next;
-      themeMeta.setAttribute('content', next === 'dark' ? '#0e0e0d' : '#f5f8f4');
       applyShots(); themeLabel();
     };
     if (save) { try { localStorage.setItem('pockets-site-theme', next); } catch (e) {} }
@@ -156,226 +163,52 @@
     });
   });
 
-  /* ---------- Phones ---------- */
-  // The phone's side: strips of the given depth standing round a w×h rectangle with corner radius r.
-  function buildEdge(el, w, h, r, depth) {
-    var parts = [], STEPS = 6;
-    function strip(x, y, len, deg) { parts.push([x, y, len, deg]); }
-    strip(w / 2, 0, w - 2 * r, 0); strip(w, h / 2, h - 2 * r, 90); strip(w / 2, h, w - 2 * r, 180); strip(0, h / 2, h - 2 * r, 270);
-    [[w - r, r, -90], [w - r, h - r, 0], [r, h - r, 90], [r, r, 180]].forEach(function (c) {
-      for (var k = 0; k < STEPS; k++) {
-        var a = (c[2] + (k + 0.5) * 90 / STEPS) * Math.PI / 180;
-        strip(c[0] + r * Math.cos(a), c[1] + r * Math.sin(a), 2 * r * Math.sin(Math.PI / 4 / STEPS) * 1.08, c[2] + (k + 0.5) * 90 / STEPS + 90);
-      }
-    });
-    parts.forEach(function (p) {
-      var s = document.createElement('i'); s.className = 'edge';
-      s.style.width = p[2].toFixed(2) + 'px'; s.style.height = depth + 'px';
-      s.style.transform = 'translate3d(' + (p[0] - p[2] / 2).toFixed(2) + 'px,' + (p[1] - depth / 2).toFixed(2) + 'px,0) rotateZ(' + p[3].toFixed(2) + 'deg) rotateX(90deg)';
-      el.appendChild(s);
-    });
-  }
-
-  // Grab a phone and turn it: momentum when you let go, and after a moment it turns back to face you.
-  // `handle` is what you press, `turn` the layer that rotates, `stage` the element whose 3D space it lives in.
-  var turnables = [];
-  function facesBack(t) {
-    var m = new DOMMatrix(), chain = [], e = t.turn;
-    while (e && e !== t.stage) { chain.unshift(e); e = e.parentElement; }
-    chain.forEach(function (x) { var tr = getComputedStyle(x).transform; if (tr && tr !== 'none') m = m.multiply(new DOMMatrix(tr)); });
-    return m.m33 < 0;
-  }
-  function updateFacing(t) { t.turn.classList.toggle('facing-back', facesBack(t)); }
-  function refreshFacing(ms) {
-    var until = performance.now() + ms;
-    (function loop() { turnables.forEach(updateFacing); if (performance.now() < until) requestAnimationFrame(loop); })();
-  }
-  function makeTurnable(handle, turn, stage) {
-    var t = { turn: turn, stage: stage, dy: 0, dx: 0, ty: 0, tx: 0, vy: 0, drag: null, idle: 0, raf: 0 };
-    turnables.push(t);
-    handle.classList.add('grab');
-    function frame() {
-      if (!t.drag && Math.abs(t.vy) > 0.05) { t.ty += t.vy; t.vy *= 0.94; }
-      t.dy += (t.ty - t.dy) * (t.drag ? 0.35 : 0.1);
-      t.dx += (t.tx - t.dx) * (t.drag ? 0.35 : 0.1);
-      turn.style.setProperty('--dy', t.dy.toFixed(2) + 'deg');
-      turn.style.setProperty('--dx', t.dx.toFixed(2) + 'deg');
-      updateFacing(t);
-      if (t.drag || Math.abs(t.vy) > 0.05 || Math.abs(t.ty - t.dy) + Math.abs(t.tx - t.dx) > 0.02) t.raf = requestAnimationFrame(frame);
-      else t.raf = 0;
-    }
-    function kick() { if (!t.raf) t.raf = requestAnimationFrame(frame); }
-    handle.addEventListener('dragstart', function (e) { e.preventDefault(); });
-    handle.addEventListener('pointerdown', function (e) {
-      if (e.button !== 0) return;
-      clearTimeout(t.idle);
-      t.drag = { x: e.clientX, y: e.clientY, ty: t.ty, tx: t.tx, lastX: e.clientX, lastT: e.timeStamp, touch: e.pointerType !== 'mouse' };
-      t.vy = 0;
-      try { handle.setPointerCapture(e.pointerId); } catch (_) {}
-      handle.classList.add('dragging'); kick();
-    });
-    handle.addEventListener('pointermove', function (e) {
-      var d = t.drag; if (!d) return;
-      // The release can get lost (let go outside the window, a trackpad gesture): with no button down, stop turning.
-      if (e.pointerType === 'mouse' && e.buttons === 0) { end(); return; }
-      t.ty = d.ty + (e.clientX - d.x) * 0.5;
-      // On a touch screen up-and-down scrolls the page, so only sideways turns the phone.
-      if (!d.touch) t.tx = Math.max(-40, Math.min(40, d.tx - (e.clientY - d.y) * 0.3));
-      t.vy = (e.clientX - d.lastX) * 0.5 / Math.max(1, e.timeStamp - d.lastT) * 16;
-      d.lastX = e.clientX; d.lastT = e.timeStamp;
-    });
-    function end() {
-      if (!t.drag) return;
-      t.drag = null; handle.classList.remove('dragging');
-      t.vy = reduce.matches ? 0 : Math.max(-30, Math.min(30, t.vy));
-      kick();
-      clearTimeout(t.idle);
-      t.idle = setTimeout(function () { t.vy = 0; t.ty = 360 * Math.round(t.ty / 360); t.tx = 0; kick(); }, 2600);
-    }
-    handle.addEventListener('pointerup', end);
-    handle.addEventListener('pointercancel', end);
-    handle.addEventListener('lostpointercapture', end);
-    window.addEventListener('blur', end);
-  }
-  var tpl = document.getElementById('phoneTpl');
-  document.querySelectorAll('.phone').forEach(function (ph) {
-    var frag = tpl.content.cloneNode(true);
-    var slice = frag.querySelector('.slice');
-    // No inner layers: the edge band (buildEdge) is the body. Stacked grey layers 1px behind the screen got drawn
-    // over it by some graphics cards when the floating cards were near (the hero phone).
-    slice.remove();
-    var shots = frag.querySelector('.shots');
-    var names = ph.hasAttribute('data-multi') ? ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'] : [ph.dataset.shot];
-    names.forEach(function (n, i) {
-      var img = document.createElement('img');
-      img.dataset.shot = n; img.alt = ''; img.decoding = 'async';
-      if (i === 0) img.className = 'on';
-      if (i > 0 || ph.closest('.feat-phone')) img.loading = 'lazy';
-      shots.appendChild(img);
-    });
-    var turn = document.createElement('div'); turn.className = 'turn';
-    turn.appendChild(frag); ph.appendChild(turn);
-    buildEdge(turn, 300, 620, 54, 26);
-  });
   applyLang();
 
-  /* ---------- Nav border once the page scrolls ---------- */
-  var nav = document.getElementById('nav');
-  function onNav() { nav.classList.toggle('scrolled', scrollY > 8); }
-  addEventListener('scroll', onNav, { passive: true }); onNav();
-
-  /* ---------- Hero phone: just the front, leaning toward the pointer (fine pointers only) ---------- */
-  var heroRig = document.getElementById('heroRig');
-  var hero = document.querySelector('.hero');
-  var heroStage = document.getElementById('heroStage');
-  var tilt = { x: 0, y: 0, tx: 0, ty: 0, raf: 0 };
-  function tiltFrame() {
-    tilt.x += (tilt.tx - tilt.x) * 0.08;
-    tilt.y += (tilt.ty - tilt.y) * 0.08;
-    heroRig.style.setProperty('--ry', (-20 + tilt.x * 22).toFixed(2) + 'deg');
-    heroRig.style.setProperty('--rx', (7 - tilt.y * 12).toFixed(2) + 'deg');
-    if (Math.abs(tilt.tx - tilt.x) + Math.abs(tilt.ty - tilt.y) > 0.002) tilt.raf = requestAnimationFrame(tiltFrame);
-    else tilt.raf = 0;
+  /* ---------- Tab bar: the app's own, as the page menu ----------
+     The tab of the chapter on screen lights up and the pill slides to it, like the app when you change tabs. */
+  var bar = document.getElementById('tabbar');
+  var pill = bar.querySelector('.tab-pill');
+  var tabs = Array.prototype.slice.call(bar.querySelectorAll('a[data-tab]'));
+  var chapters = Array.prototype.slice.call(document.querySelectorAll('.ch'));
+  var onTab = null;
+  function placePill() {
+    var a = tabs.filter(function (x) { return x.dataset.tab === onTab; })[0];
+    if (!a) { pill.style.opacity = '0'; return; }
+    pill.style.opacity = '1';
+    pill.style.width = a.offsetWidth + 'px';
+    pill.style.transform = 'translateX(' + a.offsetLeft + 'px)';
   }
-  hero.addEventListener('pointermove', function (e) {
-    if (!finePointer.matches || reduce.matches) return;
-    var r = hero.getBoundingClientRect();
-    tilt.tx = (e.clientX - r.left) / r.width - 0.5;
-    tilt.ty = (e.clientY - r.top) / r.height - 0.5;
-    if (!tilt.raf) tilt.raf = requestAnimationFrame(tiltFrame);
+  function setTab(tab) {
+    if (tab === onTab) return;
+    onTab = tab;
+    tabs.forEach(function (a) { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    placePill();
+  }
+  // The chapter crossing the middle of the screen owns the bar; past the chapters (computer, install…) none does.
+  var seen = new Map();
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { seen.set(e.target, e.isIntersecting); });
+    var on = chapters.filter(function (c) { return seen.get(c); })[0];
+    setTab(on ? on.dataset.tab || null : null);
+  }, { rootMargin: '-50% 0px -49% 0px' });
+  chapters.forEach(function (c) { io.observe(c); });
+  setTab('home');
+  addEventListener('resize', placePill);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placePill);
+
+  /* ---------- Privacy: hide amounts, as in the app ---------- */
+  var hideBtn = document.getElementById('hideBtn'), hideNum = document.getElementById('hideNum');
+  var hidden = false;
+  function hideLabel() { hideBtn.querySelector('span').textContent = t(hidden ? 'hide.show' : 'hide.btn'); }
+  window.__hideLang = hideLabel;
+  hideBtn.addEventListener('click', function () {
+    hidden = !hidden;
+    hideNum.classList.toggle('hidden', hidden);
+    hideNum.setAttribute('aria-hidden', String(hidden));
+    hideBtn.setAttribute('aria-pressed', String(hidden));
+    hideLabel();
   });
-  hero.addEventListener('pointerleave', function () {
-    tilt.tx = 0; tilt.ty = 0;
-    if (!tilt.raf && finePointer.matches && !reduce.matches) tilt.raf = requestAnimationFrame(tiltFrame);
-  });
-
-  /* ---------- Story: the phone turns around and comes back on the next screen ---------- */
-  var spin = document.getElementById('spin');
-  var storyPhone = document.getElementById('storyPhone');
-  var storyRig = document.getElementById('storyRig');
-  var tint = document.getElementById('tint');
-  var railItems = Array.prototype.slice.call(document.querySelectorAll('#rail li'));
-  var feats = Array.prototype.slice.call(document.querySelectorAll('.feat'));
-  var current = 0, angle = 0, swapT = 0;
-
-  // Swap to screen i only once it has decoded, keeping the current screen up until then.
-  var wanted = 0;
-  function showShot(i) {
-    wanted = i;
-    var imgs = storyPhone.querySelectorAll('.shots img');
-    var next = imgs[i];
-    next.loading = 'eager';
-    var swap = function () {
-      if (wanted !== i) return;
-      imgs.forEach(function (img, k) { img.classList.toggle('on', k === i); });
-    };
-    if (next.complete && next.naturalWidth) swap();
-    else (next.decode ? next.decode() : Promise.reject()).then(swap, function () { next.addEventListener('load', swap, { once: true }); });
-  }
-  function activate(i) {
-    if (i === current) return;
-    var dir = i > current ? 1 : -1;
-    current = i;
-    tint.style.setProperty('--th', feats[i].dataset.hue);
-    railItems.forEach(function (li, k) { li.classList.toggle('on', k === i); });
-    clearTimeout(swapT);
-    if (reduce.matches) { showShot(i); return; }
-    // The transition retargets from wherever the phone is, so fast scrolling never snaps.
-    angle += 360 * dir;
-    spin.style.transform = 'rotateY(' + angle + 'deg)';
-    refreshFacing(1000);
-    // Swap while the back faces the viewer (about 40% into the 900ms ease-in-out turn).
-    swapT = setTimeout(function () { showShot(i); }, 360);
-  }
-  tint.style.setProperty('--th', feats[0].dataset.hue);
-  railItems[0].classList.add('on');
-  var storyStage = document.querySelector('.story-stage .stage3d');
-  makeTurnable(storyStage, storyPhone.querySelector('.turn'), storyStage);
-  document.querySelectorAll('.feat-phone').forEach(function (fp) { makeTurnable(fp, fp.querySelector('.turn'), fp); });
-  if (matchMedia('(max-width: 860px)').matches) {
-    // Phones: each scene's phone turns into place once, as it scrolls into view.
-    var turnIn = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); turnIn.unobserve(e.target); } });
-    }, { rootMargin: '0px 0px -18% 0px' });
-    feats.forEach(function (f) { turnIn.observe(f); });
-    // Phones: the sticky stage covers the top of the screen, so a scene becomes current only once its
-    // whole text block is visible in the space below the stage.
-    var stage = document.querySelector('.story-stage');
-    var below = Math.ceil(stage.getBoundingClientRect().height + nav.getBoundingClientRect().height);
-    var cardIO = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { if (e.isIntersecting && e.intersectionRatio > 0.97) activate(+e.target.closest('.feat').dataset.i); });
-    }, { rootMargin: '-' + below + 'px 0px 0px 0px', threshold: [0.98] });
-    feats.forEach(function (f) { cardIO.observe(f.querySelector('.feat-card')); });
-  } else {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { if (e.isIntersecting) activate(+e.target.dataset.i); });
-    }, { rootMargin: '-45% 0px -45% 0px' });
-    feats.forEach(function (f) { io.observe(f); });
-  }
-
-  // Warm the next screens once the story is close, so turns never show a blank screen.
-  var warm = new IntersectionObserver(function (entries) {
-    if (entries.some(function (e) { return e.isIntersecting; })) {
-      storyPhone.querySelectorAll('.shots img').forEach(function (img) { img.loading = 'eager'; });
-      warm.disconnect();
-    }
-  }, { rootMargin: '600px 0px' });
-  warm.observe(document.getElementById('funciones'));
-
-  // A gentle sway while the story scrolls.
-  var swayQueued = false;
-  addEventListener('scroll', function () {
-    if (reduce.matches || swayQueued) return;
-    swayQueued = true;
-    requestAnimationFrame(function () {
-      var p = scrollY / 800;
-      storyRig.style.setProperty('--ry', (Math.sin(p) * 12 - 10).toFixed(2) + 'deg');
-      storyRig.style.setProperty('--rx', (6 + Math.cos(p * 1.3) * 3).toFixed(2) + 'deg');
-      storyRig.style.setProperty('--rz', (Math.sin(p * 0.7) * 2).toFixed(2) + 'deg');
-      swayQueued = false;
-    });
-  }, { passive: true });
-
 
   /* ---------- Sign in (the website is the front door; the app finishes the job) ----------
      Same Firebase project and version as the app, in the same browser, so signing in here signs the app in too.

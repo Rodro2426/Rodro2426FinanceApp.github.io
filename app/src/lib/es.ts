@@ -2247,6 +2247,7 @@ Name, like Juan|Nombre, como Juan
 What for (optional)|Para qué (opcional)
 What for|Para qué
 Concert tickets|Boletas de concierto
+Help with rent|Ayuda con el arriendo
 Rent help|Ayuda con el arriendo
 Paid with|Pagado con
 Money went into|La plata entró a

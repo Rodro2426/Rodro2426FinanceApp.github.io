@@ -7,22 +7,22 @@ related_targets: []
 
 # Pockets website (/site/)
 
-Mode: Persuade. Audience: friends and family the owner sends the link to, mostly on iPhone via WhatsApp, some on a computer. Job: understand Pockets in one viewport, believe it's worth trying, open it or install it from Safari. Proof: the real app's screens (sample data, labeled). Constraints: Spanish first with an English switch; free, no store, no invented claims; works on phone and desktop; static files beside the app on GitHub Pages.
+Mode: Persuade. Audience: friends and family the owner sends the link to, mostly on iPhone via WhatsApp, some on a computer. Job: understand Pockets, believe it's worth trying, open it or install it from Safari. Proof: the real app's screens (sample data, labeled). Constraints: Spanish first with an English switch; free, no store, no invented claims; works on phone and desktop; static files beside the app on GitHub Pages; the sign-in panel hands over to the app (docs/gotchas.md).
 
-Chosen by the owner after three re-rolled structure rounds: "Just remake the Pockets Launch Film", with the steer "less bubbly, keep the vibe of the app, and a version for PC".
+Chosen by the owner (2026-12-01) after the cobalt rebrand: "La banda que baja", story told in full (owner asked for the whole story, cobalt as protagonist). Replaces the 2026-11 launch-film contract (3D turning phone).
 
 ## Direction contract
 
-THESIS: The launch film as a real website: one 3D iPhone running the real app turns around between features while you scroll. It refuses the bento grid of feature cards and the split hero with a badge row.
+THESIS: The page is the app. The cobalt band that crowns every tab of Pockets crowns every chapter of the page, reshaping to each tab's first block as you scroll, the way it does when you swipe in the phone. It refuses the split hero with a badge row and the grid of icon feature cards.
 
-OWN-WORLD: The app's own surfaces: warm off-white ground #f7f5f3, white cards, near-black ink #201e1d, the app's red #ec3013 only on the primary action, pastel pocket tints (green, blue, rose, lilac, butter) washing the stage behind each scene, the indigo pocket logo, deep navy #232e7a for the closing frame. Rounded type (self-hosted Nunito, SF Pro Rounded on Apple). Floating objects are real app fragments (a pocket tile, a bill alert, the safe-to-spend chip), not clay balls.
+OWN-WORLD: The app's own world after the rebrand: cobalt #2f4fe0 bands with 56px rounded bottoms owning whole regions, white (or Medianoche #070b1a in dark) below, the gold coin #FCD116 for the second line of the two big headlines (hero and close), the meter edge (blue #5a9cff, yellow #FCD116, red #ff5a5f) along the band's bottom, translucent white glass chips on the band, pastel pocket tints on the page (the details' icon tiles) and inside the real screens. Plus Jakarta Sans 800 at display sizes. Real app screenshots in a plain dark phone frame.
 
-STORY: See today's safe number on a real phone → watch eight features turn by on the same phone → see it on a computer too → the little things → three install steps → questions friends ask → open it.
+STORY: See today's number on a real phone inside the band → each app tab as a chapter (Inicio, Bolsillos, Cuentas, Calendario, Análisis, Amigos; investments ride in Cuentas as they do in the app, because the sample data has no investments to show truthfully) under its own band → privacy, computer, little things → install in three steps → questions → close on a full cobalt band and open it.
 
-FIRST VIEWPORT: Desktop: left 5/12 headline at ~88px, one sentence, red Open Pockets button and a quiet "How to install" link; right 7/12 the tilted 3D phone showing Home with three app fragments floating at different depths. Phone: headline, sentence, button, then the phone below, cut by the fold. Amendment (after finish review): one quiet facts line under the actions, "Gratis · Sin App Store · Español e inglés", kept because it answers the three questions friends ask first.
+FIRST VIEWPORT: Desktop: one cobalt band ~78vh, nav inside it (white logo, ES/EN, theme, Entrar); left 6/12 headline ~88px white with the gold second line, one sentence, white Empezar gratis button and glass Ya tengo cuenta (both open the sign-in, the site's real action), with "Cómo instalarla" as a link in the facts line below; right a real phone with Home, standing in the band and crossing its bottom edge; the meter along the band's edge. The app's tab bar floats at the bottom of the viewport as the page menu. Phone: band with headline, sentence, actions, then the phone crossing the band edge.
 
-FORM: Sticky story stage (launch film), user-pinned over the roll. seed: a83e201ef360c466
+FORM: The band that descends, structure 4 of 7 in the surface round. seed:73667a1c29a20da1
 
-Signature interaction: the phone spins 360° on its Y axis when the active feature changes and the screen swaps while its back faces you; the stage tint crossfades to the scene's pocket colour. Interruptible (transition retargets), reduced motion becomes a 200ms crossfade.
+Signature interaction: the floating tab bar is the page's navigation; the active tab follows the chapter on screen, its pill slides like the app's, and each chapter's band grows from the previous band's height to its own as it arrives (scroll-driven, reduced motion: static).
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

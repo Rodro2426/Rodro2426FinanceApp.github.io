@@ -1,7 +1,7 @@
 import type { Data, Expense } from './types';
 import { CATS, MERCHANT_CAT, POCKET_CAT } from './constants';
 import { addDays, daysInMonth, prevMonthKey, todayISO } from './dates';
-import { getLang } from './i18n';
+import { getLang, tr } from './i18n';
 
 const ES_NAMES: Record<string, string> = { Groceries: 'Mercado', Transport: 'Transporte', 'Eating out': 'Comer fuera', Fun: 'Diversión', 'Personal care': 'Cuidado personal', Cash: 'Efectivo' };
 
@@ -81,8 +81,8 @@ function sampleDataRaw(today: string): Data {
       { id: 's3', ts: 3, from: 'a1', to: 'c2', amt: 900000, date: `${prev}-22` }
     ],
     debts: [
-      { id: 'dj', ts: 5, dir: 'owed', name: 'Juan', amt: 78000, date: addDays(today, -2), due: addDays(today, 24), acct: 'c1', note: 'Concert tickets', pays: [] },
-      { id: 'dm', ts: 6, dir: 'owe', name: 'Mamá', amt: 300000, date: addDays(today, -20), due: addDays(today, 40), acct: 'a1', note: 'Help with rent', pays: [{ id: 'dmp', ts: 7, amt: 100000, date: addDays(today, -5), acct: 'a1' }] }
+      { id: 'dj', ts: 5, dir: 'owed', name: 'Juan', amt: 78000, date: addDays(today, -2), due: addDays(today, 24), acct: 'c1', note: tr('Concert tickets'), pays: [] },
+      { id: 'dm', ts: 6, dir: 'owe', name: 'Mamá', amt: 300000, date: addDays(today, -20), due: addDays(today, 40), acct: 'a1', note: tr('Help with rent'), pays: [{ id: 'dmp', ts: 7, amt: 100000, date: addDays(today, -5), acct: 'a1' }] }
     ],
     // Sample bills whose day already passed this month show as paid, so a first look never says "overdue".
     bills: ([
