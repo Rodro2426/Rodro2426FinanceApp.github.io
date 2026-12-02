@@ -7,16 +7,17 @@ import * as I from './icons';
 export interface Block { id: string; name: string; node: ReactNode; /** Shown in the hidden list. */ desc?: string }
 type Layout = { order: string[]; hidden: string[] };
 
-/** The saved order applied to today's blocks: unknown ids dropped, new blocks added where they are by default. */
-export function arrange(ids: string[], saved?: Layout): { shown: string[]; hidden: string[] } {
-  if (!saved) return { shown: ids, hidden: [] };
-  const known = saved.order.filter(id => ids.includes(id));
+/** The saved order applied to today's blocks: unknown ids dropped, new blocks added where they are by default.
+ *  `extras` are optional blocks (Home's catalog): hidden until someone adds them. */
+export function arrange(ids: string[], saved?: Layout, extras: string[] = []): { shown: string[]; hidden: string[] } {
+  const base = saved ?? { order: ids.filter(id => !extras.includes(id)), hidden: [] };
+  const known = base.order.filter(id => ids.includes(id)), fresh = ids.filter(id => extras.includes(id) && !known.includes(id));
   ids.forEach((id, i) => { if (!known.includes(id)) { const prev = ids.slice(0, i).reverse().find(p => known.includes(p)); known.splice(prev ? known.indexOf(prev) + 1 : 0, 0, id); } });
-  const hidden = saved.hidden.filter(id => ids.includes(id));
+  const hidden = [...base.hidden.filter(id => ids.includes(id)), ...fresh];
   return { shown: known.filter(id => !hidden.includes(id)), hidden };
 }
 
-const save = (page: string, l: Layout | undefined) => setData(x => {
+export const saveLayout = (page: string, l: Layout | undefined) => setData(x => {
   const layouts = { ...(x.settings.layouts ?? {}) };
   if (l) layouts[page] = l; else delete layouts[page];
   return { settings: { ...x.settings, layouts } };
@@ -24,19 +25,19 @@ const save = (page: string, l: Layout | undefined) => setData(x => {
 
 const round: React.CSSProperties = { width: 40, height: 40, borderRadius: 999, border: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' };
 
-export function Blocks({ page, title, blocks, gap = 14, footer }: { page: string; title: string; blocks: Block[]; gap?: number; /** Shown after the blocks (not movable), e.g. Add buttons. */ footer?: ReactNode }) {
+export function Blocks({ page, title, blocks, gap = 14, footer, extras, onEdit }: { page: string; title: string; blocks: Block[]; gap?: number; /** Shown after the blocks (not movable), e.g. Add buttons. */ footer?: ReactNode; /** Optional blocks, hidden until added. */ extras?: string[]; /** Edit layout opens this instead of editing in place (Home's catalog). */ onEdit?: () => void }) {
   const { data: d } = useApp();
   const [editing, setEditing] = useState(false);
   const [drag, setDrag] = useState<string | null>(null);
   const refs = useRef(new Map<string, HTMLDivElement>());
   const ids = blocks.map(b => b.id);
   const saved = d.settings.layouts?.[page];
-  const arranged = arrange(ids, saved), hidden = arranged.hidden;
+  const arranged = arrange(ids, saved, extras), hidden = arranged.hidden;
   // While dragging, the order lives here and is saved once when you let go.
   const [live, setLive] = useState<string[] | null>(null);
   const shown = live ?? arranged.shown;
   const byId = new Map(blocks.map(b => [b.id, b]));
-  const put = (s: string[], h: string[]) => save(page, { order: [...s, ...h], hidden: h });
+  const put = (s: string[], h: string[]) => saveLayout(page, { order: [...s, ...h], hidden: h });
   const moved = (s: string[], id: string, to: number) => { const r = s.filter(x => x !== id); r.splice(Math.max(0, Math.min(r.length, to)), 0, id); return r; };
   const move = (id: string, to: number) => put(moved(shown, id, to), hidden);
 
@@ -69,7 +70,7 @@ export function Blocks({ page, title, blocks, gap = 14, footer }: { page: string
     <div className="blocks-grid" style={{ display: 'flex', flexDirection: 'column', gap }}>
       {shown.map(id => <div key={id} style={{ display: 'flex', flexDirection: 'column', gap }}>{byId.get(id)!.node}</div>)}
       {footer && <div className="span-all" style={{ display: 'flex', flexDirection: 'column', gap }}>{footer}</div>}
-      <button onClick={() => setEditing(true)} className="hv-n200 span-all" style={{ alignSelf: 'center', marginTop: 6, height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
+      <button onClick={() => (onEdit ? onEdit() : setEditing(true))} className="hv-n200 span-all" style={{ alignSelf: 'center', marginTop: 6, height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
         Edit layout
       </button>
@@ -132,7 +133,7 @@ export function Blocks({ page, title, blocks, gap = 14, footer }: { page: string
           })}
         </div>
       )}
-      {saved && <button onClick={() => save(page, undefined)} style={{ alignSelf: 'center', height: 44, padding: '0 16px', border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 15, fontWeight: 600, textDecoration: 'underline', cursor: 'pointer' }}>Reset to the default layout</button>}
+      {saved && <button onClick={() => saveLayout(page, undefined)} style={{ alignSelf: 'center', height: 44, padding: '0 16px', border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 15, fontWeight: 600, textDecoration: 'underline', cursor: 'pointer' }}>Reset to the default layout</button>}
     </div>
   );
 }

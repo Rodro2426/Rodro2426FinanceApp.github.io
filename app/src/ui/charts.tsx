@@ -274,3 +274,23 @@ export function Pie({ slices, fmt }: { slices: { label: string; value: number; c
     </div>
   );
 }
+
+/** A ring of slices (like Investments' portfolio ring) with something in the middle. Tap a slice to light it up. */
+export function Donut({ slices, size = 150, width = 16, focus, onFocus, children }: { slices: { key: string; value: number; color: string }[]; size?: number; width?: number; focus?: string | null; onFocus?: (k: string | null) => void; children?: ReactNode }) {
+  const R = (size - width - 8) / 2, C = 2 * Math.PI * R, total = slices.reduce((a, x) => a + Math.max(0, x.value), 0);
+  const live = slices.filter(x => x.value > 0), GAP = live.length > 1 ? 3 : 0;
+  let at = 0;
+  const arcs = live.map(x => { const len = total ? (x.value / total) * C : 0, o = { ...x, off: at, len }; at += len; return o; });
+  return (
+    <div style={{ position: 'relative', width: size, height: size, flex: 'none' }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: 'rotate(-90deg)', overflow: 'visible' }} role="img" aria-label={live.map(x => `${x.key} ${total ? Math.round((x.value / total) * 100) : 0}%`).join(', ')}>
+        <circle cx={size / 2} cy={size / 2} r={R} style={{ fill: 'none', stroke: 'var(--color-neutral-200)', strokeWidth: width }} />
+        {arcs.map(a => (
+          <circle key={a.key} cx={size / 2} cy={size / 2} r={R} onClick={onFocus && (() => onFocus(focus === a.key ? null : a.key))}
+            style={{ fill: 'none', stroke: a.color, strokeWidth: focus === a.key ? width + 6 : width, strokeDasharray: `${Math.max(0.01, a.len - GAP)} ${C}`, strokeDashoffset: -a.off, cursor: onFocus ? 'pointer' : undefined, opacity: focus && focus !== a.key ? 0.35 : 1, transition: 'stroke-width .2s, opacity .2s' }} />
+        ))}
+      </svg>
+      <div style={{ position: 'absolute', inset: width + 10, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 1 }}>{children}</div>
+    </div>
+  );
+}

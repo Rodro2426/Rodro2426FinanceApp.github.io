@@ -18,3 +18,12 @@ describe('edit layout: saved order', () => {
     expect(arrange(['x', 'a', 'b'], { order: ['b', 'a'], hidden: [] }).shown).toEqual(['x', 'b', 'a']);
   });
 });
+
+describe('arrange: optional blocks (Home catalog)', () => {
+  it('start hidden, with or without a saved layout, and stay where they were added', () => {
+    expect(arrange(['a', 'b', 'x'], undefined, ['x'])).toEqual({ shown: ['a', 'b'], hidden: ['x'] });
+    expect(arrange(['a', 'b', 'x'], { order: ['b', 'a'], hidden: [] }, ['x'])).toEqual({ shown: ['b', 'a'], hidden: ['x'] });
+    // Added: it's in the saved order and not hidden.
+    expect(arrange(['a', 'b', 'x'], { order: ['x', 'a', 'b'], hidden: [] }, ['x'])).toEqual({ shown: ['x', 'a', 'b'], hidden: [] });
+  });
+});

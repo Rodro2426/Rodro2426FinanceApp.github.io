@@ -67,6 +67,7 @@ import { MonthChange } from './screens/MonthChange';
 import { needsMonthChange } from './lib/monthChange';
 import { AdjustSheet } from './sheets/AdjustSheet';
 import { VacationSheet } from './sheets/VacationSheet';
+import HomeCatalog from './screens/HomeCatalog';
 import { AcctActionsSheet, AcctSheet, AddAcctSheet, EditAcctSheet, ExportSheet, GoalSheet, NewGoalSheet, PaySheet, SettingsSheet, AppSettingsSheet, TransferSheet } from './sheets/MoneySheets';
 import * as I from './ui/icons';
 
@@ -366,6 +367,7 @@ export default function App() {
       {ui.page === 'investments' && <Investments />}
       {ui.page === 'reports' && <ReportsIndex />}
       {ui.page === 'categories' && <CategoriesPage />}
+      {ui.page === 'homeCatalog' && <HomeCatalog />}
       {ui.page === 'trophies' && <TrophiesPage />}
       {ui.page?.startsWith('pockets:') && <PocketManager id={ui.page.slice(8)} />}
       {ui.page?.startsWith('report:') && <ReportPage id={ui.page.slice(7)} />}

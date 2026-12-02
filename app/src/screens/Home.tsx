@@ -3,10 +3,10 @@ import { glyph } from '../ui/PocketIcons';
 import { getLang } from '../lib/i18n';
 import { EyeToggle } from '../ui/EyeToggle';
 import { LINE, RED, glassOn, ink, tint } from '../lib/constants';
-import { allStats, liveStats, byDateDesc, ctxOf, dayLabel, dayStats, fmt, monthAhead, monthExpenses, pctOf, weekShare, type PocketStats } from '../lib/derive';
+import { allStats, liveStats, ctxOf, dayLabel, dayStats, fmt, monthAhead, monthExpenses, pctOf, weekShare, type PocketStats } from '../lib/derive';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { holdTopBand } from '../lib/bg';
-import { daysBetween, daysInMonth, relDay } from '../lib/dates';
+import { addDays, daysBetween, daysInMonth } from '../lib/dates';
 import type { PocketView } from '../lib/types';
 import { fmtDay, monthName, shortDate, weekDays } from '../lib/dates';
 import { billRows } from '../lib/bills';
@@ -22,6 +22,9 @@ import { monthSummary } from '../lib/plan';
 import { billAmount } from '../lib/schedule';
 import { bandOf } from '../lib/band';
 import { freeMode, freeView } from '../lib/free';
+import { byDay } from '../lib/homeBoxes';
+import { BOX_IDS, HOME_BOXES } from '../ui/HomeBoxes';
+import { arrange } from '../ui/Blocks';
 
 const C = 100.53; // ring circumference (r=16)
 
@@ -56,10 +59,11 @@ export default function Home({ live }: { live?: boolean }) {
   const spent = monthExpenses(d, c).reduce((a, e) => a + e.amt, 0), income = monthSummary(d, c).income;
   const upcoming = billRows(d, c).filter(b => !b.paid && !b.others).sort((a, b) => a.inDays - b.inDays).slice(0, 3);
   // Latest money in and out together (daily account interest is left out: it updates every day).
-  const recent = [
+  const [recentDays, setRecentDays] = useState(3);
+  const recentDay = byDay([
     ...d.expenses.map(e => ({ kind: 'expense' as const, date: e.date, ts: e.ts, id: e.id, e })),
     ...d.incomes.filter(t => !t.interest).map(t => ({ kind: 'income' as const, date: t.date, ts: t.ts, id: t.id, t }))
-  ].sort(byDateDesc).slice(0, 8);
+  ], recentDays);
   const days = all.map(p => dayStats(d, p.id, c, p));
   const todayActive = days.filter(x => x.active);
   const todayBudget = todayActive.reduce((a, x) => a + x.allowance, 0), todayLeft = days.reduce((a, x) => a + x.left, 0);
@@ -125,23 +129,32 @@ export default function Home({ live }: { live?: boolean }) {
         {upcoming.length === 0 && <div style={{ padding: '14px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>All bills paid for {monthName(c.month)}.</div>}
       </ListCard>
   );
+  // Newest day first, a line with the day's name over each; "Load another day" adds the next day that has any.
   const recentList = (
       <ListCard>
-        {recent.map((r, i) => {
-          const last = i === recent.length - 1;
-          if (r.kind === 'expense') { const v = expView(d, r.e, c, stats); return <SwipeRow key={r.id} kind="expense" id={r.id}><ExpRow v={v} last={last} onClick={() => openSheet({ name: 'txn', kind: 'expense', id: r.id })} /></SwipeRow>; }
-          const t = r.t, acct = d.accounts.find(a => a.id === t.a)?.name;
-          const row = <ExpRow last={last} onClick={() => openSheet({ name: 'txn', kind: 'income', id: r.id })}
-            v={{ key: r.id, initial: 'pk:money', photoBg: 'none', tint: 'oklch(0.95 0.045 155)', ink: 'oklch(0.42 0.09 155)', note: t.note, meta: ['Income', acct, relDay(t.date, c.today)].filter(Boolean).join(' · '), amtFmt: '+' + fmt(t.amt), tagLine: '', amtColor: 'oklch(0.45 0.11 150)' }} />;
-          return t.interest ? <div key={r.id}>{row}</div> : <SwipeRow key={r.id} kind="income" id={r.id}>{row}</SwipeRow>;
-        })}
-        {recent.length === 0 && <div style={{ padding: '14px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>Nothing yet. Tap + to add an expense or income.</div>}
+        {recentDay.days.map(({ date, rows }) => <div key={date}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0 2px' }}>
+            <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.03em', textTransform: 'uppercase', color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{date === c.today ? 'Today' : date === addDays(c.today, -1) ? 'Yesterday' : fmtDay(date, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+            <span style={{ flex: 1, height: 1, background: LINE }} />
+          </div>
+          {rows.map((r, i) => {
+            const last = i === rows.length - 1;
+            if (r.kind === 'expense') { const v = expView(d, r.e, c, stats, true); return <SwipeRow key={r.id} kind="expense" id={r.id}><ExpRow v={v} last={last} onClick={() => openSheet({ name: 'txn', kind: 'expense', id: r.id })} /></SwipeRow>; }
+            const t = r.t, acct = d.accounts.find(a => a.id === t.a)?.name;
+            const row = <ExpRow last={last} onClick={() => openSheet({ name: 'txn', kind: 'income', id: r.id })}
+              v={{ key: r.id, initial: 'pk:money', photoBg: 'none', tint: 'oklch(0.95 0.045 155)', ink: 'oklch(0.42 0.09 155)', note: t.note, meta: ['Income', acct].filter(Boolean).join(' · '), amtFmt: '+' + fmt(t.amt), tagLine: '', amtColor: 'oklch(0.45 0.11 150)' }} />;
+            return t.interest ? <div key={r.id}>{row}</div> : <SwipeRow key={r.id} kind="income" id={r.id}>{row}</SwipeRow>;
+          })}
+        </div>)}
+        {recentDay.days.length === 0 && <div style={{ padding: '14px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>Nothing yet. Tap + to add an expense or income.</div>}
+        {recentDay.more && <button onClick={() => setRecentDays(n => n + 1)} className="hv-n200" style={{ width: '100%', margin: '6px 0 10px', height: 44, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-text)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Load another day</button>}
       </ListCard>
   );
 
   if (desk) {
     // "Tu semana": the week as a short report, top to bottom (see .impeccable/surfaces/app-src-ui-desk-tsx.md).
     const hidden = d.settings.layouts?.home?.hidden ?? [];
+    const deskBoxes = arrange(['pockets', 'friends', 'coming', 'recent', ...BOX_IDS], d.settings.layouts?.home, BOX_IDS).shown.flatMap(id => HOME_BOXES.filter(b => b.id === id));
     const safe = fv ? (view === 'day'
       ? { tone: fvToday!.tone, title: 'Free today', left: fv.today.left, budget: fv.today.budget, spent: fv.today.spent, sub: fvTodaySub! }
       : view === 'week' ? { tone: fvWeek!.tone, title: 'Free this week', left: fv.week.left, budget: fv.week.budget, spent: fv.week.spent, sub: fvWeekSub! }
@@ -220,6 +233,9 @@ export default function Home({ live }: { live?: boolean }) {
         </div>
 
         {!hidden.includes('friends') && <DeskFriends />}
+        {/* Boxes added from the catalog, two by two. */}
+        {deskBoxes.length > 0 && <div className="dh-two">{deskBoxes.map(b => <section key={b.id} className="dh-sec"><b.C /></section>)}</div>}
+        <button onClick={() => setUI({ page: 'homeCatalog' })} className="hv-n200" style={{ alignSelf: 'center', height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Edit layout</button>
       </div>
     );
   }
@@ -302,7 +318,8 @@ export default function Home({ live }: { live?: boolean }) {
       <SectionHead title="Recent" right="Search" onRight={() => openSheet({ name: 'search' })} />
       {recentList}
       </> },
-      ].filter(b => !(fv && b.id === 'pockets'))} />
+        ...HOME_BOXES.map(b => ({ id: b.id, name: b.name, desc: b.desc, node: <b.C /> }))
+      ].filter(b => !(fv && b.id === 'pockets'))} extras={BOX_IDS} onEdit={() => setUI({ page: 'homeCatalog' })} />
     </div>
   );
 }

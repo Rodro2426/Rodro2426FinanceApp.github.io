@@ -675,3 +675,8 @@ input[style*="var(--surface)"], textarea[style*="var(--surface)"], select[style*
   .dh-glass .dh-fig-l { color: rgba(255,255,255,.82); }
   .dh-glass .dh-fig-n { color: #fff; }
 }
+
+/* Home catalog: the box's own title is already in the catalog card's header. */
+.box-preview > :first-child { display: none !important; }
+.catalog-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (min-width: 1024px) and (min-height: 560px) { .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

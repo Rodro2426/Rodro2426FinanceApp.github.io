@@ -395,6 +395,52 @@ The last day must be after the first.|El último día debe ser después del prim
 How much do you want to spend?|¿Cuánto quieres gastar?
 Free today|Libre hoy
 Free this week|Libre esta semana
+Compared with before|Comparado con antes
+This week and month against the same days before|Esta semana y este mes frente a los mismos días de antes
+A ring of this month, biggest categories first|Una dona del mes, con las categorías más grandes primero
+What each tag cost this month|Lo que costó cada etiqueta este mes
+Every bank, savings and cash balance|Los saldos de tus bancos, ahorros y efectivo
+What to pay on each card, and by when|Cuánto pagar en cada tarjeta, y hasta cuándo
+Stocks, CDTs and funds in one ring|Acciones, CDT y fondos en una dona
+No investments yet. Add stocks, CDTs or funds in Investments.|Aún no tienes inversiones. Agrega acciones, CDT o fondos en Inversiones.
+Goals and payments|Metas y pagos
+How much of this month's bills is paid, and what's next|Cuánto de las facturas del mes está pago, y qué sigue
+Days in a row you logged your spending|Días seguidos anotando tus gastos
+Your best so far|Tu mejor racha hasta ahora
+Home basics|Lo básico de Inicio
+By tag|Por etiqueta
+So far|Hasta hoy
+Your cards owe nothing right now.|Tus tarjetas están en cero.
+No tagged spending this month. Add a tag when you add an expense.|Este mes no hay gastos con etiqueta. Ponle una al agregar un gasto.
+No bills or subscriptions yet.|Aún no tienes facturas ni suscripciones.
+Latest expenses and income, day by day|Tus últimos gastos e ingresos, día por día
+Who owes you, what you owe, and shared trips|Quién te debe, qué debes y los viajes compartidos
+1 day|1 día
+Report|Informe
+Where it goes|En qué se va
+At this pace|A este ritmo
+Last 7 days|Últimos 7 días
+In and out|Entra y sale
+Came in|Entró
+Went out|Salió
+Your Home|Tu Inicio
+On your Home|En tu Inicio
+Catalog|Catálogo
+Load another day|Cargar otro día
+Yesterday|Ayer
+No accounts yet.|Aún no tienes cuentas.
+No savings goals yet.|Aún no tienes metas de ahorro.
+Your pockets|Tus bolsillos
+Nothing yet. Add something from the catalog.|Nada todavía. Añade algo del catálogo.
+Choose what you see on Home. Add boxes from the catalog, and move or remove the ones you have.|Escoge lo que ves en Inicio. Añade cuadros del catálogo y mueve o quita los que ya tienes.
+What you have minus what you owe, month by month|Lo que tienes menos lo que debes, mes a mes
+How you end the month if you keep spending like this|Cómo terminas el mes si sigues gastando así
+A pie chart of this month|Una torta con los gastos del mes
+Your 3 biggest categories this month|Tus 3 categorías más grandes del mes
+Spending per day, against your free money per day|Lo que gastas cada día, frente a tu plata libre por día
+Every balance at a glance|Todos tus saldos de un vistazo
+What came in and what went out this month|Lo que entró y lo que salió este mes
+How close you are to each goal|Qué tan cerca estás de cada meta
 How it's worked out|Cómo se calcula
 All paid|Todo pago
 Where it went|En qué se fue
@@ -2314,6 +2360,25 @@ export const ES_PATTERNS = `
 since {0}|desde el {0}
 {0} without pockets|{0} sin bolsillos
 Free in {0}|Libre en {0}
+{0} by this day last week|{0} a esta altura la semana pasada
+{0} by this day in {1}|{0} a esta altura en {1}
+{0} up this month|{0} más este mes
+{0} down this month|{0} menos este mes
+{0} to go|Faltan {0}
+{0} of {1} paid|{0} de {1} pagadas
+{0} on the next statement|{0} para el próximo extracto
+{0} owed in all|{0} en total
+Next · {0}|Sigue · {0}
+All paid for {0}.|Todo pago en {0}.
+Your best: {0} days|Tu mejor racha: {0} días
+{0} on stocks|{0} en acciones
+{0} left over by {1}|Te sobran {0} al {1}
+{0} short by {1}|Te faltan {0} al {1}
+You spend about {0} a day. If you keep it up, that's how you end.|Gastas unos {0} al día. Si sigues así, así terminas.
+The dashed line is {0}, your free money per day.|La línea punteada es {0}, tu plata libre por día.
+You kept {0} this month|Te quedaron {0} este mes
+You spent {0} more than came in|Gastaste {0} más de lo que entró
+{0} added to Home|{0} añadido a Inicio
 On vacation until {0}|De vacaciones hasta el {0}
 Vacation from {0} to {1}|Vacaciones del {0} al {1}
 Vacation saved for {0}|Vacaciones guardadas para el {0}
@@ -2911,6 +2976,7 @@ Not sent{0}{1}.|No se envió{0}{1}.
 Move {0} up|Subir {0}
 Move {0} down|Bajar {0}
 Hide {0}|Ocultar {0}
+Remove {0}|Quitar {0}
 Overdue {0}|Vencido {0}
 US${0} at {1}{2}|US${0} a {1}{2}
 {0} paid {1} {2}|{0} le pagó {2} a {1}
