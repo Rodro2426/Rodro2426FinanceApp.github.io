@@ -1,5 +1,5 @@
 import type { Data } from './types';
-import { daysBetween, lastOfMonth, type Ctx } from './dates';
+import { daysBetween, lastOfMonth, weekPart, type Ctx } from './dates';
 import { livePockets, myExpenses } from './derive';
 import { monthSummary } from './plan';
 import { approxLocal, dueDate, notMine } from './schedule';
@@ -26,12 +26,15 @@ export interface FreeView {
   bills: number; billsLeft: number;
   budget: number; spent: number; left: number; daysLeft: number;
   today: { budget: number; spent: number; left: number };
+  /** This week (Mon–Sun, cut at the month's or the vacation's edges). */
+  week: { budget: number; spent: number; left: number; from: string; to: string; daysLeft: number };
 }
 
 /**
  * What's free to spend. Month: income − this month's bills − what you spent (bills you paid are left out of spent,
  * they're already in bills). Trip: the vacation budget − what you spent during it.
- * "Today" spreads what's left evenly over the days left, today included.
+ * "Today" spreads what's left evenly over the days left, today included. "Week" does the same at the start of the week:
+ * what was left then, times the week's share of the days left. Spending less one week leaves more for the next ones.
  */
 export function freeView(d: Data, c: Ctx): FreeView {
   const v = vacationNow(d, c.today);
@@ -55,6 +58,11 @@ export function freeView(d: Data, c: Ctx): FreeView {
   const budget = income - bills, left = budget - spent;
   const daysLeft = Math.max(1, daysBetween(c.today, to) + 1);
   const todayBudget = Math.max(0, (left + spentToday) / daysLeft);
+  const [w0, w1] = weekPart(c.today), wFrom = w0 < from ? from : w0, wTo = w1 > to ? to : w1;
+  const spentBefore = mine.filter(e => e.date < wFrom).reduce((a, e) => a + e.amt, 0);
+  const spentWeek = mine.filter(e => e.date >= wFrom && e.date <= wTo).reduce((a, e) => a + e.amt, 0);
+  const weekBudget = Math.max(0, budget - spentBefore) * (daysBetween(wFrom, wTo) + 1) / (daysBetween(wFrom, to) + 1);
   return { kind: v ? 'trip' : 'month', from, to, income, bills, billsLeft, budget, spent, left, daysLeft,
-    today: { budget: todayBudget, spent: spentToday, left: todayBudget - spentToday } };
+    today: { budget: todayBudget, spent: spentToday, left: todayBudget - spentToday },
+    week: { budget: weekBudget, spent: spentWeek, left: weekBudget - spentWeek, from: wFrom, to: wTo, daysLeft: daysBetween(c.today, wTo) + 1 } };
 }

@@ -109,3 +109,30 @@ describe('freeView: edge cases', () => {
   });
 });
 
+describe('freeView: week', () => {
+  // December 2026: Tue 1–Sun 6 is week 1 (6 days), Mon 7–Sun 13 week 2. Today Thu Dec 10.
+  it('the month split by days: this week gets 7 of the 25 days left from Monday', () => {
+    const d = world({ incomeStr: '3100000' });
+    const v = freeView(d, c);
+    expect(v.week.from).toBe('2026-12-07');
+    expect(v.week.to).toBe('2026-12-13');
+    expect(v.week.budget).toBeCloseTo(v.budget * 7 / 25);
+    expect(v.week.daysLeft).toBe(4);
+  });
+  it('spending less in week 1 makes this week bigger; spending this week lowers only its left', () => {
+    const lean = freeView(world({ incomeStr: '3100000', expenses: [exp('a', 100000, '2026-12-02')] }), c);
+    const big = freeView(world({ incomeStr: '3100000', expenses: [exp('a', 600000, '2026-12-02')] }), c);
+    expect(lean.week.budget - big.week.budget).toBeCloseTo(500000 * 7 / 25);
+    const now = freeView(world({ incomeStr: '3100000', expenses: [exp('a', 100000, '2026-12-02'), exp('b', 50000, '2026-12-08')] }), c);
+    expect(now.week.budget).toBeCloseTo(lean.week.budget);
+    expect(now.week.left).toBeCloseTo(lean.week.budget - 50000);
+  });
+  it('a vacation cuts the week at its first and last day', () => {
+    const d0 = world();
+    const d = { ...d0, settings: { ...d0.settings, vacation: { amt: 900000, from: '2026-12-09', to: '2026-12-11' } } };
+    const v = freeView(d, c);
+    expect([v.week.from, v.week.to]).toEqual(['2026-12-09', '2026-12-11']);
+    expect(v.week.budget).toBeCloseTo(900000);
+  });
+});
+

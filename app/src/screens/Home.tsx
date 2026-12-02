@@ -44,6 +44,8 @@ export default function Home({ live }: { live?: boolean }) {
   const fvTitle = fv?.kind === 'trip' ? 'Left for the vacation' : `Free in ${monthName(c.month)}`;
   const fvSub = fv && `of ${fmt(fv.budget)} · ${fv.daysLeft === 1 ? 'last day' : `${fv.daysLeft} days left`}`;
   const fvTodaySub = fv && `${fmt(fv.left)} left until ${shortDate(fv.to)}`;
+  const fvWeek = fv && { tone: toneOf(fv.week.budget > 0 ? fv.week.left / fv.week.budget : fv.week.spent > 0 ? -1 : 1, fv.week.left), spent: fv.week.spent, budget: fv.week.budget };
+  const fvWeekSub = fv && (fv.week.daysLeft === 1 ? `of ${fmt(fv.week.budget)} · last day` : `of ${fmt(fv.week.budget)} · ${fv.week.daysLeft} days left`);
   const shares = all.map(x => weekShare(d, x.id, c, x));
   const weekBudget = shares.reduce((a, x) => a + x.budget, 0);
   const weekLeft = shares.reduce((a, x) => a + x.left, 0);
@@ -101,7 +103,7 @@ export default function Home({ live }: { live?: boolean }) {
     const ro = new ResizeObserver(measure); ro.observe(r);
     return () => ro.disconnect();
   }, [desk]);
-  const meter = fv ? (face === 0 ? fvToday! : fvWhole!) : [
+  const meter = fv ? [fvToday!, fvWeek!, fvWhole!][face] ?? fvWeek! : [
     { tone: todayTone, spent: todaySpent, budget: todayBudget },
     { tone, spent: weekSpent, budget: weekBudget },
     { tone: monthTone, spent: monthBudget - monthLeft, budget: monthBudget }
@@ -142,13 +144,14 @@ export default function Home({ live }: { live?: boolean }) {
     const hidden = d.settings.layouts?.home?.hidden ?? [];
     const safe = fv ? (view === 'day'
       ? { tone: fvToday!.tone, title: 'Free today', left: fv.today.left, budget: fv.today.budget, spent: fv.today.spent, sub: fvTodaySub! }
+      : view === 'week' ? { tone: fvWeek!.tone, title: 'Free this week', left: fv.week.left, budget: fv.week.budget, spent: fv.week.spent, sub: fvWeekSub! }
       : { tone: fvWhole!.tone, title: fvTitle, left: fv.left, budget: fv.budget, spent: fv.spent, sub: fvSub! }) : view === 'day'
       ? { tone: todayTone, title: 'Safe to spend today', left: todayLeft, budget: todayBudget, spent: todaySpent, sub: todayActive.length ? `of ${fmt(todayBudget)} for ${todayActive.length === all.length ? 'all your pockets' : todayActive.length === 1 ? '1 pocket' : `${todayActive.length} pockets`} today` : 'No pocket has today as a spending day' }
       : view === 'week'
         ? { tone, title: 'Safe to spend this week', left: weekLeft, budget: weekBudget, spent: weekSpent, sub: weekSub }
         : { tone: monthTone, title: `Left to spend in ${monthName(c.month)}`, left: monthLeft, budget: monthBudget, spent: monthBudget - monthLeft, sub: monthDaysLeft === 1 ? `of ${fmt(monthBudget)} · last day of ${monthName(c.month)}` : `of ${fmt(monthBudget)} · ${monthDaysLeft === 1 ? '1 day' : `${monthDaysLeft} days`} left in ${monthName(c.month)}`, extra: savedNote };
     const name = d.settings.name.trim();
-    const vt = fvWhole?.tone ?? tone;
+    const vt = fvWeek?.tone ?? tone;
     const verdict = vt === SAFE_TONES.green ? (name ? `You're on track, ${name}.` : "You're on track.")
       : fv ? (vt === SAFE_TONES.yellow ? (name ? `Go easy, ${name}.` : 'Go easy.') : (name ? `Money is tight, ${name}.` : 'Money is tight.'))
       : tone === SAFE_TONES.yellow ? (name ? `Go easy this week, ${name}.` : 'Go easy this week.')
@@ -172,8 +175,7 @@ export default function Home({ live }: { live?: boolean }) {
             </div>
             <div className="dh-hero-tools">
               <div className="hero-seg" role="tablist" aria-label="Safe to spend">
-                {fv ? (['day', 'month'] as const).map((k, i) => <button key={k} role="tab" aria-selected={(view === 'day') === (k === 'day')} className={(view === 'day') === (k === 'day') ? 'on' : ''} onClick={() => setView(k)}>{['Today', fv.kind === 'trip' ? 'Vacation' : 'Month'][i]}</button>)
-                  : (['day', 'week', 'month'] as const).map((k, i) => <button key={k} role="tab" aria-selected={view === k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{['Today', 'Week', 'Month'][i]}</button>)}
+                {(['day', 'week', 'month'] as const).map((k, i) => <button key={k} role="tab" aria-selected={view === k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{['Today', 'Week', fv?.kind === 'trip' ? 'Vacation' : 'Month'][i]}</button>)}
               </div>
               <EyeToggle size={38} tone="#fff" />
             </div>
@@ -256,8 +258,9 @@ export default function Home({ live }: { live?: boolean }) {
       {/* Safe to spend always stays first, under the greeting: it's what the band is built around, so Edit layout can't move it. */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {/* All of this sits on the band; the bottom padding leaves room for the meter along the band's edge. */}
-      <div ref={safeBox} className="on-band" style={{ paddingBottom: 26, display: 'flex', flexDirection: 'column', gap: 16, color: '#fff' }}>{fv ? <Pager key="free" label="Safe to spend" names={['today', fv.kind === 'trip' ? 'the vacation' : 'this month']} tabs={['Today', fv.kind === 'trip' ? 'Vacation' : 'Month']} initial={Math.min(safeFace, 1)} onPage={setFace} pages={[
+      <div ref={safeBox} className="on-band" style={{ paddingBottom: 26, display: 'flex', flexDirection: 'column', gap: 16, color: '#fff' }}>{fv ? <Pager key="free" label="Safe to spend" names={['today', 'this week', fv.kind === 'trip' ? 'the vacation' : 'this month']} tabs={['Today', 'Week', fv.kind === 'trip' ? 'Vacation' : 'Month']} initial={safeFace} pinned={safeFace} onPin={i => pinFace('safe', i)} onPage={setFace} pages={[
         <SafeHero key="d" tour title="Free today" left={fv.today.left} sub={fvTodaySub!} />,
+        <SafeHero key="w" tour title="Free this week" left={fv.week.left} sub={fvWeekSub!} />,
         <SafeHero key="m" tour title={fvTitle} left={fv.left} sub={fvSub!} />
       ]} /> : <Pager key="pockets" label="Safe to spend" names={['today', 'this week', 'this month']} tabs={['Today', 'Week', 'Month']} initial={safeFace} pinned={safeFace} onPin={i => pinFace('safe', i)} onPage={setFace} pages={[
         <SafeHero key="d" tour title="Safe to spend" left={todayLeft}

@@ -379,7 +379,7 @@ Choose any emoji|Elegir cualquier emoji
 Type or choose an emoji|Escribe o elige un emoji
 Money|Plata
 Vacation|Vacaciones
-Pockets|Bolsillos
+With pockets|Con bolsillos
 Vacation mode|Modo vacaciones
 Vacation budget|Presupuesto de vacaciones
 Budget for the vacation|Presupuesto para las vacaciones
@@ -394,6 +394,7 @@ Start|Empezar
 The last day must be after the first.|El último día debe ser después del primero.
 How much do you want to spend?|¿Cuánto quieres gastar?
 Free today|Libre hoy
+Free this week|Libre esta semana
 How it's worked out|Cómo se calcula
 All paid|Todo pago
 Where it went|En qué se fue

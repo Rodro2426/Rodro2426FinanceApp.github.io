@@ -154,3 +154,5 @@ Bugs already hit, approaches that failed, and fragile areas. Read this before to
   The loading screen is drawn on `document.body` (a portal) with `position: fixed`: inside the app, the computer's toast rule `.desk > [role=status]` squeezed it into the bottom-right corner.
 
 - **Status bar hint:** `<meta name="color-scheme">` in `app/index.html` is always `dark`, never changed by the app. iOS repaints the status bar from it, so changing light/dark used to turn the bar white or black; fixed, it stays the cobalt band with white text. Light/dark for the page and its controls comes from the CSS `color-scheme` on `:root`.
+
+- **Never add a bare `Pockets|…` line to `ES_WORDS`** (2026-12-01). Translation matches whole text nodes, and the wordmark's text is "Pockets" (uppercased by CSS), so it became "BOLSILLOS" on the computer's top bar. Use a longer English label (Settings says "With pockets").

@@ -594,7 +594,7 @@ export function AppSettingsSheet() {
         <FieldLabel m="18px 4px 0">Language</FieldLabel>
         <Segmented items={[['en', 'English'], ['es', 'Español']]} value={getLang()} onPick={v => { if (v !== getLang()) setLang(v as Lang); }} mt={8} />
         <FieldLabel m="18px 4px 0">How you budget</FieldLabel>
-        <Segmented items={[['pockets', 'Pockets'], ['month', 'Just the month']]} value={st.noPockets ? 'month' : 'pockets'} onPick={v => setS({ noPockets: v === 'month' || undefined })} mt={8} />
+        <Segmented items={[['pockets', 'With pockets'], ['month', 'Just the month']]} value={st.noPockets ? 'month' : 'pockets'} onPick={v => setS({ noPockets: v === 'month' || undefined })} mt={8} />
         <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{st.noPockets ? "One number: what's free this month after bills, and how much you can spend today. Your pockets stay saved." : 'Split your income into pockets that fill up every week or quincena.'}</span>
         <PushToggle />
         <FieldLabel m="18px 4px 8px">Apple Pay</FieldLabel>
