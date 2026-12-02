@@ -2,7 +2,8 @@ import type { Data } from './types';
 import { daysBetween, lastOfMonth, weekPart, type Ctx } from './dates';
 import { livePockets, myAccounts, myExpenses } from './derive';
 import { approxLocal, dueDate, notMine } from './schedule';
-import { debtTotals } from './debts';
+import { debtsOf, isOpen, leftOf } from './debts';
+import { cardCycle } from './cards';
 
 export { livePockets };
 
@@ -18,8 +19,12 @@ export function freeMode(d: Data, c: Ctx): 'pockets' | 'month' | 'trip' {
   return d.settings.noPockets || !livePockets(d).length ? 'month' : 'pockets';
 }
 
-/** One line of the month's free-money summary. Off lines (settings.freeOff) are shown but don't count. */
-export interface FreePart { key: string; kind: 'acct' | 'cards' | 'bills' | 'iowe' | 'owed'; name?: string; amt: number; on: boolean }
+/**
+ * One line of the month's free-money summary: an account, a person who owes you, a card, a bill still to pay, or a person
+ * you owe. `amt` is signed (+ you have it, − it will leave), `due` is when (card pay-by day, bill due day, debt due date).
+ * Off lines (settings.freeOff, by `key`) are shown but don't count.
+ */
+export interface FreePart { key: string; kind: 'acct' | 'owed' | 'card' | 'bill' | 'iowe'; ref: string; name: string; amt: number; due?: string; on: boolean }
 
 export interface FreeView {
   kind: 'month' | 'trip'; from: string; to: string;
@@ -58,6 +63,7 @@ export function freeView(d: Data, c: Ctx): FreeView {
   const cards = accts.filter(a => a.type === 'card').reduce((x, a) => x + Math.max(0, a.bal), 0);
   const income = v ? v.amt : 0;
   let bills = 0, billsLeft = 0;
+  const unpaid: { id: string; name: string; amt: number; due: string }[] = [];
   if (!v) for (const b of d.bills) {
     if (b.kind === 'Income' || b.kind === 'CardPayment' || notMine(b)) continue;
     const due = dueDate(b, c.month), paid = b.paidMonths.includes(c.month);
@@ -66,13 +72,16 @@ export function freeView(d: Data, c: Ctx): FreeView {
     const charged = myExpenses(d).filter(e => e.ruleId === b.id && e.ruleMonth === c.month);
     const amt = paid && charged.length ? charged.reduce((a, e) => a + e.amt, 0) : approxLocal(d, b);
     bills += amt;
-    if (!paid) billsLeft += amt;
+    if (!paid) { billsLeft += amt; unpaid.push({ id: b.id, name: b.name, amt, due }); }
   }
-  const off = new Set(d.settings.freeOff ?? []), dt = debtTotals(d);
+  const off = new Set(d.settings.freeOff ?? []), open = debtsOf(d).filter(isOpen);
+  const debt = (dir: 'owed' | 'owe') => open.filter(x => x.dir === dir).map(x => ({ key: 'debt:' + x.id, kind: dir === 'owed' ? 'owed' as const : 'iowe' as const, ref: x.id, name: x.name, amt: dir === 'owed' ? leftOf(x) : -leftOf(x), due: x.due }));
   const parts: FreePart[] = v ? [] : [
-    ...accts.filter(a => a.type !== 'card').map(a => ({ key: 'acct:' + a.id, kind: 'acct' as const, name: a.name, amt: a.bal })),
-    { key: 'cards', kind: 'cards' as const, amt: -cards }, { key: 'bills', kind: 'bills' as const, amt: -billsLeft },
-    { key: 'iowe', kind: 'iowe' as const, amt: -dt.iOwe }, { key: 'owed', kind: 'owed' as const, amt: dt.owedToMe }
+    ...accts.filter(a => a.type !== 'card').map(a => ({ key: 'acct:' + a.id, kind: 'acct' as const, ref: a.id, name: a.name, amt: a.bal })),
+    ...debt('owed'),
+    ...accts.filter(a => a.type === 'card' && a.bal > 0.004).map(a => ({ key: 'acct:' + a.id, kind: 'card' as const, ref: a.id, name: a.name, amt: -a.bal, due: cardCycle(d, a, c.today).due ?? undefined })),
+    ...unpaid.sort((a, b) => (a.due < b.due ? -1 : 1)).map(b => ({ key: 'bill:' + b.id, kind: 'bill' as const, ref: b.id, name: b.name, amt: -b.amt, due: b.due })),
+    ...debt('owe')
   ].map(x => ({ ...x, on: !off.has(x.key) }));
   const left = v ? income - spent : parts.filter(x => x.on).reduce((a, x) => a + x.amt, 0), budget = left + spent;
   const daysLeft = Math.max(1, daysBetween(c.today, to) + 1);

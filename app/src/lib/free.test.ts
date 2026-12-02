@@ -164,19 +164,22 @@ describe('freeView: what you owe people, what they owe you, and lines switched o
     bills: [bill('luz', 100000, 20)],
     debts: [debt('ana', 'owed', 80000), debt('leo', 'owe', 50000, 20000), debt('old', 'owe', 9, 9)]
   });
-  it('subtracts what you still owe people and adds what they still owe you', () => {
+  it('each account, person, card, bill and debt is its own line: + what you have, − what will leave', () => {
     const v = freeView(base(), c);
-    expect(v.parts.map(p => [p.key, p.amt, p.on])).toEqual([['acct:bank', 1000000, true], ['acct:save', 600000, true], ['cards', -200000, true], ['bills', -100000, true], ['iowe', -30000, true], ['owed', 80000, true]]);
+    expect(v.parts.map(p => [p.key, p.kind, p.amt, p.on])).toEqual([
+      ['acct:bank', 'acct', 1000000, true], ['acct:save', 'acct', 600000, true], ['debt:ana', 'owed', 80000, true],
+      ['acct:visa', 'card', -200000, true], ['bill:luz', 'bill', -100000, true], ['debt:leo', 'iowe', -30000, true]]);
+    expect(v.parts.find(p => p.key === 'bill:luz')?.due).toBe('2026-12-20');
     expect(v.left).toBe(1000000 + 600000 - 200000 - 100000 - 30000 + 80000);
   });
   it('a switched-off line stays in the list but no longer counts, and switches back on', () => {
     let d = base();
     d = { ...d, ...toggleFreePart(d, 'acct:save') };
-    d = { ...d, ...toggleFreePart(d, 'owed') };
+    d = { ...d, ...toggleFreePart(d, 'debt:ana') };
     const v = freeView(d, c);
     expect(v.parts.find(p => p.key === 'acct:save')).toMatchObject({ amt: 600000, on: false });
     expect(v.left).toBe(1000000 - 200000 - 100000 - 30000);
-    d = { ...d, ...toggleFreePart(d, 'owed') };
+    d = { ...d, ...toggleFreePart(d, 'debt:ana') };
     expect(freeView(d, c).left).toBe(1000000 - 200000 - 100000 - 30000 + 80000);
     expect(d.settings.freeOff).toEqual(['acct:save']);
   });

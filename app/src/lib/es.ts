@@ -395,6 +395,15 @@ The last day must be after the first.|El último día debe ser después del prim
 How much do you want to spend?|¿Cuánto quieres gastar?
 Free today|Libre hoy
 Free this week|Libre esta semana
+Owes you|Te debe
+You owe them|Le debes
+Nothing here.|Nada aquí.
+Open a group and untick a line to leave it out and see another scenario.|Abre un grupo y desmarca un renglón para sacarlo de la cuenta y ver otro escenario.
+1 card|1 tarjeta
+1 bill to pay|1 factura por pagar
+1 person owes you|1 persona te debe
+1 line left out|1 renglón fuera
+1 account|1 cuenta
 Nothing free until money comes in|Nada libre hasta que entre plata
 Lines you untick are left out, here and on Home.|Lo que desmarcas no cuenta, ni aquí ni en Inicio.
 Untick a line to leave it out and see another scenario.|Desmarca un renglón para sacarlo de la cuenta y ver otro escenario.
@@ -2367,6 +2376,12 @@ export const ES_PATTERNS = `
 since {0}|desde el {0}
 {0} without pockets|{0} sin bolsillos
 Free in {0}|Libre en {0}
+{0} cards|{0} tarjetas
+{0} bills to pay|{0} facturas por pagar
+{0} people owe you|{0} personas te deben
+{0} lines left out|{0} renglones fuera
+Owes you, by {0}|Te debe, para el {0}
+You owe them, by {0}|Le debes, para el {0}
 You've spent {0} this month; it's already in these balances.|Ya gastaste {0} este mes; está dentro de estos saldos.
 Count {0}|Contar {0}
 {0} by this day last week|{0} a esta altura la semana pasada
