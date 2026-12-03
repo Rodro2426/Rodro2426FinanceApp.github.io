@@ -1,20 +1,17 @@
 import { ScreenBand } from '../ui/ScreenBand';
 import { useState, type ReactNode } from 'react';
-import { haptic } from '../ui/haptic';
 import { Blocks } from '../ui/Blocks';
-import { useApp, openSheet, setData, setUI } from '../lib/store';
+import { useApp, openSheet, setUI } from '../lib/store';
 import { HUES, LINE, ink, mid, tint } from '../lib/constants';
 import { allStats, catOf, ctxOf, fmt, monthExpenses, pctOf, plural, myExpenses } from '../lib/derive';
 import { inRange, monthName } from '../lib/dates';
-import { billRows } from '../lib/bills';
 import { expenseCats } from '../lib/reports';
 import type { Data } from '../lib/types';
 import type { Ctx } from '../lib/dates';
-import { applyOccurrence, approxLocal, billAmount, undoOccurrence } from '../lib/schedule';
-import { getData } from '../lib/store';
-import { Bar, BillBadge, ListCard } from '../ui/bits';
+import { Bar } from '../ui/bits';
 import * as I from '../ui/icons';
 import { REPORTS, ReportIcon } from './Reports';
+import { DaySummary } from '../ui/DaySummary';
 
 export default function Insights() {
   const { data: d } = useApp();
@@ -42,16 +39,7 @@ export default function Insights() {
   }).filter(x => x.n > 0).sort((a, b) => b.sum - a.sum);
   const maxTag = Math.max(1, ...tagTotals.map(x => x.sum));
 
-  const bills = billRows(d, c);
-  // Ticking an automatic bill pays it now; unticking a paid one gives the money back.
-  const toggleBill = (id: string) => {
-    const x = getData(), b = x.bills.find(y => y.id === id);
-    if (!b) return;
-    haptic();
-    setData(b.paidMonths.includes(c.month) ? undoOccurrence(x, b, c.month) : applyOccurrence(x, b, c.month, c.today));
-  };
   const card = { background: 'var(--surface)', borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column' } as const;
-  const [allBills, setAllBills] = useState(false);
   const [allTags, setAllTags] = useState(false);
   const seeAll = { alignSelf: 'flex-start' as const, padding: '10px 0 4px', border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 15, fontWeight: 700, cursor: 'pointer' };
   const catSums = new Map<string, number>();
@@ -118,34 +106,7 @@ export default function Insights() {
         {hubCard('Reports', `${REPORTS.length} charts`, <ReportIcon icon="bars" tone="#30a46c" />, () => setUI({ page: 'reports' }))}
       </div>
       </> },
-        { id: 'bills', name: 'Bills and subscriptions', desc: 'All your bills this month', node: <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '10px 4px 0', gap: 8 }}>
-        <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Bills and subscriptions</span>
-        <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{fmt(bills.filter(b => !b.others).reduce((a, b) => a + approxLocal(d, b), 0))} / mo</span>
-      </div>
-      <ListCard>
-        {bills.slice(0, allBills ? bills.length : 3).map(b => (
-          <div key={b.id} onClick={() => openSheet({ name: 'schedule', id: b.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: `1px solid ${LINE}`, cursor: 'pointer' }}>
-            <BillBadge b={b} />
-            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: 15, fontWeight: 600, textDecoration: b.paid ? 'line-through' : 'none' }}>{b.name}</span>
-              <span style={{ fontSize: 12, color: b.dueColor, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.dueLabel}</span>
-            </div>
-            <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', color: b.paid || b.others ? 'var(--color-neutral-500)' : 'var(--color-text)' }}>{billAmount(b)}</span>
-            {b.others ? <span style={{ fontSize: 11, fontWeight: 700, padding: '4px 8px', borderRadius: 999, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-700)', flex: 'none' }}>Not you</span> :
-            <button onClick={e => { e.stopPropagation(); toggleBill(b.id); }} aria-label={b.paid ? 'Mark unpaid' : 'Mark paid'} style={{ width: 30, height: 30, borderRadius: 999, border: `2px solid ${b.paid ? 'oklch(0.62 0.12 160)' : 'var(--color-neutral-300)'}`, background: b.paid ? 'oklch(0.62 0.12 160)' : 'transparent', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}>
-              <I.Check size={14} />
-            </button>}
-          </div>
-        ))}
-        {bills.length > 3 && <button onClick={() => setAllBills(v => !v)} style={seeAll}>{allBills ? 'Show less' : `See all ${bills.length}`}</button>}
-        {bills.some(b => b.others) && <span style={{ display: 'block', padding: '10px 0 2px', fontSize: 12, color: 'var(--color-neutral-600)' }}>Items marked “Not you” are paid by someone else and aren’t in the total.</span>}
-        <button onClick={() => openSheet({ name: 'schedule', id: null, kind: 'Bill' })} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', border: 0, background: 'transparent', cursor: 'pointer', color: 'var(--color-accent-700)', fontSize: 15, fontWeight: 700, textAlign: 'left' }}>
-          <span style={{ width: 40, height: 40, borderRadius: 14, border: '2px dashed var(--color-accent-300)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I.Plus size={18} /></span>
-          Add bill or subscription
-        </button>
-      </ListCard>
-      </> },
+        ...(d.pockets.length ? [{ id: 'weekcheck', name: 'How this week is going', desc: 'Pick any day to see how its week went', node: <DaySummary /> }] : []),
         { id: 'tags', name: 'Spending by tag', desc: 'Totals for each tag', node: <>
       <div style={{ ...card, gap: 6 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>

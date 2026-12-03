@@ -12,10 +12,10 @@ export const s = (o: CSSProperties) => o;
 
 export function SectionHead({ title, right, onRight, muted }: { title: string; right?: ReactNode; onRight?: () => void; muted?: boolean }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '10px 4px 0' }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, padding: '10px 4px 0' }}>
       <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>{title}</span>
       {right != null && (
-        <span onClick={onRight} className={onRight && !muted ? 'sec-link' : undefined} style={onRight && !muted ? { fontSize: 13, color: 'var(--brand)', fontWeight: 600, cursor: 'pointer' } : { fontSize: 13, color: 'var(--color-neutral-700)' }}>{right}</span>
+        <span onClick={onRight} className={onRight && !muted ? 'sec-link' : undefined} style={onRight && !muted ? { fontSize: 13, color: 'var(--brand)', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' } : { fontSize: 13, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{right}</span>
       )}
     </div>
   );

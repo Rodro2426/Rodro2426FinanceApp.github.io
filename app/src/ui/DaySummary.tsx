@@ -1,17 +1,18 @@
-// Calendar → a day up to today: "How that week went". Each pocket's period that holds the day (spent, budget, left),
-// or just that day (spent vs the day's allowance), with a one-line verdict on top.
+// Insights → "How this week is going": pick any day up to today to see its week. Each pocket's period that holds the day
+// (spent, budget, left), or just that day (spent vs the day's allowance), with a one-line verdict on top. (Was under Calendar's day until 2026-12-03.)
 import { useState } from 'react';
 import { useApp } from '../lib/store';
 import { dayStats, fmt, myExpenses, pocketStats } from '../lib/derive';
 import { ctxAt, shortDate, todayISO } from '../lib/dates';
 import { RED, ink, tint } from '../lib/constants';
-import { PocketDot, SectionHead, Segmented } from './bits';
+import { DateField, PocketDot, SectionHead, Segmented } from './bits';
 
-export function DaySummary({ day }: { day: string }) {
+export function DaySummary() {
   const { data: d } = useApp();
-  const [view, setView] = useState<'day' | 'week'>('week');
   const today = todayISO();
-  if (day > today || !d.pockets.length) return null;
+  const [view, setView] = useState<'day' | 'week'>('week');
+  const [day, setDay] = useState(today);
+  if (!d.pockets.length) return null;
   const c = ctxAt(day), ended = c.weekEnd < today;
   const rows = d.pockets.map(p => {
     const s = pocketStats(d, p.id, c)!, ds = dayStats(d, p.id, c, s);
@@ -32,6 +33,8 @@ export function DaySummary({ day }: { day: string }) {
   return (
     <>
       <SectionHead title={ended ? 'How that week went' : 'How this week is going'} right={`${shortDate(c.weekStart)} – ${shortDate(c.weekEnd)}`} muted />
+      {/* Future days have nothing to sum up yet, so they snap back to today. */}
+      <DateField value={day} onChange={v => setDay(v > today ? today : v)} today={today} />
       <Segmented items={[['day', 'That day'], ['week', 'Whole week']]} value={view} onPick={setView} mt={0} h={36} />
       <div style={{ background: tone.bg, borderRadius: 24, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 3 }}>
         <span style={{ fontSize: 13, fontWeight: 700, color: tone.fg }}>{view === 'week' ? (over.length ? (over.length === 1 ? '1 pocket ended in the red' : `${over.length} pockets ended in the red`) : ended ? 'Every pocket ended in the green' : 'Every pocket is in the green') : day === today ? 'Today' : 'That day'}</span>

@@ -104,6 +104,7 @@ Nothing spent this day|Este día no gasté nada
 Undo|Deshacer
 How that week went|Cómo te fue esa semana
 How this week is going|Cómo va esta semana
+Pick any day to see how its week went|Elige un día para ver cómo fue esa semana
 That day|Ese día
 Whole week|Toda la semana
 1 pocket ended in the red|1 bolsillo terminó en rojo
@@ -1326,7 +1327,7 @@ Spent or got paid? Click Add and log it in seconds: amount, category, pocket and
 Weekly budgets for each kind of spending. Tap one to see what you spent, or move leftovers to another pocket or a goal.|Presupuestos semanales para cada tipo de gasto. Toca uno para ver lo que gastaste, o pasa lo que sobra a otro bolsillo o a una meta.
 Your banks, cash and cards with their balances. Investments and the Excel export live here too.|Tus bancos, efectivo y tarjetas con sus saldos. Aquí también están las inversiones y la exportación a Excel.
 Your monthly income and how it’s split into pockets and savings goals.|Tu ingreso mensual y cómo se reparte en bolsillos y metas de ahorro.
-Where your money goes: by category, pocket, #tag and bills, with reports.|A dónde va tu plata: por categoría, bolsillo, #etiqueta y gastos fijos, con reportes.
+Where your money goes: by category, pocket and #tag, with reports, and how any week went.|A dónde va tu plata: por categoría, bolsillo y #etiqueta, con reportes, y cómo te fue cualquier semana.
 Your salary, bills and subscriptions repeat on their day, with reminders before they’re due.|Tu salario, gastos fijos y suscripciones se repiten en su día, con recordatorios antes de que venzan.
 Debts with one person, and trips where everyone adds what they paid and Pockets settles up.|Deudas con una persona, y viajes donde cada uno agrega lo que pagó y Pockets hace las cuentas.
 Your name, photo, colors and this tour again. The gear on top has the rest: backups, notifications, Apple Pay.|Tu nombre, foto, colores y este recorrido otra vez. El engranaje de arriba tiene lo demás: copias, notificaciones, Apple Pay.

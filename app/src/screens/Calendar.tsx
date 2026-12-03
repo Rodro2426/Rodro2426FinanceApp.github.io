@@ -1,13 +1,12 @@
 import { ScreenBand } from '../ui/ScreenBand';
 import { useState } from 'react';
 import { StreakStrip, ZeroDayButton } from '../ui/Streak';
-import { DaySummary } from '../ui/DaySummary';
 import { RESTORES_PER_MONTH, canRestore, lateDays, restoresLeft, sealedDays, toggleRestore } from '../lib/achievements';
 import { haptic } from '../ui/haptic';
 import { glyph } from '../ui/PocketIcons';
 import { SwipeRow } from '../ui/SwipeRow';
 import { getLang } from '../lib/i18n';
-import { useApp, openSheet, setData, flash } from '../lib/store';
+import { useApp, openSheet, setData, flash, getData } from '../lib/store';
 import { ALL_WEEK, WEEKDAYS, WEEKEND, nightly, remindersOf } from '../lib/customReminders';
 import { DAY_LETTERS, uid } from '../lib/derive';
 import { pushOn } from '../lib/push';
@@ -20,7 +19,8 @@ import { daysInMonth, fmtDay, monthLabel, monthName, parse, prevMonthKey, relDay
 import { dueDate, eventsOn } from '../lib/schedule';
 import { BillBadge, Fill, ListCard, SectionHead, Toggle, expView } from '../ui/bits';
 import * as I from '../ui/icons';
-import { approxLocal, billAmount } from '../lib/schedule';
+import { applyOccurrence, approxLocal, billAmount, undoOccurrence } from '../lib/schedule';
+import { billRows } from '../lib/bills';
 
 const CARD = '#2a78d6', GREEN = 'oklch(0.62 0.12 160)', GREEN_TEXT = 'var(--money-in)', BILL = 'var(--color-accent)', SPEND = 'var(--color-neutral-400)';
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -47,6 +47,14 @@ export default function CalendarScreen() {
   const billTotal = scheduled.filter(b => (b.kind === 'Bill' || b.kind === 'Subscription') && !b.notMine).reduce((a, b) => a + approxLocal(d, b), 0);
   // Card payments: what was actually paid this month, otherwise what it would pay now.
   const cardTotal = scheduled.filter(b => b.kind === 'CardPayment').reduce((a, b) => a + (d.payments.find(p => p.ruleId === b.id && p.ruleMonth === month)?.amt ?? approxLocal(d, b)), 0);
+  const billOf = new Map(billRows(d, c).map(r => [r.id, r]));
+  // Ticking a bill pays it now; unticking a paid one gives the money back.
+  const toggleBill = (id: string) => {
+    const x = getData(), b = x.bills.find(y => y.id === id);
+    if (!b) return;
+    haptic();
+    setData(b.paidMonths.includes(c.month) ? undoOccurrence(x, b, c.month) : applyOccurrence(x, b, c.month, c.today));
+  };
   const amountText = (b: typeof d.bills[number]) => (b.kind === 'CardPayment' && b.payMode !== 'fixed' ? billAmount(b) : `${b.kind === 'Income' ? '+' : '−'}${billAmount(b)}`);
 
   const selEvents = eventsOn(d, sel);
@@ -176,22 +184,26 @@ export default function CalendarScreen() {
       </ListCard>
       {late.has(sel) && <span style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--safe-r-label)', fontWeight: 600 }}>This day was logged later, so it doesn't count for your streak.</span>}
       <ZeroDayButton day={sel} />
-      <DaySummary day={sel} />
 
       <SectionHead title="Every month" right={`${scheduled.length} scheduled`} muted />
       <ListCard>
         {[...d.bills].sort((a, b) => a.dueDay - b.dueDay).map((b, i, arr) => {
           const inc = b.kind === 'Income', acct = d.accounts.find(a => a.id === b.acct)?.name;
+          // Bills and subscriptions you pay show this month's status and a paid tick (moved here from Insights, 2026-12-03).
+          const r = billOf.get(b.id), tick = r && !r.others ? r : null;
           return (
             <div key={b.id} onClick={() => openSheet({ name: 'schedule', id: b.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: `1px solid ${i === arr.length - 1 ? 'transparent' : LINE}`, cursor: 'pointer' }}>
               <BillBadge b={b} />
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</span>
-                <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {[fmtDay(dueDate(b, dueDate(b, c.month) >= c.today ? c.month : nextMonth(c.month)), { month: 'short', day: 'numeric' }), b.notMine && !inc ? 'Not paid by you' : acct].filter(Boolean).join(' · ')}
+                <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: tick?.paid ? 'line-through' : 'none' }}>{b.name}</span>
+                <span style={{ fontSize: 12, color: tick ? tick.dueColor : 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {tick ? tick.dueLabel : [fmtDay(dueDate(b, dueDate(b, c.month) >= c.today ? c.month : nextMonth(c.month)), { month: 'short', day: 'numeric' }), b.notMine && !inc ? 'Not paid by you' : acct].filter(Boolean).join(' · ')}
                 </span>
               </div>
-              <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: inc ? GREEN_TEXT : b.notMine ? 'var(--color-neutral-500)' : TEXT }}>{amountText(b)}</span>
+              <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: inc ? GREEN_TEXT : b.notMine || tick?.paid ? 'var(--color-neutral-500)' : TEXT }}>{amountText(b)}</span>
+              {tick && <button onClick={e => { e.stopPropagation(); toggleBill(b.id); }} aria-label={tick.paid ? 'Mark unpaid' : 'Mark paid'} style={{ width: 30, height: 30, borderRadius: 999, border: `2px solid ${tick.paid ? 'oklch(0.62 0.12 160)' : 'var(--color-neutral-300)'}`, background: tick.paid ? 'oklch(0.62 0.12 160)' : 'transparent', color: tick.paid ? '#fff' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}>
+                <I.Check size={14} />
+              </button>}
             </div>
           );
         })}

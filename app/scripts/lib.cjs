@@ -39,7 +39,8 @@ async function openApp({ url = 'http://localhost:5199/', size = 'phone', theme =
   await page.getByText(/Try it with sample data|Probar con datos de ejemplo/).first().click({ timeout: 5000 });
   await page.waitForTimeout(1500);
   for (let k = 0; k < 4; k++) await page.locator('.banner button[aria-label]').last().click({ timeout: 800 }).catch(() => {});
-  await page.evaluate(t => window.__setData(x => ({ settings: { ...x.settings, theme: t } })), theme);
+  // Mark this month's recap as seen, or on days 1–10 it covers every shot.
+  await page.evaluate(t => { const n = new Date(), m = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`; window.__setData(x => ({ settings: { ...x.settings, theme: t, monthChange: m } })); window.__setUI({ monthChange: null }); }, theme);
   await page.waitForTimeout(300);
   return { browser, page, errors };
 }
