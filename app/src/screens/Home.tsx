@@ -3,7 +3,7 @@ import { glyph } from '../ui/PocketIcons';
 import { getLang } from '../lib/i18n';
 import { EyeToggle } from '../ui/EyeToggle';
 import { LINE, RED, glassOn, ink, tint } from '../lib/constants';
-import { allStats, liveStats, ctxOf, dayLabel, dayStats, fmt, monthAhead, monthExpenses, pctOf, weekShare, type PocketStats } from '../lib/derive';
+import { allStats, liveStats, ctxOf, dayLabel, dayStats, fmt, fmtIn, monthAhead, monthExpenses, pctOf, weekShare, type PocketStats } from '../lib/derive';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { holdTopBand } from '../lib/bg';
 import { addDays, daysBetween, daysInMonth } from '../lib/dates';
@@ -49,6 +49,9 @@ export default function Home({ live }: { live?: boolean }) {
   const fvSub = fv && `of ${fmt(fv.budget)} · ${fv.daysLeft === 1 ? 'last day' : `${fv.daysLeft} days left`}`;
   const fvTodaySub = fv && `${fmt(fv.left)} left until ${shortDate(fv.to)}`;
   const fvWeek = fv && { tone: toneOf(fv.week.budget > 0 ? fv.week.left / fv.week.budget : fv.week.spent > 0 ? -1 : 1, fv.week.left), spent: fv.week.spent, budget: fv.week.budget };
+  // A trip abroad: the same money in the trip's currency, under the big number.
+  const trip = fv?.kind === 'trip' ? d.settings.vacation : undefined;
+  const inTrip = (n: number) => (trip?.cur && trip.rate ? `≈ ${fmtIn(n / trip.rate, trip.cur)}` : undefined);
   const fvWeekSub = fv && (fv.week.daysLeft === 1 ? `of ${fmt(fv.week.budget)} · last day` : `of ${fmt(fv.week.budget)} · ${fv.week.daysLeft} days left`);
   const shares = all.map(x => weekShare(d, x.id, c, x));
   const weekBudget = shares.reduce((a, x) => a + x.budget, 0);
@@ -277,9 +280,9 @@ export default function Home({ live }: { live?: boolean }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {/* All of this sits on the band; the bottom padding leaves room for the meter along the band's edge. */}
       <div ref={safeBox} className="on-band" style={{ paddingBottom: 26, display: 'flex', flexDirection: 'column', gap: 16, color: '#fff' }}>{fv ? <Pager key={fv.kind === 'trip' ? 'trip' : 'safe'} corner={mode === 'pockets' && <PButton corner />} label="Safe to spend" names={['today', 'this week', fv.kind === 'trip' ? 'the vacation' : 'this month']} tabs={['Today', 'Week', fv.kind === 'trip' ? 'Vacation' : 'Month']} initial={safeFace} pinned={safeFace} onPin={i => pinFace('safe', i)} onPage={setFace} pages={[
-        <SafeHero key="d" tour title="Free today" left={fv.today.left} sub={fvTodaySub!} />,
-        <SafeHero key="w" tour title="Free this week" left={fv.week.left} sub={fvWeekSub!} />,
-        <SafeHero key="m" tour title={fvTitle} left={fv.left} sub={fvSub!} />
+        <SafeHero key="d" tour title="Free today" left={fv.today.left} alt={inTrip(fv.today.left)} sub={fvTodaySub!} />,
+        <SafeHero key="w" tour title="Free this week" left={fv.week.left} alt={inTrip(fv.week.left)} sub={fvWeekSub!} />,
+        <SafeHero key="m" tour title={fvTitle} left={fv.left} alt={inTrip(fv.left)} sub={fvSub!} />
       ]} /> : <Pager key="safe" corner={<PButton corner />} label="Safe to spend" names={['today', 'this week', 'this month']} tabs={['Today', 'Week', 'Month']} initial={safeFace} pinned={safeFace} onPin={i => pinFace('safe', i)} onPage={setFace} pages={[
         <SafeHero key="d" tour title="Safe to spend" left={todayLeft}
           sub={todayActive.length ? `of ${fmt(todayBudget)} for ${todayActive.length === all.length ? 'all your pockets' : todayActive.length === 1 ? '1 pocket' : `${todayActive.length} pockets`} today` : 'No pocket has today as a spending day'} />,
@@ -386,12 +389,13 @@ function Pager({ pages, label, names, tabs, initial = 0, onPage, pinned, onPin, 
 }
 
 /** Safe to spend on Home's band (phone): centred and white, no box of its own; its state shows on the band's meter. */
-function SafeHero({ title, left: leftNow, sub, tour, extra }: { title: string; left: number; sub: string; tour?: boolean; extra?: ReactNode }) {
+function SafeHero({ title, left: leftNow, sub, alt, tour, extra }: { title: string; left: number; sub: string; alt?: string; tour?: boolean; extra?: ReactNode }) {
   const left = useSettled(leftNow);
   return (
     <div data-tour={tour ? 'safe' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 2, padding: '10px 0 2px', color: '#fff' }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, fontWeight: 600 }}>{title}<EyeToggle size={28} tone="#fff" /></span>
       <span style={{ fontSize: 52, fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1.05 }}><RollingMoney value={left} /></span>
+      {alt && <span style={{ fontSize: 17, fontWeight: 700 }}>{alt}</span>}
       <span style={{ fontSize: 13.5, color: 'rgba(255,255,255,.82)' }}>{sub}</span>
       {extra && <div className="band-note" style={{ alignSelf: 'stretch', textAlign: 'left' }}>{extra}</div>}
     </div>

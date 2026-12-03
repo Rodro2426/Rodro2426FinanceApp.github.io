@@ -38,3 +38,14 @@ describe('euros (and dollars, pounds): cents everywhere', () => {
     expect(fmtPlain(12500)).toBe('$12.500');
   });
 });
+
+describe('fmtIn: a trip abroad in its own currency', () => {
+  it('says which "$" it is when it is not yours, and rounds to whole units', async () => {
+    const { fmtIn } = await import('./derive');
+    setCurrency('COP');
+    expect(fmtIn(820.4, 'EUR')).toBe('€820');
+    expect(fmtIn(250, 'USD')).toBe('US$250');
+    expect(fmtIn(1500, 'MXN')).toBe('$1,500 MXN');
+    expect(fmtIn(-1500000, 'COP')).toBe('−$1.500.000');
+  });
+});

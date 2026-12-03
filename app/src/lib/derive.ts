@@ -28,6 +28,13 @@ export function fmt(n: number, sign?: boolean) {
   const s = money(n);
   return n < 0 ? '−' + s : sign && n > 0 ? '+' + s : s;
 }
+/** A whole amount in another currency (a trip abroad): "€820", "US$250", "$1.500 MXN" (a "$" that isn't yours says which). */
+export function fmtIn(n: number, code: string) {
+  const i = infoOf(code), other$ = i.symbol === '$' && code !== curCode();
+  const sym = other$ && code === 'USD' ? 'US$' : i.symbol, tail = other$ && code !== 'USD' ? ' ' + code : '';
+  if (moneyHidden()) return sym + STARS + tail;
+  return (n < 0 ? '−' : '') + sym + (i.space ? ' ' : '') + formatNumber(Math.round(n), i, 0) + tail;
+}
 export const roundAmt = (n: number) => { const u = moneyScale(); return Math.round(n * u) / u; };
 /** New account balance after editing it: the old exact balance if the box still shows it (interest adds tiny fractions), else what was typed. */
 export const editedBalance = (typed: number, old: number) => (typed === roundAmt(old) ? old : roundAmt(typed));
@@ -127,6 +134,14 @@ export function monthPlanOf(p: PocketLike, c: Ctx): number {
   if (!isSpan(p)) return weekParts(c.month).reduce((t, [a]) => t + weekBase(p, a), 0);
   const cut = st && monthKey(st.from) === c.month ? amt - st.amt : 0;
   return amt * periodsInMonth(p, c.month) - cut;
+}
+/** The pocket set to a month amount of `v` ("Normally, each month" in the pocket window): its amount, and what its first
+ *  period started with if it began partway, scale by the same factor, so this month comes to `v` (give or take rounding)
+ *  and later months keep the same proportion. */
+export function withMonthPlan<P extends { weeklyStr: string; period?: 'week' | 'half' | 'month'; days?: number[]; start?: { from: string; amt: number; until?: string } }>(p: P, v: number, c: Ctx): P {
+  const now = monthPlanOf(p, c);
+  if (now > 0.004) { const k = v / now; return { ...p, weeklyStr: String(roundAmt(num(p.weeklyStr) * k)), ...(p.start ? { start: { ...p.start, amt: roundAmt(p.start.amt * k) } } : {}) }; }
+  return { ...p, weeklyStr: String(roundAmt(p.period === 'month' ? v : v / periodsInMonth(p, c.month))) };
 }
 /** Whether a move was made in the period that starts on `start` (a week's first day, or a quincena's). */
 function moveAtStart(m: Move, p: PocketLike, start: string): boolean {

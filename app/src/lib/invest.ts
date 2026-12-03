@@ -94,10 +94,12 @@ export async function refreshQuotes(): Promise<{ ok: number; failed: string[]; e
 }
 
 /** Updates the USD→COP rate (free service, no key) at most every 6 hours, unless typed in. */
-export async function refreshUsdRate(force = false) {
+export async function refreshUsdRate(force = false, also?: string) {
   const inv = getData().investments, code = codeOf(getData().settings.currency);
-  // A currency picked just now has no live rate yet: fetch it right away instead of waiting out the 6 hours.
-  const have = code === 'COP' || code === 'USD' || !!inv.fxPerUsd?.[code];
+  // A currency picked just now (the app's, or `also`, a trip's) has no live rate yet: fetch it right away instead of
+  // waiting out the 6 hours.
+  const known = (k: string) => k === 'COP' || k === 'USD' || !!inv.fxPerUsd?.[k];
+  const have = known(code) && (!also || known(also));
   if (!force && have && Date.now() - inv.usdRateAt < 6 * 3600e3) return;
   if (inv.usdManual && code === 'COP') return;
   // Prefer Colombia's official TRM for today (unless you typed your own rate); fall back to a market rate.
@@ -107,7 +109,7 @@ export async function refreshUsdRate(force = false) {
   if (trm) setData(x => ({ investments: { ...x.investments, usdRate: trm, usdRateAt: Date.now() }, fx: { ...x.fx, trm: { ...x.fx.trm, [todayISO()]: trm } } }));
   // The market service is only needed without a TRM, or when the app isn't in pesos or dollars.
   const app = codeOf(getData().settings.currency);
-  if (trm && (app === 'COP' || app === 'USD')) return;
+  if (trm && (app === 'COP' || app === 'USD') && (!also || known(also))) return;
   try {
     const r = await fetch('https://open.er-api.com/v6/latest/USD');
     const j = await r.json();

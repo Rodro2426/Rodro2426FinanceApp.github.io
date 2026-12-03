@@ -100,6 +100,8 @@ export const toggleFreePart = (d: Data, key: string): Partial<Data> => {
 /** Every line back as it comes: counted, except the next month's income. */
 export const resetFreeParts = (d: Data): Partial<Data> => ({ settings: { ...d.settings, freeOff: [], freeOn: [] } });
 
+/** This month's unpaid bills tied to a pocket: the summary counts that pocket at least at this much. */
+export const tiedBills = (d: Data, c: Ctx, id: string) => billsOf(d, c).unpaid.filter(b => b.pocket === id).reduce((a, b) => a + b.amt, 0);
 /** This month's bills and subscriptions (yours): all of them (paid at what was charged) and the ones still to pay. */
 function billsOf(d: Data, c: Ctx) {
   let bills = 0, billsLeft = 0;

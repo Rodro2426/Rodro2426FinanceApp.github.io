@@ -2417,6 +2417,41 @@ Trips are shared with your friends, so you need a Pockets account. Debts with on
 People with a Pockets account. Add them by email to share trips, send messages, and link them to your debts.|Personas con cuenta de Pockets. Agrégalas por correo para compartir viajes, enviar mensajes y vincularlas a tus deudas.
 Add your friends|Agrega a tus amigos
 Friends are people with a Pockets account. Sign in to add them by email.|Los amigos son personas con cuenta de Pockets. Inicia sesión para agregarlos por correo.
+Normally, each month|Normalmente, cada mes
+Here you change what they get from now on.|Aquí cambias lo que tienen de aquí en adelante.
+Over your income by|Te pasas de tu ingreso por
+You'd save each month|Ahorrarías cada mes
+Add your monthly income in Budget to see how much fits.|Pon tu ingreso del mes en Presupuesto para ver cuánto cabe.
+This month you're short|Este mes te faltan
+Left for you to save this month|Te queda para ahorrar este mes
+What you owe and what your pockets have left is more than your money today. Lower a pocket for this month only.|Lo que debes y lo que les queda a tus bolsillos es más que tu plata de hoy. Baja algún bolsillo solo por este mes.
+Rearrange this month|Reacomodar este mes
+This is how this pocket looks in the months ahead.|Así queda este bolsillo en los meses que vienen.
+With what you have today minus what you owe.|Con lo que tienes hoy menos lo que debes.
+Change name and icon|Cambiar nombre e ícono
+Change how often|Cambiar cada cuánto
+Change each month|Cambiar cada mes
+Create anyway|Crear igual
+Currency of the trip|Moneda del viaje
+Today's rate. Change it to what your bank or card charges.|La tasa de hoy. Cámbiala por la que te cobra tu banco o tarjeta.
+You'd save|Ahorrarías
+More than you have left by|Te pasas de lo que te queda por
+Your currency|Tu moneda
+Mexican peso|Peso mexicano
+Argentine peso|Peso argentino
+Chilean peso|Peso chileno
+Peruvian sol|Sol peruano
+Uruguayan peso|Peso uruguayo
+Paraguayan guaraní|Guaraní paraguayo
+Bolivian boliviano|Boliviano
+Brazilian real|Real brasileño
+Costa Rican colón|Colón costarricense
+Guatemalan quetzal|Quetzal guatemalteco
+Honduran lempira|Lempira hondureño
+Nicaraguan córdoba|Córdoba nicaragüense
+Dominican peso|Peso dominicano
+US dollar|Dólar estadounidense
+British pound|Libra esterlina
 `;
 
 export const ES_PATTERNS = `
@@ -3202,4 +3237,18 @@ Week {0}|Semana {0}
 week {0}|la semana {0}
 You had {0}|Tenías {0}
 You have {0}|Tienes {0}
+Your income each month · {0}|Tu ingreso de cada mes · {0}
+Up to {0} {1} with your free income|Hasta {0} {1} con tu ingreso libre
+{0} (this month)|{0} (este mes)
+This month it gets {0}|Este mes le tocan {0}
+This quincena it gets {0}|Esta quincena le tocan {0}
+It starts today: {0} spending days are left until {1}. From {2} it gets the full {3}.|Empieza hoy: quedan {0} días de gasto hasta el {1}. Desde el {2} recibe los {3} completos.
+Full quincena · {0}|Quincena completa · {0}
+Full amount · {0}|Valor completo · {0}
+From {0} · {1}|Desde el {0} · {1}
+What you owe and what your pockets have left is more than your money today. Lower a pocket for this month only, or start this one on {0}.|Lo que debes y lo que les queda a tus bolsillos es más que tu plata de hoy. Baja algún bolsillo solo por este mes, o empieza este el {0}.
+With your income of {0}. This is how this pocket looks in the months ahead.|Con tu ingreso de {0}. Así queda este bolsillo en los meses que vienen.
+This {0}|Este {0}
+About {0} in your money|Unos {0} en tu plata
+You have {0} left for {1}, after what you owe.|Te quedan {0} para {1}, después de lo que debes.
 `;
