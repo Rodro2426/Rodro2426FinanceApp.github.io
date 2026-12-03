@@ -26,6 +26,9 @@ export default function Budget() {
   // Editing the typed income when this month already has extra income: ask whether it's already in there.
   const setPocket = (id: string, patch: { name?: string; weeklyStr?: string }) => setData(x => ({ pockets: x.pockets.map(p => p.id === id ? { ...p, ...patch } : p) }));
   const setOn = (id: string, on: boolean) => setData(x => ({ pockets: x.pockets.map(p => p.id === id ? { ...p, off: on ? undefined : true } : p) }));
+  // One switch for all of them: with every pocket off the app counts the whole month instead (lib/free.ts freeMode).
+  const onCount = d.pockets.filter(p => !p.off).length;
+  const setAll = (on: boolean) => setData(x => ({ pockets: x.pockets.map(p => ({ ...p, off: on ? undefined : true })) }));
   const mode = freeMode(d, c), fv = mode === 'pockets' ? null : freeView(d, c), vac = d.settings.vacation, vacLater = vac && vac.from > c.today;
   const vacBtn = (
         <button onClick={() => openSheet({ name: 'vacation' })} className="hv-white" style={{ minHeight: 50, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '0 18px' }}>
@@ -71,7 +74,6 @@ export default function Budget() {
         <SectionHead title="Where it went" right={monthName(c.month)} muted />
         <CatSpend d={d} c={c} />
       </>}
-      {d.settings.noPockets && vacBtn}
       </> }] : []),
         { id: 'pockets', name: 'Weekly pockets', desc: 'Your pockets and their budgets', node: <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '10px 4px 0' }}>
@@ -83,6 +85,14 @@ export default function Budget() {
         <I.Calendar size={18} />Pocket manager
       </button>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {d.pockets.length > 1 && <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '10px 10px 10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 999, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--color-neutral-100)', color: 'var(--color-text)' }}><I.Pocket size={20} /></span>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: 15, fontWeight: 600 }}>All pockets</span>
+            <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{onCount ? `${onCount} of ${d.pockets.length} on` : 'All off: Home counts the whole month'}</span>
+          </div>
+          <Toggle on={onCount > 0} onChange={setAll} label="All pockets: on" />
+        </div>}
         {all.map(s => {
           const p = d.pockets.find(x => x.id === s.id)!;
           return (
@@ -135,7 +145,7 @@ export default function Budget() {
         Add savings goal
       </button>
       </> },
-      ].filter(b => !(b.id === 'cover' && mode !== 'pockets') && !(b.id === 'pockets' && d.settings.noPockets))} />
+      ].filter(b => !(b.id === 'cover' && mode !== 'pockets'))} />
     </div>
   );
 }

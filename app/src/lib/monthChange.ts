@@ -18,7 +18,7 @@ const lastDay = (month: string) => `${month}-${String(daysInMonth(month)).padSta
 /** Show it on its own: the month hasn't been done yet, it's early in the month, and the app was already used last month. */
 export function needsMonthChange(d: Data, today: string): boolean {
   const month = monthKey(today);
-  if (!livePockets(d).length || d.settings.noPockets || d.settings.monthChange === month || Number(today.slice(8)) > 10) return false;
+  if (!livePockets(d).length || d.settings.monthChange === month || Number(today.slice(8)) > 10) return false;
   return d.expenses.some(e => e.date < month + '-01');
 }
 

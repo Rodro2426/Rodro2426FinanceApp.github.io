@@ -91,8 +91,6 @@ Undo · this period goes back to being over|Deshacer · este periodo vuelve a qu
 Carry over is on for this pocket: what's left or overspent moves to the next period by itself. You can turn it off in Edit pocket.|Este bolsillo arrastra el saldo: lo que sobra o lo que te pasas pasa solo al siguiente periodo. Puedes apagarlo en Editar bolsillo.
 Cover it with another pocket|Cubrir con otro bolsillo
 Skip setup, I'll do it later|Saltar la configuración, lo hago después
-in weeks that already closed this month|en semanas que ya cerraron este mes
-in periods that already closed this month|en periodos que ya cerraron este mes
 Income, bills, spending and your streak|Ingresos, servicios, gastos y tu racha
 Stamped|Sellado
 Nothing spent|Sin gastos
@@ -379,7 +377,6 @@ Choose any emoji|Elegir cualquier emoji
 Type or choose an emoji|Escribe o elige un emoji
 Money|Plata
 Vacation|Vacaciones
-With pockets|Con bolsillos
 Vacation mode|Modo vacaciones
 Vacation budget|Presupuesto de vacaciones
 Budget for the vacation|Presupuesto para las vacaciones
@@ -469,11 +466,9 @@ All paid|Todo pago
 Where it went|En qué se fue
 Nothing spent yet this month.|Aún no has gastado nada este mes.
 Off|Apagado
+All off: Home counts the whole month|Todos apagados: Inicio cuenta el mes completo
 just the month|solo el mes
 every 15 days|cada 15 días
-How you budget|Cómo presupuestas
-One number: what's free this month after bills, and how much you can spend today. Your pockets stay saved.|Un solo número: lo que está libre este mes después de las facturas y cuánto puedes gastar hoy. Tus bolsillos quedan guardados.
-Split your income into pockets that fill up every week or quincena.|Reparte tu ingreso en bolsillos que se llenan cada semana o quincena.
 Go easy.|Con calma.
 Money is tight.|La plata está apretada.
 Tickets|Entradas
@@ -2380,6 +2375,7 @@ Friends are people with a Pockets account. Sign in to add them by email.|Los ami
 `;
 
 export const ES_PATTERNS = `
+{0} of {1} on|{0} de {1} activos
 since {0}|desde el {0}
 {0} without pockets|{0} sin bolsillos
 Free in {0}|Libre en {0}
@@ -2392,7 +2388,6 @@ Next pay, arrives {0}|Siguiente pago, llega el {0}
 {0} pays coming|{0} pagos por llegar
 This statement: overdue since {0}|Este extracto: vencido desde el {0}
 Should have arrived {0}|Debía llegar el {0}
-Arrives {0}|Llega el {0}
 {0} with your pockets|{0} con tus bolsillos
 Short in {0}|Te falta en {0}
 Left over in {0}|Te sobra en {0}
@@ -2507,8 +2502,6 @@ You have {0} and you've spent {1}|Tienes {0} y llevas {1}
 = {0} and you spent {1}|= {0} y gastaste {1}
 = {0} and you've spent {1}|= {0} y llevas {1}
 We sent an email to {0} with a link to choose a new password. If it isn't there in a few minutes, look in spam.|Te enviamos un correo a {0} con un enlace para elegir una contraseña nueva. Si no llega en unos minutos, revisa la carpeta de spam.
-You had {0} left over|Te sobraron {0}
-You went {0} over|Te pasaste {0}
 Left over earlier {0}|Sobró antes {0}
 Over earlier {0}|Te pasaste antes {0}
 As it was · {0}|Como estaba · {0}
@@ -2532,7 +2525,6 @@ Achievements {0}/{1}|Logros {0}/{1}
 {0} went over by {1}|{0} se pasó por {1}
 {0} pockets went over|{0} bolsillos se pasaron
 {0} pockets ended in the red|{0} bolsillos terminaron en rojo
-You had {0} left over|Te sobraron {0}
 {0} left so far|Te quedan {0} por ahora
 You spent {0} that day|Ese día gastaste {0}
 Spent {0} of {1} in all|Gastaste {0} de {1} en total
@@ -2583,6 +2575,7 @@ Spread over the weeks left in {0}. Next month goes back to normal.|Repartido en 
 {0} is back to your normal income|{0} volvió a tu ingreso normal
 {0}: {1} · pockets updated|{0}: {1} · bolsillos actualizados
 Arrives in {0} on day {1}|Llega a {0} el día {1}
+Arrives {0}|Llega el {0}
 {0}: {1} came in (normally {2})|{0}: te llegaron {1} (normalmente {2})
 In {0} you can spend|En {0} puedes gastar
 ✓ {0}|✓ {0}

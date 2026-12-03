@@ -18,12 +18,11 @@ function world(patch: Partial<Data> = {}): Data {
 const c = ctxAt('2026-12-10');
 
 describe('freeMode', () => {
-  it('pockets while one is on; month when none is on or "Just the month"; trip inside the vacation dates', () => {
+  it('pockets while one is on; month when none is on; trip inside the vacation dates', () => {
     expect(freeMode(world({ pockets: [P('a', 1000)] }), c)).toBe('pockets');
     expect(freeMode(world({ pockets: [P('a', 1000, { off: true })] }), c)).toBe('month');
     expect(freeMode(world(), c)).toBe('month');
     const d = world({ pockets: [P('a', 1000)] });
-    expect(freeMode({ ...d, settings: { ...d.settings, noPockets: true } }, c)).toBe('month');
     expect(freeMode({ ...d, settings: { ...d.settings, vacation: { amt: 1, from: '2026-12-05', to: '2026-12-10' } } }, c)).toBe('trip');
     expect(freeMode({ ...d, settings: { ...d.settings, vacation: { amt: 1, from: '2026-12-01', to: '2026-12-09' } } }, c)).toBe('pockets');
   });
@@ -211,7 +210,7 @@ describe('coverView: with pockets, what is left at the end of the month', () => 
   });
   it('without pockets (month mode) the gym bill is a bill again', () => {
     const d = d0();
-    expect(freeView({ ...d, settings: { ...d.settings, noPockets: true } }, c).parts.some(p => p.key === 'bill:gym')).toBe(true);
+    expect(freeView({ ...d, pockets: d.pockets.map(p => ({ ...p, off: true })) }, c).parts.some(p => p.key === 'bill:gym')).toBe(true);
   });
   it('a bill tied to a pocket bigger than what that pocket has left still counts in full', () => {
     // food has 100000 and nothing spent; the 500000 bill is paid from it, so 500000 will leave, not 100000.
@@ -305,3 +304,27 @@ describe('income still to come, the next one, and cards by statement', () => {
   });
 });
 
+
+describe('normalize: the old "Just the month" switch (settings.noPockets)', () => {
+  it('turns every pocket off, drops the flag and keeps the data; running twice changes nothing; mode stays month', async () => {
+    const { normalize } = await import('./store');
+    const old = world({ pockets: [P('a', 1000), P('b', 500, { off: true })] });
+    const d = normalize({ ...old, settings: { ...old.settings, noPockets: true } });
+    expect('noPockets' in d.settings).toBe(false);
+    expect(d.pockets.map(p => p.off)).toEqual([true, true]);
+    expect(d.pockets.map(p => p.weeklyStr)).toEqual(['1000', '500']);
+    expect(freeMode(d, c)).toBe('month');
+    expect(normalize(d)).toEqual(d);
+    const on = normalize(old);
+    expect(on.pockets.map(p => p.off)).toEqual([undefined, true]);
+    expect(freeMode(on, c)).toBe('pockets');
+  });
+  it('cover: Home sums only the lines that are on and positive; a switched-off account lowers it and leaves the left consistent', () => {
+    const d = world({ accounts: [acct('bank', 1000000), acct('save', 500000, { kind: 'Savings', type: 'savings' })], pockets: [P('food', 100000)] });
+    const have = (x: Data) => coverView(x, c).parts.reduce((a, p) => a + (p.on && p.amt > 0 ? p.amt : 0), 0);
+    expect(have(d)).toBe(1500000);
+    const off = { ...d, ...toggleFreePart(d, 'acct:save') };
+    expect(have(off)).toBe(1000000);
+    expect(coverView(off, c).left).toBeCloseTo(coverView(d, c).left - 500000);
+  });
+});

@@ -21,7 +21,7 @@ import { DeskFriends, FriendsHomeCard } from './Debts';
 import { monthSummary } from '../lib/plan';
 import { billAmount } from '../lib/schedule';
 import { bandOf } from '../lib/band';
-import { freeMode, freeView } from '../lib/free';
+import { coverView, freeMode, freeView } from '../lib/free';
 import { byDay } from '../lib/homeBoxes';
 import { BOX_IDS, HOME_BOXES } from '../ui/HomeBoxes';
 import { arrange } from '../ui/Blocks';
@@ -76,11 +76,14 @@ export default function Home({ live }: { live?: boolean }) {
   const tone = toneOf(leftRatio, weekLeft);
   // "This month" from today: what's still to spend until the month's last week (a week belongs to the month of its Monday).
   const months = all.map(p => monthAhead(d, p.id, c));
-  const monthBudget = months.reduce((a, x) => a + x.budget, 0), monthLeft = months.reduce((a, x) => a + x.left, 0);
-  const monthSaved = months.reduce((a, x) => a + x.saved, 0);
-  const savedNote = Math.abs(monthSaved) < 0.5 ? undefined : <SavedNote amt={monthSaved} weeks={all.every(p => p.period === 'week')} />;
-  const monthTone = toneOf(monthBudget > 0 ? monthLeft / monthBudget : 0, monthLeft);
   const monthDaysLeft = daysBetween(c.today, `${c.month}-${String(daysInMonth(c.month)).padStart(2, '0')}`) + 1;
+  // With pockets, the month page is what's left over after cards, bills and pockets (Budget → your month with pockets),
+  // so a line switched off there changes this number too. "of" is what you have; the meter fills with what's spoken for.
+  const cover = fv ? null : coverView(d, c);
+  const coverHave = cover ? cover.parts.reduce((a, p) => a + (p.on && p.amt > 0 ? p.amt : 0), 0) : 0, coverLeft = cover?.left ?? 0;
+  const coverTone = toneOf(coverHave > 0 ? coverLeft / coverHave : 0, coverLeft);
+  const coverTitle = coverLeft < -0.004 ? `Short in ${monthName(c.month)}` : `Left over in ${monthName(c.month)}`;
+  const coverSub = monthDaysLeft === 1 ? `of ${fmt(coverHave)} · last day of the month` : `of ${fmt(coverHave)} · ${monthDaysLeft} days left in the month`;
   // Days left in the week counting today, like the month; on its last day it says so instead of "0 days".
   const weekDaysLeft = c.daysLeft + 1;
   const weekSub = weekDaysLeft === 1 ? `of ${fmt(weekBudget)} · last day` : `of ${fmt(weekBudget)} · ${weekDaysLeft} days left`;
@@ -110,7 +113,7 @@ export default function Home({ live }: { live?: boolean }) {
   const meter = fv ? [fvToday!, fvWeek!, fvWhole!][face] ?? fvWeek! : [
     { tone: todayTone, spent: todaySpent, budget: todayBudget },
     { tone, spent: weekSpent, budget: weekBudget },
-    { tone: monthTone, spent: monthBudget - monthLeft, budget: monthBudget }
+    { tone: coverTone, spent: coverHave - coverLeft, budget: coverHave }
   ][face] ?? { tone, spent: weekSpent, budget: weekBudget };
   // Over the limit the meter is full and red, even when the budget itself is $0 or below (then there's no share to show).
   useEffect(() => (!live || desk || ui.page ? undefined : holdTopBand()), [live, desk, ui.page]);
@@ -162,7 +165,7 @@ export default function Home({ live }: { live?: boolean }) {
       ? { tone: todayTone, title: 'Safe to spend today', left: todayLeft, budget: todayBudget, spent: todaySpent, sub: todayActive.length ? `of ${fmt(todayBudget)} for ${todayActive.length === all.length ? 'all your pockets' : todayActive.length === 1 ? '1 pocket' : `${todayActive.length} pockets`} today` : 'No pocket has today as a spending day' }
       : view === 'week'
         ? { tone, title: 'Safe to spend this week', left: weekLeft, budget: weekBudget, spent: weekSpent, sub: weekSub }
-        : { tone: monthTone, title: `Left to spend in ${monthName(c.month)}`, left: monthLeft, budget: monthBudget, spent: monthBudget - monthLeft, sub: monthDaysLeft === 1 ? `of ${fmt(monthBudget)} · last day of ${monthName(c.month)}` : `of ${fmt(monthBudget)} · ${monthDaysLeft === 1 ? '1 day' : `${monthDaysLeft} days`} left in ${monthName(c.month)}`, extra: savedNote };
+        : { tone: coverTone, title: coverTitle, left: coverLeft, budget: coverHave, spent: coverHave - coverLeft, sub: coverSub };
     const name = d.settings.name.trim();
     const vt = fvWeek?.tone ?? tone;
     const verdict = vt === SAFE_TONES.green ? (name ? `You're on track, ${name}.` : "You're on track.")
@@ -282,7 +285,7 @@ export default function Home({ live }: { live?: boolean }) {
         <SafeHero key="d" tour title="Safe to spend" left={todayLeft}
           sub={todayActive.length ? `of ${fmt(todayBudget)} for ${todayActive.length === all.length ? 'all your pockets' : todayActive.length === 1 ? '1 pocket' : `${todayActive.length} pockets`} today` : 'No pocket has today as a spending day'} />,
         <SafeHero key="w" tour title="Safe to spend" left={weekLeft} sub={weekSub} />,
-        <SafeHero key="m" tour title={`Left to spend in ${monthName(c.month)}`} left={monthLeft} sub={monthDaysLeft === 1 ? `of ${fmt(monthBudget)} · last day of the month` : `of ${fmt(monthBudget)} · ${monthDaysLeft === 1 ? '1 day' : `${monthDaysLeft} days`} left in the month`} extra={savedNote} />
+        <SafeHero key="m" tour title={coverTitle} left={coverLeft} sub={coverSub} />
       ]} />}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
         <div onClick={() => setUI({ tab: 'accounts' })} className="band-glass">
@@ -383,14 +386,13 @@ function Pager({ pages, label, names, tabs, initial = 0, onPage, pinned, onPin }
 }
 
 /** Safe to spend on Home's band (phone): centred and white, no box of its own; its state shows on the band's meter. */
-function SafeHero({ title, left: leftNow, sub, tour, extra }: { title: string; left: number; sub: string; tour?: boolean; extra?: ReactNode }) {
+function SafeHero({ title, left: leftNow, sub, tour }: { title: string; left: number; sub: string; tour?: boolean }) {
   const left = useSettled(leftNow);
   return (
     <div data-tour={tour ? 'safe' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 2, padding: '10px 0 2px', color: '#fff' }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, fontWeight: 600 }}>{title}<EyeToggle size={28} tone="#fff" /></span>
       <span style={{ fontSize: 52, fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1.05 }}><RollingMoney value={left} /></span>
       <span style={{ fontSize: 13.5, color: 'rgba(255,255,255,.82)' }}>{sub}</span>
-      {extra && <div className="band-note" style={{ alignSelf: 'stretch', textAlign: 'left' }}>{extra}</div>}
     </div>
   );
 }
@@ -432,32 +434,15 @@ function EmptyHint({ text, onClick }: { text: string; onClick: () => void }) {
   return <div onClick={onClick} style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, fontSize: 15, color: 'var(--color-neutral-700)', cursor: 'pointer' }}>{text}</div>;
 }
 
-/** Under "This month": what the month's finished weeks left over (or went over). That money is gone once a week closes. */
-function SavedNote({ amt, weeks }: { amt: number; weeks: boolean }) {
-  const up = amt > 0;
-  return (
-    <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface)', borderRadius: 14, padding: '10px 12px', color: 'var(--color-neutral-900)' }}>
-      <span aria-hidden="true" style={{ width: 30, height: 30, borderRadius: 999, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: up ? 'var(--stamp-tint)' : 'var(--color-accent-100)', color: up ? 'var(--stamp)' : 'var(--color-accent-800)' }}>
-        {up ? <I.Check size={16} sw={2.6} /> : <I.Alert size={16} sw={2.4} />}
-      </span>
-      <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <b style={{ fontSize: 15 }}>{up ? `You had ${fmt(amt)} left over` : `You went ${fmt(-amt)} over`}</b>
-        <small style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{weeks ? 'in weeks that already closed this month' : 'in periods that already closed this month'}</small>
-      </span>
-    </div>
-  );
-}
-
 /** The desktop safe-to-spend panel: the card with the faint p, wide, with a Today / Week / Month switch instead of swiping. */
 /** Safe to spend on the desktop band: centred and white, like the phone; its state shows on the band's meter. */
-function DeskSafe({ title, left: leftNow, sub, extra }: { title: string; left: number; sub: string; extra?: ReactNode }) {
+function DeskSafe({ title, left: leftNow, sub }: { title: string; left: number; sub: string }) {
   const left = useSettled(leftNow);
   return (
     <div className="dh-safe">
       <span className="dh-safe-title">{title}</span>
       <div className="dh-safe-num"><RollingMoney value={left} /></div>
       <span className="dh-safe-sub">{sub}</span>
-      {extra && <div className="band-note dh-safe-extra">{extra}</div>}
     </div>
   );
 }

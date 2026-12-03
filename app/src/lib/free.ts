@@ -17,10 +17,10 @@ export const vacationNow = (d: Data, today: string) => {
   return v && today >= v.from && today <= v.to ? v : undefined;
 };
 
-/** How Home counts: by pockets, by the whole month (no pockets on, or "Just the month"), or by the vacation. */
+/** How Home counts: by pockets, by the whole month (every pocket switched off), or by the vacation. */
 export function freeMode(d: Data, c: Ctx): 'pockets' | 'month' | 'trip' {
   if (vacationNow(d, c.today)) return 'trip';
-  return d.settings.noPockets || !livePockets(d).length ? 'month' : 'pockets';
+  return livePockets(d).length ? 'pockets' : 'month';
 }
 
 /**
