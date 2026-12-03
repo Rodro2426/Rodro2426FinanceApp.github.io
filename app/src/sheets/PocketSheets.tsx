@@ -17,6 +17,7 @@ import { largestRemainder, unitsFor } from '../lib/split';
 import type { Data, Move, Pocket, PocketView } from '../lib/types';
 import { BigAmount, DateField, Fill, Toggle, Bar, ExpRow, FieldLabel, GhostDanger, PctSlider, PickChip, PocketDot, PrimaryBtn, Segmented, SmallAmount, expView, textInput } from '../ui/bits';
 import { MoneyInput } from '../ui/MoneyInput';
+import { AmountField, padText } from '../ui/AmountPad';
 import { HuePicker } from '../ui/HuePicker';
 import { CategoryPicker, IncomeCategoryPicker, type CatPick } from '../ui/CategoryPicker';
 import { SheetFrame } from './Sheet';
@@ -1224,11 +1225,13 @@ export function EditPocketSheet({ id }: { id: string | null }) {
   const regularPart = <>
     <Segmented items={units} value={unit} onPick={setUnit} mt={12} />
     <div style={{ ...card, marginTop: 10 }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 2 }}>
+      {/* Tapping the amount opens the keypad (ui/AmountPad.tsx): nothing is lost until Done. */}
+      <AmountField value={val} onChange={setVal} ariaLabel="Amount" title={name.trim() || 'New pocket'} sub={unitWord} symbol={curSymbol()}
+        style={{ width: '100%', display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 2 }}>
         <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: '-0.04em', color: 'var(--color-neutral-400)' }}>{curSymbol()}</span>
-        <MoneyInput value={val} onChange={setVal} ariaLabel="Amount" style={{ width: `${Math.max(1, fmt(num(val)).replace(/[^\d.,]/g, '').length) * 0.58 + 0.15}em`, minWidth: 0, maxWidth: '62%', border: 0, background: 'transparent', fontSize: 40, fontWeight: 800, letterSpacing: '-0.04em', color: TEXT, padding: 0, outline: 'none', textAlign: 'left' }} />
+        <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: '-0.04em', color: TEXT, textDecoration: 'underline dotted', textDecorationColor: 'var(--color-neutral-400)', textDecorationThickness: 2, textUnderlineOffset: 8 }}>{padText(val)}</span>
         <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-neutral-700)', marginLeft: 6 }}>{unitWord}</span>
-      </div>
+      </AmountField>
       <input type="range" className="mc-range" min={0} max={max} step={stepAmt} value={Math.min(num(val), max)} aria-label="Amount" aria-valuetext={fmt(num(val))}
         onChange={e => setVal(String(Number(e.target.value)))}
         style={{ width: '100%', marginTop: 10, ['--c' as string]: mid(hue), ['--p' as string]: `${Math.min(100, num(val) / Math.max(1, max) * 100)}%`, ['--t' as string]: 'var(--color-neutral-200)' } as CSSProperties} />

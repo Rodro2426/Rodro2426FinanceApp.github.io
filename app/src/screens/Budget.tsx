@@ -11,7 +11,7 @@ import { Bar, Fill, SectionHead, Toggle } from '../ui/bits';
 import { CoverBreakdown, FreeBreakdown } from '../ui/FreeCard';
 import { freeMode, freeView } from '../lib/free';
 import * as I from '../ui/icons';
-import { MoneyInput } from '../ui/MoneyInput';
+import { AmountField, padText } from '../ui/AmountPad';
 
 export default function Budget() {
   const { data: d } = useApp();
@@ -21,7 +21,6 @@ export default function Budget() {
   const all = allStats(d, c);
   const sum = monthSummary(d, c), extras = extraIncomes(d, c);
   // Editing the typed income when this month already has extra income: ask whether it's already in there.
-  const setPocket = (id: string, patch: { name?: string; weeklyStr?: string }) => setData(x => ({ pockets: x.pockets.map(p => p.id === id ? { ...p, ...patch } : p) }));
   const setOn = (id: string, on: boolean) => setData(x => ({ pockets: x.pockets.map(p => p.id === id ? { ...p, off: on ? undefined : true } : p) }));
   // One switch for all of them: with every pocket off the app counts the whole month instead (lib/free.ts freeMode).
   const onCount = d.pockets.filter(p => !p.off).length;
@@ -43,11 +42,10 @@ export default function Budget() {
         { id: 'income', name: 'Income', desc: 'Your monthly income', node: <>
       <div data-tour="income" style={{ background: 'var(--surface)', borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
         <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>Monthly income</span>
-        <div style={{ display: 'flex', alignItems: 'baseline' }}>
-          <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--color-text)' }}>{cur}</span>
-          <MoneyInput value={d.incomeStr} onChange={v => setData(x => withIncome(x, v))} ariaLabel="Monthly income"
-            style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--color-text)', padding: 0, outline: 'none' }} />
-        </div>
+        <AmountField value={d.incomeStr} onChange={v => setData(x => withIncome(x, v))} ariaLabel="Monthly income" title="Monthly income" symbol={cur}
+          style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'baseline', fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--color-text)' }}>
+          <span>{cur}</span><span style={{ textDecoration: 'underline dotted', textDecorationColor: 'var(--color-neutral-400)', textDecorationThickness: 2, textUnderlineOffset: 8 }}>{padText(d.incomeStr)}</span>
+        </AmountField>
         {pays.length > 0 && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{`Arrives in ${d.accounts.find(a => a.id === pays[0].acct)?.name ?? 'your account'} on day ${pays.map(b => b.dueDay).join(' and ')}`}</span>}
         {thisMonth && thisMonth.amt !== income && <span style={{ fontSize: 13, fontWeight: 600, color: TEXT }}>{`${monthName(c.month).replace(/^./, x => x.toUpperCase())}: ${fmt(thisMonth.amt)} came in (normally ${fmt(income)})`}</span>}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
@@ -88,7 +86,7 @@ export default function Budget() {
           <I.Calendar size={18} />New month plan
         </button>
       </div>}
-      {/* One tile per pocket: tap anywhere on it to edit it; the switch and the amount (typed right here) keep their own taps. */}
+      {/* One tile per pocket: tap anywhere on it (the amount too) to edit it in the pocket window; the switch keeps its own tap. */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
         {all.map(s => {
           const p = d.pockets.find(x => x.id === s.id)!, edit = () => openSheet({ name: 'editPocket', id: s.id });
@@ -99,10 +97,7 @@ export default function Budget() {
                 <span onClick={e => e.stopPropagation()} style={{ display: 'flex' }}><Toggle on={!p.off} onChange={on => setOn(s.id, on)} label={`${p.name}: on`} /></span>
               </div>
               <button style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left', fontSize: 14, fontWeight: 600, color: 'inherit', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer', font: 'inherit' }}>{p.name}</button>
-              <div onClick={e => e.stopPropagation()} style={{ display: 'flex', alignItems: 'baseline', minWidth: 0, cursor: 'text' }}>
-                <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.03em' }}>{cur}</span>
-                <MoneyInput value={p.weeklyStr} onChange={v => setPocket(s.id, { weeklyStr: v })} ariaLabel={`${p.name}: amount`} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 22, fontWeight: 800, letterSpacing: '-0.03em', color: 'inherit', padding: 0, outline: 'none' }} />
-              </div>
+              <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.03em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{fmt(num(p.weeklyStr))}</span>
               <span style={{ fontSize: 12, opacity: 0.8 }}>{p.off ? 'Off' : isMonthly(p) ? 'per month' : isHalf(p) ? 'every 15 days' : 'per week'}</span>
             </div>
           );

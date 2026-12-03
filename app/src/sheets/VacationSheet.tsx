@@ -8,7 +8,7 @@ import { latestRate } from '../lib/trm';
 import { perUsd, refreshUsdRate } from '../lib/invest';
 import { TEXT } from '../lib/constants';
 import { FieldLabel, GhostDanger, textInput } from '../ui/bits';
-import { MoneyInput } from '../ui/MoneyInput';
+import { AmountField, padText } from '../ui/AmountPad';
 import { SheetFrame } from './Sheet';
 
 /**
@@ -64,7 +64,7 @@ export function VacationSheet() {
   const end = () => { setData(x => ({ settings: { ...x.settings, vacation: undefined } })); closeSheet(); flash('Vacation ended'); };
   const card: CSSProperties = { background: 'var(--surface)', borderRadius: 24, padding: 16, marginTop: 8 };
   const note: CSSProperties = { display: 'block', fontSize: 13, lineHeight: 1.4, color: 'var(--color-neutral-700)' };
-  const info = CURRENCIES[code as CurrencyCode] ?? CURRENCIES.COP;
+  const info = CURRENCIES[code as CurrencyCode] ?? CURRENCIES.COP, sym = abroad && info.symbol === '$' && code === 'USD' ? 'US$' : info.symbol;
   return (
     <SheetFrame title="Vacation mode" action={{ label: cur ? 'Save' : 'Start', onClick: save, disabled: cant }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -87,11 +87,12 @@ export function VacationSheet() {
         </div>}
         <FieldLabel m="14px 4px 6px">Budget for the vacation</FieldLabel>
         <div style={{ ...card, marginTop: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 2 }}>
-            <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.04em', color: 'var(--color-neutral-400)' }}>{abroad && info.symbol === '$' && code === 'USD' ? 'US$' : info.symbol}</span>
-            <MoneyInput value={amt} onChange={setAmt} ariaLabel="Budget for the vacation" style={{ width: `${Math.max(1, fmt(v).replace(/[^\d.,]/g, '').length) * 0.58 + 0.15}em`, minWidth: 0, maxWidth: '70%', border: 0, background: 'transparent', fontSize: 34, fontWeight: 800, letterSpacing: '-0.04em', color: TEXT, padding: 0, outline: 'none', textAlign: 'left' }} />
-            {abroad && info.symbol === '$' && code !== 'USD' && <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-700)', marginLeft: 6 }}>{code}</span>}
-          </div>
+          <AmountField value={amt} onChange={setAmt} code={code} symbol={sym} ariaLabel="Budget for the vacation" title="Vacation budget" sub={abroad ? code : undefined}
+            style={{ width: '100%', display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 2, fontSize: 34, fontWeight: 800, letterSpacing: '-0.04em' }}>
+            <span style={{ color: 'var(--color-neutral-400)' }}>{sym}</span>
+            <span style={{ color: TEXT, textDecoration: 'underline dotted', textDecorationColor: 'var(--color-neutral-400)', textDecorationThickness: 2, textUnderlineOffset: 8 }}>{padText(amt, code)}</span>
+            {abroad && info.symbol === '$' && code !== 'USD' && <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-700)', marginLeft: 6, letterSpacing: 0 }}>{code}</span>}
+          </AmountField>
           <input type="range" className="mc-range" min={0} max={top} step={stepAmt} value={Math.min(v, top)} aria-label="Budget for the vacation" aria-valuetext={abroad ? fmtIn(v, code) : fmt(v)}
             onChange={e => setAmt(String(Number(e.target.value)))}
             style={{ width: '100%', marginTop: 10, ['--c' as string]: 'var(--brand)', ['--p' as string]: `${Math.min(100, v / top * 100)}%`, ['--t' as string]: 'var(--color-neutral-200)' } as CSSProperties} />

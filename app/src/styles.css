@@ -169,6 +169,14 @@ input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; m
 input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .sheet-panel { animation: sheet-in .32s var(--ease-drawer); }
 .sheet-scrim { animation: fade-in .2s ease; }
+/* The amount keypad (ui/AmountPad.tsx) slides up like a sheet. */
+.pad-panel { animation: sheet-in .32s var(--ease-drawer); }
+.pad-scrim { animation: fade-in .2s ease; }
+@media (prefers-reduced-motion: reduce) { .pad-panel, .pad-scrim { animation: none; } }
+.pad-key { background: var(--color-neutral-100); }
+:root[data-theme="dark"] .pad-key { background: rgba(255,255,255,.09); }
+/* On a computer the keypad is a dialog in the middle, not a drawer. */
+@media (min-width: 900px) { .pad-wrap { justify-content: center !important; } .pad-panel { border-radius: 28px !important; padding-bottom: 18px !important; animation-name: fade-in; } .pad-grip { visibility: hidden; } }
 /* Closing: the sheet drops away instead of vanishing (see closeSheet in lib/store.ts). */
 @keyframes sheet-out { to { transform: translateY(105%); } }
 @keyframes fade-out { to { opacity: 0; } }

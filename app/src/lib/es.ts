@@ -2459,6 +2459,8 @@ Vacation paused|Vacaciones en pausa
 Vacation resumed|Vacaciones reanudadas
 Paused|En pausa
 Now it fills up every week. Pick one to fill it up the way you get paid.|Ahora se llena cada semana. Elige una para que se llene como te pagan.
+As it was|Como estaba
+Decimal point|Coma decimal
 `;
 
 export const ES_PATTERNS = `
