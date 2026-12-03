@@ -466,6 +466,7 @@ All paid|Todo pago
 Where it went|En qué se fue
 Nothing spent yet this month.|Aún no has gastado nada este mes.
 Off|Apagado
+All you owe|Toda tu deuda
 What is this pocket for?|¿Para qué es este bolsillo?
 How often does it fill up again?|¿Cada cuánto se vuelve a llenar?
 How much do you put in?|¿Cuánto le pones?

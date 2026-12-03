@@ -300,7 +300,7 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
         {seg(reserve, DEBT, 'r')}{live.map(p => seg(amounts[p.id] ?? 0, hueColor(p.hue), p.id))}{seg(Math.max(0, free), 'rgba(255,255,255,0.12)', 'f')}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
-        {payDebt && <Slide name="To pay what you owe" note="It stays in your accounts to pay your debts" color={DEBT} value={reserve} max={max} step={stepAmt} days={days} anyDay={anyDay} onChange={setRes} />}
+        {payDebt && <Slide name="To pay what you owe" note="It stays in your accounts to pay your debts" color={DEBT} value={reserve} max={max} step={stepAmt} days={days} anyDay={anyDay} onChange={setRes} mark={{ at: owed, label: 'All you owe' }} />}
         {live.map(p => {
           const v = amounts[p.id] ?? 0, pd = perDayWeek(d, v, c.month, days);
           return <Slide key={p.id} name={p.name} note={`${fmt(pd.day)} a day · ${fmt(pd.week)} a week`} color={hueColor(p.hue)} value={v} max={max} step={stepAmt} days={days} anyDay={anyDay} onChange={n => setPocket(p.id, n)} />;
@@ -361,7 +361,7 @@ function Btn({ children, onClick, ghost, disabled, style }: { children: string; 
 
 type Unit = 'month' | 'week' | 'day';
 /** A pocket's amount: a slider for the whole (month, or what's left of it), and an arrow that opens a box to type it per month, week or day. */
-function Slide({ name, note, color, value, max, step, days, onChange }: { name: string; note: string; color: string; value: number; max: number; step: number; days: number; anyDay?: boolean; onChange: (n: number) => void }) {
+function Slide({ name, note, color, value, max, step, days, onChange, mark }: { name: string; note: string; color: string; value: number; max: number; step: number; days: number; anyDay?: boolean; onChange: (n: number) => void; /** A dot on the track at this amount; its label under it sets the slider there. */ mark?: { at: number; label: string } }) {
   const [open, setOpen] = useState(false);
   const [unit, setUnit] = useState<Unit>('month');
   const [str, setStr] = useState<string | null>(null);
@@ -381,9 +381,16 @@ function Slide({ name, note, color, value, max, step, days, onChange }: { name: 
         </button>
       </div>
       <span style={{ display: 'block', margin: '2px 0 0 20px', fontSize: 12, fontWeight: 600, color: SOFT }}>{note}</span>
-      <input type="range" className="mc-range" min={0} max={max} step={step} value={Math.min(value, max)} aria-label={name} aria-valuetext={fmt(value)}
-        onChange={e => { setStr(null); onChange(Number(e.target.value)); }}
-        style={{ ['--c' as string]: color, ['--p' as string]: `${pct}%`, display: 'block', width: 'calc(100% - 20px)', margin: '10px 0 0 20px' }} />
+      <div style={{ position: 'relative', margin: '10px 0 0 20px' }}>
+        <input type="range" className="mc-range" min={0} max={max} step={step} value={Math.min(value, max)} aria-label={name} aria-valuetext={fmt(value)}
+          onChange={e => { setStr(null); onChange(Number(e.target.value)); }}
+          style={{ ['--c' as string]: color, ['--p' as string]: `${pct}%`, display: 'block', width: '100%', margin: 0 }} />
+        {/* The thumb's centre runs from 13px to the width minus 13px; the dot only draws (drags go through it). */}
+        {mark && <i aria-hidden="true" style={{ position: 'absolute', top: 9, left: `calc(13px + (100% - 26px) * ${Math.min(1, mark.at / Math.max(1, max))})`, width: 10, height: 10, marginLeft: -5, borderRadius: 5, background: INK, boxShadow: '0 0 0 2px #070b1a', pointerEvents: 'none' }} />}
+      </div>
+      {mark && <div style={{ position: 'relative', height: 26, margin: '2px 0 0 20px' }}>
+        <button onClick={() => { haptic(); setStr(null); onChange(mark.at); }} style={{ position: 'absolute', top: 0, left: `clamp(48px, calc(13px + (100% - 26px) * ${Math.min(1, mark.at / Math.max(1, max))}), calc(100% - 48px))`, transform: 'translateX(-50%)', height: 26, padding: '0 8px', border: 0, borderRadius: 999, background: 'transparent', color: SOFT, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', cursor: 'pointer' }}>{mark.label}</button>
+      </div>}
       {open && <div style={{ margin: '12px 0 0 20px', display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div role="radiogroup" aria-label="Type it per" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 999, background: 'rgba(255,255,255,0.08)' }}>
           {units.map(([u, label]) => <button key={u} role="radio" aria-checked={unit === u} onClick={() => { setUnit(u); setStr(null); }}
