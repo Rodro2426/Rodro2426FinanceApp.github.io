@@ -308,6 +308,7 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
         <button onClick={() => openSheet({ name: 'editPocket', id: null })} className="pr97" style={{ height: 52, borderRadius: 18, border: '1.5px dashed rgba(255,255,255,0.3)', background: 'transparent', color: INK, fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>+</span>New pocket
         </button>
+        {live.length < d.pockets.length && <span style={{ fontSize: 13, fontWeight: 600, color: SOFT, textAlign: 'center' }}>Pockets that are off aren't shown here.</span>}
       </div>
       <div role="status" style={{ marginTop: 12, minHeight: 44, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px', textAlign: 'center', fontSize: 14, fontWeight: 700,
         background: free < -0.004 ? 'rgba(239,138,138,0.16)' : 'rgba(142,166,255,0.14)', color: free < -0.004 ? RED : MINT }}>

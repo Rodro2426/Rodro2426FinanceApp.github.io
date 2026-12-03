@@ -466,6 +466,7 @@ All paid|Todo pago
 Where it went|En qué se fue
 Nothing spent yet this month.|Aún no has gastado nada este mes.
 Off|Apagado
+Pockets that are off aren't shown here.|Los bolsillos apagados no salen aquí.
 Unlock limit|Quitar el límite
 Limit unlocked|Sin límite
 Manage|Administrar
