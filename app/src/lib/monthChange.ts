@@ -105,6 +105,12 @@ export function allDebts(d: Data, today: string): Owed[] {
   return out.sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999'));
 }
 
+/** Money people owe you (Friends & trips → Debts), soonest pay-back first: what the plan can count on if you choose to. */
+export function owedToYou(d: Data): DueItem[] {
+  return debtsOf(d).filter(x => isOpen(x) && x.dir === 'owed').map(x => ({ id: x.id, name: x.name, amt: leftOf(x), due: x.due ?? null }))
+    .sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999'));
+}
+
 /** What each pocket still has to spend this month (from today to the month's end). */
 export const remainingAmounts = (d: Data, c: Ctx) => Object.fromEntries(livePockets(d).map(p => [p.id, whole(d, pocketToSpend(d, p.id, c))]));
 

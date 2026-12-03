@@ -5,7 +5,7 @@ import { emptyData, sampleData } from './seed';
 import { ctxAt } from './dates';
 import { monthPlanOf, num } from './derive';
 import { makeAccount, makeIncome } from './setup';
-import { allDebts, applyMonthChange, applyRestOfMonth, daysLeft, moneyToDate, remainingAmounts, monthAmounts, needsMonthChange, perDayWeek, prevMonth, recommend, sliderStep } from './monthChange';
+import { allDebts, applyMonthChange, applyRestOfMonth, daysLeft, moneyToDate, owedToYou, remainingAmounts, monthAmounts, needsMonthChange, perDayWeek, prevMonth, recommend, sliderStep } from './monthChange';
 import { baseIncome, setMonthIncome } from './salary';
 
 const world = (): Data => {
@@ -143,6 +143,19 @@ describe('any day of the month', () => {
       pockets: [{ id: 'f', name: 'Food', weeklyStr: '930000', hue: 1, period: 'month' }, { id: 'g', name: 'Fun', weeklyStr: '310000', hue: 2, period: 'month' }] };
   };
   const cc = ctxAt('2026-12-20');
+
+  it('what people owe you: open ones only, what is still owed, soonest pay-back first; counting it shrinks the pockets less', () => {
+    const d = { ...base(), debts: [...base().debts!,
+      { id: 'j', ts: 1, dir: 'owed' as const, name: 'Juan', amt: 500_000, date: '2026-11-20', pays: [{ id: 'p', ts: 2, amt: 100_000, date: '2026-12-01' }] },
+      { id: 'm', ts: 2, dir: 'owed' as const, name: 'Mia', amt: 200_000, date: '2026-12-01', due: '2026-12-28', pays: [] },
+      { id: 'z', ts: 3, dir: 'owed' as const, name: 'Paid', amt: 50_000, date: '2026-11-01', pays: [{ id: 'q', ts: 4, amt: 50_000, date: '2026-11-05' }] }] };
+    expect(owedToYou(d).map(x => [x.name, x.amt])).toEqual([['Mia', 200_000], ['Juan', 400_000]]); // no date goes last
+    // 2.1M today, 1M owed, pockets want 1.24M: short by 140k, so the pockets give it up. Counting the 600k people owe you, they fit.
+    const start = remainingAmounts(d, cc), owe = allDebts(d, '2026-12-20').reduce((a, x) => a + x.amt, 0), theyOwe = owedToYou(d).reduce((a, x) => a + x.amt, 0);
+    const without = recommend(d, moneyToDate(d), start, owe), withIt = recommend(d, moneyToDate(d) + theyOwe, start, owe);
+    expect(Object.values(without).reduce((a, v) => a + v, 0)).toBe(1_100_000);
+    expect(withIt).toEqual(start);
+  });
 
   it('money to date counts your own accounts, not cards; debts are listed soonest first', () => {
     const d = base();

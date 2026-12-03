@@ -466,6 +466,11 @@ All paid|Todo pago
 Where it went|En qué se fue
 Nothing spent yet this month.|Aún no has gastado nada este mes.
 Off|Apagado
+To collect|Por cobrar
+No date to pay you back|Sin fecha para devolvértela
+Count it in your plan?|¿La cuentas en tu plan?
+Yes, count it|Sí, cuéntala
+No, leave it out|No, déjala por fuera
 in weeks that already closed this month|en semanas que ya cerraron este mes
 in periods that already closed this month|en periodos que ya cerraron este mes
 Counting all your money|Contando todo tu dinero
@@ -2381,6 +2386,13 @@ Friends are people with a Pockets account. Sign in to add them by email.|Los ami
 `;
 
 export const ES_PATTERNS = `
+People owe you {0}|Te deben {0}
+Should have paid you by {0}|Debía pagarte el {0}
+Only if you expect it back before {0} ends. It helps pay what you owe, so your pockets go down less.|Solo si crees que te la devuelven antes de que termine {0}. Ayuda a pagar lo que debes, así tus bolsillos bajan menos.
+Every pocket goes down by the same {0}%, so your {1} and the {2} people owe you cover the {3} you owe and the rest of {4}.|Cada bolsillo baja el mismo {0}%, para que tus {1} y los {2} que te deben cubran los {3} que debes y el resto de {4}.
+Your {0} and the {1} people owe you already cover the {2} you owe and what's left in your pockets. They can stay as they are.|Tus {0} y los {1} que te deben ya cubren los {2} que debes y lo que queda en tus bolsillos. Pueden quedarse como están.
+You have {0}, counting what people owe you · 1 day left|Tienes {0}, contando lo que te deben · queda 1 día
+You have {0}, counting what people owe you · {1} days left|Tienes {0}, contando lo que te deben · quedan {1} días
 You had {0} left over|Te sobraron {0}
 You went {0} over|Te pasaste {0}
 {0} of {1} on|{0} de {1} activos

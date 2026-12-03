@@ -1,18 +1,18 @@
 // The month plan, as a story. A step's bar fills when you finish it. Saving is lib/monthChange.ts.
 // Start of the month (opens on its own, with the calendar turning over): last month's recap → this month's income
 //   → change the pockets? → everything you owe → each pocket's month with sliders.
-// Any day (from Budget): last month's recap → your money to date → everything you owe → adjust pockets for it?
-//   → what's left in each pocket until the month ends, with sliders. Only the rest of this month changes.
+// Any day (from Budget): last month's recap → your money to date → everything you owe → what people owe you (count it?)
+//   → adjust pockets for it? → what's left in each pocket until the month ends, with sliders. Only the rest of this month changes.
 import { useEffect, useMemo, useState } from 'react';
 import { flash, setData, setUI, useApp } from '../lib/store';
 import { ctxOf, fmt, num } from '../lib/derive';
 import { addDays, daysInMonth, fmtDay, monthName } from '../lib/dates';
-import { allDebts, applyMonthChange, applyRestOfMonth, daysLeft, moneyToDate, monthAmounts, perDayWeek, prevMonth, recapOf, recommend, remainingAmounts, sliderStep, startIncome } from '../lib/monthChange';
+import { allDebts, applyMonthChange, applyRestOfMonth, daysLeft, moneyToDate, monthAmounts, owedToYou, perDayWeek, prevMonth, recapOf, recommend, remainingAmounts, sliderStep, startIncome } from '../lib/monthChange';
 import { baseIncome } from '../lib/salary';
 import { MoneyInput } from '../ui/MoneyInput';
 import { haptic } from '../ui/haptic';
 
-type Step = 'recap' | 'income' | 'money' | 'ask' | 'debt' | 'debtAsk' | 'split';
+type Step = 'recap' | 'income' | 'money' | 'ask' | 'debt' | 'owedYou' | 'debtAsk' | 'split';
 const BG = '#070b1a', INK = '#f2efea', SOFT = '#a9a49e', MINT = '#8ea6ff', DEEP = '#0b1440', GOLD = '#f2c76e', RED = '#ef8a8a', DEBT = '#c94f4f';
 const PURPLE = 'radial-gradient(120% 80% at 80% 15%, #7a68b8 0%, #2a2346 55%, #070b1a 100%)', WINE = 'radial-gradient(120% 70% at 30% 15%, #6b3434 0%, #2a1616 50%, #070b1a 100%)';
 const SLIDE_BG: Record<Step, string> = {
@@ -20,7 +20,9 @@ const SLIDE_BG: Record<Step, string> = {
   income: PURPLE, money: PURPLE,
   ask: 'radial-gradient(120% 70% at 50% 30%, #1a2a6e 0%, #070b1a 70%)',
   debt: WINE, debtAsk: WINE,
-  split: BG
+  owedYou: 'radial-gradient(120% 70% at 30% 15%, #1d5a45 0%, #0f2a22 50%, #070b1a 100%)',
+  // The last step: the app's cobalt fading in from the top corner, like the first one (mirrored).
+  split: 'radial-gradient(120% 70% at 85% 0%, #2f4fe0 0%, #0b1440 50%, #070b1a 100%)'
 };
 const hueColor = (h: number) => `oklch(0.78 0.11 ${h})`;
 const cap = (s: string) => s.replace(/^./, x => x.toUpperCase());
@@ -35,6 +37,8 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
   const due = useMemo(() => allDebts(d, today), []); // eslint-disable-line react-hooks/exhaustive-deps
   const start = useMemo(() => (anyDay ? remainingAmounts(d, c) : monthAmounts(d, c)), []); // eslint-disable-line react-hooks/exhaustive-deps
   const owed = due.reduce((a, x) => a + x.amt, 0);
+  const theyOwe = useMemo(() => owedToYou(d), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const owedIn = theyOwe.reduce((a, x) => a + x.amt, 0);
   const lastIncome = baseIncome(d, prevMonth(c.month)), normal = num(d.incomeStr);
   const days = anyDay ? daysLeft(today) : daysInMonth(c.month);
 
@@ -48,12 +52,14 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
   const [payDebt, setPayDebt] = useState(false);
   const [amounts, setAmounts] = useState<Record<string, number>>(start);
   const [reserve, setReserve] = useState(0);
-  const income = num(incomeStr);
+  // Any day, with debts: whether the plan counts the money people owe you as money you'll have this month.
+  const [countOwed, setCountOwed] = useState(false);
+  const income = num(incomeStr), extra = countOwed ? owedIn : 0, have = income + extra;
   const steps: Step[] = anyDay
-    ? ['recap', 'money', ...(due.length ? ['debt' as const, 'debtAsk' as const] : []), 'split']
+    ? ['recap', 'money', ...(due.length ? ['debt' as const, ...(theyOwe.length ? ['owedYou' as const] : []), 'debtAsk' as const] : []), 'split']
     : ['recap', 'income', 'ask', ...(due.length ? ['debt' as const] : []), 'split'];
   const at = steps.indexOf(step);
-  const suggested = useMemo(() => recommend(d, income, start, owed), [income]); // eslint-disable-line react-hooks/exhaustive-deps
+  const suggested = useMemo(() => recommend(d, have, start, owed), [have]); // eslint-disable-line react-hooks/exhaustive-deps
   const startTotal = Object.values(start).reduce((a, v) => a + v, 0), suggestedTotal = Object.values(suggested).reduce((a, v) => a + v, 0);
   const cutPct = startTotal > 0 ? Math.round((1 - suggestedTotal / startTotal) * 100) : 0;
 
@@ -201,7 +207,7 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
       </div>
       {anyDay ? <>
         <span style={{ flex: 1 }} />
-        <Btn onClick={() => go('debtAsk')}>Next</Btn>
+        <Btn onClick={() => go(steps[at + 1])}>Next</Btn>
       </> : <>
         <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em', marginTop: 24 }}>Shall we pay it with your pockets?</span>
         <span style={{ flex: 1 }} />
@@ -209,12 +215,38 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
         <Btn ghost onClick={() => toSplit(false)} style={{ marginTop: 8 }}>No, carry on as usual</Btn>
       </>}
     </>;
+  } else if (step === 'owedYou') {
+    const pick = (yes: boolean) => { setCountOwed(yes); go('debtAsk'); };
+    body = <>
+      <Kicker>To collect</Kicker>
+      <Big>{`People owe you ${fmt(owedIn)}`}</Big>
+      <div style={{ marginTop: 22, padding: '6px 18px', borderRadius: 22, background: 'rgba(255,255,255,0.08)' }}>
+        {theyOwe.map((x, i) => {
+          const late = !!x.due && x.due < today;
+          const when = !x.due ? 'No date to pay you back' : late ? `Should have paid you by ${shortDay(x.due)}` : `Pays you back by ${shortDay(x.due)}`;
+          return <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', borderBottom: i < theyOwe.length - 1 ? '1px solid rgba(255,255,255,0.08)' : 0 }}>
+            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+              <span style={{ fontSize: 15, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: late ? GOLD : '#b4c9bf' }}>{when}</span>
+            </div>
+            <span style={{ fontSize: 15, fontWeight: 800 }}>{fmt(x.amt)}</span>
+          </div>;
+        })}
+      </div>
+      <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em', marginTop: 24 }}>Count it in your plan?</span>
+      <span style={{ marginTop: 6, fontSize: 14, fontWeight: 600, lineHeight: 1.45, color: 'rgba(255,255,255,0.75)' }}>{`Only if you expect it back before ${month} ends. It helps pay what you owe, so your pockets go down less.`}</span>
+      <span style={{ flex: 1, minHeight: 16 }} />
+      <Btn onClick={() => pick(true)}>Yes, count it</Btn>
+      <Btn ghost onClick={() => pick(false)} style={{ marginTop: 8 }}>No, leave it out</Btn>
+    </>;
   } else if (step === 'debtAsk') {
     body = <>
       <Kicker>Your pockets</Kicker>
       <Big>Shall we fit your pockets to your debts?</Big>
       <span style={{ marginTop: 16, fontSize: 15, fontWeight: 600, lineHeight: 1.45, color: 'rgba(255,255,255,0.8)' }}>
-        {cutPct > 0 ? `Every pocket goes down by the same ${cutPct}%, so your ${fmt(income)} covers the ${fmt(owed)} you owe and the rest of ${month}.` : `Your ${fmt(income)} already covers the ${fmt(owed)} you owe and what's left in your pockets. They can stay as they are.`}
+        {extra > 0
+          ? (cutPct > 0 ? `Every pocket goes down by the same ${cutPct}%, so your ${fmt(income)} and the ${fmt(extra)} people owe you cover the ${fmt(owed)} you owe and the rest of ${month}.` : `Your ${fmt(income)} and the ${fmt(extra)} people owe you already cover the ${fmt(owed)} you owe and what's left in your pockets. They can stay as they are.`)
+          : (cutPct > 0 ? `Every pocket goes down by the same ${cutPct}%, so your ${fmt(income)} covers the ${fmt(owed)} you owe and the rest of ${month}.` : `Your ${fmt(income)} already covers the ${fmt(owed)} you owe and what's left in your pockets. They can stay as they are.`)}
       </span>
       {cutPct > 0 && <div style={{ marginTop: 18, padding: '6px 18px', borderRadius: 22, background: 'rgba(255,255,255,0.08)' }}>
         {d.pockets.map((p, i) => <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: i < d.pockets.length - 1 ? '1px solid rgba(255,255,255,0.08)' : 0, fontSize: 14, fontWeight: 600 }}>
@@ -230,12 +262,14 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
     </>;
   } else {
     const ids = d.pockets.map(p => p.id), used = ids.reduce((a, k) => a + (amounts[k] ?? 0), 0) + reserve;
-    const free = income - used, max = Math.max(income, ...ids.map(k => amounts[k] ?? 0), reserve), stepAmt = sliderStep(income);
+    const free = have - used, max = Math.max(have, ...ids.map(k => amounts[k] ?? 0), reserve), stepAmt = sliderStep(have);
     const seg = (w: number, color: string, k: string) => w > 0 ? <div key={k} style={{ flexGrow: w, flexBasis: 0, minWidth: 4, background: color, borderRadius: 8, transition: 'flex-grow .2s' }} /> : null;
     body = <>
       <Kicker>Last step</Kicker>
       <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', marginTop: 6 }}>{anyDay ? `What's left for ${month}` : `Share out your ${fmt(income)}`}</span>
-      {anyDay && <span style={{ fontSize: 13, fontWeight: 600, color: SOFT, marginTop: 4 }}>{days === 1 ? `You have ${fmt(income)} · 1 day left` : `You have ${fmt(income)} · ${days} days left`}</span>}
+      {anyDay && <span style={{ fontSize: 13, fontWeight: 600, color: SOFT, marginTop: 4 }}>{extra > 0
+        ? (days === 1 ? `You have ${fmt(have)}, counting what people owe you · 1 day left` : `You have ${fmt(have)}, counting what people owe you · ${days} days left`)
+        : (days === 1 ? `You have ${fmt(income)} · 1 day left` : `You have ${fmt(income)} · ${days} days left`)}</span>}
       {payDebt && reserve > 0 && <span style={{ alignSelf: 'flex-start', marginTop: 8, padding: '4px 12px', borderRadius: 999, background: 'rgba(242,199,110,0.16)', color: GOLD, fontSize: 12, fontWeight: 700 }}>✨ Suggested to pay what you owe</span>}
       <div style={{ display: 'flex', gap: 3, height: 22, marginTop: 14 }} aria-hidden="true">
         {seg(reserve, DEBT, 'r')}{d.pockets.map(p => seg(amounts[p.id] ?? 0, hueColor(p.hue), p.id))}{seg(Math.max(0, free), 'rgba(255,255,255,0.12)', 'f')}
