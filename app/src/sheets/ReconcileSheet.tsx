@@ -41,13 +41,13 @@ export function ReconcileSheet() {
         <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '12px 16px' }}>
           <span style={{ fontSize: 15, fontWeight: 700 }}>Pocket money with no income behind it</span>
           <span style={{ display: 'block', fontSize: 12, color: 'var(--color-neutral-700)', marginTop: 2 }}>It came from an income that was later deleted.</span>
-          {mm.orphan.length ? list(mm.orphan, 'no income') : <div style={{ padding: '10px 0 2px', fontSize: 13, color: 'oklch(0.45 0.11 150)', fontWeight: 600 }}>None found.</div>}
+          {mm.orphan.length ? list(mm.orphan, 'no income') : <div style={{ padding: '10px 0 2px', fontSize: 13, color: 'var(--ok-ink)', fontWeight: 600 }}>None found.</div>}
         </div>
 
         <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '12px 16px' }}>
           <span style={{ fontSize: 15, fontWeight: 700 }}>Already in your monthly income</span>
           <span style={{ display: 'block', fontSize: 12, color: 'var(--color-neutral-700)', marginTop: 2 }}>Extra money you said was already part of your monthly income.</span>
-          {mm.included.length ? list(mm.included, 'already included') : <div style={{ padding: '10px 0 2px', fontSize: 13, color: 'oklch(0.45 0.11 150)', fontWeight: 600 }}>None found.</div>}
+          {mm.included.length ? list(mm.included, 'already included') : <div style={{ padding: '10px 0 2px', fontSize: 13, color: 'var(--ok-ink)', fontWeight: 600 }}>None found.</div>}
         </div>
 
         <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '12px 16px' }}>

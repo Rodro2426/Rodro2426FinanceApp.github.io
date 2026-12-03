@@ -95,6 +95,13 @@ html, body {
   /* The iPhone paints the status bar area (time, Wi-Fi) with this, read when the app starts: Home's band colour. */
   background: var(--status);
 }
+/* Light/dark for everything inside the app (form controls, scrollbars) lives on body, so the root can stay put below. */
+body { color-scheme: light; }
+:root[data-theme="dark"] body { color-scheme: dark; }
+/* Home-screen app: the root's colour scheme never changes. iOS repaints its status bar (plain white or black) whenever
+   the root's scheme changes, even with <meta name="color-scheme" content="dark">, because :root's CSS wins over the
+   meta; a fresh start then brought the cobalt back. Fixed to dark like the meta, the bar stays the band with white text. */
+@media (display-mode: standalone) { :root, :root[data-theme="dark"] { color-scheme: dark; } }
 body {
   color: var(--color-text);
   font-family: var(--font-body);

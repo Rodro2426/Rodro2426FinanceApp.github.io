@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { refreshUsdRate } from '../lib/invest';
 import { CURRENCIES, CURRENCY_LIST, codeOf, infoOf } from '../lib/currency';
-import { lookOf, restartSoon, takeScrollBack } from '../lib/restart';
+import { takeScrollBack } from '../lib/restart';
 import { glyph } from '../ui/PocketIcons';
 import { cardCycle, payDayOf } from '../lib/cards';
 import { linkCard } from '../lib/quickadd';
@@ -16,7 +16,7 @@ import { PushToggle } from '../ui/PushToggle';
 import { CardFace } from '../ui/CardFace';
 import { requestCrop } from '../ui/Cropper';
 import { HuePicker } from '../ui/HuePicker';
-import { useApp, setData, openSheet, closeSheet, flash, setUI, getData } from '../lib/store';
+import { useApp, setData, openSheet, closeSheet, flash, setUI } from '../lib/store';
 import { syncLabel, useSync } from './CloudSheet';
 import { ACCT_KIND, ACCT_TYPE_LABEL, HUES, LINE, RED, TEXT, glassOn, ink, tint } from '../lib/constants';
 import { acctTxns, editedBalance, fmt, initialOf, isCOP, num, pctOf, plural, roundAmt, uid } from '../lib/derive';
@@ -536,11 +536,6 @@ function NavRow({ icon, title, sub, subColor, onClick }: { icon: ReactNode; titl
 export function SettingsSheet() {
   const { data: d } = useApp();
   const st = d.settings;
-  // The iPhone's top bar only takes a new colour when the app starts: restart right after a colour change
-  // (a moment after the last tap), then come back here at the same place.
-  const startLook = useRef(lookOf(getData()));
-  const look = lookOf(d);
-  useEffect(() => { restartSoon(startLook.current); }, [look]);
   useEffect(() => {
     const y = takeScrollBack();
     // Set a few times while the sheet slides in and its content finishes laying out.

@@ -224,7 +224,7 @@ function IncomeForm({ day }: { day?: string }) {
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                     <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
                     <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{`Left in the month: ${fmt(ms0.left)} → ${fmt(ms0.left + part)}`}</span>
-                    {part > 0 && <span style={{ fontSize: 12, fontWeight: 600, color: 'oklch(0.45 0.11 150)' }}>{mode === 'month' ? `+${fmt(perWeek)}/week` : `+${fmt(part)} this week`}</span>}
+                    {part > 0 && <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--ok-ink)' }}>{mode === 'month' ? `+${fmt(perWeek)}/week` : `+${fmt(part)} this week`}</span>}
                   </span>
                 </button>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 2, background: tint(p.hue), borderRadius: 14, padding: '8px 10px', width: 116, flex: 'none' }}>

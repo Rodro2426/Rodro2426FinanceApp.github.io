@@ -64,7 +64,7 @@ export default function Budget() {
           <span style={chipStyle}>{`${weeksText(weeks)} weeks`}</span>
           <span style={chipStyle}>{fmt(income / weeks)} per week</span>
         </div>
-        {sum.extra > 0 && <span style={{ marginTop: 4, fontSize: 13, lineHeight: 1.4, color: 'oklch(0.36 0.08 155)', fontWeight: 600 }}>{`+${fmt(sum.extra)} extra this month (${extras.map(t => t.note).join(', ')}). In total ${fmt(sum.income)}.`}</span>}
+        {sum.extra > 0 && <span style={{ marginTop: 4, fontSize: 13, lineHeight: 1.4, color: 'var(--ok-ink)', fontWeight: 600 }}>{`+${fmt(sum.extra)} extra this month (${extras.map(t => t.note).join(', ')}). In total ${fmt(sum.income)}.`}</span>}
       </div>
       </> },
         ...(fv ? [{ id: 'free', name: 'Without pockets', desc: "What's free and where it went", node: <>

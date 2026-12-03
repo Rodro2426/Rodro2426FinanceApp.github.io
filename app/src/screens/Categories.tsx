@@ -151,7 +151,7 @@ function IncomeCategories() {
                 style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', border: 0, background: 'transparent', color: TEXT, textAlign: 'left', cursor: 'pointer', font: 'inherit' }}>
                 <span style={{ width: 12, height: 12, borderRadius: 999, background: 'oklch(0.62 0.12 160)', flex: 'none' }} />
                 <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k}</span>
-                {g > 0 && <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: 'oklch(0.45 0.11 150)' }}>+{fmt(g)}</span>}
+                {g > 0 && <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--ok-ink)' }}>+{fmt(g)}</span>}
                 <span style={{ display: 'flex', transform: isOpen ? 'rotate(90deg)' : 'none', transition: 'transform .15s', color: 'var(--color-neutral-500)' }}><I.Chevron size={16} /></span>
               </button>
               {isOpen && (

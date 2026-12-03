@@ -1,9 +1,10 @@
-// Restarting the app after a colour change. On an iPhone home-screen app, iOS draws the status bar (time, Wi-Fi)
-// itself and only reads its colour when the app starts, so a new theme or background only reaches it after a restart.
-import { getData, getState, isPersisting, saveNow, setUI } from './store';
+// Restarting the app and coming back to the same place. It used to run after every light/dark change; since
+// 2026-12-02 the status bar stays cobalt without it (styles.css keeps the root's colour scheme fixed), so nothing calls
+// restartApp now. returnAfterRestart still tidies up a restart that was in flight when this version arrived.
+import { getState, isPersisting, saveNow, setUI } from './store';
 import { holdVeil } from '../ui/ArrivalVeil';
 import { tr } from './i18n';
-import type { Data, Tab, UI } from './types';
+import type { Tab, UI } from './types';
 
 const RETURN_KEY = 'pockets-return';
 
@@ -11,8 +12,6 @@ const RETURN_KEY = 'pockets-return';
 export const isHomeScreenApp = () =>
   typeof window !== 'undefined' && (matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
 
-/** What the status bar's colour depends on: light/dark/system and the background colours. */
-export const lookOf = (d: Data) => JSON.stringify([d.settings.theme ?? 'system', d.settings.bg ?? {}]);
 
 /** Saves everything, shows the loading screen and reloads, coming back to the same tab (and to Profile, if it was open). */
 export async function restartApp(text = 'Updating your colors…') {
@@ -44,11 +43,3 @@ export function returnAfterRestart() {
   } catch { /* nothing to restore */ }
 }
 
-/** A colour change in Profile: restart shortly after the last change (home-screen app only), so trying several
- *  colours in a row restarts once. Back in Profile, at the same place, after the restart. */
-let timer: ReturnType<typeof setTimeout> | undefined;
-export function restartSoon(start: string) {
-  clearTimeout(timer);
-  if (!isHomeScreenApp() || lookOf(getData()) === start) return;
-  timer = setTimeout(() => restartApp(), 900);
-}
