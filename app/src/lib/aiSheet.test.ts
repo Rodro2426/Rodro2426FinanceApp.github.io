@@ -22,3 +22,22 @@ describe('For AI sheet: pockets by their own period', () => {
     vi.useRealTimers();
   });
 });
+
+describe('For AI sheet: debts with people', () => {
+  it('lists each open debt with what is still owed, leaves paid-off ones out, and totals both ways', () => {
+    const e = emptyData(sampleData());
+    const d: Data = { ...e, debts: [
+      { id: 'a', ts: 1, dir: 'owed', name: 'Juan', amt: 300000, date: '2026-11-20', due: '2026-12-15', note: 'Concierto', pays: [{ id: 'p1', ts: 1, amt: 100000, date: '2026-11-28' }] },
+      { id: 'b', ts: 2, dir: 'owe', name: 'Ana', amt: 50000, date: '2026-12-01', pays: [] },
+      { id: 'c', ts: 3, dir: 'owed', name: 'Paid off', amt: 20000, date: '2026-11-01', pays: [{ id: 'p2', ts: 2, amt: 20000, date: '2026-11-02' }] }
+    ] };
+    const s = buildAiSheet(d, ['2026-12'], 'all').sections.find(x => x.title === 'Debts with people (current)')!;
+    expect(s.rows.map(r => [r[0], r[1], r[4]])).toEqual([
+      ['Juan', 'Owes you', { v: 200000, fmt: 'money' }],
+      ['Ana', 'You owe', { v: 50000, fmt: 'money' }],
+      ['Total people owe you', '', { v: 200000, fmt: 'money' }],
+      ['Total you owe', '', { v: 50000, fmt: 'money' }]
+    ]);
+    expect(s.rows[0].slice(5)).toEqual(['2026-11-20', '2026-12-15', 'Concierto']);
+  });
+});

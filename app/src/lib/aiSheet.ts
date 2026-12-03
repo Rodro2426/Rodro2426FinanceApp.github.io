@@ -2,6 +2,7 @@
 // written so an AI assistant given the Excel file can answer questions about it.
 import { codeOf, infoOf } from './currency';
 import { cardDueLabel } from './cards';
+import { debtsOf, isOpen, leftOf, paidOf } from './debts';
 import type { Data } from './types';
 import { catOf, monthPlanOf, num, myExpenses, isHalf, isMonthly, periodAt, pocketStats, roundAmt, periodsInMonth } from './derive';
 import { addDays, ctxAt, daysInMonth, fmtDay, inRange, monthLabel, shortDate, todayISO, weekStart } from './dates';
@@ -123,6 +124,16 @@ export function buildAiSheet(d: Data, months: string[], acctId: string): AiSheet
   const assets = d.accounts.filter(a => a.type !== 'card').reduce((x, a) => x + a.bal, 0);
   const debt = d.accounts.filter(a => a.type === 'card').reduce((x, a) => x + a.bal, 0);
   sections[sections.length - 1].rows.push(['Net worth (accounts minus card debt)', '', money(assets - debt), '', '', '']);
+
+  // Friends & trips → Debts: what's still open today, each person on a line. Shared-trip balances live elsewhere.
+  const open = debtsOf(d).filter(isOpen).sort((a, b) => (a.dir === b.dir ? (a.date < b.date ? -1 : 1) : a.dir === 'owed' ? -1 : 1));
+  const debtTotal = (dir: 'owed' | 'owe') => open.filter(x => x.dir === dir).reduce((a, x) => a + leftOf(x), 0);
+  sections.push({
+    title: 'Debts with people (current)', note: 'Money lent to or borrowed from people (Friends & trips → Debts) that is not fully paid back. "Still owed" is the amount lent or borrowed minus what was paid back. Shared-trip balances are not included.',
+    header: ['Person', 'Direction', 'Amount', 'Paid back', 'Still owed', 'Date', 'Pay back by', 'Note'],
+    rows: [...open.map(x => [x.name, x.dir === 'owed' ? 'Owes you' : 'You owe', money(x.amt), money(paidOf(x)), money(leftOf(x)), x.date, x.due || '', x.note || '']),
+      ...(open.length ? [['Total people owe you', '', '', '', money(debtTotal('owed')), '', '', ''], ['Total you owe', '', '', '', money(debtTotal('owe')), '', '', '']] as Cell[][] : [])]
+  });
 
   sections.push({
     title: 'Savings goals (current)', header: ['Goal', 'Saved', 'Target', 'Still needed', '% reached', 'Months to go', 'Needed per month'],
