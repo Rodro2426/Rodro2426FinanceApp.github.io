@@ -616,6 +616,8 @@ input[style*="var(--surface)"], textarea[style*="var(--surface)"], select[style*
 .band-glass:active { background: rgba(255,255,255,.2); }
 .band-p { position: absolute; left: 50%; bottom: -70px; width: 250px; height: 325px; margin-left: -125px; opacity: .07; background: #fff; pointer-events: none;
   -webkit-mask: url("/pockets-p.svg") center / contain no-repeat; mask: url("/pockets-p.svg") center / contain no-repeat; }
+.band-note > div { background: rgba(255,255,255,.13) !important; color: #fff !important; }
+.band-note small { color: rgba(255,255,255,.8) !important; }
 
 /* ---------- The cobalt band on the other tabs (ui/ScreenBand.tsx): phone only ---------- */
 .has-band { position: relative; isolation: isolate; }
@@ -667,6 +669,7 @@ input[style*="var(--surface)"], textarea[style*="var(--surface)"], select[style*
   .dh-safe-title { font-size: 17px; font-weight: 700; color: rgba(255,255,255,.92); }
   .dh-safe-num { margin-top: 2px; font-size: 92px; font-weight: 800; letter-spacing: -0.05em; line-height: 1.02; color: #fff; }
   .dh-safe-sub { font-size: 16px; font-weight: 600; color: rgba(255,255,255,.82); }
+  .dh-safe-extra { align-self: stretch; max-width: 560px; margin: 10px auto 0; text-align: left; width: 100%; }
   .dh-glass { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   .dh-glass .band-glass { border: 0; font: inherit; text-align: left; padding: 16px 20px; border-radius: 22px; }
   .dh-glass .dh-fig-l { color: rgba(255,255,255,.82); }

@@ -466,6 +466,11 @@ All paid|Todo pago
 Where it went|En qué se fue
 Nothing spent yet this month.|Aún no has gastado nada este mes.
 Off|Apagado
+in weeks that already closed this month|en semanas que ya cerraron este mes
+in periods that already closed this month|en periodos que ya cerraron este mes
+Counting all your money|Contando todo tu dinero
+Counting with your pockets|Contando con tus bolsillos
+Count with your pockets|Contar con tus bolsillos
 All off: Home counts the whole month|Todos apagados: Inicio cuenta el mes completo
 just the month|solo el mes
 every 15 days|cada 15 días
@@ -2376,6 +2381,8 @@ Friends are people with a Pockets account. Sign in to add them by email.|Los ami
 `;
 
 export const ES_PATTERNS = `
+You had {0} left over|Te sobraron {0}
+You went {0} over|Te pasaste {0}
 {0} of {1} on|{0} de {1} activos
 since {0}|desde el {0}
 {0} without pockets|{0} sin bolsillos

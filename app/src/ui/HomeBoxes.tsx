@@ -14,7 +14,7 @@ import { Donut, VIZ } from './charts';
 import { AcctBadge, Bar, BillBadge, SectionHead } from './bits';
 import { PkIcon } from './PocketIcons';
 import { CoverBreakdown, FreeBreakdown } from './FreeCard';
-import { freeMode, freeView } from '../lib/free';
+import { freeView, homeMode } from '../lib/free';
 
 const GREEN = 'oklch(0.62 0.12 160)', GREEN_INK = 'var(--safe-g-label)';
 const Card = ({ children, onClick, gap = 12 }: { children: ReactNode; onClick?: () => void; gap?: number }) =>
@@ -193,7 +193,8 @@ function TagsBox() {
 /** Budget's money summary on Home: with pockets, what's left over at the end of the month; without, what's free. */
 function SummaryBox() {
   const { data: d } = useApp();
-  const c = ctxOf(d), mode = freeMode(d, c);
+  // The same counting as Home's big number (the P button), so this box and that number tell the same story.
+  const c = ctxOf(d), mode = homeMode(d, c);
   return <>
     <SectionHead title="Your month in numbers" right="Budget" onRight={() => setUI({ tab: 'budget' })} />
     {mode === 'pockets' ? <CoverBreakdown /> : <FreeBreakdown v={freeView(d, c)} />}

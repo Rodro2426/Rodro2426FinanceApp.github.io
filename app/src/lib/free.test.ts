@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Bill, Data, Pocket } from './types';
 import { ctxAt } from './dates';
 import { emptyData, sampleData } from './seed';
-import { coverView, freeMode, freeView, livePockets, resetFreeParts, toggleFreePart } from './free';
+import { coverView, freeMode, freeView, homeMode, livePockets, resetFreeParts, toggleFreePart } from './free';
 import { applyOccurrence, undoOccurrence } from './schedule';
 import { monthSummary, pocketToSpend, splitAmong } from './plan';
 
@@ -305,6 +305,35 @@ describe('income still to come, the next one, and cards by statement', () => {
 });
 
 
+describe('homeMode: the P button on Home', () => {
+  it('off counts all your money while pockets stay on; on, no pockets and a vacation are as freeMode says', () => {
+    const d = world({ pockets: [P('a', 1000)] });
+    const all = { ...d, settings: { ...d.settings, homeAll: true } };
+    expect(homeMode(d, c)).toBe('pockets');
+    expect(homeMode(all, c)).toBe('month');
+    expect(freeMode(all, c)).toBe('pockets');
+    const none = { ...all, pockets: [P('a', 1000, { off: true })] };
+    expect(homeMode(none, c)).toBe('month');
+    expect(homeMode({ ...all, settings: { ...all.settings, vacation: { amt: 1, from: '2026-12-05', to: '2026-12-10' } } }, c)).toBe('trip');
+  });
+});
+
+describe('homeMode P off: freeView with pockets live', () => {
+  it('equals the no-pocket numbers: a pocket-tied bill and its spending are counted once', () => {
+    const base = { accounts: [{ id: 'bank', name: 'Bank', kind: 'Checking', type: 'bank' as const, bal: 1_000_000, hue: 85 }], bills: [bill('rent', 300000, 20, { pocket: 'a' })], expenses: [exp('e1', 50000, '2026-12-03')] };
+    const withP = world({ ...base, pockets: [P('a', 100000)] }), without = world({ ...base, pockets: [P('a', 100000, { off: true })] });
+    const a = freeView(withP, c), b = freeView(without, c);
+    // by hand: 1,000,000 - unpaid rent 300,000 = 700,000 left; spent 50,000; budget 750,000
+    expect(a.left).toBe(700000); expect(a.spent).toBe(50000); expect(a.budget).toBe(750000);
+    expect(a.left).toBe(b.left); expect(a.today).toEqual(b.today); expect(a.week).toEqual(b.week);
+  });
+  it('a vacation wins over P off', () => {
+    const d = world({ pockets: [P('a', 1000)] });
+    const v = { ...d, settings: { ...d.settings, homeAll: true, vacation: { amt: 500000, from: '2026-12-05', to: '2026-12-12' } } };
+    expect(homeMode(v, c)).toBe('trip'); expect(freeView(v, c).kind).toBe('trip');
+  });
+});
+
 describe('normalize: the old "Just the month" switch (settings.noPockets)', () => {
   it('turns every pocket off, drops the flag and keeps the data; running twice changes nothing; mode stays month', async () => {
     const { normalize } = await import('./store');
@@ -319,7 +348,7 @@ describe('normalize: the old "Just the month" switch (settings.noPockets)', () =
     expect(on.pockets.map(p => p.off)).toEqual([undefined, true]);
     expect(freeMode(on, c)).toBe('pockets');
   });
-  it('cover: Home sums only the lines that are on and positive; a switched-off account lowers it and leaves the left consistent', () => {
+  it('cover: a switched-off account comes out of what you have and out of the result', () => {
     const d = world({ accounts: [acct('bank', 1000000), acct('save', 500000, { kind: 'Savings', type: 'savings' })], pockets: [P('food', 100000)] });
     const have = (x: Data) => coverView(x, c).parts.reduce((a, p) => a + (p.on && p.amt > 0 ? p.amt : 0), 0);
     expect(have(d)).toBe(1500000);

@@ -1,10 +1,10 @@
-import { useApp, openSheet, setUI, setData } from '../lib/store';
+import { useApp, openSheet, setUI, setData, flash } from '../lib/store';
 import { glyph } from '../ui/PocketIcons';
 import { getLang } from '../lib/i18n';
 import { EyeToggle } from '../ui/EyeToggle';
 import { LINE, RED, glassOn, ink, tint } from '../lib/constants';
 import { allStats, liveStats, ctxOf, dayLabel, dayStats, fmt, monthAhead, monthExpenses, pctOf, weekShare, type PocketStats } from '../lib/derive';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { holdTopBand } from '../lib/bg';
 import { addDays, daysBetween, daysInMonth } from '../lib/dates';
 import type { PocketView } from '../lib/types';
@@ -21,7 +21,7 @@ import { DeskFriends, FriendsHomeCard } from './Debts';
 import { monthSummary } from '../lib/plan';
 import { billAmount } from '../lib/schedule';
 import { bandOf } from '../lib/band';
-import { coverView, freeMode, freeView } from '../lib/free';
+import { freeMode, freeView, homeMode } from '../lib/free';
 import { byDay } from '../lib/homeBoxes';
 import { BOX_IDS, HOME_BOXES } from '../ui/HomeBoxes';
 import { arrange } from '../ui/Blocks';
@@ -40,8 +40,9 @@ export default function Home({ live }: { live?: boolean }) {
   const c = ctxOf(d);
   const all = liveStats(d, c);
   const stats = new Map(allStats(d, c).map(x => [x.id, x]));
-  // No pockets on, "Just the month", or a vacation running: Home counts down one budget instead (lib/free.ts).
-  const fv = freeMode(d, c) === 'pockets' ? null : freeView(d, c);
+  // No pockets on, a vacation running, or the P button off: Home counts down one budget instead (lib/free.ts).
+  // `mode` is whether pockets are on at all: the P button and the pockets block only show then.
+  const mode = freeMode(d, c), fv = homeMode(d, c) === 'pockets' ? null : freeView(d, c);
   const fvWhole = fv && { tone: toneOf(fv.budget > 0 ? fv.left / fv.budget : 0, fv.left), spent: fv.spent, budget: fv.budget };
   const fvToday = fv && { tone: toneOf(fv.today.budget > 0 ? fv.today.left / fv.today.budget : fv.today.spent > 0 ? -1 : 1, fv.today.left), spent: fv.today.spent, budget: fv.today.budget };
   const fvTitle = fv?.kind === 'trip' ? 'Left for the vacation' : `Free in ${monthName(c.month)}`;
@@ -76,14 +77,11 @@ export default function Home({ live }: { live?: boolean }) {
   const tone = toneOf(leftRatio, weekLeft);
   // "This month" from today: what's still to spend until the month's last week (a week belongs to the month of its Monday).
   const months = all.map(p => monthAhead(d, p.id, c));
+  const monthBudget = months.reduce((a, x) => a + x.budget, 0), monthLeft = months.reduce((a, x) => a + x.left, 0);
+  const monthSaved = months.reduce((a, x) => a + x.saved, 0);
+  const savedNote = Math.abs(monthSaved) < 0.5 ? undefined : <SavedNote amt={monthSaved} weeks={all.every(p => p.period === 'week')} />;
+  const monthTone = toneOf(monthBudget > 0 ? monthLeft / monthBudget : 0, monthLeft);
   const monthDaysLeft = daysBetween(c.today, `${c.month}-${String(daysInMonth(c.month)).padStart(2, '0')}`) + 1;
-  // With pockets, the month page is what's left over after cards, bills and pockets (Budget → your month with pockets),
-  // so a line switched off there changes this number too. "of" is what you have; the meter fills with what's spoken for.
-  const cover = fv ? null : coverView(d, c);
-  const coverHave = cover ? cover.parts.reduce((a, p) => a + (p.on && p.amt > 0 ? p.amt : 0), 0) : 0, coverLeft = cover?.left ?? 0;
-  const coverTone = toneOf(coverHave > 0 ? coverLeft / coverHave : 0, coverLeft);
-  const coverTitle = coverLeft < -0.004 ? `Short in ${monthName(c.month)}` : `Left over in ${monthName(c.month)}`;
-  const coverSub = monthDaysLeft === 1 ? `of ${fmt(coverHave)} · last day of the month` : `of ${fmt(coverHave)} · ${monthDaysLeft} days left in the month`;
   // Days left in the week counting today, like the month; on its last day it says so instead of "0 days".
   const weekDaysLeft = c.daysLeft + 1;
   const weekSub = weekDaysLeft === 1 ? `of ${fmt(weekBudget)} · last day` : `of ${fmt(weekBudget)} · ${weekDaysLeft} days left`;
@@ -113,7 +111,7 @@ export default function Home({ live }: { live?: boolean }) {
   const meter = fv ? [fvToday!, fvWeek!, fvWhole!][face] ?? fvWeek! : [
     { tone: todayTone, spent: todaySpent, budget: todayBudget },
     { tone, spent: weekSpent, budget: weekBudget },
-    { tone: coverTone, spent: coverHave - coverLeft, budget: coverHave }
+    { tone: monthTone, spent: monthBudget - monthLeft, budget: monthBudget }
   ][face] ?? { tone, spent: weekSpent, budget: weekBudget };
   // Over the limit the meter is full and red, even when the budget itself is $0 or below (then there's no share to show).
   useEffect(() => (!live || desk || ui.page ? undefined : holdTopBand()), [live, desk, ui.page]);
@@ -165,7 +163,7 @@ export default function Home({ live }: { live?: boolean }) {
       ? { tone: todayTone, title: 'Safe to spend today', left: todayLeft, budget: todayBudget, spent: todaySpent, sub: todayActive.length ? `of ${fmt(todayBudget)} for ${todayActive.length === all.length ? 'all your pockets' : todayActive.length === 1 ? '1 pocket' : `${todayActive.length} pockets`} today` : 'No pocket has today as a spending day' }
       : view === 'week'
         ? { tone, title: 'Safe to spend this week', left: weekLeft, budget: weekBudget, spent: weekSpent, sub: weekSub }
-        : { tone: coverTone, title: coverTitle, left: coverLeft, budget: coverHave, spent: coverHave - coverLeft, sub: coverSub };
+        : { tone: monthTone, title: `Left to spend in ${monthName(c.month)}`, left: monthLeft, budget: monthBudget, spent: monthBudget - monthLeft, sub: monthDaysLeft === 1 ? `of ${fmt(monthBudget)} · last day of ${monthName(c.month)}` : `of ${fmt(monthBudget)} · ${monthDaysLeft === 1 ? '1 day' : `${monthDaysLeft} days`} left in ${monthName(c.month)}`, extra: savedNote };
     const name = d.settings.name.trim();
     const vt = fvWeek?.tone ?? tone;
     const verdict = vt === SAFE_TONES.green ? (name ? `You're on track, ${name}.` : "You're on track.")
@@ -190,6 +188,7 @@ export default function Home({ live }: { live?: boolean }) {
               <h1 className="dh-verdict">{verdict}</h1>
             </div>
             <div className="dh-hero-tools">
+              {mode === 'pockets' && <PButton size={38} />}
               <div className="hero-seg" role="tablist" aria-label="Safe to spend">
                 {(['day', 'week', 'month'] as const).map((k, i) => <button key={k} role="tab" aria-selected={view === k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{['Today', 'Week', fv?.kind === 'trip' ? 'Vacation' : 'Month'][i]}</button>)}
               </div>
@@ -213,7 +212,7 @@ export default function Home({ live }: { live?: boolean }) {
           </div>
         </section>
 
-        {!hidden.includes('pockets') && !fv && <section className="dh-sec">
+        {!hidden.includes('pockets') && mode === 'pockets' && <section className="dh-sec">
           <SectionHead title={getLang() === 'es' ? 'Bolsillos' : 'Pockets'} right={view === 'day' ? 'Today' : view === 'week' ? `Week ${c.weekNo} (${weekDays(c.weekStart, c.weekEnd)})` : `All of ${monthName(c.month)}`} muted />
           {all.length > 0 ? <div className="dh-lines" data-tour="pocket">
             {lines.map(({ p, left, budget, off }) => {
@@ -277,15 +276,15 @@ export default function Home({ live }: { live?: boolean }) {
       {/* Safe to spend always stays first, under the greeting: it's what the band is built around, so Edit layout can't move it. */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {/* All of this sits on the band; the bottom padding leaves room for the meter along the band's edge. */}
-      <div ref={safeBox} className="on-band" style={{ paddingBottom: 26, display: 'flex', flexDirection: 'column', gap: 16, color: '#fff' }}>{fv ? <Pager key="free" label="Safe to spend" names={['today', 'this week', fv.kind === 'trip' ? 'the vacation' : 'this month']} tabs={['Today', 'Week', fv.kind === 'trip' ? 'Vacation' : 'Month']} initial={safeFace} pinned={safeFace} onPin={i => pinFace('safe', i)} onPage={setFace} pages={[
+      <div ref={safeBox} className="on-band" style={{ paddingBottom: 26, display: 'flex', flexDirection: 'column', gap: 16, color: '#fff' }}>{fv ? <Pager key={fv.kind === 'trip' ? 'trip' : 'safe'} corner={mode === 'pockets' && <PButton corner />} label="Safe to spend" names={['today', 'this week', fv.kind === 'trip' ? 'the vacation' : 'this month']} tabs={['Today', 'Week', fv.kind === 'trip' ? 'Vacation' : 'Month']} initial={safeFace} pinned={safeFace} onPin={i => pinFace('safe', i)} onPage={setFace} pages={[
         <SafeHero key="d" tour title="Free today" left={fv.today.left} sub={fvTodaySub!} />,
         <SafeHero key="w" tour title="Free this week" left={fv.week.left} sub={fvWeekSub!} />,
         <SafeHero key="m" tour title={fvTitle} left={fv.left} sub={fvSub!} />
-      ]} /> : <Pager key="pockets" label="Safe to spend" names={['today', 'this week', 'this month']} tabs={['Today', 'Week', 'Month']} initial={safeFace} pinned={safeFace} onPin={i => pinFace('safe', i)} onPage={setFace} pages={[
+      ]} /> : <Pager key="safe" corner={<PButton corner />} label="Safe to spend" names={['today', 'this week', 'this month']} tabs={['Today', 'Week', 'Month']} initial={safeFace} pinned={safeFace} onPin={i => pinFace('safe', i)} onPage={setFace} pages={[
         <SafeHero key="d" tour title="Safe to spend" left={todayLeft}
           sub={todayActive.length ? `of ${fmt(todayBudget)} for ${todayActive.length === all.length ? 'all your pockets' : todayActive.length === 1 ? '1 pocket' : `${todayActive.length} pockets`} today` : 'No pocket has today as a spending day'} />,
         <SafeHero key="w" tour title="Safe to spend" left={weekLeft} sub={weekSub} />,
-        <SafeHero key="m" tour title={coverTitle} left={coverLeft} sub={coverSub} />
+        <SafeHero key="m" tour title={`Left to spend in ${monthName(c.month)}`} left={monthLeft} sub={monthDaysLeft === 1 ? `of ${fmt(monthBudget)} · last day of the month` : `of ${fmt(monthBudget)} · ${monthDaysLeft === 1 ? '1 day' : `${monthDaysLeft} days`} left in the month`} extra={savedNote} />
       ]} />}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
         <div onClick={() => setUI({ tab: 'accounts' })} className="band-glass">
@@ -322,7 +321,7 @@ export default function Home({ live }: { live?: boolean }) {
       {recentList}
       </> },
         ...HOME_BOXES.map(b => ({ id: b.id, name: b.name, desc: b.desc, node: <b.C /> }))
-      ].filter(b => !(fv && b.id === 'pockets'))} extras={BOX_IDS} onEdit={() => setUI({ page: 'homeCatalog' })} />
+      ].filter(b => !(mode !== 'pockets' && b.id === 'pockets'))} extras={BOX_IDS} onEdit={() => setUI({ page: 'homeCatalog' })} />
     </div>
   );
 }
@@ -333,7 +332,7 @@ const toneOf = (r: number, left = 0) => SAFE_TONES[bandOf(r, left)];
 const METER: Record<string, string> = { green: 'var(--meter-ok)', yellow: 'var(--meter-warn)', red: 'var(--meter-bad)' };
 
 /** Side-by-side pages you swipe between, with dots below. Opens on page `initial`. */
-function Pager({ pages, label, names, tabs, initial = 0, onPage, pinned, onPin }: { pages: ReactNode[]; label: string; names: string[]; tabs?: string[]; initial?: number; onPage?: (i: number) => void; pinned?: number; onPin?: (i: number) => void }) {
+function Pager({ pages, label, names, tabs, initial = 0, onPage, pinned, onPin, corner }: { pages: ReactNode[]; label: string; names: string[]; tabs?: string[]; initial?: number; onPage?: (i: number) => void; pinned?: number; onPin?: (i: number) => void; corner?: ReactNode }) {
   const [i, setI] = useState(initial);
   const box = useRef<HTMLDivElement>(null);
   const step = () => (box.current ? box.current.clientWidth + 10 : 1);
@@ -363,6 +362,7 @@ function Pager({ pages, label, names, tabs, initial = 0, onPage, pinned, onPin }
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {/* With tabs (Home's band), a Today / Week / Month switch sits above the pages instead of dots below. */}
       {tabs && <div style={{ position: 'relative', display: 'flex', justifyContent: 'center' }}>
+        {corner}
         <div className="hero-seg" role="tablist" aria-label={label}>
           {tabs.map((t, k) => <button key={k} role="tab" aria-selected={k === i} className={k === i ? 'on' : ''} onClick={() => go(k)}>{t}</button>)}
         </div>
@@ -386,13 +386,14 @@ function Pager({ pages, label, names, tabs, initial = 0, onPage, pinned, onPin }
 }
 
 /** Safe to spend on Home's band (phone): centred and white, no box of its own; its state shows on the band's meter. */
-function SafeHero({ title, left: leftNow, sub, tour }: { title: string; left: number; sub: string; tour?: boolean }) {
+function SafeHero({ title, left: leftNow, sub, tour, extra }: { title: string; left: number; sub: string; tour?: boolean; extra?: ReactNode }) {
   const left = useSettled(leftNow);
   return (
     <div data-tour={tour ? 'safe' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 2, padding: '10px 0 2px', color: '#fff' }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, fontWeight: 600 }}>{title}<EyeToggle size={28} tone="#fff" /></span>
       <span style={{ fontSize: 52, fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1.05 }}><RollingMoney value={left} /></span>
       <span style={{ fontSize: 13.5, color: 'rgba(255,255,255,.82)' }}>{sub}</span>
+      {extra && <div className="band-note" style={{ alignSelf: 'stretch', textAlign: 'left' }}>{extra}</div>}
     </div>
   );
 }
@@ -434,15 +435,57 @@ function EmptyHint({ text, onClick }: { text: string; onClick: () => void }) {
   return <div onClick={onClick} style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, fontSize: 15, color: 'var(--color-neutral-700)', cursor: 'pointer' }}>{text}</div>;
 }
 
+/** Under "This month": what the month's finished weeks left over (or went over). That money is gone once a week closes. */
+function SavedNote({ amt, weeks }: { amt: number; weeks: boolean }) {
+  const up = amt > 0;
+  return (
+    <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface)', borderRadius: 14, padding: '10px 12px', color: 'var(--color-neutral-900)' }}>
+      <span aria-hidden="true" style={{ width: 30, height: 30, borderRadius: 999, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: up ? 'var(--stamp-tint)' : 'var(--color-accent-100)', color: up ? 'var(--stamp)' : 'var(--color-accent-800)' }}>
+        {up ? <I.Check size={16} sw={2.6} /> : <I.Alert size={16} sw={2.4} />}
+      </span>
+      <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <b style={{ fontSize: 15 }}>{up ? `You had ${fmt(amt)} left over` : `You went ${fmt(-amt)} over`}</b>
+        <small style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{weeks ? 'in weeks that already closed this month' : 'in periods that already closed this month'}</small>
+      </span>
+    </div>
+  );
+}
+
 /** The desktop safe-to-spend panel: the card with the faint p, wide, with a Today / Week / Month switch instead of swiping. */
 /** Safe to spend on the desktop band: centred and white, like the phone; its state shows on the band's meter. */
-function DeskSafe({ title, left: leftNow, sub }: { title: string; left: number; sub: string }) {
+function DeskSafe({ title, left: leftNow, sub, extra }: { title: string; left: number; sub: string; extra?: ReactNode }) {
   const left = useSettled(leftNow);
   return (
     <div className="dh-safe">
       <span className="dh-safe-title">{title}</span>
       <div className="dh-safe-num"><RollingMoney value={left} /></div>
       <span className="dh-safe-sub">{sub}</span>
+      {extra && <div className="band-note dh-safe-extra">{extra}</div>}
     </div>
+  );
+}
+
+/** The P in the corner of Home's card: on, the big number counts your pockets; off, all your money (`settings.homeAll`).
+ *  It changes only Home: the pockets keep working in Budget. Off it just dims, like a light turned down. */
+function PButton({ size = 34, corner }: { size?: number; corner?: boolean }) {
+  const { data: d } = useApp(), on = !d.settings.homeAll;
+  const flip = () => { setData(x => ({ settings: { ...x.settings, homeAll: on || undefined } })); flash(on ? 'Counting all your money' : 'Counting with your pockets'); };
+  return (
+    <button onClick={flip} aria-pressed={on} aria-label="Count with your pockets" className="pr97"
+      style={{ ...(corner ? { position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)' } as const : {}), width: size, height: size, flex: 'none', borderRadius: 999, border: 0, padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: `rgba(255,255,255,${on ? 0.22 : 0.1})`, transition: 'background .2s' }}>
+      <PMark h={Math.round(size * 0.56)} coin={on} />
+    </button>
+  );
+}
+
+/** The logo's lowercase p (Plus Jakarta Sans 800, as in public/pockets-p.svg), white, with the gold coin in its hole. */
+function PMark({ h, coin }: { h: number; coin: boolean }) {
+  const id = 'pcoin' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  return (
+    <svg width={Math.round(h * 585 / 758)} height={h} viewBox="0 0 585 758" aria-hidden="true" style={{ display: 'block', opacity: coin ? 1 : 0.55, transition: 'opacity .2s' }}>
+      <defs><radialGradient id={id} cx=".38" cy=".3" r=".8"><stop offset="0" stopColor="#fffbe8" /><stop offset=".6" stopColor="#ffe680" /><stop offset="1" stopColor="#FCD116" /></radialGradient></defs>
+      <path transform="translate(-55 558) scale(1 -1)" d="M55 -200V546H195V442L182 472Q209 513 255.5 535.5Q302 558 362 558Q440 558 503.0 520.0Q566 482 603.0 417.5Q640 353 640 273Q640 194 603.5 129.0Q567 64 504.0 26.0Q441 -12 361 -12Q305 -12 257.5 8.5Q210 29 181 69L205 100V-200ZM343 123Q385 123 417.0 142.0Q449 161 467.0 195.0Q485 229 485 273Q485 317 467.0 350.5Q449 384 417.0 403.5Q385 423 343 423Q303 423 271.5 404.0Q240 385 222.5 351.0Q205 317 205 273Q205 229 222.5 195.0Q240 161 271.5 142.0Q303 123 343 123Z" fill="#fff" />
+      {coin && <circle cx="290" cy="285" r="112" fill={`url(#${id})`} />}
+    </svg>
   );
 }

@@ -23,6 +23,13 @@ export function freeMode(d: Data, c: Ctx): 'pockets' | 'month' | 'trip' {
   return livePockets(d).length ? 'pockets' : 'month';
 }
 
+/** What Home's big number counts: like freeMode, except that with Home's P button off it counts all your money ('month')
+ *  while the pockets keep working in Budget. */
+export function homeMode(d: Data, c: Ctx): 'pockets' | 'month' | 'trip' {
+  const m = freeMode(d, c);
+  return m === 'pockets' && d.settings.homeAll ? 'month' : m;
+}
+
 /**
  * One line of the money summary: an account, income still to come this month (`income`) or the next one after it
  * (`next`), a person who owes you, a card (with a cutoff day, split into this `statement` and the `later` one), a bill
