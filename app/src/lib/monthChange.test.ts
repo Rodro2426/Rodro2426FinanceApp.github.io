@@ -180,6 +180,29 @@ describe('any day of the month', () => {
     expect(daysLeft('2026-12-20')).toBe(12);
     expect(perDayWeek(d, 1_200_000, '2026-12', 12)).toEqual({ day: 100_000, week: 700_000 });
   });
+
+  it('a pocket created mid-month joins with exactly what it has: saving it unmoved changes nothing, moving it adds only the difference', () => {
+    const d = base();
+    const mk = (extra: object) => ({ ...d, pockets: [...d.pockets, { id: 'n', name: 'New', weeklyStr: '310000', hue: 3, period: 'month', ...extra }] }) as Data;
+    for (const extra of [{}, { start: { from: '2026-12-01', amt: 100_000 } }]) {
+      const n = mk(extra), now = remainingAmounts(n, cc), old = remainingAmounts(d, cc);
+      expect(now.f).toBe(old.f); expect(now.n).toBeGreaterThan(0);
+      // unmoved: no adjustment at all
+      const same = { ...n, ...applyRestOfMonth(n, cc, now, now) } as Data;
+      expect(same.monthIncome?.[cc.month]?.adj ?? {}).toEqual({});
+      expect(remainingAmounts(same, cc)).toEqual(now);
+      // moved by -50k: the pocket has exactly 50k less, nothing counted twice
+      const less = { ...n, ...applyRestOfMonth(n, cc, { ...now, n: now.n - 50_000 }, now) } as Data;
+      expect(remainingAmounts(less, cc).n).toBe(now.n - 50_000);
+    }
+  });
+
+  it('start of month: a new pocket given its own month amount changes nothing; an off pocket is not in the amounts', () => {
+    const d = { ...base(), pockets: [...base().pockets, { id: 'n', name: 'New', weeklyStr: '200000', hue: 3, period: 'month' as const }, { id: 'o', name: 'Off', weeklyStr: '50000', hue: 4, period: 'month' as const, off: true }] } as Data;
+    const m = monthAmounts(d, c);
+    expect(m).toEqual({ f: 930_000, g: 310_000, n: 200_000 });
+    expect(applyMonthChange(d, c, { income: 4_000_000, normal: false, amounts: m }).pockets).toEqual(d.pockets);
+  });
 });
 
 it('saving the rest of the month with nothing changed leaves no month entry behind', () => {

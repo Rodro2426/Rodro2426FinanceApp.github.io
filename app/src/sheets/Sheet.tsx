@@ -1,6 +1,6 @@
 import { useRef, type PointerEvent, type ReactNode } from 'react';
 import { EASE, FLICK } from '../ui/swipe';
-import { closeSheet } from '../lib/store';
+import { closeSheet, getState } from '../lib/store';
 import { tr } from '../lib/i18n';
 import * as I from '../ui/icons';
 
@@ -42,7 +42,8 @@ export function SheetFrame({ title, children, topOnFocus, action, tool }: { titl
     setTimeout(() => { if (!drag.current) { p.style.transition = ''; p.style.transform = ''; } }, 320);
   };
   return (
-    <div data-sheet style={{ position: 'absolute', inset: 0, zIndex: 40, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+    // Over the month plan (z 86) when it's open, so "New pocket" in its last step opens on top of it.
+    <div data-sheet style={{ position: 'absolute', inset: 0, zIndex: getState().ui.monthChange ? 95 : 40, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
       <div className="sheet-scrim" onClick={closeSheet} style={{ position: 'absolute', inset: 0, background: 'rgba(32,30,29,.3)' }} />
       <div ref={panel} onFocus={toTop} className="sheet-panel noscroll" role="dialog" aria-label={title} style={{ position: 'relative', background: 'var(--page)', borderRadius: '32px 32px 0 0', padding: '10px 20px calc(24px + var(--tb))', maxHeight: '88%', overflowY: 'auto', display: 'flex', flexDirection: 'column', boxShadow: 'var(--shadow-lg)' }}>
         <div className="grab" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-hidden="true"

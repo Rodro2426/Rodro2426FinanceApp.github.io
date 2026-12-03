@@ -466,6 +466,8 @@ All paid|Todo pago
 Where it went|En qué se fue
 Nothing spent yet this month.|Aún no has gastado nada este mes.
 Off|Apagado
+Unlock limit|Quitar el límite
+Limit unlocked|Sin límite
 Manage|Administrar
 How your income is split, and each pocket|Cómo se reparte tu ingreso, y cada bolsillo
 Which do you count in your plan?|¿Cuáles cuentas en tu plan?

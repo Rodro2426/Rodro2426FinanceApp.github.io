@@ -4,7 +4,7 @@
 // Any day (from Budget): last month's recap → your money to date → everything you owe → what people owe you (count it?)
 //   → adjust pockets for it? → what's left in each pocket until the month ends, with sliders. Only the rest of this month changes.
 import { useEffect, useMemo, useState } from 'react';
-import { flash, setData, setUI, useApp } from '../lib/store';
+import { flash, openSheet, setData, setUI, useApp } from '../lib/store';
 import { ctxOf, fmt, num } from '../lib/derive';
 import { addDays, daysInMonth, fmtDay, monthName } from '../lib/dates';
 import { allDebts, applyMonthChange, applyRestOfMonth, daysLeft, moneyToDate, monthAmounts, owedToYou, perDayWeek, prevMonth, recapOf, recommend, remainingAmounts, sliderStep, startIncome } from '../lib/monthChange';
@@ -35,7 +35,8 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
   // Worked out once when it opens, so the numbers don't move while you decide.
   const recap = useMemo(() => recapOf(d, today), []); // eslint-disable-line react-hooks/exhaustive-deps
   const due = useMemo(() => allDebts(d, today), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const start = useMemo(() => (anyDay ? remainingAmounts(d, c) : monthAmounts(d, c)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const startOf = (x: typeof d) => (anyDay ? remainingAmounts(x, ctxOf(x)) : monthAmounts(x, ctxOf(x)));
+  const [start, setStart] = useState<Record<string, number>>(() => startOf(d));
   const owed = due.reduce((a, x) => a + x.amt, 0);
   const theyOwe = useMemo(() => owedToYou(d), []); // eslint-disable-line react-hooks/exhaustive-deps
   const owedIn = theyOwe.reduce((a, x) => a + x.amt, 0);
@@ -51,6 +52,18 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
   const [asNormal, setAsNormal] = useState(false);
   const [payDebt, setPayDebt] = useState(false);
   const [amounts, setAmounts] = useState<Record<string, number>>(start);
+  // A pocket created from the last step joins with what it has for the rest of the month, so moving nothing changes nothing;
+  // one deleted or switched off meanwhile leaves the plan, with its money.
+  useEffect(() => {
+    const now = startOf(d), add = Object.fromEntries(Object.entries(now).filter(([k]) => !(k in start))), gone = Object.keys(start).some(k => !(k in now));
+    if (!Object.keys(add).length && !gone) return;
+    const keep = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).filter(([k]) => k in now));
+    setStart(s => ({ ...keep(s), ...add })); setAmounts(a => ({ ...keep(a), ...add }));
+  }, [d.pockets]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Only pockets that are on take part in the plan (an off one would get money it can't use).
+  const live = d.pockets.filter(p => !p.off);
+  // Sliders stop where the money runs out, unless the limit is unlocked.
+  const [unlocked, setUnlocked] = useState(false);
   const [reserve, setReserve] = useState(0);
   // Any day, with debts: the people whose money the plan counts as money you'll have this month (none until ticked).
   const [counted, setCounted] = useState<string[]>([]);
@@ -59,7 +72,7 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
     ? ['recap', 'money', ...(due.length ? ['debt' as const, ...(theyOwe.length ? ['owedYou' as const] : []), 'debtAsk' as const] : []), 'split']
     : ['recap', 'income', 'ask', ...(due.length ? ['debt' as const] : []), 'split'];
   const at = steps.indexOf(step);
-  const suggested = useMemo(() => recommend(d, have, start, owed), [have]); // eslint-disable-line react-hooks/exhaustive-deps
+  const suggested = useMemo(() => recommend(d, have, start, owed), [have, start]); // eslint-disable-line react-hooks/exhaustive-deps
   const startTotal = Object.values(start).reduce((a, v) => a + v, 0), suggestedTotal = Object.values(suggested).reduce((a, v) => a + v, 0);
   const cutPct = startTotal > 0 ? Math.round((1 - suggestedTotal / startTotal) * 100) : 0;
 
@@ -252,7 +265,7 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
           : (cutPct > 0 ? `Every pocket goes down by the same ${cutPct}%, so your ${fmt(income)} covers the ${fmt(owed)} you owe and the rest of ${month}.` : `Your ${fmt(income)} already covers the ${fmt(owed)} you owe and what's left in your pockets. They can stay as they are.`)}
       </span>
       {cutPct > 0 && <div style={{ marginTop: 18, padding: '6px 18px', borderRadius: 22, background: 'rgba(255,255,255,0.08)' }}>
-        {d.pockets.map((p, i) => <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: i < d.pockets.length - 1 ? '1px solid rgba(255,255,255,0.08)' : 0, fontSize: 14, fontWeight: 600 }}>
+        {live.map((p, i) => <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: i < live.length - 1 ? '1px solid rgba(255,255,255,0.08)' : 0, fontSize: 14, fontWeight: 600 }}>
           <i style={{ width: 10, height: 10, borderRadius: 5, background: hueColor(p.hue), flex: 'none' }} />
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
           <s style={{ color: SOFT, fontWeight: 500 }}>{fmt(start[p.id] ?? 0)}</s>
@@ -264,25 +277,37 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
       <Btn ghost onClick={() => toSplit(false)} style={{ marginTop: 8 }}>No, I'll set them myself</Btn>
     </>;
   } else {
-    const ids = d.pockets.map(p => p.id), used = ids.reduce((a, k) => a + (amounts[k] ?? 0), 0) + reserve;
+    const ids = live.map(p => p.id), used = ids.reduce((a, k) => a + (amounts[k] ?? 0), 0) + reserve;
     const free = have - used, max = Math.max(have, ...ids.map(k => amounts[k] ?? 0), reserve), stepAmt = sliderStep(have);
+    // Locked, a slider can go up only to what's still free (or stay where it is if it was already over); down always.
+    const capped = (cur: number, n: number, rest: number) => (unlocked || n <= cur ? n : Math.min(n, Math.max(cur, have - rest)));
+    const setPocket = (id: string, n: number) => setAmounts(a => ({ ...a, [id]: capped(a[id] ?? 0, n, ids.reduce((t, k) => t + (k === id ? 0 : a[k] ?? 0), 0) + reserve) }));
+    const setRes = (n: number) => setReserve(r => capped(r, n, used - reserve));
     const seg = (w: number, color: string, k: string) => w > 0 ? <div key={k} style={{ flexGrow: w, flexBasis: 0, minWidth: 4, background: color, borderRadius: 8, transition: 'flex-grow .2s' }} /> : null;
     body = <>
-      <Kicker>Last step</Kicker>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <Kicker>Last step</Kicker>
+        <button onClick={() => { haptic(); setUnlocked(u => !u); }} aria-pressed={unlocked} className="pr97" style={{ height: 34, padding: '0 12px 0 10px', borderRadius: 999, border: 0, display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, cursor: 'pointer', background: unlocked ? 'rgba(242,199,110,0.18)' : 'rgba(255,255,255,0.12)', color: unlocked ? GOLD : INK }}>
+          <Lock open={unlocked} />{unlocked ? 'Limit unlocked' : 'Unlock limit'}
+        </button>
+      </div>
       <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', marginTop: 6 }}>{anyDay ? `What's left for ${month}` : `Share out your ${fmt(income)}`}</span>
       {anyDay && <span style={{ fontSize: 13, fontWeight: 600, color: SOFT, marginTop: 4 }}>{extra > 0
         ? (days === 1 ? `You have ${fmt(have)}, counting what people owe you · 1 day left` : `You have ${fmt(have)}, counting what people owe you · ${days} days left`)
         : (days === 1 ? `You have ${fmt(income)} · 1 day left` : `You have ${fmt(income)} · ${days} days left`)}</span>}
       {payDebt && reserve > 0 && <span style={{ alignSelf: 'flex-start', marginTop: 8, padding: '4px 12px', borderRadius: 999, background: 'rgba(242,199,110,0.16)', color: GOLD, fontSize: 12, fontWeight: 700 }}>✨ Suggested to pay what you owe</span>}
       <div style={{ display: 'flex', gap: 3, height: 22, marginTop: 14 }} aria-hidden="true">
-        {seg(reserve, DEBT, 'r')}{d.pockets.map(p => seg(amounts[p.id] ?? 0, hueColor(p.hue), p.id))}{seg(Math.max(0, free), 'rgba(255,255,255,0.12)', 'f')}
+        {seg(reserve, DEBT, 'r')}{live.map(p => seg(amounts[p.id] ?? 0, hueColor(p.hue), p.id))}{seg(Math.max(0, free), 'rgba(255,255,255,0.12)', 'f')}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
-        {payDebt && <Slide name="To pay what you owe" note="It stays in your accounts to pay your debts" color={DEBT} value={reserve} max={max} step={stepAmt} days={days} anyDay={anyDay} onChange={setReserve} />}
-        {d.pockets.map(p => {
+        {payDebt && <Slide name="To pay what you owe" note="It stays in your accounts to pay your debts" color={DEBT} value={reserve} max={max} step={stepAmt} days={days} anyDay={anyDay} onChange={setRes} />}
+        {live.map(p => {
           const v = amounts[p.id] ?? 0, pd = perDayWeek(d, v, c.month, days);
-          return <Slide key={p.id} name={p.name} note={`${fmt(pd.day)} a day · ${fmt(pd.week)} a week`} color={hueColor(p.hue)} value={v} max={max} step={stepAmt} days={days} anyDay={anyDay} onChange={n => setAmounts(a => ({ ...a, [p.id]: n }))} />;
+          return <Slide key={p.id} name={p.name} note={`${fmt(pd.day)} a day · ${fmt(pd.week)} a week`} color={hueColor(p.hue)} value={v} max={max} step={stepAmt} days={days} anyDay={anyDay} onChange={n => setPocket(p.id, n)} />;
         })}
+        <button onClick={() => openSheet({ name: 'editPocket', id: null })} className="pr97" style={{ height: 52, borderRadius: 18, border: '1.5px dashed rgba(255,255,255,0.3)', background: 'transparent', color: INK, fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>+</span>New pocket
+        </button>
       </div>
       <div role="status" style={{ marginTop: 12, minHeight: 44, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px', textAlign: 'center', fontSize: 14, fontWeight: 700,
         background: free < -0.004 ? 'rgba(239,138,138,0.16)' : 'rgba(142,166,255,0.14)', color: free < -0.004 ? RED : MINT }}>
@@ -301,12 +326,16 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
   );
 }
 
+/** A padlock: closed while the sliders stop at what you have, open once the limit is unlocked. */
+const Lock = ({ open }: { open: boolean }) => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" /><path d={open ? 'M8 10.5V7.5a4 4 0 0 1 7.6-1.7' : 'M8 10.5V7.5a4 4 0 0 1 8 0v3'} /></svg>;
+
 const iconBtn: React.CSSProperties = { width: 36, height: 36, borderRadius: 999, border: 0, background: 'rgba(255,255,255,0.12)', color: INK, fontSize: 22, lineHeight: 1, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 };
 
 function Shell({ bg, children }: { bg: string; children: React.ReactNode }) {
   return (
     <div role="dialog" aria-modal="true" aria-label="New month" className="noscroll" style={{ position: 'absolute', inset: 0, zIndex: 86, overflowY: 'auto', background: BG, color: INK }}>
-      <div style={{ minHeight: '100%', background: bg, transition: 'background .4s' }}>
+      {/* Every slide starts from the cobalt of the iPhone's status bar above it and blends into its own colour. */}
+      <div style={{ minHeight: '100%', background: `linear-gradient(#2f4fe0 0, rgba(47,79,224,0) 260px), ${bg}`, transition: 'background .4s' }}>
         <div style={{ maxWidth: 480, margin: '0 auto', minHeight: '100dvh', padding: 'calc(var(--top) + 12px) 18px calc(var(--tb, 0px) + 24px)', display: 'flex', flexDirection: 'column' }}>{children}</div>
       </div>
     </div>
