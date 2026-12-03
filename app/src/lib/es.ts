@@ -466,6 +466,12 @@ All paid|Todo pago
 Where it went|En qué se fue
 Nothing spent yet this month.|Aún no has gastado nada este mes.
 Off|Apagado
+Left for you to save|Te queda para ahorrar
+Your other pocket|Tu otro bolsillo
+Rearrange my pockets|Reacomodar mis bolsillos
+Lower a pocket to give to this one or to save more. It won't let you go over your money.|Baja un bolsillo para darle a este o para ahorrar más. No te deja pasar de tu plata.
+Over your money by|Te pasas de tu plata por
+This pocket|Este bolsillo
 All you owe|Toda tu deuda
 What is this pocket for?|¿Para qué es este bolsillo?
 How often does it fill up again?|¿Cada cuánto se vuelve a llenar?
@@ -2410,6 +2416,10 @@ Friends are people with a Pockets account. Sign in to add them by email.|Los ami
 `;
 
 export const ES_PATTERNS = `
+Your money in {0}|Tu plata de {0}
+Your other {0} pockets|Tus otros {0} bolsillos
+{0} (this one)|{0} (este)
+Up to {0} {1} with your free money|Hasta {0} {1} con tu plata libre
 {0} × {1} days = {2} a week|{0} × {1} días = {2} a la semana
 {0} × {1} days = {2} every 15 days|{0} × {1} días = {2} cada 15 días
 {0} × {1} days = {2} a month|{0} × {1} días = {2} al mes
