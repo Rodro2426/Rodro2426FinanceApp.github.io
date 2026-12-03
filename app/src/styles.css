@@ -270,7 +270,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   --color-accent-700: #ae1800;
   color: var(--color-text);
 }
-/* Home's pocket tiles: the pocket's color in light mode; in dark, the plain card with the color only on its icon. */
+/* Pocket tiles (Home and Budget): the pocket's color in light mode; in dark, the plain card with the color only on its icon. */
 .pk-tile { background: var(--pt); color: var(--pi); --pk-icon: var(--pg); --pk-track: var(--pg); --pk-ring: var(--pi); }
 :root[data-theme="dark"] .pk-tile { background: var(--surface); color: var(--color-text); --pk-icon: var(--pt); --pk-track: var(--color-neutral-200); --pk-ring: var(--action); }
 :root[data-theme="dark"] .banner { background: #2a2826; }

@@ -93,17 +93,17 @@ export default function Budget() {
         {all.map(s => {
           const p = d.pockets.find(x => x.id === s.id)!, edit = () => openSheet({ name: 'editPocket', id: s.id });
           return (
-            <div key={s.id} onClick={edit} style={{ background: 'var(--surface)', borderRadius: 22, padding: 14, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, cursor: 'pointer', opacity: p.off ? 0.55 : 1, transition: 'opacity .2s' }}>
+            <div key={s.id} onClick={edit} className="pk-tile" style={{ ['--pt' as string]: tint(s.hue), ['--pi' as string]: ink(s.hue), ['--pg' as string]: glassOn(s.hue), borderRadius: 22, padding: 14, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, cursor: 'pointer', opacity: p.off ? 0.55 : 1, transition: 'opacity .2s' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
-                <button aria-label="Edit pocket" style={{ width: 40, height: 40, borderRadius: 999, border: 0, padding: 0, cursor: 'pointer', backgroundColor: tint(s.hue), position: 'relative', overflow: 'hidden', color: ink(s.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 17, flex: 'none' }}>{glyph(s.initial)}<Fill src={s.photoBg} /></button>
+                <button aria-label="Edit pocket" style={{ width: 40, height: 40, borderRadius: 999, border: 0, padding: 0, cursor: 'pointer', backgroundColor: 'var(--pk-icon)', position: 'relative', overflow: 'hidden', color: ink(s.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 17, flex: 'none' }}>{glyph(s.initial)}<Fill src={s.photoBg} /></button>
                 <span onClick={e => e.stopPropagation()} style={{ display: 'flex' }}><Toggle on={!p.off} onChange={on => setOn(s.id, on)} label={`${p.name}: on`} /></span>
               </div>
-              <button style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left', fontSize: 14, fontWeight: 600, color: 'var(--color-text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer', font: 'inherit' }}>{p.name}</button>
+              <button style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left', fontSize: 14, fontWeight: 600, color: 'inherit', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer', font: 'inherit' }}>{p.name}</button>
               <div onClick={e => e.stopPropagation()} style={{ display: 'flex', alignItems: 'baseline', minWidth: 0, cursor: 'text' }}>
                 <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.03em' }}>{cur}</span>
-                <MoneyInput value={p.weeklyStr} onChange={v => setPocket(s.id, { weeklyStr: v })} ariaLabel={`${p.name}: amount`} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 22, fontWeight: 800, letterSpacing: '-0.03em', color: 'var(--color-text)', padding: 0, outline: 'none' }} />
+                <MoneyInput value={p.weeklyStr} onChange={v => setPocket(s.id, { weeklyStr: v })} ariaLabel={`${p.name}: amount`} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 22, fontWeight: 800, letterSpacing: '-0.03em', color: 'inherit', padding: 0, outline: 'none' }} />
               </div>
-              <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{p.off ? 'Off' : isMonthly(p) ? 'per month' : isHalf(p) ? 'every 15 days' : 'per week'}</span>
+              <span style={{ fontSize: 12, opacity: 0.8 }}>{p.off ? 'Off' : isMonthly(p) ? 'per month' : isHalf(p) ? 'every 15 days' : 'per week'}</span>
             </div>
           );
         })}
