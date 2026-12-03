@@ -105,6 +105,11 @@ Undo|Deshacer
 How that week went|Cómo te fue esa semana
 How this week is going|Cómo va esta semana
 Pick any day to see how its week went|Elige un día para ver cómo fue esa semana
+Fixed costs|Lo fijo
+Back to calendar|Volver al calendario
+Rent and bills|Arriendo y servicios
+Subscriptions|Suscripciones
+Subscriptions and other bills|Suscripciones y otros
 That day|Ese día
 Whole week|Toda la semana
 1 pocket ended in the red|1 bolsillo terminó en rojo
@@ -2468,6 +2473,9 @@ export const ES_PATTERNS = `
 {0} × {1} weeks = {2} every 15 days|{0} × {1} semanas = {2} cada 15 días
 About {0} a week · {1} a day|Unos {0} a la semana · {1} al día
 Available until {0}|Disponible hasta el {0}
+{0} more than comes in|{0} más de lo que entra
+{0} left over|Te quedan {0}
+Fixed costs in {0}|Lo fijo de {0}
 You have {0} · you owe {1}|Tienes {0} · debes {1}
 The rest of {0}|El resto de {0}
 {0} this month|{0} este mes

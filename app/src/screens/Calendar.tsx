@@ -6,21 +6,22 @@ import { haptic } from '../ui/haptic';
 import { glyph } from '../ui/PocketIcons';
 import { SwipeRow } from '../ui/SwipeRow';
 import { getLang } from '../lib/i18n';
-import { useApp, openSheet, setData, flash, getData } from '../lib/store';
+import { useApp, openSheet, setData, setUI, flash, getData } from '../lib/store';
+import { SubPage } from './Reports';
 import { ALL_WEEK, WEEKDAYS, WEEKEND, nightly, remindersOf } from '../lib/customReminders';
 import { DAY_LETTERS, uid } from '../lib/derive';
 import { pushOn } from '../lib/push';
 import { NOTIF_TONE, NotifIcon } from '../sheets/ScheduleSheets';
 import { openTripLink } from '../lib/tripNotify';
 import type { Notif } from '../lib/types';
-import { LINE, TEXT, ink, tint } from '../lib/constants';
+import { LINE, RED, TEXT, ink, tint } from '../lib/constants';
 import { ctxOf, fmt, myExpenses } from '../lib/derive';
-import { daysInMonth, fmtDay, monthLabel, monthName, parse, prevMonthKey, relDay, todayISO } from '../lib/dates';
-import { dueDate, eventsOn } from '../lib/schedule';
+import { daysInMonth, fmtDay, monthLabel, monthName, parse, prevMonthKey, relDay, shortDate, todayISO } from '../lib/dates';
+import { eventsOn } from '../lib/schedule';
 import { BillBadge, Fill, ListCard, SectionHead, Toggle, expView } from '../ui/bits';
 import * as I from '../ui/icons';
-import { applyOccurrence, approxLocal, billAmount, undoOccurrence } from '../lib/schedule';
-import { billRows } from '../lib/bills';
+import { applyOccurrence, billAmount, undoOccurrence } from '../lib/schedule';
+import { monthFixed, startedBy, type BillRow } from '../lib/bills';
 
 const CARD = '#2a78d6', GREEN = 'oklch(0.62 0.12 160)', GREEN_TEXT = 'var(--money-in)', BILL = 'var(--color-accent)', SPEND = 'var(--color-neutral-400)';
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -42,26 +43,12 @@ export default function CalendarScreen() {
 
   const spentOn = (date: string) => myExpenses(d).filter(e => e.date === date);
   const incomeOn = (date: string) => (d.incomes || []).filter(t => t.date === date);
-  const scheduled = d.bills.filter(b => !b.start || dueDate(b, month) >= b.start);
-  const incomeTotal = scheduled.filter(b => b.kind === 'Income').reduce((a, b) => a + approxLocal(d, b), 0);
-  const billTotal = scheduled.filter(b => (b.kind === 'Bill' || b.kind === 'Subscription') && !b.notMine).reduce((a, b) => a + approxLocal(d, b), 0);
-  // Card payments: what was actually paid this month, otherwise what it would pay now.
-  const cardTotal = scheduled.filter(b => b.kind === 'CardPayment').reduce((a, b) => a + (d.payments.find(p => p.ruleId === b.id && p.ruleMonth === month)?.amt ?? approxLocal(d, b)), 0);
-  const billOf = new Map(billRows(d, c).map(r => [r.id, r]));
-  // Ticking a bill pays it now; unticking a paid one gives the money back.
-  const toggleBill = (id: string) => {
-    const x = getData(), b = x.bills.find(y => y.id === id);
-    if (!b) return;
-    haptic();
-    setData(b.paidMonths.includes(c.month) ? undoOccurrence(x, b, c.month) : applyOccurrence(x, b, c.month, c.today));
-  };
   const amountText = (b: typeof d.bills[number]) => (b.kind === 'CardPayment' && b.payMode !== 'fixed' ? billAmount(b) : `${b.kind === 'Income' ? '+' : '−'}${billAmount(b)}`);
 
   const selEvents = eventsOn(d, sel);
   const selSpent = spentOn(sel).sort((x, y) => y.ts - x.ts).map(e => expView(d, e, c));
   const selIncome = incomeOn(sel).filter(t => !selEvents.some(ev => ev.b.id === t.ruleId && ev.paid));
   const selDay = Number(sel.slice(8, 10));
-  const chipStyle = { fontSize: 13, fontWeight: 600, padding: '7px 12px', borderRadius: 999, whiteSpace: 'nowrap' } as const;
 
   const sealed = sealedDays(d), late = lateDays(d), zero = new Set(d.zeroDays ?? []), restored = new Set(d.restoredDays ?? []);
   // Days missed are red from the first day ever logged up to yesterday.
@@ -121,7 +108,7 @@ export default function CalendarScreen() {
         {/* Legend in two lines: what the dots mean (money), then what the day colours mean (streak). */}
         <div style={{ display: clean ? 'none' : 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600, color: 'var(--color-neutral-600)', paddingTop: 4 }}>
           <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
-            {[[GREEN, 'Income'], [BILL, 'Bills'], ...(cardTotal || d.bills.some(b => b.kind === 'CardPayment') ? [[CARD, 'Cards']] : []), [SPEND, 'Spending']].map(([col, l]) => (
+            {[[GREEN, 'Income'], [BILL, 'Bills'], ...(d.bills.some(b => b.kind === 'CardPayment') ? [[CARD, 'Cards']] : []), [SPEND, 'Spending']].map(([col, l]) => (
               <span key={l} style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 7, height: 7, borderRadius: 999, background: col }} />{l}</span>
             ))}
           </div>
@@ -133,12 +120,6 @@ export default function CalendarScreen() {
             <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ width: 16, height: 16, borderRadius: 5, outline: '1.5px dashed var(--brand)', outlineOffset: -1.5 }} />Today</span>
           </div>
         </div>
-      </div>
-
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <span style={{ ...chipStyle, background: 'oklch(0.95 0.045 155)', color: 'oklch(0.42 0.09 155)' }}>Income +{fmt(incomeTotal)}</span>
-        <span style={{ ...chipStyle, background: 'var(--color-accent-100)', color: 'var(--color-accent-800)' }}>Bills −{fmt(billTotal)}</span>
-        {d.bills.some(b => b.kind === 'CardPayment') && <span style={{ ...chipStyle, background: 'oklch(0.94 0.04 250)', color: 'oklch(0.38 0.1 250)' }}>Cards −{fmt(cardTotal)}</span>}
       </div>
 
       <RestoreCard day={sel} today={c.today} missed={!clean && !sealed.has(sel) && sel < c.today && sel >= firstDay} restored={restored.has(sel)} />
@@ -185,30 +166,7 @@ export default function CalendarScreen() {
       {late.has(sel) && <span style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--safe-r-label)', fontWeight: 600 }}>This day was logged later, so it doesn't count for your streak.</span>}
       <ZeroDayButton day={sel} />
 
-      <SectionHead title="Every month" right={`${scheduled.length} scheduled`} muted />
-      <ListCard>
-        {[...d.bills].sort((a, b) => a.dueDay - b.dueDay).map((b, i, arr) => {
-          const inc = b.kind === 'Income', acct = d.accounts.find(a => a.id === b.acct)?.name;
-          // Bills and subscriptions you pay show this month's status and a paid tick (moved here from Insights, 2026-12-03).
-          const r = billOf.get(b.id), tick = r && !r.others ? r : null;
-          return (
-            <div key={b.id} onClick={() => openSheet({ name: 'schedule', id: b.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: `1px solid ${i === arr.length - 1 ? 'transparent' : LINE}`, cursor: 'pointer' }}>
-              <BillBadge b={b} />
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: tick?.paid ? 'line-through' : 'none' }}>{b.name}</span>
-                <span style={{ fontSize: 12, color: tick ? tick.dueColor : 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {tick ? tick.dueLabel : [fmtDay(dueDate(b, dueDate(b, c.month) >= c.today ? c.month : nextMonth(c.month)), { month: 'short', day: 'numeric' }), b.notMine && !inc ? 'Not paid by you' : acct].filter(Boolean).join(' · ')}
-                </span>
-              </div>
-              <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: inc ? GREEN_TEXT : b.notMine || tick?.paid ? 'var(--color-neutral-500)' : TEXT }}>{amountText(b)}</span>
-              {tick && <button onClick={e => { e.stopPropagation(); toggleBill(b.id); }} aria-label={tick.paid ? 'Mark unpaid' : 'Mark paid'} style={{ width: 30, height: 30, borderRadius: 999, border: `2px solid ${tick.paid ? 'oklch(0.62 0.12 160)' : 'var(--color-neutral-300)'}`, background: tick.paid ? 'oklch(0.62 0.12 160)' : 'transparent', color: tick.paid ? '#fff' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}>
-                <I.Check size={14} />
-              </button>}
-            </div>
-          );
-        })}
-        {d.bills.length === 0 && <div style={{ padding: '14px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>Nothing scheduled yet. Add your salary, rent or subscriptions.</div>}
-      </ListCard>
+      <EveryMonth />
       <button data-tour="add-schedule" onClick={() => openSheet({ name: 'schedule', id: null, day: selDay })} className="hv-white" style={{ height: 50, borderRadius: 999, border: '2px dashed var(--color-neutral-400)', background: 'transparent', color: TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         <I.Plus size={18} />
         Add income, bill or subscription
@@ -217,6 +175,98 @@ export default function CalendarScreen() {
       <RemindersBlock />
       <NotificationCenter />
     </div>
+  );
+}
+
+/** Calendar's "Every month": one big card with what your scheduled items cost this month; tapping it opens the full list. */
+function EveryMonth() {
+  const { data: d } = useApp();
+  const f = monthFixed(d, ctxOf(d));
+  return <>
+    <SectionHead title="Subscriptions and other bills" />
+    {f.groups.length ? <FixedCard f={f} open={() => setUI({ page: 'fixed' })} /> : <ListCard><div style={{ padding: '14px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>Nothing scheduled yet. Add your salary, rent or subscriptions.</div></ListCard>}
+  </>;
+}
+
+/** The month's fixed costs (everything scheduled that you pay), and a bar of how much of what comes in they take. */
+function FixedCard({ f, open }: { f: ReturnType<typeof monthFixed>; open?: () => void }) {
+  const { data: d } = useApp();
+  const c = ctxOf(d), left = f.income - f.fixed;
+  const dot = (bg: string) => <span style={{ width: 8, height: 8, borderRadius: 9, background: bg, flex: 'none' }} />;
+  return (
+    <div role={open ? 'button' : undefined} tabIndex={open ? 0 : undefined} onClick={open} onKeyDown={open && (e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } })}
+      className={open ? 'hv-n100' : undefined} style={{ background: 'var(--surface)', borderRadius: 24, padding: '18px 18px 16px', display: 'flex', flexDirection: 'column', gap: 12, cursor: open ? 'pointer' : 'default' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-neutral-700)' }}>{`Fixed costs in ${monthName(c.month)}`}</span>
+          <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>{fmt(f.fixed)}</span>
+        </div>
+        {open && <I.Chevron size={20} color="var(--color-neutral-500)" />}
+      </div>
+      {f.income > 0 && <>
+        <div role="img" aria-label={`${fmt(f.fixed)} of ${fmt(f.income)}`} style={{ display: 'flex', gap: 3, height: 10 }}>
+          <span style={{ flex: Math.max(f.fixed, 1), borderRadius: 999, background: 'var(--brand)' }} />
+          {left > 0 && <span style={{ flex: left, borderRadius: 999, background: GREEN }} />}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px', fontSize: 13, color: 'var(--color-neutral-700)', fontVariantNumeric: 'tabular-nums' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{dot('var(--brand)')}Fixed costs</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: left < 0 ? RED : undefined }}>{dot(left < 0 ? RED : GREEN)}{left < 0 ? `${fmt(-left)} more than comes in` : `${fmt(left)} left over`}</span>
+        </div>
+      </>}
+    </div>
+  );
+}
+
+/** Every scheduled item this month in one calm card per kind with its total; tick a bill or subscription once it's paid. */
+export function FixedPage() {
+  const { data: d } = useApp();
+  const c = ctxOf(d), f = monthFixed(d, c);
+  const toggle = (id: string) => {
+    const x = getData(), b = x.bills.find(y => y.id === id);
+    if (!b) return;
+    haptic();
+    setData(b.paidMonths.includes(c.month) ? undoOccurrence(x, b, c.month) : applyOccurrence(x, b, c.month, c.today));
+  };
+  const title = { Bill: 'Rent and bills', Subscription: 'Subscriptions', CardPayment: 'Card payments', Income: 'Your income' } as const;
+  const num = { fontVariantNumeric: 'tabular-nums' } as const;
+  const row = (r: BillRow) => {
+    const inc = r.kind === 'Income', on = startedBy(r), tick = !inc && r.kind !== 'CardPayment' && !r.others && on;
+    const sub = r.others ? `${shortDate(r.due)} · Not paid by you` : !on ? `Starts ${shortDate(r.start!)}` : inc ? [r.paid ? 'Received' : shortDate(r.due), r.acctName].filter(Boolean).join(' · ') : r.dueLabel;
+    const quiet = r.others || !on || (r.paid && !inc);
+    return (
+      <div key={r.id} onClick={() => openSheet({ name: 'schedule', id: r.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderTop: `1px solid ${LINE}`, cursor: 'pointer' }}>
+        <BillBadge b={r} />
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: quiet ? 'var(--color-neutral-600)' : TEXT }}>{r.name}</span>
+          <span style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: tick && !r.paid ? r.dueColor : 'var(--color-neutral-700)' }}>{sub}</span>
+        </div>
+        <span style={{ ...num, fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: inc ? GREEN_TEXT : quiet ? 'var(--color-neutral-500)' : TEXT }}>{inc ? '+' : ''}{billAmount(r)}</span>
+        {tick && <button onClick={e => { e.stopPropagation(); toggle(r.id); }} aria-label={r.paid ? 'Mark unpaid' : 'Mark paid'} aria-pressed={r.paid} style={{ width: 44, height: 44, margin: '-6px -8px -6px -4px', border: 0, background: 'transparent', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+          <span style={{ width: 28, height: 28, borderRadius: 999, boxSizing: 'border-box', border: r.paid ? 0 : '2px solid var(--color-neutral-300)', background: r.paid ? GREEN : 'transparent', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{r.paid && <I.Check size={15} />}</span>
+        </button>}
+      </div>
+    );
+  };
+  return (
+    <SubPage title="Subscriptions and other bills" back={() => setUI({ page: null })} backLabel="Back to calendar">
+      {f.groups.length > 0 && <FixedCard f={f} />}
+      {f.groups.map(g => (
+        <div key={g.kind} style={{ background: 'var(--surface)', borderRadius: 24, padding: '14px 16px 2px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, paddingBottom: 10 }}>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
+              <span style={{ fontSize: 16, fontWeight: 800, letterSpacing: '-0.01em' }}>{title[g.kind]}</span>
+              {g.kind === 'Subscription' && g.total > 0 && <span style={{ ...num, fontSize: 12, color: 'var(--color-neutral-600)' }}>{`${fmt(g.total * 12)} a year`}</span>}
+            </span>
+            <span style={{ ...num, fontSize: 16, fontWeight: 800, whiteSpace: 'nowrap', color: g.kind === 'Income' ? GREEN_TEXT : TEXT }}>{g.kind === 'Income' ? '+' : ''}{fmt(g.total)}</span>
+          </div>
+          {g.rows.map(row)}
+        </div>
+      ))}
+      <button onClick={() => openSheet({ name: 'schedule', id: null })} className="hv-white" style={{ height: 50, borderRadius: 999, border: '2px dashed var(--color-neutral-400)', background: 'transparent', color: TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <I.Plus size={18} />
+        Add income, bill or subscription
+      </button>
+    </SubPage>
   );
 }
 

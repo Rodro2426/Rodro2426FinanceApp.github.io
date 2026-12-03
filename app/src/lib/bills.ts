@@ -1,7 +1,7 @@
 import type { Bill, Data } from './types';
 import { RED } from './constants';
 import { daysBetween, shortDate, type Ctx } from './dates';
-import { dueDate, isAuto, notMine } from './schedule';
+import { approxLocal, dueDate, isAuto, notMine } from './schedule';
 
 export interface BillRow extends Bill { due: string; inDays: number; paid: boolean; auto: boolean; acctName: string; dueLabel: string; dueColor: string; others: boolean }
 
@@ -19,4 +19,24 @@ export function billRows(d: Data, c: Ctx, withIncome = false, withCards = false)
     const dueLabel = [when, acctName].filter(Boolean).join(' · ');
     return { ...b, due, inDays, paid, auto, acctName, dueLabel, dueColor: !paid && inDays < 0 ? RED : !paid && inDays <= 2 ? 'var(--warn-ink)' : 'var(--color-neutral-700)', others };
   });
+}
+
+/** Started by its day this month (or already paid): a salary added on the 3rd that is due on the 1st starts next month. */
+export const startedBy = (r: BillRow) => r.paid || !r.start || r.due >= r.start;
+
+/** Calendar's "Every month": this month's items grouped by kind (bills, subscriptions, card payments, income), each with
+ *  its total, plus what comes in and what fixed costs take. Someone else's bills and items not started yet show but don't
+ *  count. Card payments count what was actually paid this month (every payment), otherwise what they would pay now. */
+export function monthFixed(d: Data, c: Ctx) {
+  const rows = billRows(d, c, true, true).sort((a, b) => a.due.localeCompare(b.due) || a.name.localeCompare(b.name));
+  const amt = (r: BillRow) => {
+    const paid = r.kind === 'CardPayment' ? d.payments.filter(p => p.ruleId === r.id && p.ruleMonth === c.month) : [];
+    return paid.length ? paid.reduce((a, p) => a + p.amt, 0) : Math.round(approxLocal(d, r));
+  };
+  const groups = (['Bill', 'Subscription', 'CardPayment', 'Income'] as const).map(kind => {
+    const rs = rows.filter(r => r.kind === kind);
+    return { kind, rows: rs, total: rs.filter(r => !r.others && startedBy(r)).reduce((a, r) => a + amt(r), 0) };
+  }).filter(g => g.rows.length);
+  const income = groups.find(g => g.kind === 'Income')?.total ?? 0;
+  return { groups, income, fixed: groups.filter(g => g.kind !== 'Income').reduce((a, g) => a + g.total, 0) };
 }

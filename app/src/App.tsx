@@ -35,7 +35,7 @@ import Home from './screens/Home';
 import Accounts from './screens/Accounts';
 import Budget from './screens/Budget';
 import Insights from './screens/Insights';
-import CalendarScreen from './screens/Calendar';
+import CalendarScreen, { FixedPage } from './screens/Calendar';
 import Welcome from './screens/Welcome';
 import { ArrivalVeil } from './ui/ArrivalVeil';
 import InstallGuide, { isInstalled, shouldShowInstallGuide } from './screens/InstallGuide';
@@ -367,6 +367,7 @@ export default function App() {
       {ui.page === 'investments' && <Investments />}
       {ui.page === 'reports' && <ReportsIndex />}
       {ui.page === 'categories' && <CategoriesPage />}
+      {ui.page === 'fixed' && <FixedPage />}
       {ui.page === 'homeCatalog' && <HomeCatalog />}
       {ui.page === 'trophies' && <TrophiesPage />}
       {ui.page?.startsWith('pockets:') && <PocketManager id={ui.page.slice(8)} />}
