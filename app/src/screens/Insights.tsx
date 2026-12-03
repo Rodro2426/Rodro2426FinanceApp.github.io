@@ -7,6 +7,9 @@ import { HUES, LINE, ink, mid, tint } from '../lib/constants';
 import { allStats, catOf, ctxOf, fmt, monthExpenses, pctOf, plural, myExpenses } from '../lib/derive';
 import { inRange, monthName } from '../lib/dates';
 import { billRows } from '../lib/bills';
+import { expenseCats } from '../lib/reports';
+import type { Data } from '../lib/types';
+import type { Ctx } from '../lib/dates';
 import { applyOccurrence, approxLocal, billAmount, undoOccurrence } from '../lib/schedule';
 import { getData } from '../lib/store';
 import { Bar, BillBadge, ListCard } from '../ui/bits';
@@ -101,6 +104,14 @@ export default function Insights() {
         </div>
       </div>
       </> },
+        // Where the month's money went, by category (moved here from Budget, 2026-12-03).
+        { id: 'where', name: 'Where it went', desc: 'This month by category', node: <>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '10px 4px 0' }}>
+        <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Where it went</span>
+        <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{monthName(c.month)}</span>
+      </div>
+      <CatSpend d={d} c={c} />
+      </> },
         { id: 'hubs', name: 'Categories and reports', desc: 'Open the categories hub or the charts', node: <>
       <div className="hubs" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 12 }}>
         {hubCard('Categories', topCat ? `Top: ${topCat[0]}` : plural(d.cats.length, 'category', 'categories'), <ReportIcon icon="pie" tone="#e5484d" />, () => setUI({ page: 'categories' }))}
@@ -171,6 +182,22 @@ export default function Insights() {
       </div>
       </> },
       ]} />
+    </div>
+  );
+}
+
+/** This month's spending by category, biggest first, each with a bar against the biggest. */
+function CatSpend({ d, c }: { d: Data; c: Ctx }) {
+  const rows = expenseCats(d, c, 'month'), top = rows[0]?.sum ?? 0;
+  if (!rows.length) return <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, fontSize: 15, color: 'var(--color-neutral-700)' }}>Nothing spent yet this month.</div>;
+  return (
+    <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '6px 16px' }}>
+      {rows.map((r, i) => (
+        <div key={r.name} style={{ padding: '10px 0', borderBottom: i === rows.length - 1 ? 0 : `1px solid ${LINE}`, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 15 }}><span style={{ fontWeight: 600 }}>{r.name}</span><b>{fmt(r.sum)}</b></div>
+          <Bar pct={pctOf(r.sum, top)} h={6} track="var(--color-neutral-100)" fill="var(--brand)" />
+        </div>
+      ))}
     </div>
   );
 }

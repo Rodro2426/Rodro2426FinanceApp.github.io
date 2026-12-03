@@ -128,14 +128,6 @@ export function monthPlanOf(p: PocketLike, c: Ctx): number {
   const cut = st && monthKey(st.from) === c.month ? amt - st.amt : 0;
   return amt * periodsInMonth(p, c.month) - cut;
 }
-/** The pocket set to a month amount of `v` (rearranged from the pocket window): its amount, and what its first period
- *  started with if it began partway, scale by the same factor, so this month comes to `v` (give or take rounding) and
- *  later months keep the same proportion. */
-export function withMonthPlan<P extends { weeklyStr: string; period?: 'week' | 'half' | 'month'; days?: number[]; start?: { from: string; amt: number; until?: string } }>(p: P, v: number, c: Ctx): P {
-  const now = monthPlanOf(p, c);
-  if (now > 0.004) { const k = v / now; return { ...p, weeklyStr: String(roundAmt(num(p.weeklyStr) * k)), ...(p.start ? { start: { ...p.start, amt: roundAmt(p.start.amt * k) } } : {}) }; }
-  return { ...p, weeklyStr: String(roundAmt(p.period === 'month' ? v : v / periodsInMonth(p, c.month))) };
-}
 /** Whether a move was made in the period that starts on `start` (a week's first day, or a quincena's). */
 function moveAtStart(m: Move, p: PocketLike, start: string): boolean {
   if (m.month) return false;

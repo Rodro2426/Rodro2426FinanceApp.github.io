@@ -3,17 +3,18 @@ import { glyph, lastEmoji, POCKET_ICONS } from '../ui/PocketIcons';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useApp, setData, setUI, openSheet, closeSheet, flash } from '../lib/store';
 import { HUES, LINE, RED, TEXT, glassOn, ink, mid, tint } from '../lib/constants';
-import { freeMode } from '../lib/free';
-import { withMonthPlan, livePockets, curCode, moneyScale, curInfo, isMonthly, periodsInMonth, weekBase, weeksText, weeksWorth, DAY_LETTERS, DAY_NAMES, catOf, editMove, incomeMoves, moveInPeriod, moveMax, moveMonth, moveTime, undoMove, allStats, monthAhead, byDateDesc, chargeAccount, ctxOf, curSymbol, dayLabel, dayStats, fmt, isHalf, monthExpenses, monthPlanOf, monthStats, num, pctOf, periodAt, pocketCtx, pocketStats, weekdayOf, roundAmt, sortedExpenses, uid, weekExpenses, weeksLeft, type DayStats, myExpenses } from '../lib/derive';
+import { freeMode, monthRoom } from '../lib/free';
+import { livePockets, curCode, moneyScale, curInfo, isMonthly, periodsInMonth, weekBase, weeksText, weeksWorth, DAY_LETTERS, DAY_NAMES, catOf, editMove, incomeMoves, moveInPeriod, moveMax, moveMonth, moveTime, undoMove, allStats, monthAhead, byDateDesc, chargeAccount, ctxOf, curSymbol, dayLabel, dayStats, fmt, isHalf, monthExpenses, monthPlanOf, monthStats, num, pctOf, periodAt, pocketCtx, pocketStats, weekdayOf, roundAmt, sortedExpenses, uid, weekExpenses, weeksLeft, type DayStats, myExpenses } from '../lib/derive';
 import { formatNumber } from '../lib/currency';
 import { latestRate } from '../lib/trm';
 import { salaryBills } from '../lib/salary';
 import { refreshUsdRate } from '../lib/invest';
 import { addDays, ctxAt, daysBetween, daysInMonth, monthName, relDay, shortDate, todayISO, weekPart, weekParts } from '../lib/dates';
 import { pickPhoto } from '../lib/photo';
-import { COVER, NEXT, addExtraIncome, borrowNext, coverFirst, coverWith, leftovers, monthSummary, overBy, refillFrom, splitAmong, suggestCover, suggestRefill, transferLeftover, type ExtraIncome, type SplitDist, type SplitMode } from '../lib/plan';
+import { applyRestOfMonth } from '../lib/monthChange';
+import { COVER, NEXT, pocketToSpend, addExtraIncome, borrowNext, coverFirst, coverWith, leftovers, monthSummary, overBy, refillFrom, splitAmong, suggestCover, suggestRefill, transferLeftover, type ExtraIncome, type SplitDist, type SplitMode } from '../lib/plan';
 import { largestRemainder, unitsFor } from '../lib/split';
-import type { Data, Move, PocketView } from '../lib/types';
+import type { Data, Move, Pocket, PocketView } from '../lib/types';
 import { BigAmount, DateField, Fill, Toggle, Bar, ExpRow, FieldLabel, GhostDanger, PctSlider, PickChip, PocketDot, PrimaryBtn, Segmented, SmallAmount, expView, textInput } from '../ui/bits';
 import { MoneyInput } from '../ui/MoneyInput';
 import { HuePicker } from '../ui/HuePicker';
@@ -960,11 +961,15 @@ export function EditPocketSheet({ id }: { id: string | null }) {
   const [confirmDel, setConfirmDel] = useState(false);
   const [days, setDays] = useState<number[]>(base?.days?.length ? base.days : [0, 1, 2, 3, 4, 5, 6]);
   const [hue, setHue] = useState(base ? base.hue : HUES[d.pockets.length % HUES.length]);
-  const [period, setPeriod] = useState<'week' | 'half' | 'month'>(base?.period ?? 'week');
+  // A new pocket fills up the way you get paid: every quincena when the salary comes twice a month, otherwise monthly.
+  const [period, setPeriod] = useState<'week' | 'half' | 'month'>(base ? base.period ?? 'week' : salaryBills(d).length > 1 ? 'half' : 'month');
   // Editing a pocket that was created partway through this period: its starting amount can be changed.
   const [startStr, setStartStr] = useState<string | null>(base?.start && !base.start.until ? String(base.start.amt) : null);
   const [resetCarry, setResetCarry] = useState(false);
-  const [carry, setCarry] = useState(!!base?.carry);
+  // Carrying over is one switch for every pocket (settings.carryAll). Until it's been used, it starts the way this pocket
+  // is (a new one: on when every pocket carries), so saving an edit never drops a pocket's own carry over.
+  const carryAll = d.settings.carryAll ?? (base ? !!base.carry : livePockets(d).length > 0 && livePockets(d).every(p => !!p.carry));
+  const [carry, setCarry] = useState(carryAll);
   const half = period === 'half', mon = period === 'month';
   const c = ctxOf(d), [ps, pe] = periodAt({ period }, c.today);
   const spendDays = (a: string, b: string, ds = days) => { let n = 0; for (let x = a; x <= b; x = addDays(x, 1)) if (ds.includes(weekdayOf(x))) n++; return n; };
@@ -972,26 +977,31 @@ export function EditPocketSheet({ id }: { id: string | null }) {
   // How many spending days a "per day" amount is multiplied by: the week's days, this quincena's, or this month's.
   const perDays = (p: 'week' | 'half' | 'month', ds: number[]) => (p === 'week' ? ds.length : p === 'month' ? spendDays(`${c.month}-01`, monthEnd, ds) : spendDays(...periodAt({ period: 'half' }, c.today), ds));
   const periods = periodsInMonth({ period, days }, monthNow);
-  type Unit = 'day' | 'period' | 'month';
-  const [unit, setUnitState] = useState<Unit>(base ? (base.perDay ? 'day' : base.perMonth && !isMonthly(base) ? 'month' : 'period') : 'month');
+  type Unit = 'day' | 'week' | 'period' | 'month';
+  // Weeks in one period (a quincena or a month; 1 for a weekly pocket), counted like the app counts a month's weeks.
+  const weeksPer = (p: 'week' | 'half' | 'month' | undefined, ds: number[] | undefined) => periodsInMonth({ period: 'week', days: ds }, monthNow) / periodsInMonth({ period: p, days: ds }, monthNow);
+  // Three ways to type it: a day, a week, and the pocket's own period (a quincena pocket has no "per month"; a weekly one does).
+  const [unit, setUnitState] = useState<Unit>(base ? (base.perDay ? 'day' : base.perWeek && (base.period ?? 'week') !== 'week' ? 'week' : base.perMonth && !isMonthly(base) && base.period !== 'half' ? 'month' : 'period') : period === 'half' ? 'period' : 'month');
   const [monthStr, setMonthStr] = useState(base?.weeklyStr ? String(roundAmt(num(base.weeklyStr) * periodsInMonth(base, monthNow))) : '');
   // shortcut: a per-day amount for a quincena or a month counts the spending days of the period it's saved in; other
   // periods get the same total (like "per month" does with the weeks). Store the per-day amount if that ever matters.
   const [dayStr0] = useState(base?.perDay && base.weeklyStr ? String(roundAmt(num(base.weeklyStr) / Math.max(1, perDays(base.period ?? 'week', base.days?.length ? base.days : [0, 1, 2, 3, 4, 5, 6])))) : '');
   const [dayStr, setDayStr] = useState(dayStr0);
-  // Your month's money and the other pockets that are on (this one left out): the amount stays within what you have,
-  // and the other pockets can be lowered right here (saved with this one).
-  const ms = monthSummary(d, c), incomeM = ms.income;
-  // Income split into pockets and this month's changes are taken too: monthSummary.plan counts them, monthPlanOf doesn't.
-  const extras = ms.plan - livePockets(d).reduce((a, p) => a + monthPlanOf(p, c), 0);
-  const others = livePockets(d).filter(p => p.id !== id);
-  const [otherAmts, setOtherAmts] = useState<Record<string, number>>(() => Object.fromEntries(others.map(p => [p.id, monthPlanOf(p, c)])));
+  const [weekStr0] = useState(base?.perWeek && base.weeklyStr ? String(roundAmt(num(base.weeklyStr) / Math.max(0.01, weeksPer(base.period, base.days)))) : '');
+  const [weekStr, setWeekStr] = useState(weekStr0);
+  // This month as of today, counting what you owe (lib/free.ts monthRoom): what you have after debts, and what each other
+  // pocket still has to spend. Rearranging them changes only the rest of this month, like the month plan does.
+  const room = monthRoom(d, c, id);
+  const [otherLeft, setOtherLeft] = useState<Record<string, number>>(() => Object.fromEntries(room.pockets.map(p => [p.id, p.left])));
   const [rearrange, setRearrange] = useState(false);
   const perMonth = unit === 'month' && !mon;
   // Reopened in day mode and left alone (same amount, days and period): keep the stored amount, so rounding the
   // per-day figure never moves it by a peso.
   const dayKept = !!base?.perDay && unit === 'day' && dayStr === dayStr0 && period === (base.period ?? 'week') && [...days].sort().join() === (base.days?.length ? [...base.days].sort() : [0, 1, 2, 3, 4, 5, 6]).join();
-  const w = unit === 'day' ? (dayKept ? num(base!.weeklyStr) : roundAmt(num(dayStr) * perDays(period, days))) : perMonth ? roundAmt(num(monthStr) / periods) : num(weekly);
+  const weekKept = !!base?.perWeek && unit === 'week' && weekStr === weekStr0 && period === (base.period ?? 'week') && [...days].sort().join() === (base.days?.length ? [...base.days].sort() : [0, 1, 2, 3, 4, 5, 6]).join();
+  const w = unit === 'day' ? (dayKept ? num(base!.weeklyStr) : roundAmt(num(dayStr) * perDays(period, days)))
+    : unit === 'week' ? (weekKept ? num(base!.weeklyStr) : roundAmt(num(weekStr) * weeksPer(period, days)))
+    : perMonth ? roundAmt(num(monthStr) / periods) : num(weekly);
   const monthTotal = mon ? w : roundAmt(w * periods), cant = !name.trim();
   // Starting partway through a week or quincena: the first period only gets the days that are left.
   const midPeriod = isNew && c.today > ps;
@@ -1010,6 +1020,7 @@ export function EditPocketSheet({ id }: { id: string | null }) {
     if (u === unit) return;
     if (u === 'month') setMonthStr(w > 0 ? String(monthTotal) : '');
     else if (u === 'period') setWeekly(w > 0 ? String(w) : '');
+    else if (u === 'week') setWeekStr(w > 0 ? String(roundAmt(w / Math.max(0.01, weeksPer(period, days)))) : '');
     else setDayStr(w > 0 ? String(roundAmt(w / Math.max(1, perDays(period, days)))) : '');
     setUnitState(u); setStartStr(null);
   };
@@ -1017,23 +1028,40 @@ export function EditPocketSheet({ id }: { id: string | null }) {
   const switchPeriod = (v: 'week' | 'half' | 'month') => {
     if (v === period) return;
     const next = periodsInMonth({ period: v, days }, monthNow);
-    if (v === 'month') { if (unit !== 'day') { setWeekly(w > 0 ? String(monthTotal) : ''); setUnitState('period'); } }
+    if (v === 'month') { if (unit === 'period' || unit === 'month') { setWeekly(w > 0 ? String(monthTotal) : ''); setUnitState('period'); } }
+    else if (v === 'week' && unit === 'week') { setWeekly(weekStr); setUnitState('period'); }
+    else if (v === 'half' && unit === 'month') { setWeekly(w > 0 ? String(roundAmt(monthTotal / next)) : ''); setUnitState('period'); }
     else if (unit === 'period') setWeekly(w > 0 ? String(roundAmt(monthTotal / next)) : '');
     setPeriod(v); setStartStr(null); setResetCarry(true);
   };
+  // The pocket as Save stores it, for an amount per period `wv`; also used to work out what it takes this month.
+  const pocketFor = (wv: number): Pocket => {
+    const fullW = wv === w ? full : period === 'week' ? weekBase({ weeklyStr: String(wv), days }, ps) : wv;
+    const sAmt = wv === w ? startAmt : midMonth ? roundAmt(wv * periods * (daysBetween(c.today, monthEnd) + 1) / daysInMonth(c.month)) : roundAmt(fullW * spendDays(c.today, pe) / Math.max(1, spendDays(ps, pe)));
+    const patch = { name: name.trim(), weeklyStr: String(wv), emoji, photo, hue, days: days.length === 7 ? undefined : [...days].sort(), period: period === 'week' ? undefined : period, carry: carry ? (base?.carry && !resetCarry ? base.carry : periodAt({ period }, c.today)[0]) : undefined, perMonth: perMonth || undefined, perDay: unit === 'day' || undefined, perWeek: unit === 'week' || undefined };
+    if (!base) {
+      // shortcut: one amount per week, so splitting what's left can drop a peso or two of rounding; store a total if that ever matters.
+      // What's left for the month becomes a weekly amount for the weeks left, so they add up to it (cut weeks get their days' share).
+      const start = midMonth ? { from: ps, amt: Math.max(0, roundAmt(sAmt / Math.max(0.01, weeksWorth({ days }, ps, monthEnd)))), until: lastWeek }
+        : midPeriod && Math.abs(sAmt - fullW) > 0.004 ? { from: ps, amt: Math.max(0, sAmt) } : undefined;
+      return { id: '', ...patch, ...(start ? { start } : {}) };
+    }
+    return { ...base, ...patch, ...((base.period ?? 'week') !== period ? { start: undefined } : editStart ? { start: Math.abs(sAmt - fullW) > 0.004 ? { from: ps, amt: Math.max(0, sAmt) } : undefined } : {}) };
+  };
+  // What this pocket takes from the rest of this month at an amount per period `wv` (what it would still have to spend).
+  const takes = (wv: number) => { const pid = id ?? '_new'; return pocketToSpend({ ...d, pockets: [...d.pockets.filter(q => q.id !== pid), { ...pocketFor(wv), id: pid }] }, pid, c); };
   const save = () => {
     if (cant) return;
-    const patch = { name: name.trim(), weeklyStr: String(w), emoji, photo, hue, days: days.length === 7 ? undefined : [...days].sort(), period: period === 'week' ? undefined : period, carry: carry ? (base?.carry && !resetCarry ? base.carry : periodAt({ period }, c.today)[0]) : undefined, perMonth: perMonth || undefined, perDay: unit === 'day' || undefined };
-    // shortcut: one amount per week, so splitting what's left can drop a peso or two of rounding; store a total if that ever matters.
-    // What's left for the month becomes a weekly amount for the weeks left, so they add up to it (cut weeks get their days' share).
-    const start = midMonth ? { from: ps, amt: Math.max(0, roundAmt(startAmt / Math.max(0.01, weeksWorth({ days }, ps, monthEnd)))), until: lastWeek }
-      : midPeriod && Math.abs(startAmt - full) > 0.004 ? { from: ps, amt: Math.max(0, startAmt) } : undefined;
-    // Pockets rearranged here keep their new month amount, as their regular budget from now on.
-    const moved = others.filter(p => Math.abs((otherAmts[p.id] ?? 0) - monthPlanOf(p, c)) > 0.5);
-    if (moved.length) setData(x => ({ pockets: x.pockets.map(p => (moved.some(o => o.id === p.id) ? withMonthPlan(p, otherAmts[p.id], c) : p)) }));
-    if (isNew) { setData(x => ({ pockets: [...x.pockets, { id: uid('p'), ...patch, ...(start ? { start } : {}) }] })); closeSheet(); }
-    else { setData(x => ({ pockets: x.pockets.map(p => (p.id === id ? { ...p, ...patch, ...((p.period ?? 'week') !== period ? { start: undefined } : editStart ? { start: Math.abs(startAmt - full) > 0.004 ? { from: ps, amt: Math.max(0, startAmt) } : undefined } : {}) } : p)) })); openSheet({ name: 'pocket', id: id! }); }
-    flash(isNew ? `${patch.name} created` : 'Pocket updated');
+    const p = pocketFor(w);
+    // Pockets rearranged here change only the rest of this month, from what they had left (as in the month plan).
+    const before = Object.fromEntries(room.pockets.map(o => [o.id, o.left]));
+    const moved = Object.fromEntries(room.pockets.filter(o => Math.abs((otherLeft[o.id] ?? o.left) - o.left) > 0.5).map(o => [o.id, otherLeft[o.id]]));
+    if (Object.keys(moved).length) setData(x => ({ ...applyRestOfMonth(x, ctxOf(x), moved, before), settings: x.settings }));
+    // The carry-over switch, changed here, goes for every pocket: each one carries from its current period on.
+    if (carry !== carryAll) setData(x => ({ settings: { ...x.settings, carryAll: carry }, pockets: x.pockets.map(q => (q.id === id ? q : { ...q, carry: carry ? (q.carry ?? periodAt(q, ctxOf(x).today)[0]) : undefined })) }));
+    if (isNew) { setData(x => ({ pockets: [...x.pockets, { ...p, id: uid('p') }] })); closeSheet(); }
+    else { setData(x => ({ pockets: x.pockets.map(q => (q.id === id ? p : q)) })); openSheet({ name: 'pocket', id: id! }); }
+    flash(isNew ? `${p.name} created` : 'Pocket updated');
   };
   const remove = () => {
     if (!confirmDel) { setConfirmDel(true); return; }
@@ -1046,8 +1074,8 @@ export function EditPocketSheet({ id }: { id: string | null }) {
   const icon = photo ? '' : emoji || name.trim().charAt(0).toUpperCase() || '·';
   const per = mon ? 'a month' : half ? 'every 15 days' : 'a week';
   const daysShort = days.length === 7 ? 'every day' : [...days].sort().map(i => DAY_LETTERS[i]).join(' ');
-  const periodName = mon ? 'Every month' : half ? 'Every 15 days' : 'Every week';
-  const amountText = unit === 'day' ? `${fmt(num(dayStr))} a day · ${daysShort}` : perMonth ? `${fmt(monthAmt)} a month` : `${fmt(w)} ${per}`;
+  const periodName = mon ? 'Every month' : half ? 'Every quincena' : 'Every week';
+  const amountText = unit === 'day' ? `${fmt(num(dayStr))} a day · ${daysShort}` : unit === 'week' ? `${fmt(num(weekStr))} a week` : perMonth ? `${fmt(monthAmt)} a month` : `${fmt(w)} ${per}`;
   const link: CSSProperties = { alignSelf: 'flex-start', margin: '8px 4px 0', padding: '6px 0', border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 14, fontWeight: 700, cursor: 'pointer' };
   const card: CSSProperties = { background: 'var(--surface)', borderRadius: 24, padding: 16 };
 
@@ -1090,13 +1118,16 @@ export function EditPocketSheet({ id }: { id: string | null }) {
       </button>
       {photo && <button onClick={() => setPhoto(null)} style={{ padding: '0 4px', border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Use icon instead</button>}
     </div>}
-    <button onClick={() => setAllIcons(v => !v)} style={link}>{allIcons ? 'Fewer icons' : 'More icons, emoji or photo'}</button>
+    {allIcons && <><FieldLabel m="14px 4px 6px">Color</FieldLabel><HuePicker value={hue} onChange={setHue} label="Pocket color" /></>}
+    <button onClick={() => setAllIcons(v => !v)} aria-expanded={allIcons} style={{ ...link, display: 'flex', alignItems: 'center', gap: 4 }}>
+      {allIcons ? 'Fewer icons' : 'More icons, emoji, photo or color'}
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style={{ transform: allIcons ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}><path d="M3 5.5L7 9.5L11 5.5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    </button>
   </>;
   const PERIODS: ['week' | 'half' | 'month', string, string][] = [
-    ['week', 'Every week', 'Monday to Sunday. The easiest for day-to-day spending.'],
-    ['half', 'Every 15 days', 'From the 1st to the 15th, and from the 16th to the end of the month, like the quincena.'],
-    ['month', 'Every month', 'One amount for the whole month.']];
-  const periodCards = <div role="radiogroup" aria-label="How often it fills up" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
+    ['half', 'Every quincena', 'You get paid twice a month. The pocket fills up on the 1st and the 16th.'],
+    ['month', 'Every month', 'You get paid once a month. The pocket fills up on the 1st.']];
+  const periodCards = <div role="radiogroup" aria-label="How often you get paid" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
     {PERIODS.map(([v, t, desc]) => { const on = period === v; return (
       <button key={v} role="radio" aria-checked={on} onClick={() => switchPeriod(v)} style={{ border: 0, borderRadius: 20, padding: 16, display: 'flex', gap: 14, alignItems: 'center', textAlign: 'left', cursor: 'pointer', font: 'inherit', color: TEXT, background: on ? tint(hue) : 'var(--surface)', boxShadow: on ? `inset 0 0 0 2px ${ink(hue)}` : 'none' }}>
         <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: 999, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: on ? ink(hue) : 'transparent', boxShadow: on ? 'none' : 'inset 0 0 0 2px var(--color-neutral-400)', color: 'var(--surface-solid)' }}>{on && <I.Check size={15} sw={3} />}</span>
@@ -1104,66 +1135,84 @@ export function EditPocketSheet({ id }: { id: string | null }) {
       </button>); })}
   </div>;
   // The amount: typed (big) or with the slider, per day, per period or per month.
-  const units: [Unit, string][] = mon ? [['day', 'Per day'], ['period', 'Per month']] : [['day', 'Per day'], ['period', half ? 'Per quincena' : 'Per week'], ['month', 'Per month']];
-  const val = unit === 'day' ? dayStr : perMonth ? monthStr : weekly, setVal = (v: string) => { (unit === 'day' ? setDayStr : perMonth ? setMonthStr : setWeekly)(v); setStartStr(null); };
+  // Short names; the word after the amount says "a day", "a week"…
+  const units: [Unit, string][] = mon ? [['day', 'Day'], ['week', 'Week'], ['period', 'Month']]
+    : half ? [['day', 'Day'], ['week', 'Week'], ['period', 'Quincena']] : [['day', 'Day'], ['period', 'Week'], ['month', 'Month']];
+  const val = unit === 'day' ? dayStr : unit === 'week' ? weekStr : perMonth ? monthStr : weekly, setVal = (v: string) => { (unit === 'day' ? setDayStr : unit === 'week' ? setWeekStr : perMonth ? setMonthStr : setWeekly)(v); setStartStr(null); };
   const nDays = perDays(period, days);
-  const othersTotal = others.reduce((a, p) => a + (otherAmts[p.id] ?? 0), 0) + extras, saveAmt = incomeM - othersTotal - monthTotal;
-  // What one of the typed unit is worth in a month, so the slider stops at the money the other pockets leave free.
-  const toMonth = unit === 'day' ? nDays * (mon ? 1 : periods) : unit === 'period' && !mon ? periods : 1;
-  const unitCap = incomeM > 0 ? Math.max(0, roundAmt((incomeM - othersTotal) / Math.max(0.01, toMonth))) : 0;
-  const income = num(d.incomeStr), monthMax = Math.max(income, monthTotal * 1.5, 1_000_000);
+  // This pocket's share of the rest of the month, and how far the typed amount can go before the savings run out.
+  const thisLeft = takes(w), slope = (takes(2000) - takes(1000)) / 1000 * (unit === 'day' ? nDays : unit === 'week' ? weeksPer(period, days) : perMonth ? 1 / periods : 1);
+  const othersLeft = room.pockets.reduce((a, p) => a + (otherLeft[p.id] ?? p.left), 0), saveAmt = room.available - othersLeft - thisLeft;
+  const unitCap = slope > 0 ? Math.max(0, roundAmt(num(val) + saveAmt / slope)) : num(val);
   const stepOf = (top: number) => Math.max(1, 10 ** Math.floor(Math.log10(Math.max(1, top) / 100)));
-  const max = incomeM > 0 ? Math.max(unitCap, num(val)) : roundAmt(unit === 'day' ? monthMax / 30 : perMonth || mon ? monthMax : monthMax / periods), stepAmt = stepOf(max);
-  const ofIncome = (n: number) => `${Math.round(n / incomeM * 100)}%`;
+  const max = Math.max(unitCap, num(val), 1), stepAmt = stepOf(max);
+  const ofRoom = (n: number) => (room.available > 0 ? `${Math.round(n / room.available * 100)}%` : '');
+  // A rearranged pocket's new amount, in the same terms as the one being typed: a day, a week, every 15 days or this month.
+  const daysLeftM = daysBetween(c.today, monthEnd) + 1;
+  const perUnit = (left: number) => (unit === 'day' ? `${fmt(roundAmt(left / daysLeftM))} a day`
+    : unit === 'week' || (unit === 'period' && period === 'week') ? `${fmt(roundAmt(left / Math.max(1, daysLeftM / 7)))} a week`
+    : unit === 'period' && half ? `${fmt(roundAmt(left / Math.max(1, daysLeftM / 15)))} every 15 days` : `${fmt(left)} this month`);
   const moneyRow = (dot: string, label: string, amt: number) => <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0' }}>
     <i style={{ width: 10, height: 10, borderRadius: 5, background: dot, flex: 'none' }} />
     <span style={{ flex: 1, minWidth: 0, fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
-    <b style={{ fontSize: 14 }}>{fmt(amt)}</b><span style={{ width: 40, textAlign: 'right', fontSize: 13, color: 'var(--color-neutral-700)' }}>{ofIncome(amt)}</span>
+    <b style={{ fontSize: 14 }}>{fmt(amt)}</b><span style={{ width: 40, textAlign: 'right', fontSize: 13, color: 'var(--color-neutral-700)' }}>{ofRoom(amt)}</span>
   </div>;
-  // Your month's money: the other pockets, this one and what's left to save; the others can be lowered here.
-  const money = incomeM > 0 && <div style={{ ...card, marginTop: 12 }}>
-    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, color: 'var(--color-neutral-700)' }}><span>{`Your money in ${monthName(c.month)}`}</span><b style={{ color: TEXT }}>{fmt(incomeM)}</b></div>
+  const others = room.pockets.map(r => ({ ...r, p: d.pockets.find(q => q.id === r.id)! })).filter(r => r.p);
+  // What you have for the rest of the month after what you owe: on top, before the amount.
+  const avail = <div style={{ ...card, marginTop: 10, display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{`Available until ${shortDate(monthEnd)}`}</span>
+    <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', color: room.available < 0 ? RED : TEXT }}>{fmt(room.available)}</span>
+    <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{`You have ${fmt(room.have)} · you owe ${fmt(room.owe)}`}</span>
+  </div>;
+  // The rest of the month shared out: the other pockets, this one and what's left to save; the others can be lowered here.
+  const money = <div style={{ ...card, marginTop: 12 }}>
+    <span style={{ display: 'block', fontSize: 13, color: 'var(--color-neutral-700)' }}>{`The rest of ${monthName(c.month)}`}</span>
     <div aria-hidden="true" style={{ display: 'flex', gap: 3, height: 12, marginTop: 10 }}>
-      {others.map(p => (otherAmts[p.id] ?? 0) > 0.5 && <span key={p.id} style={{ flexGrow: otherAmts[p.id], flexBasis: 0, minWidth: 4, background: mid(p.hue), borderRadius: 6, transition: 'flex-grow .2s' }} />)}
-      {monthTotal > 0.5 && <span style={{ flexGrow: monthTotal, flexBasis: 0, minWidth: 6, background: mid(hue), borderRadius: 6, boxShadow: `0 0 0 2px ${ink(hue)}`, transition: 'flex-grow .2s' }} />}
+      {others.map(r => (otherLeft[r.id] ?? r.left) > 0.5 && <span key={r.id} style={{ flexGrow: otherLeft[r.id] ?? r.left, flexBasis: 0, minWidth: 4, background: mid(r.p.hue), borderRadius: 6, transition: 'flex-grow .2s' }} />)}
+      {thisLeft > 0.5 && <span style={{ flexGrow: thisLeft, flexBasis: 0, minWidth: 6, background: mid(hue), borderRadius: 6, boxShadow: `0 0 0 2px ${ink(hue)}`, transition: 'flex-grow .2s' }} />}
       {saveAmt > 0.5 && <span style={{ flexGrow: saveAmt, flexBasis: 0, minWidth: 4, background: mid(150), borderRadius: 6, transition: 'flex-grow .2s' }} />}
     </div>
     <div style={{ marginTop: 8 }}>
-      {others.length > 0 && moneyRow('var(--color-neutral-400)', others.length === 1 ? 'Your other pocket' : `Your other ${others.length} pockets`, othersTotal)}
-      {moneyRow(mid(hue), `${name.trim() || 'This pocket'} (this one)`, monthTotal)}
+      {others.length > 0 && moneyRow('var(--color-neutral-400)', others.length === 1 ? 'Your other pocket' : `Your other ${others.length} pockets`, othersLeft)}
+      {moneyRow(mid(hue), `${name.trim() || 'This pocket'} (this one)`, thisLeft)}
     </div>
     {others.length > 0 && <button onClick={() => setRearrange(r => !r)} aria-expanded={rearrange} style={{ ...link, display: 'block', margin: '6px auto 0' }}>{rearrange ? 'Done' : 'Rearrange my pockets'}</button>}
     {rearrange && <>
-      <span style={{ display: 'block', margin: '6px 0 4px', fontSize: 13, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Lower a pocket to give to this one or to save more. It won't let you go over your money.</span>
-      {others.map(p => {
-        const v = otherAmts[p.id] ?? 0, top = Math.max(v + Math.max(0, saveAmt), monthPlanOf(p, c));
-        return <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: `1px solid ${LINE}` }}>
-          <i style={{ width: 10, height: 10, borderRadius: 5, background: mid(p.hue), flex: 'none' }} />
-          <span style={{ width: 92, fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
-          <input type="range" className="mc-range" min={0} max={roundAmt(top)} step={stepOf(top)} value={Math.min(v, roundAmt(top))} aria-label={p.name} aria-valuetext={fmt(v)}
-            onChange={e => { const n = Number(e.target.value); setOtherAmts(a => ({ ...a, [p.id]: n > v ? Math.min(n, v + Math.max(0, saveAmt)) : n })); }}
-            style={{ flex: 1, minWidth: 0, ['--c' as string]: mid(p.hue), ['--p' as string]: `${Math.min(100, v / Math.max(1, top) * 100)}%`, ['--t' as string]: 'var(--color-neutral-200)' } as CSSProperties} />
-          <b style={{ width: 84, textAlign: 'right', fontSize: 14 }}>{fmt(v)}</b>
+      <span style={{ display: 'block', margin: '6px 0 4px', fontSize: 13, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Lower a pocket to give to this one or to save more. It won't let you go over your money. Only the rest of this month changes.</span>
+      {others.map(r => {
+        const v = otherLeft[r.id] ?? r.left, top = Math.max(v, Math.min(v + Math.max(0, saveAmt), Math.max(r.left * 2, 1)));
+        // A pocket whose tied bill is bigger than what it has left is counted at the bill: lowering it frees nothing, so it can't go below that.
+        const floor = r.left - pocketToSpend(d, r.id, c) > 0.5 ? r.left : 0;
+        return <div key={r.id} style={{ padding: '8px 0', borderBottom: `1px solid ${LINE}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <i style={{ width: 10, height: 10, borderRadius: 5, background: mid(r.p.hue), flex: 'none' }} />
+            <span style={{ flex: 1, minWidth: 0, fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.p.name}</span>
+            <b style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{perUnit(v)}</b>
+          </div>
+          <input type="range" className="mc-range" min={0} max={roundAmt(top)} step={stepOf(top)} value={Math.min(v, roundAmt(top))} aria-label={r.p.name} aria-valuetext={perUnit(v)}
+            onChange={e => { const n = Math.max(floor, Number(e.target.value)); setOtherLeft(a => ({ ...a, [r.id]: n > v ? Math.min(n, v + Math.max(0, saveAmt)) : n })); }}
+            style={{ width: 'calc(100% - 20px)', margin: '4px 0 0 20px', ['--c' as string]: mid(r.p.hue), ['--p' as string]: `${Math.min(100, v / Math.max(1, top) * 100)}%`, ['--t' as string]: 'var(--color-neutral-200)' } as CSSProperties} />
         </div>;
       })}
     </>}
     <div role="status" style={{ marginTop: 12, padding: '12px 14px', borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, background: saveAmt < -0.5 ? 'var(--color-accent-100)' : 'var(--ok-bg)', color: saveAmt < -0.5 ? 'var(--color-accent-800)' : 'var(--ok-ink)' }}>
       <span style={{ fontSize: 14, fontWeight: 700 }}>{saveAmt < -0.5 ? 'Over your money by' : 'Left for you to save'}</span>
-      <span style={{ fontSize: 16, fontWeight: 800, whiteSpace: 'nowrap' }}>{saveAmt < -0.5 ? fmt(-saveAmt) : `${fmt(saveAmt)} · ${ofIncome(saveAmt)}`}</span>
+      <span style={{ fontSize: 16, fontWeight: 800, whiteSpace: 'nowrap' }}>{saveAmt < -0.5 ? fmt(-saveAmt) : `${fmt(saveAmt)} · ${ofRoom(saveAmt)}`}</span>
     </div>
   </div>;
   const amount = <>
-    <Segmented items={units} value={unit} onPick={setUnit} mt={10} />
+    {avail}
+    <Segmented items={units} value={unit} onPick={setUnit} mt={12} />
     <div style={{ ...card, marginTop: 10 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 2 }}>
         <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: '-0.04em', color: 'var(--color-neutral-400)' }}>{curSymbol()}</span>
         <MoneyInput value={val} onChange={setVal} ariaLabel="Amount" style={{ width: `${Math.max(1, fmt(num(val)).replace(/[^\d.,]/g, '').length) * 0.58 + 0.15}em`, minWidth: 0, maxWidth: '62%', border: 0, background: 'transparent', fontSize: 40, fontWeight: 800, letterSpacing: '-0.04em', color: TEXT, padding: 0, outline: 'none', textAlign: 'left' }} />
-        <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-neutral-700)', marginLeft: 6 }}>{unit === 'day' ? 'a day' : perMonth ? 'a month' : per}</span>
+        <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-neutral-700)', marginLeft: 6 }}>{unit === 'day' ? 'a day' : unit === 'week' ? 'a week' : perMonth ? 'a month' : per}</span>
       </div>
       <input type="range" className="mc-range" min={0} max={max} step={stepAmt} value={Math.min(num(val), max)} aria-label="Amount" aria-valuetext={fmt(num(val))}
         onChange={e => setVal(String(Number(e.target.value)))}
         style={{ width: '100%', marginTop: 10, ['--c' as string]: mid(hue), ['--p' as string]: `${Math.min(100, num(val) / Math.max(1, max) * 100)}%`, ['--t' as string]: 'var(--color-neutral-200)' } as CSSProperties} />
-      {incomeM > 0 && <span style={{ display: 'block', marginTop: 6, fontSize: 12, textAlign: 'center', color: 'var(--color-neutral-700)' }}>{`Up to ${fmt(unitCap)} ${unit === 'day' ? 'a day' : perMonth || mon ? 'a month' : per} with your free money`}</span>}
+      <span style={{ display: 'block', marginTop: 6, fontSize: 12, textAlign: 'center', color: 'var(--color-neutral-700)' }}>{`Up to ${fmt(unitCap)} ${unit === 'day' ? 'a day' : unit === 'week' ? 'a week' : perMonth || mon ? 'a month' : per} with your free money`}</span>
     </div>
     <FieldLabel m="14px 4px 6px">Spending days</FieldLabel>
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 4 }}>
@@ -1174,9 +1223,18 @@ export function EditPocketSheet({ id }: { id: string | null }) {
       })}
     </div>
     <div style={{ ...card, marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <span style={{ fontSize: 15, fontWeight: 700 }}>{unit === 'day' ? (mon ? `${fmt(num(dayStr))} × ${nDays} days = ${fmt(w)} a month` : half ? `${fmt(num(dayStr))} × ${nDays} days = ${fmt(w)} every 15 days` : `${fmt(num(dayStr))} × ${nDays} days = ${fmt(w)} a week`) : `${fmt(w)} ${per}`}</span>
+      <span style={{ fontSize: 15, fontWeight: 700 }}>{unit === 'week' ? (mon ? `${fmt(num(weekStr))} × ${weeksText(weeksPer(period, days))} weeks = ${fmt(w)} a month` : `${fmt(num(weekStr))} × ${weeksText(weeksPer(period, days))} weeks = ${fmt(w)} every 15 days`) : unit === 'day' ? (mon ? `${fmt(num(dayStr))} × ${nDays} days = ${fmt(w)} a month` : half ? `${fmt(num(dayStr))} × ${nDays} days = ${fmt(w)} every 15 days` : `${fmt(num(dayStr))} × ${nDays} days = ${fmt(w)} a week`) : `${fmt(w)} ${per}`}</span>
       {!mon && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{half ? `${fmt(monthTotal)} in ${monthName(c.month)} over 2 quincenas` : `${fmt(monthTotal)} in ${monthName(c.month)} (${weeksText(periods)} weeks)`}</span>}
+      {!(period === 'week') && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{`About ${fmt(roundAmt(monthTotal / Math.max(1, daysInMonth(c.month) / 7)))} a week · ${fmt(roundAmt(monthTotal / Math.max(1, spendDays(`${c.month}-01`, monthEnd))))} a day`}</span>}
       {days.length < 7 && unit !== 'day' && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>The Today view shares it across these days only.</span>}
+    </div>
+    {/* Carrying over, in plain sight. */}
+    <div style={{ ...card, marginTop: 10, display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <span style={{ fontSize: 15, fontWeight: 700 }}>Carry over in all pockets</span>
+        <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>What you don't spend in a week or quincena goes to the next one, and overspending is taken from it. It shows in what's left of your month. One switch for all your pockets.</span>
+      </div>
+      <Toggle on={carry} onChange={setCarry} label="Carry over in all pockets" />
     </div>
     {money}
     {midMonth && monthAmt > 0 && <div style={{ ...card, marginTop: 12, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -1212,22 +1270,7 @@ export function EditPocketSheet({ id }: { id: string | null }) {
       </span>
     </div>}
   </>;
-  const more = (
-    <details style={{ marginTop: 16, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px' }}>
-      <summary style={{ cursor: 'pointer', fontSize: 15, fontWeight: 700 }}>More options</summary>
-      <span style={{ display: 'block', margin: '4px 0 2px', fontSize: 12, color: 'var(--color-neutral-700)' }}>Carrying over and its color. Most pockets don't need them.</span>
-      <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ fontSize: 15, fontWeight: 700 }}>{mon ? 'Carry over to next month' : half ? 'Carry over to next quincena' : 'Carry over to next week'}</span>
-          <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>What you don't spend is added to the next one, and overspending is taken from it.</span>
-        </div>
-        <Toggle on={carry} onChange={setCarry} label={mon ? 'Carry over to next month' : half ? 'Carry over to next quincena' : 'Carry over to next week'} />
-      </div>
-      <FieldLabel m="14px 4px 6px">Color</FieldLabel>
-      <HuePicker value={hue} onChange={setHue} label="Pocket color" />
-    </details>
-  );
-  const TITLES = ['', 'What is this pocket for?', 'How often does it fill up again?', 'How much do you put in?', 'Change anything?'];
+  const TITLES = ['', 'What is this pocket for?', 'How often do you get your money?', 'How much do you put in?', 'Change anything?'];
   const stepHead = step > 0 && <>
     <div style={{ display: 'flex', gap: 6, marginTop: 2 }}>{[1, 2, 3, 4].map(i => <span key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i <= step ? 'var(--action)' : 'var(--color-neutral-200)', transition: 'background .2s' }} />)}</div>
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 40, marginTop: 4 }}>
@@ -1247,7 +1290,6 @@ export function EditPocketSheet({ id }: { id: string | null }) {
           <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--brand)' }}>Change</span>
         </button>))}
     </div>
-    {more}
     <PrimaryBtn onClick={save} disabled={cant} mt={18}>Create pocket</PrimaryBtn>
   </>;
   const action = step === 0 ? { label: 'Save', onClick: save, disabled: cant }
@@ -1264,7 +1306,6 @@ export function EditPocketSheet({ id }: { id: string | null }) {
         {step === 0 && <FieldLabel m="16px 4px 0">How much</FieldLabel>}
         {(step === 0 || step === 3) && amount}
         {step === 4 && review}
-        {step === 0 && more}
         {!isNew && <GhostDanger onClick={remove}>{confirmDel ? 'Tap again to delete' : 'Delete pocket'}</GhostDanger>}
       </div>
     </SheetFrame>

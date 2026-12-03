@@ -4,15 +4,12 @@ import { glyph } from '../ui/PocketIcons';
 import { Blocks } from '../ui/Blocks';
 import { useApp, openSheet, setData, setUI } from '../lib/store';
 import { extraIncomes, monthSummary } from '../lib/plan';
-import { LINE, RED, TEXT, glassOn, ink, mid, tint } from '../lib/constants';
+import { RED, TEXT, glassOn, ink, mid, tint } from '../lib/constants';
 import { allStats, ctxOf, curSymbol, fmt, isHalf, isMonthly, livePockets, monthPlanOf, num, pctOf, periodsInMonth, weeksText } from '../lib/derive';
 import { monthLabel, monthName, shortDate } from '../lib/dates';
 import { Bar, Fill, SectionHead, Toggle } from '../ui/bits';
 import { CoverBreakdown, FreeBreakdown } from '../ui/FreeCard';
 import { freeMode, freeView } from '../lib/free';
-import { expenseCats } from '../lib/reports';
-import type { Data } from '../lib/types';
-import type { Ctx } from '../lib/dates';
 import * as I from '../ui/icons';
 import { MoneyInput } from '../ui/MoneyInput';
 
@@ -64,13 +61,9 @@ export default function Budget() {
         {sum.extra > 0 && <span style={{ marginTop: 4, fontSize: 13, lineHeight: 1.4, color: 'var(--ok-ink)', fontWeight: 600 }}>{`+${fmt(sum.extra)} extra this month (${extras.map(t => t.note).join(', ')}). In total ${fmt(sum.income)}.`}</span>}
       </div>
       </> },
-        ...(fv ? [{ id: 'free', name: 'Without pockets', desc: "What's free and where it went", node: <>
+        ...(fv ? [{ id: 'free', name: 'Without pockets', desc: "What's free this month", node: <>
       <SectionHead title={fv.kind === 'trip' ? `On vacation until ${shortDate(fv.to)}` : `${monthName(c.month).replace(/^./, x => x.toUpperCase())} without pockets`} right={fv.kind === 'trip' ? 'Change' : undefined} onRight={() => openSheet({ name: 'vacation' })} />
       <FreeBreakdown v={fv} />
-      {mode === 'month' && <>
-        <SectionHead title="Where it went" right={monthName(c.month)} muted />
-        <CatSpend d={d} c={c} />
-      </>}
       </> }] : []),
         { id: 'pockets', name: 'Your pockets', desc: 'How your income is split, and each pocket', node: <>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 4px 0' }}>
@@ -163,17 +156,3 @@ export default function Budget() {
 }
 
 /** This month's spending by category, biggest first. */
-function CatSpend({ d, c }: { d: Data; c: Ctx }) {
-  const rows = expenseCats(d, c, 'month'), top = rows[0]?.sum ?? 0;
-  if (!rows.length) return <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, fontSize: 15, color: 'var(--color-neutral-700)' }}>Nothing spent yet this month.</div>;
-  return (
-    <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '6px 16px' }}>
-      {rows.map((r, i) => (
-        <div key={r.name} style={{ padding: '10px 0', borderBottom: i === rows.length - 1 ? 0 : `1px solid ${LINE}`, display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 15 }}><span style={{ fontWeight: 600 }}>{r.name}</span><b>{fmt(r.sum)}</b></div>
-          <Bar pct={pctOf(r.sum, top)} h={6} track="var(--color-neutral-100)" fill="var(--brand)" />
-        </div>
-      ))}
-    </div>
-  );
-}

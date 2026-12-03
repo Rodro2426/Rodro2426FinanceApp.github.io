@@ -3,7 +3,7 @@
 //   → change the pockets? → everything you owe → each pocket's month with sliders.
 // Any day (from Budget): last month's recap → your money to date → everything you owe → what people owe you (count it?)
 //   → adjust pockets for it? → what's left in each pocket until the month ends, with sliders. Only the rest of this month changes.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { flash, openSheet, setData, setUI, useApp } from '../lib/store';
 import { ctxOf, fmt, num } from '../lib/derive';
 import { addDays, daysInMonth, fmtDay, monthName } from '../lib/dates';
@@ -369,6 +369,12 @@ function Slide({ name, note, color, value, max, step, days, onChange, mark }: { 
   const per = (v: number, u: Unit) => Math.round(u === 'month' ? v : u === 'week' ? v / days * 7 : v / days);
   const from = (n: number, u: Unit) => Math.max(0, u === 'month' ? n : u === 'week' ? n / 7 * days : n * days);
   const units: [Unit, string][] = [['month', 'Month'], ['week', 'Week'], ['day', 'Day']];
+  // The mark pulls the slider in like a magnet when it passes close, so landing exactly on it is easy.
+  const stuck = useRef(false), onMark = !!mark && Math.abs(value - mark.at) < 0.5;
+  const slide = (n: number) => {
+    if (mark && Math.abs(n - mark.at) <= max * 0.04) { if (!stuck.current) haptic(); stuck.current = true; n = mark.at; } else stuck.current = false;
+    onChange(n);
+  };
   return (
     <div style={{ padding: '12px 16px 14px', borderRadius: 20, background: 'rgba(255,255,255,0.06)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -383,13 +389,13 @@ function Slide({ name, note, color, value, max, step, days, onChange, mark }: { 
       <span style={{ display: 'block', margin: '2px 0 0 20px', fontSize: 12, fontWeight: 600, color: SOFT }}>{note}</span>
       <div style={{ position: 'relative', margin: '10px 0 0 20px' }}>
         <input type="range" className="mc-range" min={0} max={max} step={step} value={Math.min(value, max)} aria-label={name} aria-valuetext={fmt(value)}
-          onChange={e => { setStr(null); onChange(Number(e.target.value)); }}
+          onChange={e => { setStr(null); slide(Number(e.target.value)); }}
           style={{ ['--c' as string]: color, ['--p' as string]: `${pct}%`, display: 'block', width: '100%', margin: 0 }} />
         {/* The thumb's centre runs from 13px to the width minus 13px; the dot only draws (drags go through it). */}
         {mark && <i aria-hidden="true" style={{ position: 'absolute', top: 9, left: `calc(13px + (100% - 26px) * ${Math.min(1, mark.at / Math.max(1, max))})`, width: 10, height: 10, marginLeft: -5, borderRadius: 5, background: INK, boxShadow: '0 0 0 2px #070b1a', pointerEvents: 'none' }} />}
       </div>
       {mark && <div style={{ position: 'relative', height: 26, margin: '2px 0 0 20px' }}>
-        <button onClick={() => { haptic(); setStr(null); onChange(mark.at); }} style={{ position: 'absolute', top: 0, left: `clamp(48px, calc(13px + (100% - 26px) * ${Math.min(1, mark.at / Math.max(1, max))}), calc(100% - 48px))`, transform: 'translateX(-50%)', height: 26, padding: '0 8px', border: 0, borderRadius: 999, background: 'transparent', color: SOFT, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', cursor: 'pointer' }}>{mark.label}</button>
+        <button onClick={() => { haptic(); setStr(null); onChange(mark.at); }} style={{ position: 'absolute', top: 0, left: `clamp(48px, calc(13px + (100% - 26px) * ${Math.min(1, mark.at / Math.max(1, max))}), calc(100% - 48px))`, transform: 'translateX(-50%)', height: 26, padding: '0 8px', border: 0, borderRadius: 999, background: onMark ? 'rgba(255,255,255,0.14)' : 'transparent', color: onMark ? INK : SOFT, fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background .15s, color .15s' }}>{onMark ? `✓ ${mark.label}` : mark.label}</button>
       </div>}
       {open && <div style={{ margin: '12px 0 0 20px', display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div role="radiogroup" aria-label="Type it per" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 999, background: 'rgba(255,255,255,0.08)' }}>

@@ -170,6 +170,17 @@ function cardParts(d: Data, a: Data['accounts'][number], today: string): Omit<Fr
  * With pockets: what's left over at the end of the month after paying what's still due and spending what every pocket
  * still has this month. Negative: your pockets promise more than you have.
  */
+/**
+ * Room left this month for a pocket being created or edited, as of today and counting what you owe: what you have
+ * (accounts, pay still to come, people who owe you) minus cards, bills to pay and debts — the lines of "{Month} with
+ * your pockets", leaving out the ones switched off — and what each other pocket that's on still has to spend.
+ */
+export function monthRoom(d: Data, c: Ctx, except?: string | null) {
+  const parts = coverView(d, c).parts.filter(p => p.on), money = parts.filter(p => p.kind !== 'pocket');
+  const have = money.reduce((a, p) => a + Math.max(0, p.amt), 0), owe = money.reduce((a, p) => a + Math.max(0, -p.amt), 0);
+  const pockets = parts.filter(p => p.kind === 'pocket' && p.ref !== except).map(p => ({ id: p.ref, left: -p.amt }));
+  return { have, owe, available: have - owe, pockets };
+}
 export function coverView(d: Data, c: Ctx) {
   const parts = moneyParts(d, c, true);
   return { parts, left: parts.filter(p => p.on).reduce((a, p) => a + p.amt, 0), to: lastOfMonth(c.today) };

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Bill, Data, Pocket } from './types';
 import { ctxAt } from './dates';
 import { emptyData, sampleData } from './seed';
-import { coverView, freeMode, freeView, homeMode, livePockets, resetFreeParts, toggleFreePart } from './free';
+import { coverView, freeMode, freeView, homeMode, livePockets, monthRoom, resetFreeParts, toggleFreePart } from './free';
 import { applyOccurrence, undoOccurrence } from './schedule';
 import { monthSummary, pocketToSpend, splitAmong } from './plan';
 
@@ -355,5 +355,54 @@ describe('normalize: the old "Just the month" switch (settings.noPockets)', () =
     const off = { ...d, ...toggleFreePart(d, 'acct:save') };
     expect(have(off)).toBe(1000000);
     expect(coverView(off, c).left).toBeCloseTo(coverView(d, c).left - 500000);
+  });
+});
+
+describe('monthRoom: what a new pocket has room for this month, counting debts', () => {
+  it('what you have minus what you owe, each other pocket with what it still has, and switched-off lines left out', () => {
+    const d = world({ accounts: [acct('bank', 1000000), acct('visa', 300000, { type: 'card' })], pockets: [P('food', 100000), P('fun', 50000)] });
+    const r = monthRoom(d, c);
+    expect(r.have).toBe(1000000);
+    expect(r.owe).toBe(300000);
+    expect(r.available).toBe(700000);
+    expect(r.pockets.map(p => p.id).sort()).toEqual(['food', 'fun']);
+    expect(r.pockets.find(p => p.id === 'food')!.left).toBe(-coverView(d, c).parts.find(p => p.key === 'pocket:food')!.amt);
+    expect(monthRoom(d, c, 'food').pockets.map(p => p.id)).toEqual(['fun']);
+    const off = { ...d, ...toggleFreePart(d, 'acct:visa') };
+    expect(monthRoom(off, c).available).toBe(1000000);
+  });
+
+  it('a bill tied to a pocket bigger than what the pocket has: the pocket line is the bill (the bigger), and the bill is not counted twice', () => {
+    const d = world({ accounts: [acct('bank', 1000000)], pockets: [P('food', 10000)], bills: [bill('gym', 500000, 20, { pocket: 'food' })] });
+    const r = monthRoom(d, c);
+    expect(r.owe).toBe(0);
+    expect(r.pockets).toEqual([{ id: 'food', left: Math.max(pocketToSpend(d, 'food', c), 500000) }]);
+    expect(r.pockets[0].left).toBeGreaterThanOrEqual(500000);
+    expect(monthRoom(d, c, 'food').pockets).toEqual([]);
+  });
+  it('a switched-off pocket has no line, and a switched-off pocket line is left out of the room but still listed', () => {
+    const d = world({ pockets: [P('food', 100000), P('old', 70000, { off: true })] });
+    expect(monthRoom(d, c).pockets.map(p => p.id)).toEqual(['food']);
+    const offLine = { ...d, ...toggleFreePart(d, 'pocket:food') };
+    expect(monthRoom(offLine, c).pockets).toEqual([]);
+  });
+  it('negative available when you owe more than you have', () => {
+    const d = world({ accounts: [acct('bank', 100000), acct('visa', 400000, { type: 'card' })] });
+    const r = monthRoom(d, c);
+    expect(r.available).toBe(-300000);
+  });
+});
+
+describe('carrying over reaches the month: one switch for all pockets', () => {
+  it("a week's leftover stays in the pocket with carry over on, so the month's leftover is smaller by it; off, it's savings", () => {
+    // 100.000 a week; 30.000 spent in the first week of December; today is Thursday Dec 10.
+    const off = world({ accounts: [acct('bank', 1000000)], pockets: [P('food', 100000)], expenses: [exp('a', 30000, '2026-12-03', { p: 'food' })] });
+    const on = { ...off, pockets: off.pockets.map(p => ({ ...p, carry: '2026-12-01' })) };
+    const left = (x: Data) => -coverView(x, c).parts.find(p => p.key === 'pocket:food')!.amt;
+    // The first week is Dec 1–6 (6 of 7 days: 85.714), so 55.714 was left. With carry over it's still the pocket's;
+    // without it, it's free money.
+    expect(left(on) - left(off)).toBe(55714);
+    expect(coverView(off, c).left - coverView(on, c).left).toBe(55714);
+    expect(monthRoom(on, c).pockets[0].left - monthRoom(off, c).pockets[0].left).toBe(55714);
   });
 });

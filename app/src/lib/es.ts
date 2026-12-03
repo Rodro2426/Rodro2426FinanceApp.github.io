@@ -466,32 +466,36 @@ All paid|Todo pago
 Where it went|En qué se fue
 Nothing spent yet this month.|Aún no has gastado nada este mes.
 Off|Apagado
+Quincena|Quincena
+Carry over in all pockets|Pasar lo que sobra en todos los bolsillos
+What you don't spend in a week or quincena goes to the next one, and overspending is taken from it. It shows in what's left of your month. One switch for all your pockets.|Lo que no gastes en una semana o quincena pasa a la siguiente, y lo que te pases se descuenta de ella. Se ve en lo que te queda del mes. Un solo interruptor para todos tus bolsillos.
+Every quincena|Cada quincena
+You get paid twice a month. The pocket fills up on the 1st and the 16th.|Te pagan dos veces al mes. El bolsillo se llena el 1 y el 16.
+You get paid once a month. The pocket fills up on the 1st.|Te pagan una vez al mes. El bolsillo se llena el 1.
+How often do you get your money?|¿Cada cuánto recibes tu plata?
+How often you get paid|Cada cuánto te pagan
+More icons, emoji, photo or color|Más íconos, emoji, foto o color
+Lower a pocket to give to this one or to save more. It won't let you go over your money. Only the rest of this month changes.|Baja un bolsillo para darle a este o para ahorrar más. No te deja pasar de tu plata. Solo cambia lo que queda de este mes.
+What's free this month|Lo libre de este mes
+This month by category|Este mes por categoría
 Left for you to save|Te queda para ahorrar
 Your other pocket|Tu otro bolsillo
 Rearrange my pockets|Reacomodar mis bolsillos
-Lower a pocket to give to this one or to save more. It won't let you go over your money.|Baja un bolsillo para darle a este o para ahorrar más. No te deja pasar de tu plata.
 Over your money by|Te pasas de tu plata por
 This pocket|Este bolsillo
 All you owe|Toda tu deuda
 What is this pocket for?|¿Para qué es este bolsillo?
-How often does it fill up again?|¿Cada cuánto se vuelve a llenar?
 How much do you put in?|¿Cuánto le pones?
 Change anything?|¿Cambiar algo?
-Monday to Sunday. The easiest for day-to-day spending.|De lunes a domingo. Lo más fácil para los gastos del día a día.
-From the 1st to the 15th, and from the 16th to the end of the month, like the quincena.|Del 1 al 15 y del 16 al fin de mes, como la quincena.
-One amount for the whole month.|Una sola plata para todo el mes.
 Per week|Por semana
 Per quincena|Por quincena
 a week|a la semana
 a month|al mes
 every day|todos los días
 The Today view shares it across these days only.|La vista de Hoy lo reparte solo entre estos días.
-Carrying over and its color. Most pockets don't need them.|Pasar lo que sobra y su color. La mayoría de bolsillos no los necesita.
-More icons, emoji or photo|Más íconos, emoji o foto
 Fewer icons|Menos íconos
 Name and icon|Nombre e ícono
 Fills up|Se llena
-How often it fills up|Cada cuánto se llena
 Pockets that are off aren't shown here.|Los bolsillos apagados no salen aquí.
 Unlock limit|Quitar el límite
 Limit unlocked|Sin límite
@@ -2416,7 +2420,13 @@ Friends are people with a Pockets account. Sign in to add them by email.|Los ami
 `;
 
 export const ES_PATTERNS = `
-Your money in {0}|Tu plata de {0}
+{0} × {1} weeks = {2} a month|{0} × {1} semanas = {2} al mes
+{0} × {1} weeks = {2} every 15 days|{0} × {1} semanas = {2} cada 15 días
+About {0} a week · {1} a day|Unos {0} a la semana · {1} al día
+Available until {0}|Disponible hasta el {0}
+You have {0} · you owe {1}|Tienes {0} · debes {1}
+The rest of {0}|El resto de {0}
+{0} this month|{0} este mes
 Your other {0} pockets|Tus otros {0} bolsillos
 {0} (this one)|{0} (este)
 Up to {0} {1} with your free money|Hasta {0} {1} con tu plata libre
