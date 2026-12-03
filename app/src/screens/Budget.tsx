@@ -4,8 +4,8 @@ import { glyph } from '../ui/PocketIcons';
 import { Blocks } from '../ui/Blocks';
 import { useApp, openSheet, setData, setUI } from '../lib/store';
 import { extraIncomes, monthSummary } from '../lib/plan';
-import { LINE, TEXT, glassOn, ink, tint } from '../lib/constants';
-import { allStats, ctxOf, curSymbol, fmt, isHalf, isMonthly, monthPlanOf, num, pctOf, periodsInMonth, weeksText } from '../lib/derive';
+import { LINE, RED, TEXT, glassOn, ink, mid, tint } from '../lib/constants';
+import { allStats, ctxOf, curSymbol, fmt, isHalf, isMonthly, livePockets, monthPlanOf, num, pctOf, periodsInMonth, weeksText } from '../lib/derive';
 import { monthLabel, monthName, shortDate } from '../lib/dates';
 import { Bar, Fill, SectionHead, Toggle } from '../ui/bits';
 import { CoverBreakdown, FreeBreakdown } from '../ui/FreeCard';
@@ -30,11 +30,9 @@ export default function Budget() {
   const onCount = d.pockets.filter(p => !p.off).length;
   const setAll = (on: boolean) => setData(x => ({ pockets: x.pockets.map(p => ({ ...p, off: on ? undefined : true })) }));
   const mode = freeMode(d, c), fv = mode === 'pockets' ? null : freeView(d, c), vac = d.settings.vacation, vacLater = vac && vac.from > c.today;
-  const vacBtn = (
-        <button onClick={() => openSheet({ name: 'vacation' })} className="hv-white" style={{ minHeight: 50, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '0 18px' }}>
-        <span aria-hidden="true">🏖️</span>{mode === 'trip' && vac ? `On vacation until ${shortDate(vac.to)}` : vacLater && vac ? `Vacation from ${shortDate(vac.from)} to ${shortDate(vac.to)}` : 'Vacation mode'}
-      </button>
-  );
+  const vacSub = mode === 'trip' && vac ? `Until ${shortDate(vac.to)}` : vacLater && vac ? `Starts ${shortDate(vac.from)}` : null;
+  const Month = monthName(c.month).replace(/^./, x => x.toUpperCase());
+  const pill = { height: 50, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '0 14px' } as const;
   const chipStyle = { fontSize: 13, fontWeight: 600, background: 'var(--color-neutral-200)', padding: '7px 12px', borderRadius: 999, whiteSpace: 'nowrap' } as const;
 
   return (
@@ -56,7 +54,6 @@ export default function Budget() {
         {pays.length > 0 && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{`Arrives in ${d.accounts.find(a => a.id === pays[0].acct)?.name ?? 'your account'} on day ${pays.map(b => b.dueDay).join(' and ')}`}</span>}
         {thisMonth && thisMonth.amt !== income && <span style={{ fontSize: 13, fontWeight: 600, color: TEXT }}>{`${monthName(c.month).replace(/^./, x => x.toUpperCase())}: ${fmt(thisMonth.amt)} came in (normally ${fmt(income)})`}</span>}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
-          {d.pockets.length > 0 && <button onClick={() => setUI({ monthChange: 'manual' })} className="hv-n200" style={{ ...chipStyle, border: 0, cursor: 'pointer', color: TEXT, background: 'var(--color-neutral-100)' }}>New month plan</button>}
           <button onClick={() => openSheet({ name: 'incomeMonth' })} className="hv-n200" style={{ ...chipStyle, border: 0, cursor: 'pointer', color: TEXT, background: 'var(--color-neutral-100)' }}>This month was different</button>
           {pays.length > 0 && <button onClick={() => openSheet({ name: 'schedule', id: pays[0].id })} className="hv-n200" style={{ ...chipStyle, border: 0, cursor: 'pointer', color: TEXT, background: 'var(--color-neutral-100)' }}>Payday and account</button>}
         </div>
@@ -75,46 +72,61 @@ export default function Budget() {
         <CatSpend d={d} c={c} />
       </>}
       </> }] : []),
-        { id: 'pockets', name: 'Weekly pockets', desc: 'Your pockets and their budgets', node: <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '10px 4px 0' }}>
-        <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>{d.pockets.length && d.pockets.every(isMonthly) ? 'Monthly pockets' : 'Weekly pockets'}</span>
-        <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{d.pockets.length && d.pockets.every(isMonthly) ? 'per month' : d.pockets.some(p => isHalf(p) || isMonthly(p)) ? 'per period' : 'per week'}</span>
+        { id: 'pockets', name: 'Your pockets', desc: 'How your income is split, and each pocket', node: <>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 4px 0' }}>
+        <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Your pockets</span>
+        {d.pockets.length > 1 && <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, color: 'var(--color-neutral-700)' }}>All pockets<Toggle on={onCount > 0} onChange={setAll} label="All pockets: on" /></span>}
       </div>
-      <span style={{ margin: '-2px 4px 2px', fontSize: 13, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{d.pockets.length && d.pockets.every(isMonthly) ? 'Each pocket is what you can spend on one thing. It fills up again every month.' : 'Each pocket is what you can spend on one thing. It fills up again every week (or quincena).'}</span>
-      {d.pockets.length > 0 && <button onClick={() => setUI({ page: `pockets:${d.pockets[0].id}` })} className="hv-white" style={{ height: 50, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-        <I.Calendar size={18} />Pocket manager
-      </button>}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {d.pockets.length > 1 && <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '10px 10px 10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 999, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--color-neutral-100)', color: 'var(--color-text)' }}><I.Pocket size={20} /></span>
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: 15, fontWeight: 600 }}>All pockets</span>
-            <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{onCount ? `${onCount} of ${d.pockets.length} on` : 'All off: Home counts the whole month'}</span>
-          </div>
-          <Toggle on={onCount > 0} onChange={setAll} label="All pockets: on" />
-        </div>}
+      {/* The month at a glance: how much of the income the pockets take (a bar in their colours), and the month plan. */}
+      {d.pockets.length > 0 && <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{`${Month} in pockets`}</span>
+          <span style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8 }}>
+            <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em' }}>{fmt(sum.plan)}</span>
+            <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{`of ${fmt(sum.income)}`}</span>
+          </span>
+        </div>
+        <div aria-hidden="true" style={{ display: 'flex', gap: 3, height: 12 }}>
+          {livePockets(d).map(p => { const v = monthPlanOf(p, c); return v > 0 ? <span key={p.id} style={{ flexGrow: v, flexBasis: 0, minWidth: 6, background: mid(p.hue), borderRadius: 6 }} /> : null; })}
+          {sum.planGap > 0.5 && <span style={{ flexGrow: sum.planGap, flexBasis: 0, minWidth: 6, background: 'var(--color-neutral-200)', borderRadius: 6 }} />}
+        </div>
+        <span style={{ fontSize: 13, color: sum.planGap < -0.5 ? RED : 'var(--color-neutral-700)' }}>{sum.planGap < -0.5 ? `Over your income by ${fmt(-sum.planGap)} a month` : `Not in a pocket: ${fmt(Math.max(0, sum.planGap))}`}</span>
+        <button onClick={() => setUI({ monthChange: 'manual' })} className="hv-acc600" style={{ height: 50, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <I.Calendar size={18} />New month plan
+        </button>
+      </div>}
+      {/* One tile per pocket: tap its icon or name to edit it; the amount is typed right here. */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
         {all.map(s => {
-          const p = d.pockets.find(x => x.id === s.id)!;
+          const p = d.pockets.find(x => x.id === s.id)!, edit = () => openSheet({ name: 'editPocket', id: s.id });
           return (
-            <div key={s.id} style={{ background: 'var(--surface)', borderRadius: 24, padding: '10px 10px 10px 12px', display: 'flex', alignItems: 'center', gap: 10, opacity: p.off ? 0.55 : 1, transition: 'opacity .2s' }}>
-              <button onClick={() => openSheet({ name: 'editPocket', id: s.id })} aria-label="Edit pocket" style={{ width: 40, height: 40, borderRadius: 999, border: 0, padding: 0, cursor: 'pointer', backgroundColor: tint(s.hue), position: 'relative', overflow: 'hidden', color: ink(s.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 17, flex: 'none' }}>{glyph(s.initial)}<Fill src={s.photoBg} /></button>
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                <input value={p.name} onChange={e => setPocket(s.id, { name: e.target.value })} style={{ border: 0, background: 'transparent', fontSize: 15, fontWeight: 600, color: 'var(--color-text)', padding: '1px 0', outline: 'none', minWidth: 0, textOverflow: 'ellipsis' }} />
-                <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.off ? 'Off' : `${fmt(monthPlanOf(p, c))} / month${isHalf(p) ? ' · every 15 days' : isMonthly(p) ? ' · just the month' : ''}`}</span>
+            <div key={s.id} style={{ background: 'var(--surface)', borderRadius: 22, padding: 14, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, opacity: p.off ? 0.55 : 1, transition: 'opacity .2s' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
+                <button onClick={edit} aria-label="Edit pocket" style={{ width: 40, height: 40, borderRadius: 999, border: 0, padding: 0, cursor: 'pointer', backgroundColor: tint(s.hue), position: 'relative', overflow: 'hidden', color: ink(s.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 17, flex: 'none' }}>{glyph(s.initial)}<Fill src={s.photoBg} /></button>
+                <Toggle on={!p.off} onChange={on => setOn(s.id, on)} label={`${p.name}: on`} />
               </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 2, background: tint(s.hue), borderRadius: 14, padding: '9px 10px', width: 104, flex: 'none' }}>
-                <span style={{ fontSize: 15, color: ink(s.hue) }}>{cur}</span>
-                <MoneyInput value={p.weeklyStr} onChange={v => setPocket(s.id, { weeklyStr: v })} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: ink(s.hue), padding: 0, outline: 'none', textAlign: 'right' }} />
+              <button onClick={edit} style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left', fontSize: 14, fontWeight: 600, color: 'var(--color-text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer', font: 'inherit' }}>{p.name}</button>
+              <div style={{ display: 'flex', alignItems: 'baseline', minWidth: 0 }}>
+                <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.03em' }}>{cur}</span>
+                <MoneyInput value={p.weeklyStr} onChange={v => setPocket(s.id, { weeklyStr: v })} ariaLabel={`${p.name}: amount`} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 22, fontWeight: 800, letterSpacing: '-0.03em', color: 'var(--color-text)', padding: 0, outline: 'none' }} />
               </div>
-              <Toggle on={!p.off} onChange={on => setOn(s.id, on)} label={`${p.name}: on`} />
+              <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{p.off ? 'Off' : isMonthly(p) ? 'per month' : isHalf(p) ? 'every 15 days' : 'per week'}</span>
             </div>
           );
         })}
-        <button data-tour="add-pocket" onClick={() => openSheet({ name: 'editPocket', id: null })} className="hv-white" style={{ height: 50, borderRadius: 999, border: '2px dashed var(--color-neutral-400)', background: 'transparent', color: 'var(--color-text)', fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <I.Plus size={18} />
+        <button data-tour="add-pocket" onClick={() => openSheet({ name: 'editPocket', id: null })} className="hv-white" style={{ minHeight: 140, borderRadius: 22, border: '2px dashed var(--color-neutral-400)', background: 'transparent', color: 'var(--color-text)', fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <span style={{ width: 36, height: 36, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--color-neutral-100)' }}><I.Plus size={18} /></span>
           Add pocket
         </button>
-        {vacBtn}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: d.pockets.length ? '1fr 1fr' : '1fr', gap: 8 }}>
+        {d.pockets.length > 0 && <button onClick={() => setUI({ page: `pockets:${d.pockets[0].id}` })} className="hv-white" style={pill}>
+          <span style={{ fontSize: 18, display: 'flex' }}>{glyph('pk:list')}</span>Manage
+        </button>}
+        <button onClick={() => openSheet({ name: 'vacation' })} className="hv-white" style={pill}>
+          <span style={{ fontSize: 18, display: 'flex' }}>{glyph('pk:beach')}</span>
+          <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.15 }}>Vacation{vacSub && <small style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{vacSub}</small>}</span>
+        </button>
       </div>
       </> },
         { id: 'cover', name: 'Your month with pockets', desc: 'What you have, what goes out and what your pockets still spend', node: <>

@@ -466,6 +466,8 @@ All paid|Todo pago
 Where it went|En qué se fue
 Nothing spent yet this month.|Aún no has gastado nada este mes.
 Off|Apagado
+Manage|Administrar
+How your income is split, and each pocket|Cómo se reparte tu ingreso, y cada bolsillo
 Which do you count in your plan?|¿Cuáles cuentas en tu plan?
 Don't count any|No contar ninguna
 To collect|Por cobrar
@@ -2385,6 +2387,8 @@ Friends are people with a Pockets account. Sign in to add them by email.|Los ami
 `;
 
 export const ES_PATTERNS = `
+Starts {0}|Empieza el {0}
+{0}: amount|{0}: monto
 Tick the ones you expect back before {0} ends. They help pay what you owe, so your pockets go down less.|Marca las que crees que te devuelven antes de que termine {0}. Ayudan a pagar lo que debes, así tus bolsillos bajan menos.
 People owe you {0}|Te deben {0}
 Should have paid you by {0}|Debía pagarte el {0}
