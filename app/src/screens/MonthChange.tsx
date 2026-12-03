@@ -52,9 +52,9 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
   const [payDebt, setPayDebt] = useState(false);
   const [amounts, setAmounts] = useState<Record<string, number>>(start);
   const [reserve, setReserve] = useState(0);
-  // Any day, with debts: whether the plan counts the money people owe you as money you'll have this month.
-  const [countOwed, setCountOwed] = useState(false);
-  const income = num(incomeStr), extra = countOwed ? owedIn : 0, have = income + extra;
+  // Any day, with debts: the people whose money the plan counts as money you'll have this month (none until ticked).
+  const [counted, setCounted] = useState<string[]>([]);
+  const income = num(incomeStr), extra = theyOwe.filter(x => counted.includes(x.id)).reduce((a, x) => a + x.amt, 0), have = income + extra;
   const steps: Step[] = anyDay
     ? ['recap', 'money', ...(due.length ? ['debt' as const, ...(theyOwe.length ? ['owedYou' as const] : []), 'debtAsk' as const] : []), 'split']
     : ['recap', 'income', 'ask', ...(due.length ? ['debt' as const] : []), 'split'];
@@ -216,28 +216,31 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
       </>}
     </>;
   } else if (step === 'owedYou') {
-    const pick = (yes: boolean) => { setCountOwed(yes); go('debtAsk'); };
+    const flip = (id: string) => { haptic(); setCounted(l => (l.includes(id) ? l.filter(x => x !== id) : [...l, id])); };
     body = <>
       <Kicker>To collect</Kicker>
       <Big>{`People owe you ${fmt(owedIn)}`}</Big>
-      <div style={{ marginTop: 22, padding: '6px 18px', borderRadius: 22, background: 'rgba(255,255,255,0.08)' }}>
+      <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em', marginTop: 18 }}>Which do you count in your plan?</span>
+      <span style={{ marginTop: 6, fontSize: 14, fontWeight: 600, lineHeight: 1.45, color: 'rgba(255,255,255,0.75)' }}>{`Tick the ones you expect back before ${month} ends. They help pay what you owe, so your pockets go down less.`}</span>
+      <div style={{ marginTop: 16, padding: '4px 10px', borderRadius: 22, background: 'rgba(255,255,255,0.08)' }}>
         {theyOwe.map((x, i) => {
-          const late = !!x.due && x.due < today;
+          const late = !!x.due && x.due < today, on = counted.includes(x.id);
           const when = !x.due ? 'No date to pay you back' : late ? `Should have paid you by ${shortDay(x.due)}` : `Pays you back by ${shortDay(x.due)}`;
-          return <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', borderBottom: i < theyOwe.length - 1 ? '1px solid rgba(255,255,255,0.08)' : 0 }}>
-            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+          return <button key={x.id} role="checkbox" aria-checked={on} aria-label={`Count ${x.name}`} onClick={() => flip(x.id)}
+            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 8px', border: 0, borderBottom: i < theyOwe.length - 1 ? '1px solid rgba(255,255,255,0.08)' : 0, background: 'transparent', color: INK, font: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
+            <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: 999, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background .15s, box-shadow .15s', background: on ? MINT : 'transparent', boxShadow: on ? 'none' : 'inset 0 0 0 2px rgba(255,255,255,0.4)' }}>
+              {on && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={DEEP} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>}
+            </span>
+            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: 15, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</span>
               <span style={{ fontSize: 13, fontWeight: 600, color: late ? GOLD : '#b4c9bf' }}>{when}</span>
-            </div>
-            <span style={{ fontSize: 15, fontWeight: 800 }}>{fmt(x.amt)}</span>
-          </div>;
+            </span>
+            <span style={{ fontSize: 15, fontWeight: 800, opacity: on ? 1 : 0.6, transition: 'opacity .15s' }}>{fmt(x.amt)}</span>
+          </button>;
         })}
       </div>
-      <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em', marginTop: 24 }}>Count it in your plan?</span>
-      <span style={{ marginTop: 6, fontSize: 14, fontWeight: 600, lineHeight: 1.45, color: 'rgba(255,255,255,0.75)' }}>{`Only if you expect it back before ${month} ends. It helps pay what you owe, so your pockets go down less.`}</span>
       <span style={{ flex: 1, minHeight: 16 }} />
-      <Btn onClick={() => pick(true)}>Yes, count it</Btn>
-      <Btn ghost onClick={() => pick(false)} style={{ marginTop: 8 }}>No, leave it out</Btn>
+      <Btn onClick={() => go('debtAsk')}>{extra > 0 ? `Count ${fmt(extra)}` : "Don't count any"}</Btn>
     </>;
   } else if (step === 'debtAsk') {
     body = <>
