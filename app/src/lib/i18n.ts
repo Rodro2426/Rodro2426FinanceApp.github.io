@@ -13,7 +13,7 @@ export const dateLocale = () => (getLang() === 'es' ? 'es-CO' : 'en-US');
 
 const dict = new Map<string, string>();
 const outputs = new Set<string>();
-let patterns: [RegExp, string][] = [];
+let patterns: [RegExp, string, number][] = [];
 let built = false;
 function build() {
   if (built) return; built = true;
@@ -27,8 +27,11 @@ function build() {
     const en = line.slice(0, i).trim(), es = line.slice(i + 1).trim();
     // "{0} is due today" → /^(?<g0>.*?) is due today$/
     const re = en.split(/\{(\d)\}/).map((p, k) => (k % 2 ? `(?<g${p}>.*?)` : p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('');
-    return [new RegExp('^' + re + '$', 's'), es] as [RegExp, string];
-  }).filter(Boolean) as [RegExp, string][];
+    return [new RegExp('^' + re + '$', 's'), es, en.replace(/\{\d\}/g, '').length] as [RegExp, string, number];
+  }).filter(Boolean) as [RegExp, string, number][];
+  // When several lines fit, the one with the most fixed words wins ("Pay back by {0}" over "Pay {0} by {1}"),
+  // wherever it sits in es.ts; lines with as many keep their order.
+  patterns.sort((a, b) => b[2] - a[2]);
 }
 
 const cache = new Map<string, string | null>();

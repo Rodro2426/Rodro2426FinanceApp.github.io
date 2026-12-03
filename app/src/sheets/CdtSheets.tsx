@@ -210,7 +210,7 @@ export function CdtInfoSheet({ id }: { id: string }) {
   };
   const del = () => { if (!confirm) return setConfirm(true); setData(x => deleteCdt(x, id)); closeSheet(); flash('CDT deleted'); };
   const statusTxt = v.status === 'closed' ? (c.closed!.how === 'renew' ? `Renewed on ${longDate(c.closed!.date)}` : `Cashed out on ${longDate(c.closed!.date)}`)
-    : v.status === 'matured' ? 'Matured' : `${v.daysLeft} day${v.daysLeft === 1 ? '' : 's'} left`;
+    : v.status === 'matured' ? 'Matured' : v.daysLeft === 1 ? '1 day left' : `${v.daysLeft} days left`;
 
   return (
     <SheetFrame title={`CDT ${c.bank}`}>

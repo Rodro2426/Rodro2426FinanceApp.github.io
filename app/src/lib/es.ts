@@ -1193,6 +1193,7 @@ Add CDT|Nuevo CDT
 This tracks your CDT. To open one for real, do it with your bank.|Esto lleva el control de tu CDT. Para abrir uno de verdad, hazlo con tu banco.
 This CDT was deleted.|Este CDT fue eliminado.
 Matured|Vencido
+1 day left|Queda 1 día
 earned|ganado
 Your CDT matured:|Tu CDT venció:
 Cash it out once the bank pays you, or renew it if the bank rolled it over.|Retíralo cuando el banco te pague, o renuévalo si el banco lo renovó.
@@ -2692,7 +2693,7 @@ I paid {0} back|Le pagué a {0}
 {0} owes you|{0} te debe
 Owes you {0}|Te debe {0}
 Pays you back by {0}|Te paga el {0}
-Pay back by {0}|Pagas el {0}
+Pay back by {0}|Devolver antes del {0}
 pays you back by {0}|te paga el {0}
 you pay back by {0}|pagas el {0}
 {0} in debts|{0} en deudas
@@ -2922,7 +2923,7 @@ CDT opened · −{0} from {1}|CDT abierto · −{0} de {1}
 {0} moves out of {1} into the CDT. It's not counted as spending.|{0} sale de {1} hacia el CDT. No cuenta como gasto.
 Renewed on {0}|Renovado el {0}
 Cashed out on {0}|Retirado el {0}
-{0} day{1} left|Queda{1} {0} día{1}
+{0} days left|Quedan {0} días
 The new CDT starts with {0}.|El nuevo CDT empieza con {0}.
 The new CDT starts with {0}; {1} goes to {2}.|El nuevo CDT empieza con {0}; {1} va a {2}.
 Each payment is added to {0} automatically on its day.|Cada pago se agrega a {0} automáticamente en su día.
@@ -3113,7 +3114,7 @@ gets {0}|recibe {0}
 owes {0}|debe {0}
 {0} paid {1}|{0} pagó {1}
 {0} paid · {1}|{0} pagó · {1}
-{0} · {1} owed|{0} · {1} adeudado
+{0} · {1} por pagar
 {0} d ago|hace {0} d
 · prices {0}|· precios {0}
 {0} stocks|{0} acciones

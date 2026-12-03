@@ -82,7 +82,7 @@ Bugs already hit, approaches that failed, and fragile areas. Read this before to
 - **Generic patterns** like `{0} of {1}` and `To {0}` also hit user text, so mark user content `translate="no"`.
   - Already marked: chat bubbles and transaction notes.
   - Not marked: pocket and account names. That's intentional, so default category names get translated.
-- **Pattern order matters.** The first matching pattern wins, so keep generic ones at the end of `ES_PATTERNS`.
+- **When several patterns fit, the most specific wins** (since 2026-12-02): `i18n.ts` sorts `ES_PATTERNS` by how much fixed text each has, so "Pay back by {0}" beats "Pay {0} by {1}" wherever it sits. Before, the first match won and 56 longer lines were never reached (half-English on screen). Lines with as much fixed text keep their order. Don't glue endings onto words in Spanish (`Queda{1}` with `{1}` = "s" gives "Quedas"); write singular and plural as two whole sentences in the code.
 - **The tab bar's active pill** needs extra width in Spanish ("Presupuesto"), handled with a `getLang()` flex value in `App.tsx`.
 - **The translator never runs in English.** If English text looks wrong, it's the source, not the translator.
 
