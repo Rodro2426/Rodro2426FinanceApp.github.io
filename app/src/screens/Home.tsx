@@ -7,7 +7,7 @@ import { allStats, liveStats, ctxOf, dayLabel, dayStats, fmt, fmtIn, monthAhead,
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { holdTopBand } from '../lib/bg';
 import { addDays, daysBetween, daysInMonth } from '../lib/dates';
-import type { PocketView } from '../lib/types';
+import type { Bill, PocketView } from '../lib/types';
 import { fmtDay, monthName, shortDate, weekDays } from '../lib/dates';
 import { billRows } from '../lib/bills';
 import { BillBadge, Fill, ExpRow, ListCard, SectionHead, expView } from '../ui/bits';
@@ -19,7 +19,7 @@ import { SwipeRow } from '../ui/SwipeRow';
 import { useDesk } from '../ui/Desk';
 import { DeskFriends, FriendsHomeCard } from './Debts';
 import { monthSummary } from '../lib/plan';
-import { billAmount } from '../lib/schedule';
+import { billAmount, cardPayAmount, isCardPay } from '../lib/schedule';
 import { bandOf } from '../lib/band';
 import { freeMode, freeView, homeMode } from '../lib/free';
 import { byDay } from '../lib/homeBoxes';
@@ -61,7 +61,9 @@ export default function Home({ live }: { live?: boolean }) {
   const nw = netWorth(d), assets = nw.assets;
   const debt = nw.debts;
   const spent = monthExpenses(d, c).reduce((a, e) => a + e.amt, 0), income = monthSummary(d, c).income;
-  const upcoming = billRows(d, c).filter(b => !b.paid && !b.others).sort((a, b) => a.inDays - b.inDays).slice(0, 3);
+  // A card's minimum payment shows what the card owes from its last statement right now (not capped by the paying account).
+  const upcomingAmount = (b: Bill) => { if (!isCardPay(b) || b.payMode === 'fixed') return billAmount(b); const n = cardPayAmount({ ...d, accounts: d.accounts.map(x => (x.id === b.acct ? { ...x, bal: Infinity } : x)) }, b); return n > 0 ? fmt(Math.round(n)) : billAmount(b); };
+  const upcoming = billRows(d, c, false, true).filter(b => !b.paid && !b.others).sort((a, b) => a.inDays - b.inDays).slice(0, 3);
   // Latest money in and out together (daily account interest is left out: it updates every day).
   const [recentDays, setRecentDays] = useState(3);
   const recentDay = byDay([
@@ -127,7 +129,7 @@ export default function Home({ live }: { live?: boolean }) {
               <span style={{ fontSize: 15, fontWeight: 600 }}>{b.name}</span>
               <span style={{ fontSize: 12, color: b.dueColor, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.dueLabel}</span>
             </div>
-            <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{billAmount(b)}</span>
+            <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{upcomingAmount(b)}</span>
           </div>
         ))}
         {upcoming.length === 0 && <div style={{ padding: '14px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>All bills paid for {monthName(c.month)}.</div>}
