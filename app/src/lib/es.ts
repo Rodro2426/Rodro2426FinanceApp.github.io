@@ -466,6 +466,25 @@ All paid|Todo pago
 Where it went|En qué se fue
 Nothing spent yet this month.|Aún no has gastado nada este mes.
 Off|Apagado
+What is this pocket for?|¿Para qué es este bolsillo?
+How often does it fill up again?|¿Cada cuánto se vuelve a llenar?
+How much do you put in?|¿Cuánto le pones?
+Change anything?|¿Cambiar algo?
+Monday to Sunday. The easiest for day-to-day spending.|De lunes a domingo. Lo más fácil para los gastos del día a día.
+From the 1st to the 15th, and from the 16th to the end of the month, like the quincena.|Del 1 al 15 y del 16 al fin de mes, como la quincena.
+One amount for the whole month.|Una sola plata para todo el mes.
+Per week|Por semana
+Per quincena|Por quincena
+a week|a la semana
+a month|al mes
+every day|todos los días
+The Today view shares it across these days only.|La vista de Hoy lo reparte solo entre estos días.
+Carrying over and its color. Most pockets don't need them.|Pasar lo que sobra y su color. La mayoría de bolsillos no los necesita.
+More icons, emoji or photo|Más íconos, emoji o foto
+Fewer icons|Menos íconos
+Name and icon|Nombre e ícono
+Fills up|Se llena
+How often it fills up|Cada cuánto se llena
 Pockets that are off aren't shown here.|Los bolsillos apagados no salen aquí.
 Unlock limit|Quitar el límite
 Limit unlocked|Sin límite
@@ -2390,6 +2409,11 @@ Friends are people with a Pockets account. Sign in to add them by email.|Los ami
 `;
 
 export const ES_PATTERNS = `
+{0} × {1} days = {2} a week|{0} × {1} días = {2} a la semana
+{0} × {1} days = {2} every 15 days|{0} × {1} días = {2} cada 15 días
+{0} × {1} days = {2} a month|{0} × {1} días = {2} al mes
+{0} in {1} over 2 quincenas|{0} en {1}, en 2 quincenas
+{0} in {1}|{0} en {1}
 Starts {0}|Empieza el {0}
 {0}: amount|{0}: monto
 Tick the ones you expect back before {0} ends. They help pay what you owe, so your pockets go down less.|Marca las que crees que te devuelven antes de que termine {0}. Ayudan a pagar lo que debes, así tus bolsillos bajan menos.

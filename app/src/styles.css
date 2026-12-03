@@ -607,8 +607,8 @@ input[style*="var(--surface)"], textarea[style*="var(--surface)"], select[style*
 @keyframes mc-tear { 0% { transform: none; opacity: 1; } 35% { transform: rotateX(-70deg); opacity: 1; } 100% { transform: rotateX(-70deg) translateY(700px) rotate(18deg); opacity: 0; } }
 .mc-hello { animation: mc-pop .5s ease-out 1.4s both; }
 .mc-range { -webkit-appearance: none; appearance: none; height: 28px; background: transparent; cursor: pointer; touch-action: pan-y; }
-.mc-range::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--c) var(--p), rgba(255, 255, 255, .12) var(--p)); }
-.mc-range::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--c) var(--p), rgba(255, 255, 255, .12) var(--p)); }
+.mc-range::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--c) var(--p), var(--t, rgba(255, 255, 255, .12)) var(--p)); }
+.mc-range::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--c) var(--p), var(--t, rgba(255, 255, 255, .12)) var(--p)); }
 .mc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; background: #f2efea; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
 .mc-range::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #f2efea; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
 .mc-range:focus-visible { outline: 2px solid #8ea6ff; outline-offset: 2px; border-radius: 6px; }
