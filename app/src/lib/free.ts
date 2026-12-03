@@ -11,10 +11,10 @@ import { salaryShare } from './salary';
 
 export { livePockets };
 
-/** The vacation, if today falls inside it. */
+/** The vacation, if today falls inside it and it isn't paused. */
 export const vacationNow = (d: Data, today: string) => {
   const v = d.settings.vacation;
-  return v && today >= v.from && today <= v.to ? v : undefined;
+  return v && !v.paused && today >= v.from && today <= v.to ? v : undefined;
 };
 
 /** How Home counts: by pockets, by the whole month (every pocket switched off), or by the vacation. */
@@ -71,7 +71,8 @@ export function freeView(d: Data, c: Ctx): FreeView {
   const from = v ? v.from : c.month + '-01', to = v ? v.to : lastOfMonth(c.today);
   // Expenses created by a scheduled bill carry its ruleId; they're counted in `bills` instead (unless that bill was deleted).
   const billIds = new Set(d.bills.map(b => b.id));
-  const mine = myExpenses(d).filter(e => !(e.ruleId && billIds.has(e.ruleId)) && e.date >= from && e.date <= to);
+  // Days the vacation was paused belong to your pockets, not to the vacation budget.
+  const mine = myExpenses(d).filter(e => !(e.ruleId && billIds.has(e.ruleId)) && e.date >= from && e.date <= to && !(v?.pauses ?? []).some(([a, b]) => e.date >= a && e.date <= b));
   const spent = mine.reduce((a, e) => a + e.amt, 0);
   const spentToday = mine.filter(e => e.date === c.today).reduce((a, e) => a + e.amt, 0);
   const accts = v ? [] : myAccounts(d);

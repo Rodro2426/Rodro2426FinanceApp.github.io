@@ -81,8 +81,7 @@ export function perDayWeek(d: Data, amt: number, month: string, days = daysInMon
   return { day: whole(d, day), week: whole(d, day * 7) };
 }
 
-/** A slider step that suits the income: 10.000 for a few millions of pesos, 10 for a few thousand dollars. */
-export const sliderStep = (income: number) => Math.max(1, 10 ** Math.floor(Math.log10(Math.max(1, income) / 200)));
+export { sliderStep } from './derive';
 
 /** This month's income to start from: what was set for the month, or the normal income. */
 export const startIncome = (d: Data, month: string) => baseIncome(d, month);

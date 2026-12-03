@@ -406,27 +406,27 @@ function PocketGrid({ items, tour, view }: { items: { p: PocketStats; left: numb
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
       {items.map(({ p, left, budget, off }) => (
-        <div key={p.id} data-tour={tour ? 'pocket' : undefined} onClick={() => openSheet({ name: 'pocket', id: p.id, view })} className="pr97" style={{ background: tint(p.hue), borderRadius: 24, padding: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 10, transition: 'transform .15s ease' }}>
+        <div key={p.id} data-tour={tour ? 'pocket' : undefined} onClick={() => openSheet({ name: 'pocket', id: p.id, view })} className="pr97 pk-tile" style={{ ['--pt' as string]: tint(p.hue), ['--pi' as string]: ink(p.hue), ['--pg' as string]: glassOn(p.hue), borderRadius: 24, padding: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 10, transition: 'transform .15s ease' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 4 }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
-              <span style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: glassOn(p.hue), position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 700, color: ink(p.hue), flex: 'none' }}>{glyph(p.initial)}<Fill src={p.photoBg} /></span>
-              <span style={{ minWidth: 0, fontSize: 15, fontWeight: 600, color: ink(p.hue), lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'break-word' }}>{p.name}</span>
+              <span style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: 'var(--pk-icon)', position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 700, color: ink(p.hue), flex: 'none' }}>{glyph(p.initial)}<Fill src={p.photoBg} /></span>
+              <span style={{ minWidth: 0, fontSize: 15, fontWeight: 600, lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'break-word' }}>{p.name}</span>
             </span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {off ? <>
-              <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', color: left < 0 ? RED : ink(p.hue), lineHeight: 1.3 }}>{left < 0 ? fmt(left) : 'No spending today'}</span>
-              <span style={{ fontSize: 12, color: ink(p.hue), opacity: 0.8 }}>{off}</span>
+              <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', color: left < 0 ? RED : undefined, lineHeight: 1.3 }}>{left < 0 ? fmt(left) : 'No spending today'}</span>
+              <span style={{ fontSize: 12, opacity: 0.8 }}>{off}</span>
             </> : <>
               {/* The ring sits beside the amount, so the name above gets the card's whole width. */}
               <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                <span style={{ minWidth: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', color: left < 0 ? RED : ink(p.hue) }}><RollingMoney value={left} chip={false} /></span>
+                <span style={{ minWidth: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', color: left < 0 ? RED : undefined }}><RollingMoney value={left} chip={false} /></span>
                 <svg width="26" height="26" viewBox="0 0 40 40" style={{ flex: 'none', transform: 'rotate(-90deg)' }}>
-                  <circle cx="20" cy="20" r="16" style={{ fill: 'none', stroke: glassOn(p.hue), strokeWidth: 6 }} />
-                  <circle cx="20" cy="20" r="16" style={{ fill: 'none', stroke: ink(p.hue), strokeWidth: 6, strokeLinecap: 'round', strokeDasharray: `${(budget > 0 ? Math.max(0, left) / budget : 0) * C} ${C}`, transition: 'stroke-dasharray .5s ease' }} />
+                  <circle cx="20" cy="20" r="16" style={{ fill: 'none', stroke: 'var(--pk-track)', strokeWidth: 6 }} />
+                  <circle cx="20" cy="20" r="16" style={{ fill: 'none', stroke: 'var(--pk-ring)', strokeWidth: 6, strokeLinecap: budget > 0 && left > 0 ? 'round' : 'butt', strokeDasharray: `${(budget > 0 ? Math.max(0, left) / budget : 0) * C} ${C}`, transition: 'stroke-dasharray .5s ease' }} />
                 </svg>
               </span>
-              <span style={{ fontSize: 12, color: ink(p.hue), opacity: 0.8 }}>left of {fmt(budget)}{view === 'day' ? ' today' : view === 'week' && p.period !== 'week' ? ` · until ${shortDate(p.to)}` : ''}</span>
+              <span style={{ fontSize: 12, opacity: 0.8 }}>left of {fmt(budget)}{view === 'day' ? ' today' : view === 'week' && p.period !== 'week' ? ` · until ${shortDate(p.to)}` : ''}</span>
             </>}
           </div>
         </div>

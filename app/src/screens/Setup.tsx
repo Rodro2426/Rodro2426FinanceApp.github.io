@@ -9,7 +9,7 @@ import type { Data } from '../lib/types';
 import { emptyData } from '../lib/seed';
 import { pickPhoto } from '../lib/photo';
 import { findLogo, siteHost } from '../lib/logo';
-import { ctxOf, fmt, monthPlanOf, num, periodsInMonth } from '../lib/derive';
+import { ctxOf, fmt, monthPlanOf, num, periodsInMonth, sliderStep } from '../lib/derive';
 import { monthName } from '../lib/dates';
 import { BANKS, BILLS, bankLogo, leftFree, makeAccount, makeBills, makeCard, makeIncome, makePockets, suggestPockets, weeklyOf, type BillPick, type PocketPick } from '../lib/setup';
 import { MoneyInput } from '../ui/MoneyInput';
@@ -453,7 +453,7 @@ function SplitStep({ onDone }: { onDone: () => void }) {
           <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
           <span style={{ fontSize: 17, fontWeight: 800, color: txt, fontVariantNumeric: 'tabular-nums' }}>{pct(m)}</span>
         </div>
-        <input type="range" className="su-range" min={0} max={max} step={10000} value={m} aria-label={`${p.name} per month`} aria-valuetext={fmt(m)}
+        <input type="range" className="su-range" min={0} max={max} step={sliderStep()} value={m} aria-label={`${p.name} per month`} aria-valuetext={fmt(m)}
           onChange={e => setMonth(x => ({ ...x, [p.id]: Number(e.target.value) }))}
           style={{ '--c': c, '--p': `${(m / max) * 100}%` } as CSSProperties} />
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>

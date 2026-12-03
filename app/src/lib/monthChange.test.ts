@@ -80,8 +80,9 @@ describe('month change', () => {
   it('per day and per week, and a slider step that suits the income', () => {
     const d = world();
     expect(perDayWeek(d, 1_240_000, '2026-12')).toEqual({ day: 40_000, week: 280_000 });
-    expect(sliderStep(6_300_000)).toBe(10_000);
-    expect(sliderStep(3_000)).toBe(10);
+    expect(sliderStep('COP')).toBe(500);
+    expect(sliderStep('USD')).toBe(0.5);
+    expect(sliderStep('EUR')).toBe(0.5);
   });
 
   it('a weekly pocket plans the chosen month amount to the peso (rounded per-week amount)', () => {

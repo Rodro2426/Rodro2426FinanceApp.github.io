@@ -278,7 +278,7 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
     </>;
   } else {
     const ids = live.map(p => p.id), used = ids.reduce((a, k) => a + (amounts[k] ?? 0), 0) + reserve;
-    const free = have - used, max = Math.max(have, ...ids.map(k => amounts[k] ?? 0), reserve), stepAmt = sliderStep(have);
+    const free = have - used, max = Math.max(have, ...ids.map(k => amounts[k] ?? 0), reserve), stepAmt = sliderStep();
     // Locked, a slider can go up only to what's still free (or stay where it is if it was already over); down always.
     const capped = (cur: number, n: number, rest: number) => (unlocked || n <= cur ? n : Math.min(n, Math.max(cur, have - rest)));
     const setPocket = (id: string, n: number) => setAmounts(a => ({ ...a, [id]: capped(a[id] ?? 0, n, ids.reduce((t, k) => t + (k === id ? 0 : a[k] ?? 0), 0) + reserve) }));

@@ -27,7 +27,7 @@ export default function Budget() {
   const onCount = d.pockets.filter(p => !p.off).length;
   const setAll = (on: boolean) => setData(x => ({ pockets: x.pockets.map(p => ({ ...p, off: on ? undefined : true })) }));
   const mode = freeMode(d, c), fv = mode === 'pockets' ? null : freeView(d, c), vac = d.settings.vacation, vacLater = vac && vac.from > c.today;
-  const vacSub = mode === 'trip' && vac ? `Until ${shortDate(vac.to)}` : vacLater && vac ? `Starts ${shortDate(vac.from)}` : null;
+  const vacSub = vac?.paused && vac.to >= c.today ? 'Paused' : mode === 'trip' && vac ? `Until ${shortDate(vac.to)}` : vacLater && vac ? `Starts ${shortDate(vac.from)}` : null;
   const Month = monthName(c.month).replace(/^./, x => x.toUpperCase());
   const pill = { height: 50, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '0 14px' } as const;
   const chipStyle = { fontSize: 13, fontWeight: 600, background: 'var(--color-neutral-200)', padding: '7px 12px', borderRadius: 999, whiteSpace: 'nowrap' } as const;
@@ -88,18 +88,18 @@ export default function Budget() {
           <I.Calendar size={18} />New month plan
         </button>
       </div>}
-      {/* One tile per pocket: tap its icon or name to edit it; the amount is typed right here. */}
+      {/* One tile per pocket: tap anywhere on it to edit it; the switch and the amount (typed right here) keep their own taps. */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
         {all.map(s => {
           const p = d.pockets.find(x => x.id === s.id)!, edit = () => openSheet({ name: 'editPocket', id: s.id });
           return (
-            <div key={s.id} style={{ background: 'var(--surface)', borderRadius: 22, padding: 14, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, opacity: p.off ? 0.55 : 1, transition: 'opacity .2s' }}>
+            <div key={s.id} onClick={edit} style={{ background: 'var(--surface)', borderRadius: 22, padding: 14, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, cursor: 'pointer', opacity: p.off ? 0.55 : 1, transition: 'opacity .2s' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
-                <button onClick={edit} aria-label="Edit pocket" style={{ width: 40, height: 40, borderRadius: 999, border: 0, padding: 0, cursor: 'pointer', backgroundColor: tint(s.hue), position: 'relative', overflow: 'hidden', color: ink(s.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 17, flex: 'none' }}>{glyph(s.initial)}<Fill src={s.photoBg} /></button>
-                <Toggle on={!p.off} onChange={on => setOn(s.id, on)} label={`${p.name}: on`} />
+                <button aria-label="Edit pocket" style={{ width: 40, height: 40, borderRadius: 999, border: 0, padding: 0, cursor: 'pointer', backgroundColor: tint(s.hue), position: 'relative', overflow: 'hidden', color: ink(s.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 17, flex: 'none' }}>{glyph(s.initial)}<Fill src={s.photoBg} /></button>
+                <span onClick={e => e.stopPropagation()} style={{ display: 'flex' }}><Toggle on={!p.off} onChange={on => setOn(s.id, on)} label={`${p.name}: on`} /></span>
               </div>
-              <button onClick={edit} style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left', fontSize: 14, fontWeight: 600, color: 'var(--color-text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer', font: 'inherit' }}>{p.name}</button>
-              <div style={{ display: 'flex', alignItems: 'baseline', minWidth: 0 }}>
+              <button style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left', fontSize: 14, fontWeight: 600, color: 'var(--color-text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer', font: 'inherit' }}>{p.name}</button>
+              <div onClick={e => e.stopPropagation()} style={{ display: 'flex', alignItems: 'baseline', minWidth: 0, cursor: 'text' }}>
                 <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.03em' }}>{cur}</span>
                 <MoneyInput value={p.weeklyStr} onChange={v => setPocket(s.id, { weeklyStr: v })} ariaLabel={`${p.name}: amount`} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 22, fontWeight: 800, letterSpacing: '-0.03em', color: 'var(--color-text)', padding: 0, outline: 'none' }} />
               </div>

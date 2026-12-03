@@ -88,6 +88,14 @@ describe('freeView: trip', () => {
     expect(v.left).toBe(1770000);
     expect(v.daysLeft).toBe(11);
   });
+  it('paused: pockets are back; resumed: what was spent on the paused days is not taken from the vacation', () => {
+    const d0 = world({ expenses: [exp('a', 200000, '2026-12-06'), exp('home', 80000, '2026-12-08'), exp('b', 30000, '2026-12-10')] });
+    const vac = { amt: 2000000, from: '2026-12-05', to: '2026-12-20' };
+    expect(freeMode({ ...d0, settings: { ...d0.settings, vacation: { ...vac, paused: '2026-12-07' } } }, c)).not.toBe('trip');
+    const v = freeView({ ...d0, settings: { ...d0.settings, vacation: { ...vac, pauses: [['2026-12-07', '2026-12-09']] } } }, c);
+    expect(v.spent).toBe(230000);
+    expect(v.left).toBe(1770000);
+  });
 });
 
 describe('turned-off pockets', () => {

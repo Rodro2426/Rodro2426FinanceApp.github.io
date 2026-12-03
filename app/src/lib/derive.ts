@@ -35,6 +35,9 @@ export function fmtIn(n: number, code: string) {
   if (moneyHidden()) return sym + STARS + tail;
   return (n < 0 ? '−' : '') + sym + (i.space ? ' ' : '') + formatNumber(Math.round(n), i, 0) + tail;
 }
+/** Every money slider moves 500 at a time in pesos (currencies without cents), 0.50 in dollars, euros and the like. */
+// shortcut: CLP and PYG (also without cents) step by 500 too; give each its own step if one asks for it.
+export const sliderStep = (code?: string) => ((code ? infoOf(code) : curInfo()).decimals ? 0.5 : 500);
 export const roundAmt = (n: number) => { const u = moneyScale(); return Math.round(n * u) / u; };
 /** New account balance after editing it: the old exact balance if the box still shows it (interest adds tiny fractions), else what was typed. */
 export const editedBalance = (typed: number, old: number) => (typed === roundAmt(old) ? old : roundAmt(typed));

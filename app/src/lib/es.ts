@@ -2452,6 +2452,12 @@ Nicaraguan córdoba|Córdoba nicaragüense
 Dominican peso|Peso dominicano
 US dollar|Dólar estadounidense
 British pound|Libra esterlina
+Pause vacation|Pausar vacaciones
+Resume vacation|Reanudar vacaciones
+Vacation paused|Vacaciones en pausa
+Vacation resumed|Vacaciones reanudadas
+Paused|En pausa
+Now it fills up every week. Pick one to fill it up the way you get paid.|Ahora se llena cada semana. Elige una para que se llene como te pagan.
 `;
 
 export const ES_PATTERNS = `
@@ -3251,4 +3257,5 @@ With your income of {0}. This is how this pocket looks in the months ahead.|Con 
 This {0}|Este {0}
 About {0} in your money|Unos {0} en tu plata
 You have {0} left for {1}, after what you owe.|Te quedan {0} para {1}, después de lo que debes.
+Paused since {0}. Your pockets are back until you resume it.|En pausa desde el {0}. Tus bolsillos vuelven hasta que las reanudes.
 `;
