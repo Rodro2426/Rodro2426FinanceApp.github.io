@@ -2483,6 +2483,9 @@ Tap a slice to see it or change its color.|Toca una parte para verla o cambiar s
 Use which accounts|Usar qué cuentas
 Start from your accounts or investments|Parte de tus cuentas o inversiones
 Or type your own amount|O escribe tu propio valor
+Hide|Ocultar
+Show|Mostrar
+Shown in the chart|En la gráfica
 `;
 
 export const ES_PATTERNS = `
@@ -3293,4 +3296,6 @@ Year {0}|Año {0}
 Month {0}|Mes {0}
 Color of {0}|Color de {0}
 Color of {0}: pick any color|Color de {0}: escoge cualquier color
+1 hidden · {0}|1 oculta · {0}
+{0} hidden · {1}|{0} ocultas · {1}
 `;

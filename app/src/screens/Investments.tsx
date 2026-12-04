@@ -15,6 +15,7 @@ import { STARS, moneyHidden } from '../lib/privacy';
 import { KIND_LABEL, RISK_LABEL, fundView, fundsOf, localValue, type FundView } from '../lib/funds';
 import { fmtDay } from '../lib/dates';
 import { AcctBadge, ListCard, Segmented } from '../ui/bits';
+import { SwipeRow } from '../ui/SwipeRow';
 import { fitFont } from '../ui/charts';
 import * as I from '../ui/icons';
 
@@ -96,12 +97,21 @@ function Portfolio() {
   const groupColor = (k: string) => inv.colors?.[k] ?? (k === '_cdt' ? CDT_COLOR : k === '_fund' ? FUND_COLOR : ACCT_COLOR);
   const focusColor = !focused || !focus ? null : focus.startsWith('_') ? groupColor(focus) : colorOf(all, focus);
   const pick = (c: string) => focus && setData(x => ({ investments: { ...x.investments, colors: { ...x.investments.colors, [focus]: c } } }));
+  // Swipe a row left and tap the eye to hide that investment from the chart (`investments.hidden`); the lists and the
+  // numbers under the chart still count it.
+  const hid = new Set(inv.hidden ?? []);
+  const toggleHide = (k: string) => { setFocus(null); setData(x => { const h = x.investments.hidden ?? []; return { investments: { ...x.investments, hidden: h.includes(k) ? h.filter(y => y !== k) : [...h, k] } }; }); };
+  const swipe = (k: string, row: React.ReactNode) => <SwipeRow key={k} hide={{ hidden: hid.has(k), toggle: () => toggleHide(k) }}><div style={{ opacity: hid.has(k) ? 0.45 : 1, transition: 'opacity .2s' }}>{row}</div></SwipeRow>;
+  const cdtShown = open.filter(v => !hid.has('cdt:' + v.c.id)).reduce((a, v) => a + v.value, 0), fundShown = openFunds.filter(v => !hid.has('fund:' + v.f.id)).reduce((a, v) => a + L(v, v.value), 0);
+  const acctShown = accts.filter(a => !hid.has('acct:' + a.id)).reduce((a, x) => a + x.bal, 0);
+  const shownTotal = all.filter(h => !hid.has(h.ticker)).reduce((a, h) => a + h.valueLocal, 0) + cdtShown + fundShown + acctShown;
+  const hiddenCount = all.filter(h => hid.has(h.ticker)).length + open.filter(v => hid.has('cdt:' + v.c.id)).length + openFunds.filter(v => hid.has('fund:' + v.f.id)).length + accts.filter(a => hid.has('acct:' + a.id)).length;
   const trades = [...inv.trades].sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : b.ts - a.ts)).slice(0, 8);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '20px 18px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-        <Donut all={all} total={total} extra={[...(cdtValue > 0 ? [{ key: '_cdt', v: cdtValue, color: groupColor('_cdt') }] : []), ...(fundValue > 0 ? [{ key: '_fund', v: fundValue, color: groupColor('_fund') }] : []), ...(acctValue > 0 ? [{ key: '_acct', v: acctValue, color: groupColor('_acct') }] : [])]} focus={focus} onFocus={setFocus}>
+        <Donut all={all} hide={hid} total={shownTotal} extra={[...(cdtShown > 0 ? [{ key: '_cdt', v: cdtShown, color: groupColor('_cdt') }] : []), ...(fundShown > 0 ? [{ key: '_fund', v: fundShown, color: groupColor('_fund') }] : []), ...(acctShown > 0 ? [{ key: '_acct', v: acctShown, color: groupColor('_acct') }] : [])]} focus={focus} onFocus={setFocus}>
           {focused ? (
             <>
               <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-neutral-700)' }}>{focused.ticker}</span>
@@ -111,9 +121,10 @@ function Portfolio() {
             </>
           ) : (
             <>
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Portfolio value</span>
-              <span style={{ fontSize: fitFont(fmt(total), 154, 28), fontWeight: 700, letterSpacing: '-0.03em', whiteSpace: 'nowrap' }}>{fmt(total)}</span>
-              <span style={{ fontSize: 13, fontWeight: 700, color: gain >= 0 ? UP : DOWN }}>{signed(gain)} · {pctTxt(invested > 0 ? gain / invested : 0)}</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{hiddenCount ? 'Shown in the chart' : 'Portfolio value'}</span>
+              <span style={{ fontSize: fitFont(fmt(shownTotal), 154, 28), fontWeight: 700, letterSpacing: '-0.03em', whiteSpace: 'nowrap' }}>{fmt(shownTotal)}</span>
+              {hiddenCount ? <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{hiddenCount === 1 ? `1 hidden · ${fmt(total - shownTotal)}` : `${hiddenCount} hidden · ${fmt(total - shownTotal)}`}</span>
+                : <span style={{ fontSize: 13, fontWeight: 700, color: gain >= 0 ? UP : DOWN }}>{signed(gain)} · {pctTxt(invested > 0 ? gain / invested : 0)}</span>}
             </>
           )}
         </Donut>
@@ -156,7 +167,7 @@ function Portfolio() {
         <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{all.length === 1 ? '1 stock' : `${all.length} stocks`}</span>
       </div>
       <ListCard>
-        {sorted.map((h, i) => <HoldingRow key={h.ticker} h={h} color={colorOf(all, h.ticker)} last={i === sorted.length - 1} total={total} />)}
+        {sorted.map((h, i) => swipe(h.ticker, <HoldingRow h={h} color={colorOf(all, h.ticker)} last={i === sorted.length - 1} total={total} />))}
         {all.length === 0 && <div style={{ padding: '16px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>No stocks yet. Add your first buy, for example AAPL or VOO, or a Colombian stock from Trii.</div>}
       </ListCard>
       <button onClick={() => openSheet({ name: 'trade', side: 'buy' })} className="hv-acc600 inv-add" style={{ height: 54, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 17, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
@@ -168,7 +179,7 @@ function Portfolio() {
         <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{open.length ? `${fmt(cdtValue)} · ${open.length === 1 ? '1 active' : `${open.length} active`}` : 'Fixed-term deposits'}</span>
       </div>
       <ListCard>
-        {cdts.map((v, i) => <CdtRow key={v.c.id} v={v} last={i === cdts.length - 1} />)}
+        {cdts.map((v, i) => swipe('cdt:' + v.c.id, <CdtRow v={v} last={i === cdts.length - 1} />))}
         {cdts.length === 0 && <div style={{ padding: '16px 0', fontSize: 15, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>No CDTs yet. Add one you already have, or compare popular CDTs from Colombian banks and see what you'd earn.</div>}
       </ListCard>
       <button onClick={() => openSheet({ name: 'cdt', id: null })} className="hv-n200" style={{ height: 54, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 17, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
@@ -180,7 +191,7 @@ function Portfolio() {
         <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{openFunds.length ? `${fmt(fundValue)} · ${openFunds.length === 1 ? '1 fund' : `${openFunds.length} funds`}` : 'FICs, pension and more'}</span>
       </div>
       <ListCard>
-        {funds.map((v, i) => <FundRow key={v.f.id} v={v} local={n => L(v, n)} last={i === funds.length - 1} />)}
+        {funds.map((v, i) => swipe('fund:' + v.f.id, <FundRow v={v} local={n => L(v, n)} last={i === funds.length - 1} />))}
         {funds.length === 0 && <div style={{ padding: '16px 0', fontSize: 15, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>No funds yet. Add a collective investment fund (like a Fiducuenta), a voluntary pension or your cesantías to see them with the rest of your money.</div>}
       </ListCard>
       <button onClick={() => openSheet({ name: 'fund', id: null })} className="hv-n200" style={{ height: 54, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 17, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
@@ -194,7 +205,7 @@ function Portfolio() {
         </div>
         <span style={{ margin: '-6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>They're also in Accounts. Your net worth counts them once.</span>
         <ListCard>
-          {accts.map((a, i) => (
+          {accts.map((a, i) => swipe('acct:' + a.id, (
             <div key={a.id} onClick={() => openSheet({ name: 'acct', id: a.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: `1px solid ${i === accts.length - 1 ? 'transparent' : LINE}`, cursor: 'pointer' }}>
               <AcctBadge photo={a.photo} initial={a.name.trim().charAt(0).toUpperCase()} size={40} radius={12} bg={tint(a.hue)} color={ink(a.hue)} fs={16} bank={a.name} />
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
@@ -206,7 +217,7 @@ function Portfolio() {
                 {(a.earned ?? 0) > 0.5 && <span style={{ fontSize: 12, fontWeight: 700, color: UP, whiteSpace: 'nowrap' }}>{`+${fmt(a.earned!)}`}</span>}
               </div>
             </div>
-          ))}
+          )))}
         </ListCard>
       </>}
 
@@ -304,17 +315,17 @@ function HoldingRow({ h, color, last, total }: { h: Holding; color: string; last
 }
 
 /** Ring of holdings by value; up to 7 named slices, the rest folded into "Other". Tap a slice to see it. */
-function Donut({ all, total, extra = [], focus, onFocus, children }: { all: Holding[]; total: number; extra?: { key: string; v: number; color: string }[]; focus: string | null; onFocus: (t: string | null) => void; children: React.ReactNode }) {
+function Donut({ all, hide, total, extra = [], focus, onFocus, children }: { all: Holding[]; hide: Set<string>; total: number; extra?: { key: string; v: number; color: string }[]; focus: string | null; onFocus: (t: string | null) => void; children: React.ReactNode }) {
   const S = 230, R = 96, W = 20, C = 2 * Math.PI * R, GAP = all.length + extra.length > 1 ? 3 : 0;
   const slices = useMemo(() => {
-    const named = all.filter(h => colorOf(all, h.ticker) !== OTHER).sort((a, b) => a.firstTs - b.firstTs);
-    const rest = all.filter(h => colorOf(all, h.ticker) === OTHER);
+    const named = all.filter(h => colorOf(all, h.ticker) !== OTHER && !hide.has(h.ticker)).sort((a, b) => a.firstTs - b.firstTs);
+    const rest = all.filter(h => colorOf(all, h.ticker) === OTHER && !hide.has(h.ticker));
     const s = named.map(h => ({ key: h.ticker, v: h.valueLocal, color: colorOf(all, h.ticker) }));
     if (rest.length) s.push({ key: '_other', v: rest.reduce((a, h) => a + h.valueLocal, 0), color: OTHER });
     s.push(...extra);
     let at = 0;
     return s.filter(x => x.v > 0).map(x => { const len = total ? (x.v / total) * C : 0, o = { ...x, off: at, len }; at += len; return o; });
-  }, [all, total, extra.map(e => e.v + e.color).join()]);
+  }, [all, total, extra.map(e => e.v + e.color).join(), [...hide].join()]);
   return (
     <div style={{ position: 'relative', width: S, height: S }}>
       <svg width={S} height={S} viewBox={`0 0 ${S} ${S}`} style={{ transform: 'rotate(-90deg)' }} role="img" aria-label="Portfolio by holding">

@@ -430,6 +430,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .swipe-actions svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .swipe-edit { background: var(--color-neutral-200); color: var(--color-text); }
 .swipe-del { background: var(--color-accent); color: #fff; }
+.swipe-hide { background: var(--action); color: var(--action-ink); }
 .swipe-del.ask { width: 146px; }
 @media (prefers-reduced-motion: reduce) { .swipe-row, .swipe-actions button { transition: none; } }
 
