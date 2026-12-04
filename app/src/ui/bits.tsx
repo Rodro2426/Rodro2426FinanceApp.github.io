@@ -5,6 +5,7 @@ import type { Data, Expense } from '../lib/types';
 import { LINE, TEXT, ink, isCustomColor, tint } from '../lib/constants';
 import { catOf, curSymbol, fmt, fxText, initialOf, moneyScale, pocketStats, type PocketStats } from '../lib/derive';
 import { relDay, type Ctx } from '../lib/dates';
+import { AmountField, padText } from './AmountPad';
 import { MoneyInput } from './MoneyInput';
 import { tr } from '../lib/i18n';
 
@@ -88,13 +89,14 @@ export function GhostDanger({ children, onClick }: { children: ReactNode; onClic
 }
 
 /** The big "$ 0" amount field used by add, move, pay and goal sheets. */
-export function BigAmount({ value, onChange, autoFocus, mt = 12 }: { value: string; onChange: (v: string) => void; autoFocus?: boolean; mt?: number }) {
+// Tapping it opens the amount keypad (ui/AmountPad.tsx): the old number stays struck through until Done.
+export function BigAmount({ value, onChange, autoFocus, mt = 12, title = 'Amount', code, symbol = curSymbol() }: { value: string; onChange: (v: string) => void; autoFocus?: boolean; mt?: number; title?: string; code?: string; symbol?: string }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginTop: mt, background: 'var(--surface)', borderRadius: 24, padding: '16px 20px' }}>
-      <span style={{ fontSize: 44, fontWeight: 700, color: 'var(--color-neutral-400)' }}>{curSymbol()}</span>
-      <MoneyInput value={value} onChange={onChange} autoFocus={autoFocus}
-        style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 44, fontWeight: 700, letterSpacing: '-0.03em', color: TEXT, padding: 0, outline: 'none' }} />
-    </div>
+    <AmountField value={value} onChange={onChange} title={title} code={code} symbol={symbol} ariaLabel={title} autoOpen={autoFocus}
+      style={{ width: '100%', display: 'flex', alignItems: 'baseline', gap: 4, marginTop: mt, background: 'var(--surface)', borderRadius: 24, padding: '16px 20px', textAlign: 'left' }}>
+      <span style={{ fontSize: 44, fontWeight: 700, color: 'var(--color-neutral-400)' }}>{symbol}</span>
+      <span style={{ flex: 1, minWidth: 0, fontSize: 44, fontWeight: 700, letterSpacing: '-0.03em', color: value ? TEXT : 'var(--color-neutral-400)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{padText(value, code)}</span>
+    </AmountField>
   );
 }
 

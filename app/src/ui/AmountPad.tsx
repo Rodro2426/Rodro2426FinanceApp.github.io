@@ -19,10 +19,10 @@ const n = (s: string) => Number(s) || 0;
  * struck through with the difference, quick "+" amounts and "As it was". Nothing changes until Done, so erasing by
  * mistake loses nothing. `children` is how the amount shows where it lives; `code` a currency other than the app's.
  */
-export function AmountField({ value, onChange, title, sub, code, symbol, ariaLabel, style, children }: {
-  value: string; onChange: (v: string) => void; title: string; sub?: string; code?: string; symbol: string; ariaLabel: string; style?: CSSProperties; children: ReactNode;
+export function AmountField({ value, onChange, title, sub, code, symbol, ariaLabel, style, autoOpen, children }: {
+  value: string; onChange: (v: string) => void; title: string; sub?: string; code?: string; symbol: string; ariaLabel: string; style?: CSSProperties; autoOpen?: boolean; children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!autoOpen);
   return <>
     <button type="button" aria-label={ariaLabel} aria-haspopup="dialog" onClick={() => setOpen(true)}
       style={{ border: 0, background: 'transparent', padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer', textAlign: 'inherit', ...style }}>{children}</button>

@@ -98,7 +98,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
   return (
     <SheetFrame title={kind === 'income' ? 'Edit income' : 'Edit expense'} action={{ label: 'Save', onClick: save, disabled: cant }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <BigAmount value={amt} onChange={setAmt} mt={6} />
+        <BigAmount value={amt} onChange={setAmt} mt={6} title={kind === 'income' ? 'Income' : 'Expense'} />
         {t.orig && <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>Converted from US${t.orig.amt.toLocaleString('es-CO', { minimumFractionDigits: 2 })} at {fmt(t.orig.rate)}. Changing the amount drops the dollar note.</span>}
         <FieldLabel m="14px 4px 6px">Name of the transaction</FieldLabel>
         <input value={note} onChange={x => setNote(x.target.value)} aria-label="Name of the transaction" style={textInput} />

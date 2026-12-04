@@ -164,7 +164,7 @@ function IncomeForm({ day }: { day?: string }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
-      <BigAmount value={amt} onChange={setAmt} mt={12} />
+      <BigAmount value={amt} onChange={setAmt} mt={12} title="Income" />
       <FieldLabel m="14px 4px 6px">Name of the transaction</FieldLabel>
       <input placeholder="e.g. Freelance, gift, refund" aria-label="Name of the transaction" value={note} onChange={e => setNote(e.target.value)} style={textInput} />
       <DateField value={date} onChange={setDate} today={today} />
@@ -333,13 +333,7 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
   return (
     <>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        {usd
-          ? <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginTop: 10, background: 'var(--surface)', borderRadius: 24, padding: '16px 20px' }}>
-              <span style={{ fontSize: 44, fontWeight: 700, color: 'var(--color-neutral-400)' }}>US$</span>
-              <input type="text" inputMode="decimal" aria-label="Amount in US dollars" placeholder="0.00" value={amt} onChange={e => setAmt(e.target.value.replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1'))}
-                style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 44, fontWeight: 700, letterSpacing: '-0.03em', color: TEXT, padding: 0, outline: 'none' }} />
-            </div>
-          : <BigAmount value={amt} onChange={setAmt} mt={10} />}
+        <BigAmount value={amt} onChange={setAmt} mt={10} {...(usd ? { code: 'USD', symbol: 'US$', title: 'Amount in US dollars' } : { title: 'Expense' })} />
         {canUsd && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '8px 4px 0' }}>
             <span style={{ flex: 1, fontSize: 12, color: 'var(--color-neutral-700)' }}>{usd && v > 0 ? `≈ ${fmt(v)} at ${fmt(rate)} per dollar` : usd ? `1 USD ≈ ${fmt(rate)}` : ''}</span>
