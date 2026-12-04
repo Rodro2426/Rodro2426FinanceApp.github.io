@@ -52,7 +52,8 @@ export default function Accounts() {
           <I.TrendUp size={17} />
         </button>
         <button data-tour="excel" onClick={() => openSheet({ name: 'export', acct: 'all' })} className="hv-n200" style={{ height: 38, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
-          <I.Download size={15} color="oklch(0.5 0.12 150)" />
+          {/* It sits on the cobalt band, so a light mint green (a darker green disappears on the blue). */}
+          <I.Download size={15} color="oklch(0.88 0.15 155)" />
           Excel
         </button>
         </div>

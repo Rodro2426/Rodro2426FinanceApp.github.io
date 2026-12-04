@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { EyeToggle } from '../ui/EyeToggle';
 import { useApp, setUI, openSheet, setData, flash } from '../lib/store';
 import { LINE, TEXT, ink, tint } from '../lib/constants';
-import { curCode, curInfo, fmt, isCOP, num } from '../lib/derive';
+import { curCode, curInfo, curSymbol, fmt, isCOP, num } from '../lib/derive';
 import { formatNumber } from '../lib/currency';
 import { dailyRate, earnsInterest, monthlyRate, perDay as acctPerDay } from '../lib/interest';
 import { earningAccounts } from '../lib/networth';
@@ -119,9 +119,14 @@ function Portfolio() {
         </Donut>
         {focusColor ? <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
           <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{`Color of ${focused!.ticker}`}</span>
-          <div role="radiogroup" aria-label={`Color of ${focused!.ticker}`} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+          <div role="radiogroup" aria-label={`Color of ${focused!.ticker}`} style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 34px)', gap: 10, justifyContent: 'center' }}>
             {PICKABLE.map(([c, name]) => <button key={c} type="button" role="radio" aria-checked={focusColor === c} aria-label={name} onClick={() => pick(c)}
-              style={{ width: 30, height: 30, borderRadius: 999, border: 0, padding: 0, background: c, cursor: 'pointer', boxShadow: focusColor === c ? `0 0 0 2px var(--surface), 0 0 0 4px ${c}` : 'none', transition: 'box-shadow .15s' }} />)}
+              style={{ width: 34, height: 34, borderRadius: 999, border: 0, padding: 0, background: c, cursor: 'pointer', boxShadow: focusColor === c ? `0 0 0 2px var(--surface), 0 0 0 4px ${c}` : 'none', transition: 'box-shadow .15s' }} />)}
+            {/* The last dot opens the system palette (the iOS colour picker on iPhone) for any colour. */}
+            {(() => { const own = !PICKABLE.some(([c]) => c === focusColor); return (
+              <label title="Pick any color" style={{ position: 'relative', width: 34, height: 34, borderRadius: 999, cursor: 'pointer', background: own ? focusColor : 'conic-gradient(#f44, #fd4, #4d6, #4cf, #64f, #f4c, #f44)', boxShadow: own ? `0 0 0 2px var(--surface), 0 0 0 4px ${focusColor}` : 'none' }}>
+                <input type="color" value={focusColor} onChange={e => pick(e.target.value)} aria-label={`Color of ${focused!.ticker}: pick any color`} style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer', border: 0, padding: 0 }} />
+              </label>); })()}
           </div>
         </div> : total > 0 && <span style={{ marginTop: -6, fontSize: 12, color: 'var(--color-neutral-600)' }}>Tap a slice to see it or change its color.</span>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8, width: '100%' }}>
@@ -328,16 +333,25 @@ function Donut({ all, total, extra = [], focus, onFocus, children }: { all: Hold
 function Simulator() {
   const { data: d } = useApp();
   const sim = d.investments.sim || { amt: '10000000', rate: '9.25', months: '12', deposit: '0' };
-  const set = (k: keyof typeof sim) => (v: string) => setData(x => ({ investments: { ...x.investments, sim: { ...sim, [k]: v } } }));
+  // Typing the amount yourself forgets what it was ticked from.
+  const set = (k: 'amt' | 'rate' | 'months' | 'deposit') => (v: string) => setData(x => ({ investments: { ...x.investments, sim: { ...sim, [k]: v, ...(k === 'amt' ? { from: undefined } : {}) } } }));
   const [tip, setTip] = useState<number | null>(null);
-  // "Use my savings": what's in your savings accounts (and any account that earns interest) as the amount, at their
-  // average rate; your bank accounts when there's no savings one. Everything stays editable.
-  const own = d.accounts.filter(a => !a.notMine && a.type !== 'card'), saving = own.filter(a => a.type === 'savings' || earnsInterest(a));
-  const pool = saving.length ? saving : own.filter(a => a.type === 'bank'), saved = pool.reduce((x, a) => x + Math.max(0, a.bal), 0);
-  const earning = pool.filter(a => earnsInterest(a) && a.bal > 0), earningBal = earning.reduce((x, a) => x + a.bal, 0);
-  // The rate over all of it: money in an account without a rate earns 0%.
-  const avgRate = earningBal > 0 ? Math.round(earning.reduce((x, a) => x + a.bal * a.rate!, 0) / saved * 100) / 100 : null;
-  const useMine = () => setData(x => ({ investments: { ...x.investments, sim: { ...sim, amt: String(Math.round(saved)), ...(avgRate ? { rate: String(avgRate) } : {}) } } }));
+  // "Use which accounts": tick any of your accounts or investments to start from; the amount is what they add up to, at
+  // their average yearly rate (money without a rate, like stocks, counts as 0%). Or type your own amount.
+  const [pickOpen, setPickOpen] = useState(false);
+  type Src = { id: string; name: string; value: number; rate?: number; group: string };
+  const srcs: Src[] = [
+    ...d.accounts.filter(a => !a.notMine && a.type !== 'card' && a.bal > 0).map(a => ({ id: 'a:' + a.id, name: a.name, value: a.bal, rate: earnsInterest(a) ? a.rate : undefined, group: 'Accounts' })),
+    ...holdings(d).filter(h => h.valueLocal > 0).map(h => ({ id: 's:' + h.ticker, name: h.ticker, value: h.valueLocal, group: 'Stocks' })),
+    ...cdtsOf(d).map(c => cdtView(c)).filter(v => v.status !== 'closed').map(v => ({ id: 'c:' + v.c.id, name: `CDT ${v.c.bank}`, value: v.value, rate: v.c.rate, group: 'CDTs' })),
+    ...fundsOf(d).map(f => fundView(f)).filter(v => !v.f.closed && v.value > 0).map(v => ({ id: 'f:' + v.f.id, name: v.f.name, value: localValue(d, v.f, v.value), rate: v.f.rate, group: 'Investment funds' }))];
+  const from = (sim.from ?? []).filter(id => srcs.some(x => x.id === id)), picked = srcs.filter(x => from.includes(x.id)), pickedSum = picked.reduce((t, x) => t + x.value, 0);
+  const toggle = (id: string) => {
+    const next = from.includes(id) ? from.filter(x => x !== id) : [...from, id], ps = srcs.filter(x => next.includes(x.id));
+    const total = ps.reduce((t, x) => t + x.value, 0), rated = ps.filter(x => x.rate);
+    const rate = rated.length && total > 0 ? Math.round(rated.reduce((t, x) => t + x.value * x.rate!, 0) / total * 100) / 100 : null;
+    setData(x => ({ investments: { ...x.investments, sim: { ...sim, from: next.length ? next : undefined, ...(next.length ? { amt: String(Math.round(total)), ...(rate ? { rate: String(rate) } : {}) } : {}) } } }));
+  };
 
   const amt = num(sim.amt), ea = num(sim.rate), months = Math.max(1, Math.min(600, Math.round(num(sim.months)) || 1)), dep = num(sim.deposit);
   // Time in months or in years (up to 50); `months` stays the number kept. Switching to years rounds to whole years.
@@ -358,13 +372,34 @@ function Simulator() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {saved > 0 && <button onClick={useMine} className="hv-n200" style={{ border: 0, borderRadius: 18, padding: '12px 16px', background: 'var(--surface)', color: TEXT, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', font: 'inherit' }}>
-        <span style={{ width: 36, height: 36, borderRadius: 999, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'oklch(0.95 0.045 155)', color: 'oklch(0.42 0.09 155)' }}><I.TrendUp size={18} /></span>
-        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <b style={{ fontSize: 15, color: 'var(--brand)' }}>Use my savings</b>
-          <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{avgRate ? `${fmt(saved)} at ${String(avgRate).replace('.', ',')}% E.A. · ${pool.map(a => a.name).join(', ')}` : `${fmt(saved)} · ${pool.map(a => a.name).join(', ')}`}</span>
-        </span>
-      </button>}
+      <div style={{ background: 'var(--surface)', borderRadius: 18 }}>
+        <button onClick={() => setPickOpen(o => !o)} aria-expanded={pickOpen} className="hv-n200" style={{ width: '100%', border: 0, borderRadius: 18, padding: '12px 16px', background: 'transparent', color: TEXT, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', font: 'inherit' }}>
+          <span style={{ width: 36, height: 36, borderRadius: 999, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'oklch(0.95 0.045 155)', color: 'oklch(0.42 0.09 155)' }}><I.TrendUp size={18} /></span>
+          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <b style={{ fontSize: 15, color: 'var(--brand)' }}>Use which accounts</b>
+            <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{picked.length ? `${fmt(pickedSum)} · ${picked.map(x => x.name).join(', ')}` : 'Start from your accounts or investments'}</span>
+          </span>
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style={{ flex: 'none', color: 'var(--color-neutral-600)', transform: pickOpen ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}><path d="M3 5.5L7 9.5L11 5.5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+        {pickOpen && <div style={{ padding: '0 16px 6px' }}>
+          {srcs.map((x, i) => <div key={x.id}>
+            {(i === 0 || srcs[i - 1].group !== x.group) && <span style={{ display: 'block', margin: '10px 0 2px', fontSize: 12, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{x.group}</span>}
+            <button role="checkbox" aria-checked={from.includes(x.id)} onClick={() => toggle(x.id)} style={{ width: '100%', border: 0, borderTop: `1px solid ${LINE}`, padding: '10px 0', background: 'transparent', color: TEXT, font: 'inherit', textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12 }}>
+              <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 8, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: from.includes(x.id) ? 'var(--action)' : 'transparent', boxShadow: from.includes(x.id) ? 'none' : 'inset 0 0 0 2px var(--color-neutral-400)', color: 'var(--action-ink)', transition: 'background .15s' }}>{from.includes(x.id) && <I.Check size={14} sw={3} />}</span>
+              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.name}</span>
+                {x.rate ? <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{`${String(x.rate).replace('.', ',')}% E.A.`}</span> : null}
+              </span>
+              <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(x.value)}</span>
+            </button>
+          </div>)}
+          {/* Last: your own amount, on the keypad (it forgets the ticks). */}
+          <AmountField value={sim.amt} onChange={v => setData(x => ({ investments: { ...x.investments, sim: { ...sim, amt: v, from: undefined } } }))} title="Amount to save" ariaLabel="Or type your own amount" symbol={curSymbol()}
+            style={{ width: '100%', borderTop: `1px solid ${LINE}`, padding: '12px 0', display: 'flex', alignItems: 'center', gap: 12, color: 'var(--brand)', fontSize: 15, fontWeight: 700 }}>
+            <span aria-hidden="true" style={{ width: 24, height: 24, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><I.Plus size={16} sw={2.5} /></span>Or type your own amount
+          </AmountField>
+        </div>}
+      </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 8 }}>
         <label style={{ ...field, gridColumn: '1 / -1' }}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Amount to save</span>
           <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><span style={{ ...inp, width: 'auto', color: 'var(--color-neutral-400)' }}>$</span><MoneyInput value={sim.amt} onChange={set('amt')} ariaLabel="Amount to save" style={inp} /></div></label>

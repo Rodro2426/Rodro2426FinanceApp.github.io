@@ -95,7 +95,7 @@ export interface Fund {
   minAmount?: number; units?: number; notes?: string;
   start: string; moves: FundMove[]; closed?: string;
 }
-export interface Investments { /** Colours picked for the Investments donut: by ticker, or `_cdt`, `_fund`, `_acct` for those groups. */ colors?: Record<string, string>; funds?: Fund[]; cdts?: Cdt[]; trades: Trade[]; quotes: Record<string, Quote>; usdRate: number; usdRateAt: number; /** Units of each currency per US dollar (euros, Mexican pesos…), for apps not in pesos or dollars. */ fxPerUsd?: Record<string, number>; usdManual?: boolean; sim?: { amt: string; rate: string; months: string; deposit: string; /** Time typed and shown in years (`months` is still kept in months). */ years?: boolean } }
+export interface Investments { /** Colours picked for the Investments donut: by ticker, or `_cdt`, `_fund`, `_acct` for those groups. */ colors?: Record<string, string>; funds?: Fund[]; cdts?: Cdt[]; trades: Trade[]; quotes: Record<string, Quote>; usdRate: number; usdRateAt: number; /** Units of each currency per US dollar (euros, Mexican pesos…), for apps not in pesos or dollars. */ fxPerUsd?: Record<string, number>; usdManual?: boolean; sim?: { amt: string; rate: string; months: string; deposit: string; /** Time typed and shown in years (`months` is still kept in months). */ years?: boolean; /** What the amount was ticked from (`a:` account, `s:` stock, `c:` CDT, `f:` fund ids). */ from?: string[] } }
 
 /** A payment back on a debt: money into your account (they paid you) or out of it (you paid them). */
 export interface DebtPay { id: string; ts: number; amt: number; date: string; acct?: string }

@@ -2480,6 +2480,9 @@ Time in years|Tiempo en años
 Count time in|Contar el tiempo en
 Dark green|Verde oscuro
 Tap a slice to see it or change its color.|Toca una parte para verla o cambiar su color.
+Use which accounts|Usar qué cuentas
+Start from your accounts or investments|Parte de tus cuentas o inversiones
+Or type your own amount|O escribe tu propio valor
 `;
 
 export const ES_PATTERNS = `
@@ -3289,4 +3292,5 @@ Paused since {0}. Your pockets are back until you resume it.|En pausa desde el {
 Year {0}|Año {0}
 Month {0}|Mes {0}
 Color of {0}|Color de {0}
+Color of {0}: pick any color|Color de {0}: escoge cualquier color
 `;
