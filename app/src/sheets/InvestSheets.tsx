@@ -8,7 +8,7 @@ import type { Trade } from '../lib/types';
 import { FieldLabel, GhostDanger, PrimaryBtn, Segmented, textInput, Wait } from '../ui/bits';
 import { MoneyInput } from '../ui/MoneyInput';
 import { SheetFrame } from './Sheet';
-import { TickerLogo, fmtNative, fmtQty } from '../screens/Investments';
+import { ChartColor, TickerLogo, fmtNative, fmtQty } from '../screens/Investments';
 
 const UP = 'var(--money-in)';
 const decInput = (v: string) => v.replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1');
@@ -176,6 +176,8 @@ export function HoldingSheet({ ticker }: { ticker: string }) {
         <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>
           Useful for Colombian stocks or funds without a live price. {q?.manual && finnhubKey(d) && <button onClick={useLive} style={{ border: 0, padding: 0, background: 'transparent', color: 'var(--brand)', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Use live price again</button>}
         </span>
+
+        <div style={{ marginTop: 16 }}><ChartColor k={ticker} color={colorOf(all, ticker)} /></div>
 
         <FieldLabel>Trades</FieldLabel>
         <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '2px 16px' }}>

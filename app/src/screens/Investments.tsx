@@ -93,10 +93,8 @@ function Portfolio() {
     : focus === '_fund' ? { ticker: 'Funds', valueLocal: fundValue, gain: fundValue - fundIn, gainPct: fundIn ? (fundValue - fundIn) / fundIn : 0 }
     : focus === '_acct' ? { ticker: 'Accounts', valueLocal: acctValue, gain: acctEarned, gainPct: acctIn > 0 ? acctEarned / acctIn : 0 } : all.find(h => h.ticker === focus);
   const sorted = [...all].sort((a, b) => b.valueLocal - a.valueLocal);
-  // Each slice's colour can be picked (tap it): stocks by ticker, and CDTs, funds and accounts as groups.
+  // Each slice's colour can be picked (ChartColor): a stock in its own screen, CDTs, funds and accounts under their lists here.
   const groupColor = (k: string) => inv.colors?.[k] ?? (k === '_cdt' ? CDT_COLOR : k === '_fund' ? FUND_COLOR : ACCT_COLOR);
-  const focusColor = !focused || !focus ? null : focus.startsWith('_') ? groupColor(focus) : colorOf(all, focus);
-  const pick = (c: string) => focus && setData(x => ({ investments: { ...x.investments, colors: { ...x.investments.colors, [focus]: c } } }));
   // Swipe a row left and tap the eye to hide that investment from the chart (`investments.hidden`); the lists and the
   // numbers under the chart still count it.
   const hid = new Set(inv.hidden ?? []);
@@ -128,18 +126,6 @@ function Portfolio() {
             </>
           )}
         </Donut>
-        {focusColor ? <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{`Color of ${focused!.ticker}`}</span>
-          <div role="radiogroup" aria-label={`Color of ${focused!.ticker}`} style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 34px)', gap: 10, justifyContent: 'center' }}>
-            {PICKABLE.map(([c, name]) => <button key={c} type="button" role="radio" aria-checked={focusColor === c} aria-label={name} onClick={() => pick(c)}
-              style={{ width: 34, height: 34, borderRadius: 999, border: 0, padding: 0, background: c, cursor: 'pointer', boxShadow: focusColor === c ? `0 0 0 2px var(--surface), 0 0 0 4px ${c}` : 'none', transition: 'box-shadow .15s' }} />)}
-            {/* The last dot opens the system palette (the iOS colour picker on iPhone) for any colour. */}
-            {(() => { const own = !PICKABLE.some(([c]) => c === focusColor); return (
-              <label title="Pick any color" style={{ position: 'relative', width: 34, height: 34, borderRadius: 999, cursor: 'pointer', background: own ? focusColor : 'conic-gradient(#f44, #fd4, #4d6, #4cf, #64f, #f4c, #f44)', boxShadow: own ? `0 0 0 2px var(--surface), 0 0 0 4px ${focusColor}` : 'none' }}>
-                <input type="color" value={focusColor} onChange={e => pick(e.target.value)} aria-label={`Color of ${focused!.ticker}: pick any color`} style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer', border: 0, padding: 0 }} />
-              </label>); })()}
-          </div>
-        </div> : total > 0 && <span style={{ marginTop: -6, fontSize: 12, color: 'var(--color-neutral-600)' }}>Tap a slice to see it or change its color.</span>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8, width: '100%' }}>
           {[['Invested', compact(fmt(invested)), TEXT], ['Total return', compact(signed(gain)), gain >= 0 ? UP : DOWN], ['Today', compact(signed(day)), day >= 0 ? UP : DOWN]].map(([l, v, col]) => (
             <div key={l} className="inv-stat" style={{ background: 'var(--color-neutral-100)', borderRadius: 14, padding: '10px 10px', display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
@@ -182,6 +168,7 @@ function Portfolio() {
         {cdts.map((v, i) => swipe('cdt:' + v.c.id, <CdtRow v={v} last={i === cdts.length - 1} />))}
         {cdts.length === 0 && <div style={{ padding: '16px 0', fontSize: 15, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>No CDTs yet. Add one you already have, or compare popular CDTs from Colombian banks and see what you'd earn.</div>}
       </ListCard>
+      {open.length > 0 && <ChartColor k="_cdt" color={groupColor('_cdt')} />}
       <button onClick={() => openSheet({ name: 'cdt', id: null })} className="hv-n200" style={{ height: 54, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 17, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         <I.Plus size={18} sw={2.5} />Add CDT
       </button>
@@ -194,6 +181,7 @@ function Portfolio() {
         {funds.map((v, i) => swipe('fund:' + v.f.id, <FundRow v={v} local={n => L(v, n)} last={i === funds.length - 1} />))}
         {funds.length === 0 && <div style={{ padding: '16px 0', fontSize: 15, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>No funds yet. Add a collective investment fund (like a Fiducuenta), a voluntary pension or your cesantías to see them with the rest of your money.</div>}
       </ListCard>
+      {openFunds.length > 0 && <ChartColor k="_fund" color={groupColor('_fund')} />}
       <button onClick={() => openSheet({ name: 'fund', id: null })} className="hv-n200" style={{ height: 54, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 17, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         <I.Plus size={18} sw={2.5} />Add investment fund
       </button>
@@ -219,6 +207,7 @@ function Portfolio() {
             </div>
           )))}
         </ListCard>
+        <ChartColor k="_acct" color={groupColor('_acct')} note="Only in the Investments chart. Each account keeps its own color in Accounts." />
       </>}
 
       {trades.length > 0 && <>
@@ -236,6 +225,33 @@ function Portfolio() {
           ))}
         </ListCard>
       </>}
+    </div>
+  );
+}
+
+/** The colour an investment (or a group) has in the Investments chart, and only there: a row that opens the colours,
+ *  the last one the system palette (the iOS colour picker on iPhone) for any colour. */
+export function ChartColor({ k, color, note = 'Only its color in the Investments chart' }: { k: string; color: string; note?: string }) {
+  const [open, setOpen] = useState(false);
+  const pick = (c: string) => setData(x => ({ investments: { ...x.investments, colors: { ...x.investments.colors, [k]: c } } }));
+  const own = !PICKABLE.some(([c]) => c === color);
+  return (
+    <div style={{ background: 'var(--surface)', borderRadius: 18 }}>
+      <button onClick={() => setOpen(o => !o)} aria-expanded={open} className="hv-n200" style={{ width: '100%', border: 0, borderRadius: 18, padding: '12px 16px', background: 'transparent', color: TEXT, font: 'inherit', textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 999, flex: 'none', background: color }} />
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <b style={{ fontSize: 15 }}>Chart color</b>
+          <span style={{ fontSize: 12, lineHeight: 1.35, color: 'var(--color-neutral-700)' }}>{note}</span>
+        </span>
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style={{ flex: 'none', color: 'var(--color-neutral-600)', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}><path d="M3 5.5L7 9.5L11 5.5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+      {open && <div role="radiogroup" aria-label="Chart color" style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 30px)', gap: 8, justifyContent: 'center', padding: '4px 16px 16px' }}>
+        {PICKABLE.map(([c, name]) => <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={name} onClick={() => pick(c)}
+          style={{ width: 30, height: 30, borderRadius: 999, border: 0, padding: 0, background: c, cursor: 'pointer', boxShadow: color === c ? `0 0 0 2px var(--surface), 0 0 0 4px ${c}` : 'none', transition: 'box-shadow .15s' }} />)}
+        <label title="Pick any color" style={{ position: 'relative', width: 30, height: 30, borderRadius: 999, cursor: 'pointer', background: own ? color : 'conic-gradient(#f44, #fd4, #4d6, #4cf, #64f, #f4c, #f44)', boxShadow: own ? `0 0 0 2px var(--surface), 0 0 0 4px ${color}` : 'none' }}>
+          <input type="color" value={color} onChange={e => pick(e.target.value)} aria-label="Chart color: pick any color" style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer', border: 0, padding: 0 }} />
+        </label>
+      </div>}
     </div>
   );
 }

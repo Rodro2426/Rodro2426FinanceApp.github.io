@@ -2478,14 +2478,16 @@ Balance by year|Saldo por año
 Tap a bar to see that year.|Toca una barra para ver ese año.
 Time in years|Tiempo en años
 Count time in|Contar el tiempo en
-Dark green|Verde oscuro
-Tap a slice to see it or change its color.|Toca una parte para verla o cambiar su color.
 Use which accounts|Usar qué cuentas
 Start from your accounts or investments|Parte de tus cuentas o inversiones
 Or type your own amount|O escribe tu propio valor
 Hide|Ocultar
 Show|Mostrar
 Shown in the chart|En la gráfica
+Chart color|Color en la gráfica
+Only its color in the Investments chart|Solo su color en la gráfica de Inversiones
+Only in the Investments chart. Each account keeps its own color in Accounts.|Solo en la gráfica de Inversiones. Cada cuenta conserva su propio color en Cuentas.
+Chart color: pick any color|Color en la gráfica: escoge cualquier color
 `;
 
 export const ES_PATTERNS = `
@@ -3294,8 +3296,6 @@ Paused since {0}. Your pockets are back until you resume it.|En pausa desde el {
 {0} years|{0} años
 Year {0}|Año {0}
 Month {0}|Mes {0}
-Color of {0}|Color de {0}
-Color of {0}: pick any color|Color de {0}: escoge cualquier color
 1 hidden · {0}|1 oculta · {0}
 {0} hidden · {1}|{0} ocultas · {1}
 `;
