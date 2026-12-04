@@ -2466,6 +2466,11 @@ Paused|En pausa
 Now it fills up every week. Pick one to fill it up the way you get paid.|Ahora se llena cada semana. Elige una para que se llene como te pagan.
 As it was|Como estaba
 Decimal point|Coma decimal
+Use my savings|Usar mis ahorros
+Time in months|Tiempo en meses
+Monthly deposit|Depósito mensual
+Accounts that earn interest|Cuentas que rentan
+They're also in Accounts. Your net worth counts them once.|También están en Cuentas. Tu patrimonio las cuenta una sola vez.
 `;
 
 export const ES_PATTERNS = `
@@ -3269,4 +3274,6 @@ This {0}|Este {0}
 About {0} in your money|Unos {0} en tu plata
 You have {0} left for {1}, after what you owe.|Te quedan {0} para {1}, después de lo que debes.
 Paused since {0}. Your pockets are back until you resume it.|En pausa desde el {0}. Tus bolsillos vuelven hasta que las reanudes.
+{0} at {1}% E.A. · {2}|{0} al {1}% E.A. · {2}
+{0}% E.A. · {1} a day|{0}% E.A. · {1} al día
 `;

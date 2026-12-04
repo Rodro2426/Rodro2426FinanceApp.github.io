@@ -4,17 +4,24 @@ import type { AssetGroup, Data } from './types';
 import { holdings } from './invest';
 import { cdtTotal, cdtsOf } from './cdt';
 import { debtTotals } from './debts';
+import { earnsInterest } from './interest';
 
 export const groupValue = (g: AssetGroup) => g.items.reduce((a, x) => a + (x.debt ? -x.value : x.value), 0);
 export const groupAssets = (g: AssetGroup) => g.items.filter(x => !x.debt).reduce((a, x) => a + x.value, 0);
 export const groupDebts = (g: AssetGroup) => g.items.filter(x => x.debt).reduce((a, x) => a + x.value, 0);
+
+/** Your accounts that earn interest (% E.A.). Investments shows them with the portfolio, but they are accounts: net worth
+ *  counts them once, as accounts, never again as investments. */
+export const earningAccounts = (d: Data) => d.accounts.filter(a => !a.notMine && earnsInterest(a));
 
 export function investmentsValue(d: Data) {
   const hs = holdings(d);
   const stocks = hs.reduce((a, h) => a + h.valueLocal, 0), stocksIn = hs.reduce((a, h) => a + h.investedLocal, 0);
   const cdts = cdtTotal(d), openCdts = cdtsOf(d).filter(c => !c.closed).length;
   const funds = fundsTotal(d), fundCount = fundsOf(d).filter(f => !f.closed).length;
-  return { stocks, stocksGain: stocks - stocksIn, stocksCount: hs.length, cdts, cdtCount: openCdts, funds, fundCount, total: stocks + cdts + funds };
+  const ea = earningAccounts(d), earning = ea.reduce((a, x) => a + x.bal, 0), earningGain = ea.reduce((a, x) => a + (x.earned || 0), 0);
+  // `earning` is shown beside the investments but left out of `total`: it's already in net worth's accounts.
+  return { stocks, stocksGain: stocks - stocksIn, stocksCount: hs.length, cdts, cdtCount: openCdts, funds, fundCount, earning, earningGain, earningCount: ea.length, total: stocks + cdts + funds };
 }
 
 export interface NetWorth {

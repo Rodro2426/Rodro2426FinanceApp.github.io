@@ -4,15 +4,18 @@ import { useApp, setUI, openSheet, setData, flash } from '../lib/store';
 import { LINE, TEXT, ink, tint } from '../lib/constants';
 import { curCode, curInfo, fmt, isCOP, num } from '../lib/derive';
 import { formatNumber } from '../lib/currency';
-import { dailyRate, monthlyRate } from '../lib/interest';
+import { dailyRate, earnsInterest, monthlyRate, perDay as acctPerDay } from '../lib/interest';
+import { earningAccounts } from '../lib/networth';
 import { OTHER, colorOf, finnhubKey, holdings, perUsd, refreshQuotes, refreshUsdRate, type Holding } from '../lib/invest';
 import { MoneyInput } from '../ui/MoneyInput';
+import { AmountField, padText } from '../ui/AmountPad';
 import { cdtView, cdtsOf, type CdtView } from '../lib/cdt';
 import { CdtBadge } from '../sheets/CdtSheets';
 import { STARS, moneyHidden } from '../lib/privacy';
 import { KIND_LABEL, RISK_LABEL, fundView, fundsOf, localValue, type FundView } from '../lib/funds';
 import { fmtDay } from '../lib/dates';
-import { ListCard, Segmented } from '../ui/bits';
+import { AcctBadge, ListCard, Segmented } from '../ui/bits';
+import { fitFont } from '../ui/charts';
 import * as I from '../ui/icons';
 
 const UP = 'var(--money-in)', DOWN = 'var(--color-accent-700)';
@@ -78,30 +81,35 @@ function Portfolio() {
   const L = (v: FundView, n: number) => localValue(d, v.f, n);
   const fundValue = openFunds.reduce((a, v) => a + L(v, v.value), 0), fundIn = openFunds.reduce((a, v) => a + L(v, v.invested), 0);
   const stockTotal = all.reduce((a, h) => a + h.valueLocal, 0), stockIn = all.reduce((a, h) => a + h.investedLocal, 0);
-  const total = stockTotal + cdtValue + fundValue, invested = stockIn + cdtIn + fundIn;
-  const gain = stockTotal - stockIn + cdtEarned + (fundValue - fundIn), day = all.reduce((a, h) => a + h.dayChangeLocal, 0) + open.reduce((a, v) => a + v.perDay, 0) + openFunds.reduce((a, v) => a + L(v, v.perDay), 0);
+  // Accounts that earn interest are part of the portfolio here; net worth still counts them once, as accounts.
+  const accts = earningAccounts(d).sort((a, b) => b.bal - a.bal), acctValue = accts.reduce((a, x) => a + x.bal, 0), acctEarned = accts.reduce((a, x) => a + (x.earned || 0), 0);
+  // What you put in: the balance less the interest it earned (never below 0, if you took money out after it earned).
+  const acctIn = accts.reduce((a, x) => a + Math.max(0, x.bal - (x.earned || 0)), 0);
+  const total = stockTotal + cdtValue + fundValue + acctValue, invested = stockIn + cdtIn + fundIn + acctIn;
+  const gain = stockTotal - stockIn + cdtEarned + (fundValue - fundIn) + acctEarned, day = all.reduce((a, h) => a + h.dayChangeLocal, 0) + open.reduce((a, v) => a + v.perDay, 0) + openFunds.reduce((a, v) => a + L(v, v.perDay), 0) + accts.reduce((a, x) => a + acctPerDay(x), 0);
   const lastAt = Math.max(0, ...all.map(h => (h.quote && !h.quote.manual ? h.quote.at : 0)));
   const focused = focus === '_cdt' ? { ticker: 'CDTs', valueLocal: cdtValue, gain: cdtEarned, gainPct: cdtIn ? cdtEarned / cdtIn : 0 }
-    : focus === '_fund' ? { ticker: 'Funds', valueLocal: fundValue, gain: fundValue - fundIn, gainPct: fundIn ? (fundValue - fundIn) / fundIn : 0 } : all.find(h => h.ticker === focus);
+    : focus === '_fund' ? { ticker: 'Funds', valueLocal: fundValue, gain: fundValue - fundIn, gainPct: fundIn ? (fundValue - fundIn) / fundIn : 0 }
+    : focus === '_acct' ? { ticker: 'Accounts', valueLocal: acctValue, gain: acctEarned, gainPct: acctIn > 0 ? acctEarned / acctIn : 0 } : all.find(h => h.ticker === focus);
   const sorted = [...all].sort((a, b) => b.valueLocal - a.valueLocal);
   const trades = [...inv.trades].sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : b.ts - a.ts)).slice(0, 8);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '20px 18px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-        <Donut all={all} total={total} extra={[...(cdtValue > 0 ? [{ key: '_cdt', v: cdtValue, color: CDT_COLOR }] : []), ...(fundValue > 0 ? [{ key: '_fund', v: fundValue, color: FUND_COLOR }] : [])]} focus={focus} onFocus={setFocus}>
+        <Donut all={all} total={total} extra={[...(cdtValue > 0 ? [{ key: '_cdt', v: cdtValue, color: CDT_COLOR }] : []), ...(fundValue > 0 ? [{ key: '_fund', v: fundValue, color: FUND_COLOR }] : []), ...(acctValue > 0 ? [{ key: '_acct', v: acctValue, color: ACCT_COLOR }] : [])]} focus={focus} onFocus={setFocus}>
           {focused ? (
             <>
               <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-neutral-700)' }}>{focused.ticker}</span>
-              <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>{fmt(focused.valueLocal)}</span>
+              <span style={{ fontSize: fitFont(fmt(focused.valueLocal), 154, 28), fontWeight: 700, letterSpacing: '-0.03em', whiteSpace: 'nowrap' }}>{fmt(focused.valueLocal)}</span>
               <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{total ? Math.round(focused.valueLocal / total * 100) : 0}% of portfolio</span>
               <span style={{ fontSize: 12, fontWeight: 700, color: focused.gain >= 0 ? UP : DOWN }}>{pctTxt(focused.gainPct)}</span>
             </>
           ) : (
             <>
               <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Portfolio value</span>
-              <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>{fmt(total)}</span>
-              <span style={{ fontSize: 13, fontWeight: 700, color: gain >= 0 ? UP : DOWN }}>{signed(gain)} · {pctTxt(invested ? gain / invested : 0)}</span>
+              <span style={{ fontSize: fitFont(fmt(total), 154, 28), fontWeight: 700, letterSpacing: '-0.03em', whiteSpace: 'nowrap' }}>{fmt(total)}</span>
+              <span style={{ fontSize: 13, fontWeight: 700, color: gain >= 0 ? UP : DOWN }}>{signed(gain)} · {pctTxt(invested > 0 ? gain / invested : 0)}</span>
             </>
           )}
         </Donut>
@@ -163,6 +171,29 @@ function Portfolio() {
         <I.Plus size={18} sw={2.5} />Add investment fund
       </button>
 
+      {accts.length > 0 && <>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, padding: '6px 4px 0' }}>
+          <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Accounts that earn interest</span>
+          <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{fmt(acctValue)}</span>
+        </div>
+        <span style={{ margin: '-6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>They're also in Accounts. Your net worth counts them once.</span>
+        <ListCard>
+          {accts.map((a, i) => (
+            <div key={a.id} onClick={() => openSheet({ name: 'acct', id: a.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: `1px solid ${i === accts.length - 1 ? 'transparent' : LINE}`, cursor: 'pointer' }}>
+              <AcctBadge photo={a.photo} initial={a.name.trim().charAt(0).toUpperCase()} size={40} radius={12} bg={tint(a.hue)} color={ink(a.hue)} fs={16} bank={a.name} />
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}</span>
+                <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{`${String(a.rate).replace('.', ',')}% E.A. · ${fmt(acctPerDay(a))} a day`}</span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(a.bal)}</span>
+                {(a.earned ?? 0) > 0.5 && <span style={{ fontSize: 12, fontWeight: 700, color: UP, whiteSpace: 'nowrap' }}>{`+${fmt(a.earned!)}`}</span>}
+              </div>
+            </div>
+          ))}
+        </ListCard>
+      </>}
+
       {trades.length > 0 && <>
         <div style={{ padding: '6px 4px 0', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Activity</div>
         <ListCard>
@@ -200,6 +231,7 @@ export function TickerLogo({ h, size = 40, color }: { h: { ticker: string; quote
 
 const CDT_COLOR = '#6250d6';
 const FUND_COLOR = '#178a7a';
+const ACCT_COLOR = '#eda100';
 /** One investment fund: its value today (estimated between statements) and the return so far. */
 function FundRow({ v, local, last }: { v: FundView; local: (n: number) => number; last: boolean }) {
   const f = v.f, closed = !!f.closed;
@@ -287,6 +319,14 @@ function Simulator() {
   const sim = d.investments.sim || { amt: '10000000', rate: '9.25', months: '12', deposit: '0' };
   const set = (k: keyof typeof sim) => (v: string) => setData(x => ({ investments: { ...x.investments, sim: { ...sim, [k]: v } } }));
   const [tip, setTip] = useState<number | null>(null);
+  // "Use my savings": what's in your savings accounts (and any account that earns interest) as the amount, at their
+  // average rate; your bank accounts when there's no savings one. Everything stays editable.
+  const own = d.accounts.filter(a => !a.notMine && a.type !== 'card'), saving = own.filter(a => a.type === 'savings' || earnsInterest(a));
+  const pool = saving.length ? saving : own.filter(a => a.type === 'bank'), saved = pool.reduce((x, a) => x + Math.max(0, a.bal), 0);
+  const earning = pool.filter(a => earnsInterest(a) && a.bal > 0), earningBal = earning.reduce((x, a) => x + a.bal, 0);
+  // The rate over all of it: money in an account without a rate earns 0%.
+  const avgRate = earningBal > 0 ? Math.round(earning.reduce((x, a) => x + a.bal * a.rate!, 0) / saved * 100) / 100 : null;
+  const useMine = () => setData(x => ({ investments: { ...x.investments, sim: { ...sim, amt: String(Math.round(saved)), ...(avgRate ? { rate: String(avgRate) } : {}) } } }));
 
   const amt = num(sim.amt), ea = num(sim.rate), months = Math.max(1, Math.min(120, Math.round(num(sim.months)) || 1)), dep = num(sim.deposit);
   const rm = monthlyRate(ea), rd = dailyRate(ea);
@@ -301,15 +341,22 @@ function Simulator() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {saved > 0 && <button onClick={useMine} className="hv-n200" style={{ border: 0, borderRadius: 18, padding: '12px 16px', background: 'var(--surface)', color: TEXT, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', font: 'inherit' }}>
+        <span style={{ width: 36, height: 36, borderRadius: 999, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'oklch(0.95 0.045 155)', color: 'oklch(0.42 0.09 155)' }}><I.TrendUp size={18} /></span>
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <b style={{ fontSize: 15, color: 'var(--brand)' }}>Use my savings</b>
+          <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{avgRate ? `${fmt(saved)} at ${String(avgRate).replace('.', ',')}% E.A. · ${pool.map(a => a.name).join(', ')}` : `${fmt(saved)} · ${pool.map(a => a.name).join(', ')}`}</span>
+        </span>
+      </button>}
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 8 }}>
         <label style={{ ...field, gridColumn: '1 / -1' }}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Amount to save</span>
-          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><span style={{ ...inp, width: 'auto', color: 'var(--color-neutral-400)' }}>$</span><MoneyInput value={sim.amt} onChange={set('amt')} style={inp} /></div></label>
+          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><span style={{ ...inp, width: 'auto', color: 'var(--color-neutral-400)' }}>$</span><MoneyInput value={sim.amt} onChange={set('amt')} ariaLabel="Amount to save" style={inp} /></div></label>
         <label style={field}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Annual return</span>
-          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><input type="text" inputMode="decimal" value={sim.rate} onChange={e => set('rate')(e.target.value.replace(/[^\d.,]/g, ''))} style={inp} /><span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-400)', whiteSpace: 'nowrap' }}>% E.A.</span></div></label>
+          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><AmountField value={sim.rate.replace(',', '.')} onChange={set('rate')} title="Annual return" ariaLabel="Annual return" symbol="" unit={{ steps: [0.25, 0.5, 1], decimals: true, suffix: '% E.A.' }} style={inp}>{padText(sim.rate.replace(',', '.'), undefined, false)}</AmountField><span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-400)', whiteSpace: 'nowrap' }}>% E.A.</span></div></label>
         <label style={field}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Time</span>
-          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><input type="text" inputMode="numeric" value={sim.months} onChange={e => set('months')(e.target.value.replace(/\D/g, ''))} style={inp} /><span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-400)' }}>months</span></div></label>
+          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><AmountField value={sim.months} onChange={set('months')} title="Time" ariaLabel="Time in months" symbol="" unit={{ steps: [1, 6, 12], decimals: false, suffix: 'months' }} style={inp}>{padText(sim.months, undefined, false)}</AmountField><span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-400)' }}>months</span></div></label>
         <label style={{ ...field, gridColumn: '1 / -1' }}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Monthly deposit (optional)</span>
-          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><span style={{ ...inp, width: 'auto', color: 'var(--color-neutral-400)' }}>$</span><MoneyInput value={sim.deposit} onChange={set('deposit')} style={inp} /></div></label>
+          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><span style={{ ...inp, width: 'auto', color: 'var(--color-neutral-400)' }}>$</span><MoneyInput value={sim.deposit} onChange={set('deposit')} ariaLabel="Monthly deposit" style={inp} /></div></label>
       </div>
 
       <div style={{ background: 'oklch(0.95 0.045 155)', borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>

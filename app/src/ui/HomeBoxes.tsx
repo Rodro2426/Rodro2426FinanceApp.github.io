@@ -10,7 +10,7 @@ import { investmentsValue, netWorth } from '../lib/networth';
 import { billsMonth, cardsDue, compareSoFar, lastWeek, paceOf, tagTotals } from '../lib/homeBoxes';
 import { bestStreak, currentStreak, sealedDays } from '../lib/achievements';
 import { HUES, ink, tint, RED, LINE } from '../lib/constants';
-import { Donut, VIZ } from './charts';
+import { Donut, VIZ, fitFont } from './charts';
 import { AcctBadge, Bar, BillBadge, SectionHead } from './bits';
 import { PkIcon } from './PocketIcons';
 import { CoverBreakdown, FreeBreakdown } from './FreeCard';
@@ -112,7 +112,7 @@ function CategoryDonutBox() {
       {rows.length ? <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <Donut slices={slices.map(s => ({ key: s.label, value: s.value, color: s.color }))} size={132} width={15} focus={focus} onFocus={setFocus}>
           <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--color-neutral-700)', maxWidth: 80, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cur ? cur.label : monthName(c.month)}</span>
-          <b style={{ fontSize: 15, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{fmt(cur ? cur.value : total)}</b>
+          <b style={{ fontSize: fitFont(fmt(cur ? cur.value : total), 82, 15), letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{fmt(cur ? cur.value : total)}</b>
           {cur && <span style={{ fontSize: 11.5, color: 'var(--color-neutral-700)' }}>{share(cur.value)}</span>}
         </Donut>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 9 }}>
@@ -266,14 +266,15 @@ function CardsBox() {
 function InvestmentsBox() {
   const { data: d } = useApp();
   const v = investmentsValue(d);
-  const parts = [{ key: 'Stocks', value: v.stocks, color: VIZ.series[0] }, { key: 'CDTs', value: v.cdts, color: VIZ.series[6] }, { key: 'Funds', value: v.funds, color: VIZ.series[2] }].filter(x => x.value > 0);
+  // Accounts that earn interest show here like in Investments, but `v.total` (what net worth adds) leaves them out.
+  const parts = [{ key: 'Stocks', value: v.stocks, color: VIZ.series[0] }, { key: 'CDTs', value: v.cdts, color: VIZ.series[6] }, { key: 'Funds', value: v.funds, color: VIZ.series[2] }, { key: 'Accounts', value: v.earning, color: VIZ.series[3] }].filter(x => x.value > 0);
   return <>
     <SectionHead title="Investments" right="Open" onRight={() => setUI({ page: 'investments' })} />
     <Card onClick={() => setUI({ page: 'investments' })}>
       {parts.length ? <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <Donut slices={parts} size={116} width={13}>
           <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Total</span>
-          <b style={{ fontSize: 14, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{fmt(v.total)}</b>
+          <b style={{ fontSize: fitFont(fmt(v.total + v.earning), 70, 14), letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{fmt(v.total + v.earning)}</b>
         </Donut>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 9 }}>
           {parts.map(p => <LegendRow key={p.key} color={p.color} label={p.key} value={p.value} />)}

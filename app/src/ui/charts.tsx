@@ -276,6 +276,9 @@ export function Pie({ slices, fmt }: { slices: { label: string; value: number; c
 }
 
 /** A ring of slices (like Investments' portfolio ring) with something in the middle. Tap a slice to light it up. */
+/** A font size that fits `text` across a donut's middle (`box` px wide): `max` for short amounts, smaller for long ones. */
+export const fitFont = (text: string, box: number, max: number) => Math.max(9, Math.min(max, Math.floor(box / (text.length * 0.6))));
+
 export function Donut({ slices, size = 150, width = 16, focus, onFocus, children }: { slices: { key: string; value: number; color: string }[]; size?: number; width?: number; focus?: string | null; onFocus?: (k: string | null) => void; children?: ReactNode }) {
   const R = (size - width - 8) / 2, C = 2 * Math.PI * R, total = slices.reduce((a, x) => a + Math.max(0, x.value), 0);
   const live = slices.filter(x => x.value > 0), GAP = live.length > 1 ? 3 : 0;

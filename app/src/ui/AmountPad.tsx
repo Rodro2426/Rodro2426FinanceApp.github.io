@@ -18,20 +18,22 @@ const n = (s: string) => Number(s) || 0;
  * A big amount that opens its own keypad, like sending money with Apple Cash: the number large on top, what it was
  * struck through with the difference, quick "+" amounts and "As it was". Nothing changes until Done, so erasing by
  * mistake loses nothing. `children` is how the amount shows where it lives; `code` a currency other than the app's.
+ * `unit` is for a number that isn't money (a rate, months): its quick steps, whether it has decimals, and its word.
  */
-export function AmountField({ value, onChange, title, sub, code, symbol, ariaLabel, style, autoOpen, children }: {
-  value: string; onChange: (v: string) => void; title: string; sub?: string; code?: string; symbol: string; ariaLabel: string; style?: CSSProperties; autoOpen?: boolean; children: ReactNode;
+export type PadUnit = { steps: number[]; decimals: boolean; suffix: string };
+export function AmountField({ value, onChange, title, sub, code, symbol, ariaLabel, style, autoOpen, unit, children }: {
+  value: string; onChange: (v: string) => void; title: string; sub?: string; code?: string; symbol: string; ariaLabel: string; style?: CSSProperties; autoOpen?: boolean; unit?: PadUnit; children: ReactNode;
 }) {
   const [open, setOpen] = useState(!!autoOpen);
   return <>
     <button type="button" aria-label={ariaLabel} aria-haspopup="dialog" onClick={() => setOpen(true)}
       style={{ border: 0, background: 'transparent', padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer', textAlign: 'inherit', ...style }}>{children}</button>
-    {open && <AmountPad value={value} title={title} sub={sub} code={code} symbol={symbol} onClose={() => setOpen(false)} onDone={v => { onChange(v); setOpen(false); }} />}
+    {open && <AmountPad value={value} title={title} sub={sub} code={code} symbol={symbol} unit={unit} onClose={() => setOpen(false)} onDone={v => { onChange(v); setOpen(false); }} />}
   </>;
 }
 
-function AmountPad({ value, title, sub, code, symbol, onDone, onClose }: { value: string; title: string; sub?: string; code?: string; symbol: string; onDone: (v: string) => void; onClose: () => void }) {
-  const info = infoOf(code ?? getData().settings.currency), cents = info.decimals > 0;
+function AmountPad({ value, title, sub, code, symbol, unit, onDone, onClose }: { value: string; title: string; sub?: string; code?: string; symbol: string; unit?: PadUnit; onDone: (v: string) => void; onClose: () => void }) {
+  const info = infoOf(code ?? getData().settings.currency), cents = unit ? unit.decimals : info.decimals > 0;
   const [draft, setDraft] = useState(value);
   // Until the first key, typing starts a new number (the old one stays struck through below); ⌫ edits the old one.
   const [fresh, setFresh] = useState(true);
@@ -65,7 +67,7 @@ function AmountPad({ value, title, sub, code, symbol, onDone, onClose }: { value
     return () => window.removeEventListener('keydown', key);
   });
   const diff = n(draft) - n(value), changed = !!value && Math.abs(diff) > 0.004;
-  const steps = cents ? [1, 5, 10] : [500, 1000, 5000];
+  const steps = unit?.steps ?? (cents ? [1, 5, 10] : [500, 1000, 5000]);
   const chip: CSSProperties = { height: 34, padding: '0 12px', borderRadius: 999, border: 0, color: 'var(--color-text)', fontSize: 13, fontWeight: 700, cursor: 'pointer' };
   const text = padText(draft, code, false);
   return createPortal(
@@ -83,7 +85,7 @@ function AmountPad({ value, title, sub, code, symbol, onDone, onClose }: { value
           <button onClick={done} style={{ minWidth: 72, height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Done</button>
         </div>
         <div aria-live="polite" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 2, marginTop: 18, fontSize: text.length > 10 ? 40 : 52, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.1 }}>
-          <span style={{ color: 'var(--color-neutral-400)' }}>{symbol}</span><span>{text}</span>
+          <span style={{ color: 'var(--color-neutral-400)' }}>{symbol}</span><span>{text}</span>{unit && <span style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-neutral-700)', marginLeft: 6, letterSpacing: 0 }}>{unit.suffix}</span>}
         </div>
         <div style={{ minHeight: 22, display: 'flex', justifyContent: 'center', gap: 8, marginTop: 4, fontSize: 14 }}>
           {changed && <><s style={{ color: 'var(--color-neutral-700)' }}>{symbol + padText(value, code, false)}</s><b style={{ color: diff > 0 ? 'var(--ok-ink)' : 'var(--color-accent-700)' }}>{(diff > 0 ? '+' : '−') + symbol + padText(round(Math.abs(diff)), code, false)}</b></>}
@@ -93,7 +95,7 @@ function AmountPad({ value, title, sub, code, symbol, onDone, onClose }: { value
           {changed && <button onClick={() => { haptic(); setDraft(value); setFresh(true); }} className="hv-n200 pad-key" style={chip}>As it was</button>}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginTop: 14 }}>
-          {['1', '2', '3', '4', '5', '6', '7', '8', '9', cents ? '.' : '000', '0', '⌫'].map(k => (
+          {['1', '2', '3', '4', '5', '6', '7', '8', '9', cents ? '.' : unit ? '' : '000', '0', '⌫'].map(k => k === '' ? <span key="_" /> : (
             <button key={k} onClick={() => press(k)} aria-label={k === '⌫' ? 'Delete' : k === '.' ? 'Decimal point' : undefined} className="hv-n200 pad-key"
               style={{ height: 54, borderRadius: 16, border: 0, color: 'var(--color-text)', fontSize: 24, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {k === '⌫' ? <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M8 1h15a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8L1 10z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /><path d="M12 6.5l7 7M19 6.5l-7 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg> : k === '.' ? info.dec : k}
