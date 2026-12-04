@@ -2471,6 +2471,15 @@ Time in months|Tiempo en meses
 Monthly deposit|Depósito mensual
 Accounts that earn interest|Cuentas que rentan
 They're also in Accounts. Your net worth counts them once.|También están en Cuentas. Tu patrimonio las cuenta una sola vez.
+years|años
+1 year|1 año
+1 month|1 mes
+Balance by year|Saldo por año
+Tap a bar to see that year.|Toca una barra para ver ese año.
+Time in years|Tiempo en años
+Count time in|Contar el tiempo en
+Dark green|Verde oscuro
+Tap a slice to see it or change its color.|Toca una parte para verla o cambiar su color.
 `;
 
 export const ES_PATTERNS = `
@@ -3276,4 +3285,8 @@ You have {0} left for {1}, after what you owe.|Te quedan {0} para {1}, después 
 Paused since {0}. Your pockets are back until you resume it.|En pausa desde el {0}. Tus bolsillos vuelven hasta que las reanudes.
 {0} at {1}% E.A. · {2}|{0} al {1}% E.A. · {2}
 {0}% E.A. · {1} a day|{0}% E.A. · {1} al día
+{0} years|{0} años
+Year {0}|Año {0}
+Month {0}|Mes {0}
+Color of {0}|Color de {0}
 `;

@@ -123,7 +123,12 @@ export async function refreshUsdRate(force = false, also?: string) {
 /** Categorical slots (validated reference palette), assigned by first-buy order. */
 export const SERIES = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'];
 export const OTHER = '#9b9797';
+/** The colours to pick from for a slice of the Investments donut: the categorical ones above, plus teal. */
+export const PICKABLE: [string, string][] = [[SERIES[0], 'Blue'], [SERIES[1], 'Orange'], [SERIES[2], 'Green'], [SERIES[3], 'Yellow'], [SERIES[4], 'Pink'], [SERIES[5], 'Dark green'], [SERIES[6], 'Purple'], [SERIES[7], 'Red'], ['#178a7a', 'Teal']];
+/** A stock's colour: the one picked for it, else by first-buy order (after the first seven, grey "Other"). */
 export function colorOf(all: Holding[], ticker: string) {
+  const picked = getData().investments.colors?.[ticker];
+  if (picked) return picked;
   const order = [...all].sort((a, b) => a.firstTs - b.firstTs).map(h => h.ticker);
   const i = order.indexOf(ticker);
   return i >= 0 && i < SERIES.length - 1 ? SERIES[i] : OTHER;

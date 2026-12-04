@@ -6,7 +6,7 @@ import { curCode, curInfo, fmt, isCOP, num } from '../lib/derive';
 import { formatNumber } from '../lib/currency';
 import { dailyRate, earnsInterest, monthlyRate, perDay as acctPerDay } from '../lib/interest';
 import { earningAccounts } from '../lib/networth';
-import { OTHER, colorOf, finnhubKey, holdings, perUsd, refreshQuotes, refreshUsdRate, type Holding } from '../lib/invest';
+import { OTHER, PICKABLE, colorOf, finnhubKey, holdings, perUsd, refreshQuotes, refreshUsdRate, type Holding } from '../lib/invest';
 import { MoneyInput } from '../ui/MoneyInput';
 import { AmountField, padText } from '../ui/AmountPad';
 import { cdtView, cdtsOf, type CdtView } from '../lib/cdt';
@@ -92,12 +92,16 @@ function Portfolio() {
     : focus === '_fund' ? { ticker: 'Funds', valueLocal: fundValue, gain: fundValue - fundIn, gainPct: fundIn ? (fundValue - fundIn) / fundIn : 0 }
     : focus === '_acct' ? { ticker: 'Accounts', valueLocal: acctValue, gain: acctEarned, gainPct: acctIn > 0 ? acctEarned / acctIn : 0 } : all.find(h => h.ticker === focus);
   const sorted = [...all].sort((a, b) => b.valueLocal - a.valueLocal);
+  // Each slice's colour can be picked (tap it): stocks by ticker, and CDTs, funds and accounts as groups.
+  const groupColor = (k: string) => inv.colors?.[k] ?? (k === '_cdt' ? CDT_COLOR : k === '_fund' ? FUND_COLOR : ACCT_COLOR);
+  const focusColor = !focused || !focus ? null : focus.startsWith('_') ? groupColor(focus) : colorOf(all, focus);
+  const pick = (c: string) => focus && setData(x => ({ investments: { ...x.investments, colors: { ...x.investments.colors, [focus]: c } } }));
   const trades = [...inv.trades].sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : b.ts - a.ts)).slice(0, 8);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '20px 18px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-        <Donut all={all} total={total} extra={[...(cdtValue > 0 ? [{ key: '_cdt', v: cdtValue, color: CDT_COLOR }] : []), ...(fundValue > 0 ? [{ key: '_fund', v: fundValue, color: FUND_COLOR }] : []), ...(acctValue > 0 ? [{ key: '_acct', v: acctValue, color: ACCT_COLOR }] : [])]} focus={focus} onFocus={setFocus}>
+        <Donut all={all} total={total} extra={[...(cdtValue > 0 ? [{ key: '_cdt', v: cdtValue, color: groupColor('_cdt') }] : []), ...(fundValue > 0 ? [{ key: '_fund', v: fundValue, color: groupColor('_fund') }] : []), ...(acctValue > 0 ? [{ key: '_acct', v: acctValue, color: groupColor('_acct') }] : [])]} focus={focus} onFocus={setFocus}>
           {focused ? (
             <>
               <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-neutral-700)' }}>{focused.ticker}</span>
@@ -113,6 +117,13 @@ function Portfolio() {
             </>
           )}
         </Donut>
+        {focusColor ? <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{`Color of ${focused!.ticker}`}</span>
+          <div role="radiogroup" aria-label={`Color of ${focused!.ticker}`} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+            {PICKABLE.map(([c, name]) => <button key={c} type="button" role="radio" aria-checked={focusColor === c} aria-label={name} onClick={() => pick(c)}
+              style={{ width: 30, height: 30, borderRadius: 999, border: 0, padding: 0, background: c, cursor: 'pointer', boxShadow: focusColor === c ? `0 0 0 2px var(--surface), 0 0 0 4px ${c}` : 'none', transition: 'box-shadow .15s' }} />)}
+          </div>
+        </div> : total > 0 && <span style={{ marginTop: -6, fontSize: 12, color: 'var(--color-neutral-600)' }}>Tap a slice to see it or change its color.</span>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8, width: '100%' }}>
           {[['Invested', compact(fmt(invested)), TEXT], ['Total return', compact(signed(gain)), gain >= 0 ? UP : DOWN], ['Today', compact(signed(day)), day >= 0 ? UP : DOWN]].map(([l, v, col]) => (
             <div key={l} className="inv-stat" style={{ background: 'var(--color-neutral-100)', borderRadius: 14, padding: '10px 10px', display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
@@ -298,7 +309,7 @@ function Donut({ all, total, extra = [], focus, onFocus, children }: { all: Hold
     s.push(...extra);
     let at = 0;
     return s.filter(x => x.v > 0).map(x => { const len = total ? (x.v / total) * C : 0, o = { ...x, off: at, len }; at += len; return o; });
-  }, [all, total, extra.map(e => e.v).join()]);
+  }, [all, total, extra.map(e => e.v + e.color).join()]);
   return (
     <div style={{ position: 'relative', width: S, height: S }}>
       <svg width={S} height={S} viewBox={`0 0 ${S} ${S}`} style={{ transform: 'rotate(-90deg)' }} role="img" aria-label="Portfolio by holding">
@@ -328,7 +339,10 @@ function Simulator() {
   const avgRate = earningBal > 0 ? Math.round(earning.reduce((x, a) => x + a.bal * a.rate!, 0) / saved * 100) / 100 : null;
   const useMine = () => setData(x => ({ investments: { ...x.investments, sim: { ...sim, amt: String(Math.round(saved)), ...(avgRate ? { rate: String(avgRate) } : {}) } } }));
 
-  const amt = num(sim.amt), ea = num(sim.rate), months = Math.max(1, Math.min(120, Math.round(num(sim.months)) || 1)), dep = num(sim.deposit);
+  const amt = num(sim.amt), ea = num(sim.rate), months = Math.max(1, Math.min(600, Math.round(num(sim.months)) || 1)), dep = num(sim.deposit);
+  // Time in months or in years (up to 50); `months` stays the number kept. Switching to years rounds to whole years.
+  const years = !!sim.years, yrs = Math.round(months / 12);
+  const setUnit = (y: boolean) => setData(x => ({ investments: { ...x.investments, sim: { ...sim, years: y || undefined, ...(y ? { months: String(Math.max(1, yrs) * 12) } : {}) } } }));
   const rm = monthlyRate(ea), rd = dailyRate(ea);
   const rows: { m: number; money: number; interest: number; bal: number }[] = [];
   let bal = amt, money = amt;
@@ -337,7 +351,10 @@ function Simulator() {
   const field = { background: 'var(--surface)', borderRadius: 14, padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 } as const;
   const inp = { border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none', minWidth: 0, width: '100%' } as const;
   const MONEY = '#2a78d6', INTEREST = '#1baf7a';
-  const sel = tip != null ? rows[tip] : null;
+  // Long runs draw one bar per year.
+  const byYear = years || months > 120, bars = byYear ? rows.filter(r => r.m % 12 === 0 || r.m === months) : rows;
+  const sel = tip != null ? bars[tip] ?? null : null;
+  const when = (m: number) => (byYear ? `Year ${Math.ceil(m / 12)}` : `Month ${m}`);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -354,13 +371,17 @@ function Simulator() {
         <label style={field}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Annual return</span>
           <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><AmountField value={sim.rate.replace(',', '.')} onChange={set('rate')} title="Annual return" ariaLabel="Annual return" symbol="" unit={{ steps: [0.25, 0.5, 1], decimals: true, suffix: '% E.A.' }} style={inp}>{padText(sim.rate.replace(',', '.'), undefined, false)}</AmountField><span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-400)', whiteSpace: 'nowrap' }}>% E.A.</span></div></label>
         <label style={field}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Time</span>
-          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><AmountField value={sim.months} onChange={set('months')} title="Time" ariaLabel="Time in months" symbol="" unit={{ steps: [1, 6, 12], decimals: false, suffix: 'months' }} style={inp}>{padText(sim.months, undefined, false)}</AmountField><span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-400)' }}>months</span></div></label>
+          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><AmountField value={years ? String(yrs) : sim.months} onChange={v => set('months')(years ? String(Math.round(num(v) * 12)) : v)} title="Time" ariaLabel={years ? 'Time in years' : 'Time in months'} symbol="" unit={years ? { steps: [1, 5, 10], decimals: false, suffix: 'years' } : { steps: [1, 6, 12], decimals: false, suffix: 'months' }} style={inp}>{padText(years ? String(yrs) : sim.months, undefined, false)}</AmountField>
+            {/* Months or years: two quiet words where the unit was, the one in use darker. */}
+            <span role="radiogroup" aria-label="Count time in" style={{ display: 'flex', gap: 8, flex: 'none' }}>
+              {([[false, 'months'], [true, 'years']] as const).map(([y, w]) => <button key={w} type="button" role="radio" aria-checked={years === y} onClick={() => setUnit(y)} style={{ border: 0, padding: '6px 0', margin: '-6px 0', background: 'transparent', font: 'inherit', fontSize: 14, fontWeight: 700, color: years === y ? 'var(--color-neutral-700)' : 'var(--color-neutral-300)', cursor: 'pointer', transition: 'color .15s' }}>{w}</button>)}
+            </span></div></label>
         <label style={{ ...field, gridColumn: '1 / -1' }}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Monthly deposit (optional)</span>
           <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><span style={{ ...inp, width: 'auto', color: 'var(--color-neutral-400)' }}>$</span><MoneyInput value={sim.deposit} onChange={set('deposit')} ariaLabel="Monthly deposit" style={inp} /></div></label>
       </div>
 
       <div style={{ background: 'oklch(0.95 0.045 155)', borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 15, fontWeight: 600, color: 'oklch(0.42 0.09 155)' }}>You'd have after {months === 1 ? '1 month' : `${months} months`}</span>
+        <span style={{ fontSize: 15, fontWeight: 600, color: 'oklch(0.42 0.09 155)' }}>You'd have after {years ? (yrs === 1 ? '1 year' : `${yrs} years`) : months === 1 ? '1 month' : `${months} months`}</span>
         <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: 'oklch(0.3 0.07 155)' }}>{fmt(final.bal)}</span>
         <span style={{ fontSize: 13, color: 'oklch(0.42 0.09 155)' }}>{fmt(final.money)} of your money + <b>{fmt(final.interest)}</b> in interest</span>
       </div>
@@ -376,25 +397,25 @@ function Simulator() {
 
       <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '16px 14px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-          <span style={{ fontSize: 15, fontWeight: 700 }}>Balance by month</span>
+          <span style={{ fontSize: 15, fontWeight: 700 }}>{byYear ? 'Balance by year' : 'Balance by month'}</span>
           <span style={{ display: 'flex', gap: 10, fontSize: 11, fontWeight: 600, color: 'var(--color-neutral-700)' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: MONEY }} />Your money</span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: INTEREST }} />Interest</span>
           </span>
         </div>
         <div style={{ minHeight: 34, fontSize: 12, color: 'var(--color-neutral-700)' }}>
-          {sel ? <>Month {sel.m}: <b style={{ color: TEXT }}>{fmt(sel.bal)}</b> · {fmt(sel.money)} yours + {fmt(sel.interest)} interest</> : 'Tap a bar to see that month.'}
+          {sel ? <>{when(sel.m)}: <b style={{ color: TEXT }}>{fmt(sel.bal)}</b> · {fmt(sel.money)} yours + {fmt(sel.interest)} interest</> : byYear ? 'Tap a bar to see that year.' : 'Tap a bar to see that month.'}
         </div>
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: rows.length > 36 ? 1 : 2, height: 150 }}>
-          {rows.map((r, i) => (
-            <button key={r.m} onClick={() => setTip(tip === i ? null : i)} aria-label={`Month ${r.m}: ${fmt(r.bal)}`}
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: bars.length > 36 ? 1 : 2, height: 150 }}>
+          {bars.map((r, i) => (
+            <button key={r.m} onClick={() => setTip(tip === i ? null : i)} aria-label={`${when(r.m)}: ${fmt(r.bal)}`}
               style={{ flex: 1, minWidth: 0, height: '100%', border: 0, padding: 0, background: 'transparent', cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 2, opacity: tip != null && tip !== i ? 0.45 : 1 }}>
               <span style={{ display: 'block', height: `${(r.interest / max) * 100}%`, background: INTEREST, borderRadius: '4px 4px 0 0', minHeight: r.interest > 0 ? 2 : 0, flexShrink: 0 }} />
               <span style={{ display: 'block', height: `${(r.money / max) * 100}%`, background: MONEY, borderRadius: r.interest > 0 ? 0 : '4px 4px 0 0', flexShrink: 0 }} />
             </button>
           ))}
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--color-neutral-600)' }}><span>Month 1</span><span>Month {months}</span></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--color-neutral-600)' }}><span>{when(byYear ? 12 : 1)}</span><span>{when(months)}</span></div>
       </div>
       <button onClick={() => setData(x => ({ investments: { ...x.investments, sim: { amt: '10000000', rate: '9.25', months: '12', deposit: '0' } } }))} style={{ alignSelf: 'center', border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Reset to example</button>
     </div>
