@@ -203,7 +203,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 
 /* Brand lockup shown behind the content when pulling down at the top. */
 .brand-reveal {
-  position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 6px); z-index: 0;
+  position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 6px); z-index: 2;
   display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
   opacity: 0; transform: translateY(-40px) scale(.86); transform-origin: 50% 0; will-change: opacity, transform;
 }
@@ -541,6 +541,14 @@ input[style*="var(--surface)"], textarea[style*="var(--surface)"], select[style*
 
 /* The logo shown when you pull down at the top (pockets-mark.svg; the dark-mode rule swaps in the light version). */
 .brand-flower { display: block; width: 58px; height: 58px; }
+/* Friends' pull-down shows only the logo's gold coin, in front of the cobalt band; let go past it and it stays, spinning,
+   with the page held below it until the reload is done (App.tsx `ptr`). */
+.brand-coin { display: block; width: 58px; height: 58px; clip-path: circle(11.8px at 29px 23px); transform-origin: 29px 23px; }
+.brand-reveal.holding { opacity: 1 !important; transform: none !important; transition: opacity .2s ease, transform .3s var(--ease-drawer); }
+.brand-reveal.holding .brand-coin { animation: coin-spin .9s linear infinite; }
+.brand-reveal.letgo { transition: opacity .25s ease, transform .35s var(--ease-drawer); }
+@keyframes coin-spin { to { transform: rotateY(360deg); } }
+@media (prefers-reduced-motion: reduce) { .brand-reveal.holding .brand-coin { animation: pulse 1.2s ease-in-out infinite; } }
 
 /* ---------------- First-time setup (screens/Setup.tsx) ---------------- */
 /* Its colours: dark by default, light with the app's light theme. The ground is the page colour, so the iPhone's top bar matches it. */

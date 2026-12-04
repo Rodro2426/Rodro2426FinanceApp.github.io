@@ -169,6 +169,18 @@ export default function App() {
     b.style.opacity = String(t);
     b.style.transform = `translateY(${Math.min(0, pull * 0.45 - 40)}px) scale(${0.86 + 0.14 * t})`;
   };
+  // Let go past the logo and it stays, spinning like a coin, with the page held below it while Friends reloads (at least
+  // a moment, so it never just flickers); then it fades and the page goes back up.
+  const [ptr, setPtr] = useState<'idle' | 'hold' | 'letgo'>('idle');
+  const reload = async () => {
+    haptic(); setPtr('hold');
+    const t0 = Date.now();
+    await refreshSocial();
+    await new Promise(r => setTimeout(r, Math.max(0, 800 - (Date.now() - t0))));
+    const b = brand.current;
+    if (b) { b.style.opacity = '0'; b.style.transform = 'translateY(-40px) scale(0.86)'; }
+    setPtr('letgo'); setTimeout(() => setPtr('idle'), 400);
+  };
 
   // Run scheduled income/bills and build notifications whenever data changes,
   // when the app comes back to the foreground, and once a minute (to catch midnight).
@@ -348,17 +360,17 @@ export default function App() {
     <div className={desk ? 'shell desk' : 'shell'} data-nav={nav.current}>
       {desk && <TopBar tabs={TABS} />}
       <div className="main">
-      {ui.tab === 'social' && <div ref={brand} className="brand-reveal" aria-hidden="true">
-        <img className="brand-flower" src="./pockets-mark.svg" alt="" width={58} height={58} />
-        <span className="wordmark">Pockets</span>
+      {ui.tab === 'social' && <div ref={brand} className={`brand-reveal${ptr === 'hold' ? ' holding' : ptr === 'letgo' ? ' letgo' : ''}`} aria-hidden="true">
+        {/* Only the logo's gold coin (styles.css .brand-coin); it spins while Friends reloads. */}
+        <img className="brand-coin" src="./pockets-mark.svg" alt="" width={58} height={58} />
       </div>}
       {/* The current tab, plus the one sliding beside it while you swipe (see ui/swipe.ts). Each is keyed by its tab and listed
           in tab order, so when a swipe ends and the two swap roles React only changes their styles: nothing is redrawn from scratch
           (that redraw made letting go of a swipe stutter). */}
       {TABS.filter(([t]) => t === ui.tab || t === peek?.tab).map(([t]) => t === ui.tab
         ? <div key={t} ref={scroll} onScroll={t === 'social' ? onScroll : undefined} onTouchStart={() => { pulled.current = 0; }}
-            onTouchEnd={() => { if (t === 'social' && pulled.current > 84) { haptic(); refreshSocial(); } pulled.current = 0; }} className="noscroll scroller" style={{ flex: 1, minHeight: 0, position: 'relative', zIndex: 1 }}>
-            <div className={`scroll-body ${tabAnim.current}`} style={{ padding: `var(--top) 18px calc(var(--tb) + 100px)`, boxSizing: 'border-box' }}><TabView tab={t} live /></div>
+            onTouchEnd={() => { if (t === 'social' && pulled.current > 84 && ptr === 'idle') reload(); pulled.current = 0; }} className="noscroll scroller" style={{ flex: 1, minHeight: 0, position: 'relative', zIndex: 1 }}>
+            <div className={`scroll-body ${tabAnim.current}`} style={{ padding: `var(--top) 18px calc(var(--tb) + 100px)`, boxSizing: 'border-box', ...(t === 'social' ? { transform: ptr === 'hold' ? 'translateY(64px)' : undefined, transition: 'transform .35s var(--ease-drawer)' } : {}) }}><TabView tab={t} live /></div>
           </div>
         : <div key={t} ref={peekRef} aria-hidden="true" className="noscroll scroller" style={{ position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none', transform: `translateX(${peek!.side * 100}%)` }}>
             <div className="scroll-body" style={{ padding: `var(--top) 18px calc(var(--tb) + 100px)`, boxSizing: 'border-box' }}><TabView tab={t} /></div>
