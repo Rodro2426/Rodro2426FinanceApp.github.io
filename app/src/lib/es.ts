@@ -1340,6 +1340,33 @@ Your name, photo, colors and this tour again. The gear on top has the rest: back
 Replay this tour anytime from Profile.|Repite este recorrido cuando quieras desde Perfil.
 End tour|Terminar recorrido
 App tour|Recorrido de la app
+A quick tour of POCKETS|Un recorrido rápido por POCKETS
+The few things you need to start. Nothing you have is changed.|Lo poco que necesitas para empezar. No se cambia nada de lo tuyo.
+Your income is split into pockets, one for each kind of spending: food, transport, going out… Each one fills up again every week or every 15 days.|Tu ingreso se reparte en bolsillos, uno para cada tipo de gasto: comida, transporte, salidas… Cada uno se llena de nuevo cada semana o cada 15 días.
+Your income is split into pockets, one for each kind of spending: food, transport, going out… Each one fills up again on the 1st of every month.|Tu ingreso se reparte en bolsillos, uno para cada tipo de gasto: comida, transporte, salidas… Cada uno se llena de nuevo el 1 de cada mes.
+What’s left in your pockets. Its bar turns from blue to yellow and red as you spend. Swipe it to see today, the week or the month.|Lo que te queda en tus bolsillos. Su barra pasa de azul a amarillo y rojo mientras gastas. Deslízalo para ver hoy, la semana o el mes.
+The P|La P
+On, Home counts only what’s in your pockets. Off, it counts all your money. Tap it to switch.|Encendida, Inicio cuenta solo lo que hay en tus bolsillos. Apagada, cuenta toda tu plata. Tócala para cambiar.
+Spent or got paid? Tap + and log it: amount, category, pocket and account. The pocket goes down right away.|¿Gastaste o te pagaron? Toca + y regístralo: monto, categoría, bolsillo y cuenta. El bolsillo baja de una vez.
+Spent or got paid? Click Add and log it: amount, category, pocket and account. The pocket goes down right away.|¿Gastaste o te pagaron? Haz clic en Agregar y regístralo: monto, categoría, bolsillo y cuenta. El bolsillo baja de una vez.
+Money left over, or too little|Te sobró o te faltó
+Tap a pocket. If money is left, move it to another pocket or a goal. If it’s in red, Cover it takes money from the pockets that still have some.|Toca un bolsillo. Si te sobra, pásalo a otro bolsillo o a una meta. Si está en rojo, Cubrirlo toma plata de los bolsillos que todavía tienen.
+Three gestures|Tres gestos
+Swipe a transaction to the left to edit or delete it. Swipe from the left edge of the screen to go back. The eye hides your amounts.|Desliza un movimiento a la izquierda para editarlo o borrarlo. Desliza desde el borde izquierdo de la pantalla para volver. El ojo oculta tus montos.
+Click a transaction to edit or delete it. Esc closes what’s open. The eye on top hides your amounts.|Haz clic en un movimiento para editarlo o borrarlo. Esc cierra lo que está abierto. El ojo de arriba oculta tus montos.
+Each tab explains itself the first time you open it. Replay this tour anytime from Profile.|Cada pestaña se explica sola la primera vez que la abres. Repite este recorrido cuando quieras desde Perfil.
+What’s this for?|¿Para qué sirve esto?
+Got it|Entendido
+Your banks, cash and cards with what they have now. Paying with a credit card doesn’t lower your bank until you pay the card. If a balance doesn’t match your bank, open the account and tap Adjust balance. Is a card someone else’s? Turn on This card isn’t mine.|Tus bancos, efectivo y tarjetas con lo que tienen ahora. Pagar con tarjeta de crédito no baja tu banco hasta que pagas la tarjeta. Si un saldo no coincide con tu banco, abre la cuenta y toca Ajustar saldo. ¿Una tarjeta es de otra persona? Activa Esta tarjeta no es mía.
+Your budget|Tu presupuesto
+Your monthly income and the pockets it fills. Tap a pocket to change its amount or how often it fills up.|Tu ingreso del mes y los bolsillos que llena. Toca un bolsillo para cambiar cuánto tiene o cada cuánto se llena.
+What repeats every month|Lo que se repite cada mes
+Your salary, bills and subscriptions. Each one can move the money by itself on its day, or only remind you so you log it yourself.|Tu salario, gastos fijos y suscripciones. Cada uno puede mover la plata solo en su día, o solo recordarte para que lo registres tú.
+Where your money went|A dónde se fue tu plata
+Your spending by category, pocket and #tag, and how this week compares to the last. Tap a category to see its expenses.|Tus gastos por categoría, bolsillo y #etiqueta, y cómo va esta semana frente a la anterior. Toca una categoría para ver sus gastos.
+Write down who owes whom, even without an account. With an account, share a trip: everyone adds what they paid and POCKETS says who pays whom.|Anota quién le debe a quién, incluso sin cuenta. Con cuenta, comparte un viaje: cada uno agrega lo que pagó y POCKETS dice quién le paga a quién.
+A new month|Un mes nuevo
+Each month starts with a short plan: how last month went, this month’s income and your pockets. It takes a minute, and you can change anything later in Budget.|Cada mes empieza con un plan corto: cómo te fue el mes pasado, el ingreso de este mes y tus bolsillos. Toma un minuto, y puedes cambiar todo después en Presupuesto.
 Anyone with your key can add expenses to your Pockets and see your pocket names, so keep it to yourself. If it leaks, turn this off and on again to get a new one.|Cualquiera con tu clave puede agregar gastos a tu Pockets y ver los nombres de tus bolsillos, así que no la compartas. Si se filtra, desactiva esto y vuelve a activarlo para tener una nueva.
 Add Pockets to your Home Screen|Agrega Pockets a tu pantalla de inicio
 It opens full screen like an app. You create your account there, once.|Se abre en pantalla completa como una app. Ahí creas tu cuenta, una sola vez.

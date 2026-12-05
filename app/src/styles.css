@@ -587,6 +587,8 @@ input[style*="var(--surface)"], textarea[style*="var(--surface)"], select[style*
 .guided-ring { padding: 3px; background: conic-gradient(from var(--gt-a), #8ea6ff, #7a68b8, #d9cdea, #2f4fe0, #8ea6ff); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); box-sizing: border-box; animation: gt-turn 6s linear infinite; }
 @keyframes gt-turn { to { --gt-a: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .guided-ring { animation: none; } }
+/* Banners sit over Home's top card and would hide what the tour points at. */
+body:has(.guided) .banner { display: none !important; }
 
 /* Streak ("Stamp of the month", ui/Streak.tsx). */
 .stamp-day { aspect-ratio: 1; min-height: 36px; border: 0; border-radius: 11px; padding: 0; font: inherit; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--color-text) 6%, transparent); color: var(--color-neutral-700); cursor: pointer; transition: transform .12s ease, background-color .2s; -webkit-tap-highlight-color: transparent; }

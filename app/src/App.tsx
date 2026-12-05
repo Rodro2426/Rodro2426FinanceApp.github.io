@@ -40,6 +40,7 @@ import Welcome from './screens/Welcome';
 import { ArrivalVeil } from './ui/ArrivalVeil';
 import InstallGuide, { isInstalled, shouldShowInstallGuide } from './screens/InstallGuide';
 import Setup from './screens/Setup';
+import FirstTip from './ui/FirstTip';
 import GuidedTour from './screens/GuidedTour';
 import Investments from './screens/Investments';
 import ReportPage, { ReportsIndex } from './screens/Reports';
@@ -439,6 +440,7 @@ export default function App() {
       {ui.setup && <Setup />}
       {ui.guide && <GuidedTour />}
       {ui.monthChange && <MonthChange mode={ui.monthChange} />}
+      <FirstTip />
       <ArrivalVeil />
       {ui.install && <InstallGuide fromProfile={ui.install === 'profile'} onClose={() => setUI({ install: false })} />}
       <CropperHost />

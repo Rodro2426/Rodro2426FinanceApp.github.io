@@ -7,24 +7,22 @@ import { useDesk } from '../ui/Desk';
 import type { Tab } from '../lib/types';
 
 interface Stop { title: string; text: string; target?: string; tab?: Tab; desk?: string }
+// A short tour of Home only: what a pocket is and the few things everyone needs. Every other tab explains itself the
+// first time it opens (ui/FirstTip.tsx).
 const STOPS: Stop[] = [
-  { title: 'A quick tour of Pockets', text: 'A look at the main parts of the app. Nothing you have is changed.' },
-  { title: 'Safe to spend', text: 'What’s left in all your pockets this week. It turns green, yellow or red as you spend, and starts over every Monday. After the tour, swipe it to see today or the month.', target: '[data-tour="safe"]', tab: 'home' },
-  { title: 'Add an expense', text: 'Spent or got paid? Tap + and log it in seconds: amount, category, pocket and account.', desk: 'Spent or got paid? Click Add and log it in seconds: amount, category, pocket and account.', target: '[data-tour="add"]', tab: 'home' },
-  { title: 'Your pockets', text: 'Weekly budgets for each kind of spending. Tap one to see what you spent, or move leftovers to another pocket or a goal.', target: '[data-tour="pocket"]', tab: 'home' },
-  { title: 'Accounts', text: 'Your banks, cash and cards with their balances. Investments and the Excel export live here too.', target: '[data-tour="tab-accounts"]', tab: 'accounts' },
-  { title: 'Budget', text: 'Your monthly income and how it’s split into pockets and savings goals.', target: '[data-tour="income"]', tab: 'budget' },
-  { title: 'Insights', text: 'Where your money goes: by category, pocket and #tag, with reports, and how any week went.', target: '[data-tour="tab-insights"]', tab: 'insights' },
-  { title: 'Every month', text: 'Your salary, bills and subscriptions repeat on their day, with reminders before they’re due.', target: '[data-tour="add-schedule"]', tab: 'calendar' },
-  { title: 'Friends & trips', text: 'Debts with one person, and trips where everyone adds what they paid and Pockets settles up.', target: '[data-tour="tab-social"]', tab: 'social' },
-  { title: 'Your profile', text: 'Your name, photo, colors and this tour again. The gear on top has the rest: backups, notifications, Apple Pay.', target: '[data-tour="profile"]', tab: 'home' },
-  { title: 'You’re ready', text: 'Replay this tour anytime from Profile.' }
+  { title: 'A quick tour of POCKETS', text: 'The few things you need to start. Nothing you have is changed.' },
+  { title: 'Your pockets', text: 'Your income is split into pockets, one for each kind of spending: food, transport, going out… Each one fills up again every week or every 15 days.', target: '[data-tour="pocket"]', tab: 'home' },
+  { title: 'Safe to spend', text: 'What’s left in your pockets. Its bar turns from blue to yellow and red as you spend. Swipe it to see today, the week or the month.', target: '[data-tour="safe"]', tab: 'home' },
+  { title: 'The P', text: 'On, Home counts only what’s in your pockets. Off, it counts all your money. Tap it to switch.', target: '[data-tour="p"]', tab: 'home' },
+  { title: 'Add an expense', text: 'Spent or got paid? Tap + and log it: amount, category, pocket and account. The pocket goes down right away.', desk: 'Spent or got paid? Click Add and log it: amount, category, pocket and account. The pocket goes down right away.', target: '[data-tour="add"]', tab: 'home' },
+  { title: 'Money left over, or too little', text: 'Tap a pocket. If money is left, move it to another pocket or a goal. If it’s in red, Cover it takes money from the pockets that still have some.', target: '[data-tour="pocket"]', tab: 'home' },
+  { title: 'Three gestures', text: 'Swipe a transaction to the left to edit or delete it. Swipe from the left edge of the screen to go back. The eye hides your amounts.', desk: 'Click a transaction to edit or delete it. Esc closes what’s open. The eye on top hides your amounts.' },
+  { title: 'You’re ready', text: 'Each tab explains itself the first time you open it. Replay this tour anytime from Profile.' }
 ];
 
 /** The same stops when every pocket is set up by the month. */
 const MONTHLY: Record<string, Partial<Stop>> = {
-  'Safe to spend': { text: 'What’s left in all your pockets this month. It turns green, yellow or red as you spend, and starts over on the 1st. After the tour, swipe it to see today or the week.' },
-  'Your pockets': { text: 'Monthly budgets for each kind of spending. Tap one to see what you spent, or move leftovers to another pocket or a goal.' }
+  'Your pockets': { text: 'Your income is split into pockets, one for each kind of spending: food, transport, going out… Each one fills up again on the 1st of every month.' }
 };
 
 interface Box { x: number; y: number; w: number; h: number }

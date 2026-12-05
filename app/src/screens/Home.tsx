@@ -477,7 +477,7 @@ function PButton({ size = 34, corner }: { size?: number; corner?: boolean }) {
   const { data: d } = useApp(), on = !d.settings.homeAll;
   const flip = () => { setData(x => ({ settings: { ...x.settings, homeAll: on || undefined } })); flash(on ? 'Counting all your money' : 'Counting with your pockets'); };
   return (
-    <button onClick={flip} aria-pressed={on} aria-label="Count with your pockets" className="pr97"
+    <button data-tour="p" onClick={flip} aria-pressed={on} aria-label="Count with your pockets" className="pr97"
       style={{ ...(corner ? { position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)' } as const : {}), width: size, height: size, flex: 'none', borderRadius: 999, border: 0, padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: `rgba(255,255,255,${on ? 0.22 : 0.1})`, transition: 'background .2s' }}>
       <PMark h={Math.round(size * 0.56)} coin={on} />
     </button>
