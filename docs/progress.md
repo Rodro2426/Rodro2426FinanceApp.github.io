@@ -162,3 +162,13 @@ Nothing right now. Scheduled reminders and the Face ID lock were confirmed on th
   - Sample-data pocket names show in Spanish on Home but in English in the Budget edit boxes (they're stored data).
 - Add Spanish lines for any new text (the translator leaves unknown text in English).
 - Possibly add a "not mine" note on the Home recent list for expenses paid with someone else's card.
+- Apple design guidelines (HIG) check, Dec 2026. Quick ones first:
+  1. Pinch zoom is blocked: `maximum-scale=1` in `app/index.html`. Apple asks that text can grow to 200%. Remove it and check inputs don't auto-zoom (they're already 16px).
+  2. Smallest text: Apple's minimum is 11 pt; about 48 places use `fontSize: 11` and one goes below. Raise the important ones (amounts, dates) to 12–13.
+  3. Small tap targets: Apple wants 44×44 pt (28×28 at least). E.g. the "×" to remove a debt payment is 30×30 (`DebtSheets.tsx`). Grow the hit area, not the look.
+  4. `confirm()` pop-ups (8 places) use the browser's plain dialog, and several aren't translated: `DebtSheets.tsx`, `TripExtras.tsx`, `Social.tsx` (delete debt, remove friend, delete/leave trip, delete message). Wrap them in `tr()`, or better a POCKETS sheet with Cancel and a red Delete (Apple: destructive is never the main button).
+  - Bigger ones (show screenshots before shipping):
+  5. Body text is a fixed 15px; Apple's default is 17 pt and it should follow the iPhone's text size (Dynamic Type, `-apple-system-body` in CSS).
+  6. Contrast at least 4.5:1 (7:1 for small text) in light and dark, including user-picked backgrounds; check the grey texts.
+  7. Don't use colour alone: an over-budget pocket in red should also get an icon or a word.
+  8. Charts: familiar tick steps (0, 5, 10…) and start at 0 when zero means something (`ui/charts.tsx`).
