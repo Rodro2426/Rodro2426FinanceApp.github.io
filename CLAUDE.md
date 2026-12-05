@@ -11,6 +11,7 @@ More context lives in `docs/`:
 - `docs/progress.md`: what's done, what's waiting on the owner, ideas for next.
 - `docs/decisions.md`: key choices and why.
 - `docs/gotchas.md`: bugs already hit, fragile areas, things that look wrong but aren't.
+- `docs/native-app.md`: what the iPhone doesn't let a web app do, and what to change when Pockets becomes a real App Store app. Add to it whenever a new limit shows up.
 - `docs/firestore.rules`: a copy of the Firestore security rules published in the Firebase console.
 
 The root `README.md` is the original Claude Design handoff note (`chats/` and `project/` hold that prototype). It does not document the app.

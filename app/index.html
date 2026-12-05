@@ -45,6 +45,12 @@
     } catch (e) {}
   </script>
   <div id="root"></div>
+  <!-- iPhone web apps can't lock rotation (iOS ignores the manifest's "portrait"), so a phone turned sideways shows this
+       over the app instead of a squashed layout. Shown only by the landscape-phone rule in styles.css (.upright). -->
+  <div class="upright" role="status">
+    <svg width="40" height="64" viewBox="0 0 40 64" aria-hidden="true"><rect x="2" y="2" width="36" height="60" rx="9" fill="none" stroke="currentColor" stroke-width="3.5" /><path d="M15 9h10" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" /></svg>
+    <b>Turn your phone upright</b>
+  </div>
   <script type="module" src="./src/main.tsx"></script>
 </body>
 </html>

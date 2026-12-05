@@ -23,6 +23,7 @@ Bugs already hit, approaches that failed, and fragile areas. Read this before to
 - **Don't round money with `Math.round` unless the amount is surely in pesos.** Use `roundAmt` (whole pesos, or cents in other currencies). Card payments in euros used to drop the cents.
 - **Sheets are locked sideways** (`.sheet-panel` has `overflow-x: hidden; touch-action: pan-x pan-y` in `styles.css`). Before, one element a bit too wide (an iPhone date box) let the whole sheet slide and zoom. Date boxes also need `appearance: none` (set globally for `input[type=date]`), or iOS keeps its own wider size.
 - **Inputs need a font size of at least 16px**, or iOS zooms in when they're focused.
+- **Rotation can't be locked on iPhone.** iOS ignores the manifest's `"orientation": "portrait"` (Android honours it), so a phone turned sideways (`(orientation: landscape) and (max-height: 500px) and (pointer: coarse)`) shows the `.upright` cover from `index.html` over everything (z-index 5000). It lives outside `#root` so it works before React loads. iPads and computers never see it. See `native-app.md`.
 - **The keyboard resizes the visual viewport.** `main.tsx` sets `--app-h` and the `kb` class, and the tab bar hides while typing. Don't use `100vh`.
 - **Desktop CSS** uses `:not(.page)` to keep sheet scroll bodies working; there was a specificity fight with `.page` scroll bodies.
 

@@ -1,0 +1,43 @@
+# When Pockets becomes a real app
+
+Pockets is a home-screen web app (PWA) today. This is the list of things to change if it becomes a real App Store app.
+Add to it whenever the iPhone stops a web app from doing something.
+
+## Things the iPhone doesn't let a web app do
+
+| Today (web app) | Where it lives | In a real app |
+|---|---|---|
+| **Rotation can't be locked.** iOS ignores the manifest's `"orientation": "portrait"`, so a sideways phone shows a "Turn your phone upright" cover. Android does lock. (2026-12-05) | `.upright` in `index.html` and `styles.css` | Portrait only, set once in the project. Delete the cover. |
+| **The Face ID lock is a passkey**, because a web app can't call Face ID. It only hides the app and doesn't encrypt anything. | `lib/lock.ts`, `ui/LockScreen.tsx` | Real Face ID (LocalAuthentication), and data kept in the encrypted keychain or file storage. |
+| **Reminders need a server.** The phone works out the next 35 days, uploads them to the Cloudflare Worker, and its cron sends Web Push every 5 minutes. They only work after installing to the home screen (iOS 16.4+) and allowing them. If the app isn't opened for 35 days, they stop. | `lib/reminders.ts`, `lib/push.ts`, `public/sw.js`, `cloudflare/pockets-push.js` | Local notifications scheduled on the phone, with no server, exactly on time and with buttons ("Paid", "Remind me later"). Server push (APNs) only for friends and trips. |
+| **Scheduled money moves and interest only run when the app is opened.** | `lib/schedule.ts`, `lib/interest.ts`, `lib/cdt.ts` (called from `App.tsx`) | Background refresh can apply them even if the app isn't opened. |
+| **Apple Pay purchases go through a Shortcut and the Worker inbox**, because a Shortcut can't sign in to Firebase. The inbox key is the only lock. | `decisions.md` (Apple Pay, quick add), Worker `/q/<key>/…` | An App Intent: the "Transaction" automation calls Pockets directly. No inbox, no key. |
+| **Haptics are only a short tick**, using a hidden iOS 18 switch, and only during a tap. | `ui/haptic.ts` | Real haptics of any kind (success, warning, soft, heavy). |
+| **The status bar color is read only at start-up**, so it can't follow sheets or light/dark while the app runs. | `index.html`, `gotchas.md` (status bar) | The status bar is controlled per screen. |
+| **Our own number keypad**, because the iPhone web keyboard is hard to control (comma vs. point, zoom under 16px). | `ui/AmountPad.tsx` | Can stay (it's liked), but the system keypad becomes an option. |
+| **Friends and trips poll** for news, because Firestore lite has no live updates. | `lib/social.ts`, `decisions.md` | Live listeners or a silent push when something changes. |
+| **Installing takes several steps** (Safari, Share, Add to Home Screen) with our own guide, and Safari always gets the website first. | `screens/InstallGuide.tsx`, `lib/handoff.ts` | One tap in the App Store. Delete the install guide and most of `handoff.ts`. |
+| **New versions load by checking `version.json`** and reloading, because home-screen apps can keep old builds. | `lib/update.ts`, `vite.config.ts` | App Store updates (and maybe a "new version" notice). |
+| **Data lives in IndexedDB**, which iOS can wipe if the phone runs out of space. That's why backup to file and cloud sync matter. | `lib/store.ts` | The app's own storage, which iOS doesn't wipe, plus iCloud backup. |
+| **Pull to refresh is hand-made.** | `App.tsx` (`ptr`), `styles.css` `.brand-coin` | The system's pull to refresh, or keep the coin. |
+
+## Things only possible in a real app (ideas)
+
+- Home Screen and Lock Screen widgets: "safe to spend today", the next bill.
+- A Live Activity during a trip or vacation.
+- Siri and Spotlight: "add an expense of 20 thousand".
+- Bill cards in Apple Wallet.
+
+## Choices made for "free and web" to look at again
+
+- **Keys inside the app** (Finnhub, GIPHY, the Firebase config). They're public today, by choice. In the App Store they're easy to pull out, so stock prices and GIFs should go through our own server.
+- **Firebase Spark (free plan)** and the **Cloudflare Worker** stand in for server functions. A real app with more users may need Blaze (paid) or one server for push, quick add and prices.
+- **One code for phone and computer.** The website (`site/`) and the desktop version can stay web. Decide whether the app is native (Swift) or this same code inside a native shell (Capacitor), which reuses almost everything.
+
+## App Store requirements to plan for
+
+- Apple Developer account: about 99 USD a year.
+- **Sign in with Apple:** since we offer Google sign-in, Apple asks for an equally private option. Sign in with Apple is the usual answer.
+- **Deleting the account inside the app:** already done (`DeleteAccountBlock` in `sheets/MoneySheets.tsx`).
+- A privacy policy page, and the "nutrition label" of what data we collect (Colombian law: Ley 1581 de 2012; see `security-review.md`).
+- App review: it must feel like an app and not a website in a frame. The widgets and Face ID help.

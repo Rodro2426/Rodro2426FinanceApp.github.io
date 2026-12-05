@@ -1012,6 +1012,7 @@ Useful for Colombian stocks or funds without a live price.|Útil para acciones c
 Use live price again|Volver al precio en vivo
 Trades|Operaciones
 Tap to delete|Toca para eliminar
+Turn your phone upright|Pon el celular vertical
 Delete|Eliminar
 Delete?|¿Eliminar?
 Live prices off|Precios en vivo apagados
