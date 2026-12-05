@@ -39,6 +39,9 @@ export default function GuidedTour() {
   const monthly = d.pockets.length > 0 && d.pockets.every(p => p.period === 'month');
   const desk = useDesk();
   const [i, setI] = useState(0);
+  // Which way the person is going: a stop this screen doesn't have is skipped that way (Back must not jump forward).
+  const dir = useRef(1);
+  const move = (d: number) => { dir.current = d; setI(n => Math.min(STOPS.length - 1, Math.max(0, n + d))); };
   const [box, setBox] = useState<Box | null>(null);
   const card = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
   const s = { ...STOPS[i], ...(monthly ? MONTHLY[STOPS[i].title] : {}) }, last = i === STOPS.length - 1, first = i === 0;
@@ -59,9 +62,11 @@ export default function GuidedTour() {
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    // A part this person's screen doesn't have (e.g. no pockets yet): move on.
-    const skip = setTimeout(() => { if (!found) setI(n => Math.min(STOPS.length - 1, n + 1)); }, 1400);
-    return () => { cancelAnimationFrame(raf); clearTimeout(t); clearTimeout(skip); };
+    // A part this screen doesn't have at all (no pockets, no P in "Just the month"): skip it at once; one that's there
+    // but never comes into view: skip it after a moment.
+    const gone = setTimeout(() => { if (!document.querySelector(s.target!)) move(dir.current); }, !s.tab || ui.tab === s.tab ? 0 : 250);
+    const skip = setTimeout(() => { if (!found) move(dir.current); }, 1400);
+    return () => { cancelAnimationFrame(raf); clearTimeout(t); clearTimeout(gone); clearTimeout(skip); };
   }, [i]);
 
   // Each card opens out of a pill, then its words fade in.
@@ -74,7 +79,7 @@ export default function GuidedTour() {
   }, [i, !!box]);
 
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); if (e.key === 'ArrowRight' || e.key === 'Enter') setI(n => Math.min(STOPS.length - 1, n + 1)); if (e.key === 'ArrowLeft') setI(n => Math.max(0, n - 1)); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); if (e.key === 'ArrowRight' || e.key === 'Enter') move(1); if (e.key === 'ArrowLeft') move(-1); };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, []);
@@ -109,8 +114,8 @@ export default function GuidedTour() {
           <div style={{ marginTop: 14, display: 'flex', alignItems: 'center', justifyContent: hole ? 'space-between' : 'center', gap: 10 }}>
             {hole && <span aria-hidden="true" style={{ display: 'flex', gap: 5 }}>{STOPS.slice(1, -1).map((_, k) => <i key={k} style={{ width: k === i - 1 ? 16 : 6, height: 6, borderRadius: 3, background: k === i - 1 ? 'var(--su-accent)' : 'var(--su-dot)', transition: 'width .3s' }} />)}</span>}
             <span style={{ display: 'flex', gap: 8 }}>
-              {!first && !last && <button onClick={() => setI(i - 1)} style={btn(false)}>Back</button>}
-              <button onClick={() => (last ? close() : setI(i + 1))} className="pr97" style={btn(true)}>{first ? 'Start' : last ? 'Done' : 'Next'}</button>
+              {!first && !last && <button onClick={() => move(-1)} style={btn(false)}>Back</button>}
+              <button onClick={() => (last ? close() : move(1))} className="pr97" style={btn(true)}>{first ? 'Start' : last ? 'Done' : 'Next'}</button>
             </span>
           </div>
           {!last && <button onClick={close} style={{ display: 'block', margin: '10px auto 0', border: 0, background: 'transparent', color: 'var(--su-soft)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>{first ? 'Not now' : 'End tour'}</button>}
