@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react';
 import { setData, useApp } from '../lib/store';
 import { useDesk } from './Desk';
 
-const TIPS: Record<string, { title: string; text: string }> = {
+const TIPS: Record<string, { title: string; text: string; more?: string }> = {
   accounts: { title: 'Your accounts', text: 'Your banks, cash and cards with what they have now. Paying with a credit card doesn’t lower your bank until you pay the card. If a balance doesn’t match your bank, open the account and tap Adjust balance. Is a card someone else’s? Turn on This card isn’t mine.' },
   budget: { title: 'Your budget', text: 'Your monthly income and the pockets it fills. Tap a pocket to change its amount or how often it fills up.' },
-  calendar: { title: 'What repeats every month', text: 'Your salary, bills and subscriptions. Each one can move the money by itself on its day, or only remind you so you log it yourself.' },
+  calendar: { title: 'What repeats every month', text: 'Your salary, bills and subscriptions. Each one can move the money by itself on its day, or only remind you so you log it yourself.', more: 'Tap a day to see what you spent and received that day.' },
   insights: { title: 'Where your money went', text: 'Your spending by category, pocket and #tag, and how this week compares to the last. Tap a category to see its expenses.' },
   social: { title: 'Friends & trips', text: 'Write down who owes whom, even without an account. With an account, share a trip: everyone adds what they paid and POCKETS says who pays whom.' },
   month: { title: 'A new month', text: 'Each month starts with a short plan: how last month went, this month’s income and your pockets. It takes a minute, and you can change anything later in Budget.' }
@@ -39,6 +39,7 @@ export default function FirstTip() {
       <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--su-accent)' }}>What’s this for?</div>
       <div style={{ marginTop: 2, fontSize: 17, fontWeight: 800, letterSpacing: '-0.01em' }}>{tip.title}</div>
       <div style={{ marginTop: 6, fontSize: 15, lineHeight: 1.45, color: 'var(--su-soft)' }}>{tip.text}</div>
+      {tip.more && <div style={{ marginTop: 8, fontSize: 15, lineHeight: 1.45, color: 'var(--su-soft)' }}>{tip.more}</div>}
       <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end' }}>
         <button onClick={seen} className="pr97" style={{ height: 36, padding: '0 18px', borderRadius: 14, border: 0, background: 'var(--su-accent)', color: 'var(--su-on-accent)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Got it</button>
       </div>

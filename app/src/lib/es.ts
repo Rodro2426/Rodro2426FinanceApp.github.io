@@ -1357,6 +1357,7 @@ Click a transaction to edit or delete it. Esc closes what’s open. The eye on t
 Each tab explains itself the first time you open it. Replay this tour anytime from Profile.|Cada pestaña se explica sola la primera vez que la abres. Repite este recorrido cuando quieras desde Perfil.
 What’s this for?|¿Para qué sirve esto?
 Got it|Entendido
+Tap a day to see what you spent and received that day.|Toca un día para ver lo que gastaste y recibiste ese día.
 Your banks, cash and cards with what they have now. Paying with a credit card doesn’t lower your bank until you pay the card. If a balance doesn’t match your bank, open the account and tap Adjust balance. Is a card someone else’s? Turn on This card isn’t mine.|Tus bancos, efectivo y tarjetas con lo que tienen ahora. Pagar con tarjeta de crédito no baja tu banco hasta que pagas la tarjeta. Si un saldo no coincide con tu banco, abre la cuenta y toca Ajustar saldo. ¿Una tarjeta es de otra persona? Activa Esta tarjeta no es mía.
 Your budget|Tu presupuesto
 Your monthly income and the pockets it fills. Tap a pocket to change its amount or how often it fills up.|Tu ingreso del mes y los bolsillos que llena. Toca un bolsillo para cambiar cuánto tiene o cada cuánto se llena.
