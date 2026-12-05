@@ -24,7 +24,7 @@ Add to it whenever the iPhone stops a web app from doing something.
 ## Things only possible in a real app (ideas)
 
 - Home Screen and Lock Screen widgets: "safe to spend today", the next bill.
-- A Live Activity during a trip or vacation.
+- **A Live Activity in the Dynamic Island and on the Lock Screen** (owner's request, 2026-12-05): what's safe to spend today, live, always in view. During a vacation or trip, the trip's budget left (in its currency). A bill due today could show there too.
 - Siri and Spotlight: "add an expense of 20 thousand".
 - Bill cards in Apple Wallet.
 
