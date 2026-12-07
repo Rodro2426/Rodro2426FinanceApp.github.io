@@ -16,7 +16,8 @@ import { SheetHost } from '../sheets/Sheet';
 import { EditPocketSheet } from '../sheets/PocketSheets';
 import { ScheduleSheet } from '../sheets/ScheduleSheets';
 import { Fill } from '../ui/bits';
-import { ink, tint } from '../lib/constants';
+import { HUES, hexOfColor, ink, isCustomColor, tint } from '../lib/constants';
+import { HuePicker } from '../ui/HuePicker';
 import { MoneyInput } from '../ui/MoneyInput';
 import { glyph } from '../ui/PocketIcons';
 import { tr } from '../lib/i18n';
@@ -277,12 +278,18 @@ function CardStep({ onDone }: { onDone: () => void }) {
   const [f, setF] = useKept('card:form', empty);
   // Cards added in this step (they're saved right away, so "Add another" can follow).
   const [added, setAdded] = useKept<string[]>('card:added', []);
+  // Personalize: the card's logo (a photo or its website's logo) and its colour.
+  const nextHue = () => HUES[getData().accounts.length % HUES.length];
+  const [hue, setHue] = useKept('card:hue', nextHue);
+  const [photo, setPhoto] = useKept<string | null>('card:photo', null);
+  const [custom, setCustom] = useKept('card:custom', false);
   const set = (k: keyof typeof f) => (v: string) => setF(x => ({ ...x, [k]: v }));
   const add = () => {
     if (!f.name.trim()) return;
-    setData(x => ({ accounts: [...x.accounts, makeCard(x, f.name, num(f.owed), num(f.limit), num(f.cut), num(f.pay))] }));
-    setAdded(a => [...a, f.name.trim()]); setF(empty);
+    setData(x => ({ accounts: [...x.accounts, { ...makeCard(x, f.name, num(f.owed), num(f.limit), num(f.cut), num(f.pay)), hue, photo }] }));
+    setAdded(a => [...a, f.name.trim()]); setF(empty); setPhoto(null); setCustom(false); setHue(nextHue());
   };
+  const base = isCustomColor(hue) ? hexOfColor(hue) : `oklch(0.56 0.14 ${hue})`;
   const save = () => { if (yes) { add(); kept.set('card:form', empty); } onDone(); };
   const nameBox = useRef<HTMLInputElement>(null);
   const day = (k: 'cut' | 'pay', label: string, ph: string) => (
@@ -294,8 +301,11 @@ function CardStep({ onDone }: { onDone: () => void }) {
     <Big>Do you have a credit card?</Big>
     <Sub>Pockets keeps track of what you owe on each card and reminds you before the pay-by day.</Sub>
     {/* The card itself, filling in as you type. */}
-    <div className="mc-cal" aria-hidden="true" style={{ marginTop: 20, aspectRatio: '1.586', maxWidth: 320, width: '100%', alignSelf: 'center', borderRadius: 20, padding: 18, boxSizing: 'border-box', background: 'linear-gradient(135deg, #c94f4f 0%, #6b3434 55%, #2a1616 100%)', boxShadow: '0 18px 40px rgba(0,0,0,.45)', display: 'flex', flexDirection: 'column' }}>
-      <span style={{ width: 38, height: 28, borderRadius: 6, background: 'linear-gradient(135deg, #f2c76e, #b8913f)' }} />
+    <div className="mc-cal" aria-hidden="true" style={{ marginTop: 20, aspectRatio: '1.586', maxWidth: 320, width: '100%', alignSelf: 'center', borderRadius: 20, padding: 18, boxSizing: 'border-box', background: `linear-gradient(135deg, ${base} 0%, color-mix(in oklab, ${base} 55%, black) 55%, color-mix(in oklab, ${base} 22%, black) 100%)`, boxShadow: '0 18px 40px rgba(0,0,0,.45)', display: 'flex', flexDirection: 'column', transition: 'background .25s' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <span style={{ width: 38, height: 28, borderRadius: 6, background: 'linear-gradient(135deg, #f2c76e, #b8913f)' }} />
+        {photo && <Logo src={photo} name={f.name || 'Card'} size={36} />}
+      </div>
       <span style={{ flex: 1 }} />
       <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.name.trim() || added[added.length - 1] || 'Visa'}</span>
       <span style={{ marginTop: 2, fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>{num(f.limit) > 0 ? fmt(num(f.limit)) : '•••• •••• •••• 4242'}</span>
@@ -313,6 +323,13 @@ function CardStep({ onDone }: { onDone: () => void }) {
       <Label>What you owe today</Label>
       <Money value={f.owed} onChange={set('owed')} label="What you owe today" />
       <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>{day('cut', 'Cutoff day', '25')}{day('pay', 'Pay-by day', '10')}</div>
+      <button onClick={() => setCustom(c => !c)} aria-expanded={custom} style={{ marginTop: 16, alignSelf: 'flex-start', height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: custom ? MINT : 'rgba(255,255,255,0.1)', color: custom ? DEEP : INK, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>{custom ? 'Done personalizing' : 'Personalize: logo and color'}</button>
+      {custom && <>
+        <OwnLogo name={f.name.trim() || 'your card'} photo={photo} onPhoto={setPhoto} />
+        {photo && <button onClick={() => setPhoto(null)} style={{ alignSelf: 'flex-start', padding: '4px 2px', border: 0, background: 'transparent', color: SOFT, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Remove logo</button>}
+        <Label>Card color</Label>
+        <HuePicker value={hue} onChange={setHue} label="Card color" />
+      </>}
       <Btn ghost onClick={add} disabled={!f.name.trim()} style={{ marginTop: 16 }}>Add and add another</Btn>
     </>}
     <Gap />

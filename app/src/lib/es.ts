@@ -2550,6 +2550,10 @@ bill|servicio
 income|ingreso
 Someone else pays it · just a reminder|Lo paga otra persona · solo te avisa
 The day before and on the day|El día antes y el mismo día
+Personalize: logo and color|Personalizar: logo y color
+Done personalizing|Listo
+Card color|Color de la tarjeta
+your card|tu tarjeta
 `;
 
 export const ES_PATTERNS = `
