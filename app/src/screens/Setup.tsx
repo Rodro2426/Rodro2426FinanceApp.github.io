@@ -46,9 +46,11 @@ export default function Setup() {
   const { data: d } = useApp();
   const [step, setStep] = useState<Step>(() => { const s = getData().settings.setupStep as Step | undefined; return s && STEPS.includes(s) ? s : 'hello'; });
   const scroller = useRef<HTMLDivElement>(null);
+  // A bill or pocket form open inside a step: only its own Cancel shows, not Back or Skip.
+  const [form, setForm] = useState(false);
   useEffect(() => { setData(x => (x.settings.setupStep === step ? {} : { settings: { ...x.settings, setupStep: step } })); }, [step]);
 
-  const go = (to: Step) => { setStep(to); scroller.current?.scrollTo(0, 0); };
+  const go = (to: Step) => { setStep(to); setForm(false); scroller.current?.scrollTo(0, 0); };
   const next = () => go(STEPS[Math.min(STEPS.length - 1, STEPS.indexOf(step) + 1)]);
   // Going back keeps what was saved: each step shows its answers again (useKept) and saving it again updates them.
   useState(() => kept.clear());
@@ -74,9 +76,9 @@ export default function Setup() {
               {qs.map((s, i) => <div key={s} style={{ flex: 1, height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.2)', overflow: 'hidden' }}><div className="mc-fill" style={{ height: '100%', background: '#fff', transform: `scaleX(${i <= at ? 1 : 0})` }} /></div>)}
             </div>}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 36 }}>
-              {canBack && step !== 'hello' ? <button onClick={back} aria-label="Back" style={iconBtn}>‹</button> : <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.16em', color: 'rgba(255,255,255,0.85)' }}>POCKETS</span>}
+              {canBack && step !== 'hello' && !form ? <button onClick={back} aria-label="Back" style={iconBtn}>‹</button> : <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.16em', color: 'rgba(255,255,255,0.85)' }}>POCKETS</span>}
               <span style={{ flex: 1 }} />
-              {asking && <button onClick={next} style={{ ...iconBtn, width: 'auto', padding: '0 14px', fontSize: 14, fontWeight: 700 }}>Skip</button>}
+              {asking && !form && <button onClick={next} style={{ ...iconBtn, width: 'auto', padding: '0 14px', fontSize: 14, fontWeight: 700 }}>Skip</button>}
             </div>
           </div>
           <div key={step} className="mc-step" style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingTop: 18 }}>
@@ -85,8 +87,8 @@ export default function Setup() {
             {step === 'account' && <AccountStep onDone={next} />}
             {step === 'card' && <CardStep onDone={next} />}
             {step === 'income' && <IncomeStep onDone={next} />}
-            {step === 'bills' && <BillsStep onDone={next} />}
-            {step === 'pockets' && <PocketsStep onDone={next} />}
+            {step === 'bills' && <BillsStep onDone={next} onForm={setForm} />}
+            {step === 'pockets' && <PocketsStep onDone={next} onForm={setForm} />}
             {step === 'split' && <SplitStep onDone={next} />}
             {step === 'done' && <Done name={name} onFinish={finish} />}
           </div>
@@ -381,10 +383,11 @@ const toTop = () => { document.querySelector('.setup.story')?.scrollTo(0, 0); };
 
 /** Fixed bills: ideas in groups (or your own); tapping one opens the app's full bill form in the story's look, and
  *  saving it comes back here with it in the list. */
-function BillsStep({ onDone }: { onDone: () => void }) {
+function BillsStep({ onDone, onForm }: { onDone: () => void; onForm: (open: boolean) => void }) {
   const { data: d } = useApp();
   const [open, setOpen] = useState<null | { id: string | null; kind?: ScheduleKind; seed?: { name: string; cat?: string; sub?: string } }>(null);
   useEffect(toTop, [open]);
+  useEffect(() => onForm(!!open), [open]);
   if (open) return <SheetHost.Provider value={{ close: () => setOpen(null) }}><ScheduleSheet id={open.id} kind={open.kind} seed={open.seed} /></SheetHost.Provider>;
   const made = d.bills.filter(b => b.kind !== 'Income' && !b.salary);
   const names = new Set(made.map(b => b.name.toLowerCase()));
@@ -415,11 +418,12 @@ function BillsStep({ onDone }: { onDone: () => void }) {
 
 /** Pockets: what you spend on each month. Pick an idea or make your own; each opens the app's full new-pocket steps in
  *  the story's look (name and icon, how often, how much, this month), and saving it comes back here for the next one. */
-function PocketsStep({ onDone }: { onDone: () => void }) {
+function PocketsStep({ onDone, onForm }: { onDone: () => void; onForm: (open: boolean) => void }) {
   const { data: d } = useApp();
   const income = num(d.incomeStr), weeks = ctxOf().month;
   const [open, setOpen] = useState<null | { id: string | null; seed?: { name: string; emoji: string; monthly?: number } }>(null);
   useEffect(toTop, [open]);
+  useEffect(() => onForm(!!open), [open]);
   if (open) return <SheetHost.Provider value={{ close: () => setOpen(null) }}><EditPocketSheet id={open.id} seed={open.seed} /></SheetHost.Provider>;
   const monthOf = (p: Pocket) => num(p.weeklyStr) * periodsInMonth(p, weeks);
   const names = new Set(d.pockets.map(p => p.name.toLowerCase()));
