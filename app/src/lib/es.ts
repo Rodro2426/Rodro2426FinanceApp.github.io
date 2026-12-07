@@ -1421,7 +1421,8 @@ How much is in each one now?|¿Cuánto tienes hoy en cada una?
 How you're paid|Cómo te pagan
 In Shortcuts → Automation → +, choose Transaction and your cards, turn Automation on, then add these two actions:|En Atajos → Automatización → +, elige Transacción y tus tarjetas, activa Automatización y agrega estas dos acciones:
 It arrives in|Llega a
-Let's set up your money in 2 minutes: your bank, your income and your pockets. You can skip anything and change it later.|Organicemos tu plata en 2 minutos: tu banco, tu ingreso y tus bolsillos. Puedes saltar lo que quieras y cambiarlo después.
+Let's set up your money in 2 minutes: your bank, your income and your pockets. You can skip a question and change anything later.|Organicemos tu plata en 2 minutos: tu banco, tu ingreso y tus bolsillos. Puedes saltar una pregunta y cambiar todo después.
+Tap the days you spend from this pocket.|Toca los días en que gastas de este bolsillo.
 Let's start|Empecemos
 Money for each kind of spending, every week. We suggested amounts from your income: change them, or add your own.|Plata para cada tipo de gasto, cada semana. Sugerimos montos según tu ingreso: cámbialos o agrega los tuyos.
 No fixed bills|No tengo gastos fijos

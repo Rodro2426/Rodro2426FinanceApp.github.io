@@ -1,6 +1,6 @@
 import { moneyHidden } from '../lib/privacy';
 import { glyph, lastEmoji, POCKET_ICONS } from '../ui/PocketIcons';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useApp, setData, setUI, openSheet, closeSheet, flash } from '../lib/store';
 import { HUES, LINE, RED, TEXT, glassOn, ink, mid, tint } from '../lib/constants';
 import { freeMode, monthRoom, tiedBills } from '../lib/free';
@@ -955,8 +955,11 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
   const [photo, setPhoto] = useState<string | null>(base?.photo ?? null);
   const [allIcons, setAllIcons] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
-  const [days, setDays] = useState<number[]>(base?.days?.length ? base.days : [0, 1, 2, 3, 4, 5, 6]);
-  const [hue, setHue] = useState(base ? base.hue : HUES[d.pockets.length % HUES.length]);
+  // A new pocket starts with no spending day marked: you tap the ones you use it on. Until then the sums count every day.
+  const [pickDays, setDays] = useState<number[]>(base?.days?.length ? base.days : isNew ? [] : [0, 1, 2, 3, 4, 5, 6]);
+  const days = pickDays.length ? pickDays : [0, 1, 2, 3, 4, 5, 6];
+  // A new pocket's first colour skips green (150): green is what's left to save in the income bar.
+  const [hue, setHue] = useState(() => { const hs = HUES.filter(h => h !== 150); return base ? base.hue : hs[d.pockets.length % hs.length]; });
   // A new pocket fills up the way you get paid: every quincena when the salary comes twice a month, otherwise monthly.
   const [period, setPeriod] = useState<'week' | 'half' | 'month'>(base ? base.period ?? 'week' : salaryBills(d).length > 1 ? 'half' : 'month');
   // Editing a pocket that was created partway through this period: its starting amount can be changed.
@@ -1201,14 +1204,16 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
     </div>;
   };
   const note: CSSProperties = { display: 'block', fontSize: 13, lineHeight: 1.4, color: 'var(--color-neutral-700)' };
+  // What's left to save is green with stripes, so a pocket that happens to be green never looks like savings.
+  const SAVE_STRIPES = `repeating-linear-gradient(135deg, ${mid(150)} 0 5px, color-mix(in oklab, ${mid(150)} 70%, white) 5px 8px)`;
 
   // "Normally, each month": your income shared out. Changing the other pockets here changes what they get from now on.
   const monthly = <div style={{ ...card, marginTop: 12 }}>
     <span style={note}>{`Your income each month · ${fmt(income)}`}</span>
-    {bar([...liveOthers.map(o => [o.id, planOf(o), mid(o.hue)] as [string, number, string]), ['_me', monthTotal, mid(hue), true], ['_save', saveM, mid(150)]])}
+    {bar([['_me', monthTotal, mid(hue), true], ...liveOthers.map(o => [o.id, planOf(o), mid(o.hue)] as [string, number, string]), ['_save', saveM, SAVE_STRIPES]])}
     <div style={{ marginTop: 8 }}>
-      {liveOthers.length > 0 && moneyRow('var(--color-neutral-400)', liveOthers.length === 1 ? 'Your other pocket' : `Your other ${liveOthers.length} pockets`, othersM, share(othersM, income))}
       {moneyRow(mid(hue), `${name.trim() || 'This pocket'} (this one)`, monthTotal, share(monthTotal, income))}
+      {liveOthers.map(o => <Fragment key={o.id}>{moneyRow(mid(o.hue), o.name, planOf(o), share(planOf(o), income))}</Fragment>)}
     </div>
     {liveOthers.length > 0 && <>
       <button onClick={() => setRearrangeM(r => !r)} aria-expanded={rearrangeM} style={{ ...link, display: 'block', margin: '6px auto 0' }}>{rearrangeM ? 'Done' : 'Rearrange my pockets'}</button>
@@ -1233,10 +1238,11 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
       <span style={{ ...note, marginTop: 6, fontSize: 12, textAlign: 'center' }}>{income > 0 ? `Up to ${fmt(unitCap)} ${unitWord} with your free income` : 'Add your monthly income in Budget to see how much fits.'}</span>
     </div>
     <FieldLabel m="14px 4px 6px">Spending days</FieldLabel>
+    {!pickDays.length && <span style={{ ...note, margin: '-2px 4px 8px' }}>Tap the days you spend from this pocket.</span>}
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 4 }}>
       {DAY_LETTERS.map((l, wd) => {
-        const on = days.includes(wd);
-        return <button key={wd} aria-pressed={on} aria-label={DAY_NAMES[wd]} onClick={() => setDays(on ? (days.length > 1 ? days.filter(x => x !== wd) : days) : [...days, wd])}
+        const on = pickDays.includes(wd);
+        return <button key={wd} aria-pressed={on} aria-label={DAY_NAMES[wd]} onClick={() => setDays(on ? (pickDays.length > 1 || isNew ? pickDays.filter(x => x !== wd) : pickDays) : [...pickDays, wd])}
           style={{ height: 44, borderRadius: 14, border: 0, background: on ? tint(hue) : 'var(--surface)', color: on ? ink(hue) : 'var(--color-neutral-500)', fontSize: 15, fontWeight: 800, cursor: 'pointer' }}>{l}</button>;
       })}
     </div>
@@ -1324,10 +1330,9 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
       {([[1, 'Change name and icon'], [2, 'Change how often'], [3, 'Change each month']] as [number, string][]).map(([n, t]) => (
         <button key={n} onClick={() => setStep(n)} className="hv-n200" style={{ height: 36, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{t}</button>))}
     </div>
-    <PrimaryBtn onClick={save} disabled={cant} mt={16}>{short ? 'Create anyway' : 'Create pocket'}</PrimaryBtn>
   </>;
   const action = step === 0 ? { label: 'Save', onClick: save, disabled: cant }
-    : step < 4 ? { label: 'Next', onClick: () => setStep(step + 1), disabled: step === 1 && cant } : { label: 'Create', onClick: save, disabled: cant };
+    : step < 4 ? { label: 'Next', onClick: () => setStep(step + 1), disabled: (step === 1 && cant) || (step === 3 && !pickDays.length) } : { label: short ? 'Create anyway' : 'Create pocket', onClick: save, disabled: cant };
 
   return (
     <SheetFrame title={isNew ? 'New pocket' : 'Edit pocket'} action={action}>

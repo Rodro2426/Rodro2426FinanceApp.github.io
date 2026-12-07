@@ -5,7 +5,6 @@ import { refreshUsdRate } from '../lib/invest';
 import { COUNTRIES, CURRENCIES, TOP_COUNTRIES, countryFor, type Country } from '../lib/currency';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { closeSheet, flash, getData, replaceData, setData, setUI, useApp } from '../lib/store';
-import type { Data } from '../lib/types';
 import { emptyData } from '../lib/seed';
 import { pickPhoto } from '../lib/photo';
 import { findLogo, siteHost } from '../lib/logo';
@@ -24,7 +23,7 @@ import { tr } from '../lib/i18n';
 import { Big, Btn, Kicker, Slide } from './MonthChange';
 
 type Step = 'hello' | 'currency' | 'account' | 'card' | 'income' | 'bills' | 'pockets' | 'split' | 'done';
-const STEPS: Step[] = ['hello', 'currency', 'account', 'card', 'income', 'bills', 'pockets', 'split', 'done'];
+const STEPS: Step[] = ['hello', 'currency', 'account', 'card', 'income', 'pockets', 'bills', 'split', 'done'];
 
 const INK = '#f2efea', SOFT = '#a9a49e', MINT = '#8ea6ff', DEEP = '#0b1440', RED = '#ef8a8a';
 const COBALT = 'radial-gradient(120% 80% at 20% 10%, #2f4fe0 0%, #0b1440 55%, #070b1a 100%)';
@@ -51,26 +50,19 @@ export default function Setup() {
 
   const go = (to: Step) => { setStep(to); scroller.current?.scrollTo(0, 0); };
   const next = () => go(STEPS[Math.min(STEPS.length - 1, STEPS.indexOf(step) + 1)]);
-  // What the data looked like when each step opened: going back to a step puts that back, so what the step saved is undone.
-  const before = useRef<Partial<Record<Step, Data>>>({});
-  useEffect(() => { before.current[step] = getData(); }, [step]);
+  // Going back keeps what was saved: each step shows its answers again (useKept) and saving it again updates them.
+  useState(() => kept.clear());
   const prev = STEPS[STEPS.indexOf(step) - 1];
-  const back = () => {
-    const snap = prev && before.current[prev];
-    if (!snap) return;
-    replaceData({ ...snap, settings: { ...getData().settings, ...snap.settings, setupStep: prev } });
-    go(prev);
-  };
+  const back = () => { if (prev) go(prev); };
   // Pockets set up by the month: Home's cards open on the month instead of the week.
   const finish = () => { setData(x => ({ settings: { ...x.settings, setupStep: undefined, ...(x.pockets.length && x.pockets.every(p => p.period === 'month') ? { homeFaces: { safe: 2, pockets: 2 } } : {}) } })); setUI({ setup: false, tab: 'home' }); flash('Your Pockets is ready'); };
-  // Leave setup right away: what earlier steps saved stays, the rest can be set up later in Budget and Accounts.
-  const skipAll = () => { setData(x => ({ settings: { ...x.settings, setupStep: undefined } })); setUI({ setup: false, tab: 'home' }); };
 
   const name = d.settings.name && d.settings.name !== 'there' ? d.settings.name : '';
   // The bars count the questions, not the welcome or the end.
   const qs = STEPS.slice(1, -1), at = qs.indexOf(step as Step);
-  // Back only while this visit remembers what the earlier step looked like (not after the app was reopened).
-  const canBack = !!(prev && before.current[prev]);
+  // Back only to a step this visit has seen (after the app was reopened, the earlier answers aren't on screen anymore).
+  const canBack = !!prev && kept.has(`seen:${prev}`);
+  useEffect(() => { kept.set(`seen:${step}`, true); }, [step]);
   const asking = step !== 'hello' && step !== 'done';
   return (
     <div ref={scroller} className="noscroll setup story story-skin" role="dialog" aria-label="Set up Pockets" style={{ position: 'absolute', inset: 0, zIndex: 85, overflowY: 'auto', overflowX: 'hidden', background: '#070b1a', color: INK }}>
@@ -85,11 +77,10 @@ export default function Setup() {
               {canBack && step !== 'hello' ? <button onClick={back} aria-label="Back" style={iconBtn}>‹</button> : <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.16em', color: 'rgba(255,255,255,0.85)' }}>POCKETS</span>}
               <span style={{ flex: 1 }} />
               {asking && <button onClick={next} style={{ ...iconBtn, width: 'auto', padding: '0 14px', fontSize: 14, fontWeight: 700 }}>Skip</button>}
-              {step !== 'done' && <button onClick={skipAll} aria-label="Skip setup, I'll do it later" style={iconBtn}>×</button>}
             </div>
           </div>
           <div key={step} className="mc-step" style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingTop: 18 }}>
-            {step === 'hello' && <Hello name={name} onStart={next} onSkip={skipAll} />}
+            {step === 'hello' && <Hello name={name} onStart={next} />}
             {step === 'currency' && <CurrencyStep onDone={next} />}
             {step === 'account' && <AccountStep onDone={next} />}
             {step === 'card' && <CardStep onDone={next} />}
@@ -106,6 +97,13 @@ export default function Setup() {
 }
 
 /* ---------------- Pieces ---------------- */
+// What each step had on screen, so going Back shows it again. Emptied each time the setup opens.
+const kept = new Map<string, unknown>();
+function useKept<T>(key: string, init: T | (() => T)) {
+  const [v, setV] = useState<T>(() => (kept.has(key) ? kept.get(key) as T : init instanceof Function ? init() : init));
+  useEffect(() => { kept.set(key, v); }, [key, v]);
+  return [v, setV] as const;
+}
 const iconBtn: CSSProperties = { width: 36, height: 36, borderRadius: 999, border: 0, background: 'rgba(255,255,255,0.12)', color: INK, fontSize: 22, lineHeight: 1, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 };
 const field: CSSProperties = { width: '100%', boxSizing: 'border-box', border: 0, borderRadius: 14, background: 'rgba(255,255,255,0.1)', color: INK, fontSize: 17, fontWeight: 600, padding: '14px 16px', outline: 'none' };
 const Sub = ({ children }: { children: ReactNode }) => <span style={{ marginTop: 12, fontSize: 15, fontWeight: 600, lineHeight: 1.45, color: 'rgba(255,255,255,0.8)' }}>{children}</span>;
@@ -163,16 +161,15 @@ function OwnLogo({ name, photo, onPhoto }: { name: string; photo: string | null;
 }
 
 /* ---------------- Steps ---------------- */
-function Hello({ name, onStart, onSkip }: { name: string; onStart: () => void; onSkip: () => void }) {
+function Hello({ name, onStart }: { name: string; onStart: () => void }) {
   return <>
     <span style={{ flex: 1, minHeight: 24 }} />
     <img className="mc-cal" src="./pockets-mark-dark.svg" alt="" width={96} height={96} style={{ alignSelf: 'flex-start' }} />
     <span style={{ marginTop: 22 }}><Kicker>Welcome to POCKETS</Kicker></span>
     <div className="mc-month" style={{ fontSize: 'clamp(48px, 15vw, 72px)', fontWeight: 800, letterSpacing: '-0.05em', lineHeight: 1, marginTop: 6 }}>{name ? `Hi, ${name}` : 'Hi there'}</div>
-    <Sub>Let's set up your money in 2 minutes: your bank, your income and your pockets. You can skip anything and change it later.</Sub>
+    <Sub>Let's set up your money in 2 minutes: your bank, your income and your pockets. You can skip a question and change anything later.</Sub>
     <Gap />
     <Btn onClick={onStart}>Let's start</Btn>
-    <button onClick={onSkip} style={{ alignSelf: 'center', marginTop: 8, minHeight: 44, padding: '0 16px', border: 0, background: 'transparent', color: SOFT, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>Skip setup, I'll do it later</button>
   </>;
 }
 
@@ -211,8 +208,10 @@ function AccountStep({ onDone }: { onDone: () => void }) {
   const banks = banksFor(country.id);
   // A row per account. Several can be at the same bank (two savings accounts): \`bank\` is the tile, \`name\` the account.
   type Row = { id: number; bank: string; name: string; bal: string; photo?: string | null };
-  const [rows, setRows] = useState<Row[]>([]);
-  const nextId = useRef(1);
+  const [rows, setRows] = useKept<Row[]>('acct:rows', []);
+  // Which account each row saved, so saving again (after Back) updates them instead of adding them twice.
+  const [made, setMade] = useKept<Record<number, string>>('acct:made', {});
+  const nextId = useRef(Math.max(0, ...rows.map(r => r.id)) + 1);
   const row = (bank: string, name = bank): Row => ({ id: nextId.current++, bank, name, bal: '' });
   const own = (n: string) => !banks.some(b => b.name === n);
   const upd = (id: number, patch: Partial<Row>) => setRows(x => x.map(y => (y.id === id ? { ...y, ...patch } : y)));
@@ -221,9 +220,16 @@ function AccountStep({ onDone }: { onDone: () => void }) {
   const another = (bank: string) => setRows(r => { const k = r.filter(x => x.bank === bank).length + 1, at = r.map(x => x.bank).lastIndexOf(bank); return [...r.slice(0, at + 1), row(bank, `${bank} ${k}`), ...r.slice(at + 1)]; });
   const logoOf = (bank: string) => (bank === 'Cash' ? null : own(bank) ? rows.find(r => r.bank === bank)?.photo ?? null : bankLogo(bank, country.id));
   const save = () => {
-    const ok = rows.filter(r => r.name.trim());
+    const ok = rows.filter(r => r.name.trim()), ids: Record<number, string> = {};
+    const gone = new Set(Object.entries(made).filter(([k]) => !ok.some(r => String(r.id) === k)).map(([, v]) => v));
     // One after another, so each new account gets the next colour. Every account at a bank gets that bank's logo.
-    if (ok.length) setData(x => ({ accounts: ok.reduce((acc, r) => [...acc, makeAccount({ ...x, accounts: acc }, r.name, num(r.bal), logoOf(r.bank), country.id)], x.accounts) }));
+    setData(x => ({ accounts: ok.reduce((acc, r) => {
+      const was = made[r.id] && acc.find(a => a.id === made[r.id]);
+      const a = makeAccount({ ...x, accounts: acc }, r.name, num(r.bal), logoOf(r.bank), country.id);
+      if (was) { ids[r.id] = was.id; return acc.map(y => (y.id === was.id ? { ...y, name: a.name, bal: a.bal, photo: a.photo } : y)); }
+      ids[r.id] = a.id; return [...acc, a];
+    }, x.accounts.filter(a => !gone.has(a.id))) }));
+    setMade(ids); kept.set('acct:made', ids);
     onDone();
   };
   return <>
@@ -264,18 +270,18 @@ function AccountStep({ onDone }: { onDone: () => void }) {
 }
 
 function CardStep({ onDone }: { onDone: () => void }) {
-  const [yes, setYes] = useState<boolean | null>(null);
+  const [yes, setYes] = useKept<boolean | null>('card:yes', null);
   const empty = { name: '', limit: '', owed: '', cut: '', pay: '' };
-  const [f, setF] = useState(empty);
+  const [f, setF] = useKept('card:form', empty);
   // Cards added in this step (they're saved right away, so "Add another" can follow).
-  const [added, setAdded] = useState<string[]>([]);
+  const [added, setAdded] = useKept<string[]>('card:added', []);
   const set = (k: keyof typeof f) => (v: string) => setF(x => ({ ...x, [k]: v }));
   const add = () => {
     if (!f.name.trim()) return;
     setData(x => ({ accounts: [...x.accounts, makeCard(x, f.name, num(f.owed), num(f.limit), num(f.cut), num(f.pay))] }));
     setAdded(a => [...a, f.name.trim()]); setF(empty);
   };
-  const save = () => { if (yes) add(); onDone(); };
+  const save = () => { if (yes) { add(); kept.set('card:form', empty); } onDone(); };
   const nameBox = useRef<HTMLInputElement>(null);
   const day = (k: 'cut' | 'pay', label: string, ph: string) => (
     <label style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'block', margin: '0 2px 6px', fontSize: 13, color: SOFT }}>{label}</span>
@@ -316,13 +322,17 @@ function CardStep({ onDone }: { onDone: () => void }) {
 function IncomeStep({ onDone }: { onDone: () => void }) {
   const { data: d } = useApp();
   const own = d.accounts.filter(a => a.type !== 'card' && !a.notMine);
-  const [amt, setAmt] = useState(num(d.incomeStr) ? d.incomeStr : '');
-  const [pay, setPay] = useState<'month' | 'half'>('month');
-  const [day, setDay] = useState('30');
-  const [acct, setAcct] = useState(own[0]?.id ?? '');
+  const [amt, setAmt] = useKept('inc:amt', num(d.incomeStr) ? d.incomeStr : '');
+  const [pay, setPay] = useKept<'month' | 'half'>('inc:pay', 'month');
+  const [day, setDay] = useKept('inc:day', '30');
+  const [acct0, setAcct] = useKept('inc:acct', own[0]?.id ?? '');
+  const acct = own.some(a => a.id === acct0) ? acct0 : own[0]?.id ?? '';
   const save = () => {
     const made = makeIncome(num(amt), pay, num(day), acct);
-    setData(x => ({ incomeStr: made.incomeStr, bills: [...x.bills, ...(acct ? made.bills : [])] }));
+    // Saved again after Back: the pay it made before is replaced, not added twice.
+    const was = new Set((kept.get('inc:made') as string[] | undefined) ?? []);
+    kept.set('inc:made', acct ? made.bills.map(b => b.id) : []);
+    setData(x => ({ incomeStr: made.incomeStr, bills: [...x.bills.filter(b => !was.has(b.id)), ...(acct ? made.bills : [])] }));
     onDone();
   };
   return <>
