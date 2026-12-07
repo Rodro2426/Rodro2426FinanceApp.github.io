@@ -257,6 +257,7 @@ function CardStep({ onDone }: { onDone: () => void }) {
     setAdded(a => [...a, f.name.trim()]); setF(empty);
   };
   const save = () => { if (yes) add(); onDone(); };
+  const nameBox = useRef<HTMLInputElement>(null);
   const day = (k: 'cut' | 'pay', label: string, ph: string) => (
     <label style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'block', margin: '0 2px 6px', fontSize: 13, color: SOFT }}>{label}</span>
       <input inputMode="numeric" value={f[k]} placeholder={ph} aria-label={label} onChange={e => set(k)(e.target.value.replace(/\D/g, '').slice(0, 2))} style={field} /></label>
@@ -273,13 +274,13 @@ function CardStep({ onDone }: { onDone: () => void }) {
       <span style={{ marginTop: 2, fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>{num(f.limit) > 0 ? fmt(num(f.limit)) : '•••• •••• •••• 4242'}</span>
     </div>
     {!added.length && <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
-      <Chip on={yes === true} onClick={() => setYes(true)}>Yes</Chip>
+      <Chip on={yes === true} onClick={() => { setYes(true); setTimeout(() => nameBox.current?.focus(), 50); }}>Yes</Chip>
       <Chip on={yes === false} onClick={() => setYes(false)}>No</Chip>
     </div>}
     {added.length > 0 && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 16 }}>{added.map((n, k) => <Chip key={k} on onClick={() => {}}>{`✓ ${n}`}</Chip>)}</div>}
     {yes && <>
       <Label>{added.length ? 'Another card' : 'Card name'}</Label>
-      <input value={f.name} onChange={e => set('name')(e.target.value)} placeholder="Visa Davivienda" aria-label="Card name" style={field} />
+      <input ref={nameBox} value={f.name} onChange={e => set('name')(e.target.value)} placeholder="Visa Davivienda" aria-label="Card name" enterKeyHint="next" style={{ ...field, scrollMarginBottom: 120 }} />
       <Label>Credit limit</Label>
       <Money value={f.limit} onChange={set('limit')} label="Credit limit" />
       <Label>What you owe today</Label>
@@ -288,7 +289,8 @@ function CardStep({ onDone }: { onDone: () => void }) {
       <Btn ghost onClick={add} disabled={!f.name.trim()} style={{ marginTop: 16 }}>Add and add another</Btn>
     </>}
     <Gap />
-    <Dock><Btn onClick={save} disabled={yes === null || (!!yes && !f.name.trim() && !added.length)}>{added.length && !f.name.trim() ? 'Done with cards' : 'Continue'}</Btn></Dock>
+    {/* Not docked: on the phone a docked button sat over the card's fields and the keyboard. */}
+    <Btn onClick={save} disabled={yes === null} style={{ marginTop: 20 }}>{added.length && !f.name.trim() ? 'Done with cards' : 'Continue'}</Btn>
   </>;
 }
 

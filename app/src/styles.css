@@ -557,6 +557,8 @@ input[style*="var(--surface)"], textarea[style*="var(--surface)"], select[style*
 :root[data-theme="light"] .setup { --su-ink: #1f2a28; --su-soft: #5d6a67; --su-accent: #2f4fe0; --su-on-accent: #ffffff; --su-fill: rgba(31,42,40,0.06); --su-fill2: rgba(31,42,40,0.08); --su-dot: rgba(47,79,224,0.2); --su-line: rgba(31,42,40,0.1); --su-card: rgba(31,42,40,0.045); --su-card2: rgba(31,42,40,0.035); --su-panel: rgba(255,255,255,0.94); --su-row: #ffffff; --su-good: rgba(47,79,224,0.1); --su-ph: rgba(31,42,40,0.4); --su-g1: rgba(142,166,255,0.5); --su-g2: rgba(217,205,234,0.7); --su-g3: rgba(185,168,230,0.45); --su-glow: rgba(142,166,255,0.55); --su-glow2: rgba(122,104,184,0.25); --su-red: #c0392b; --su-hue-l: 0.5; }
 /* The story-style setup (Setup.tsx) is always dark, like the month plan, whatever the theme. */
 :root[data-theme="light"] .setup.story { --su-ph: rgba(242,239,234,0.38); }
+/* A box being typed in never hides under the docked Continue button. */
+.setup.story input, .setup.story [aria-haspopup] { scroll-margin-bottom: 120px; }
 .su-mark-light { display: none !important; }
 :root[data-theme="light"] .setup .su-mark-dark { display: none !important; }
 :root[data-theme="light"] .setup .su-mark-light { display: block !important; }
