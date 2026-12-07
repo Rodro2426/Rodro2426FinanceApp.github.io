@@ -13,7 +13,7 @@ import type { Bill, NotifKind, ScheduleKind } from '../lib/types';
 import { BillBadge, FieldLabel, GhostDanger, Segmented, SmallAmount, Toggle, textInput } from '../ui/bits';
 import { pickPhoto } from '../lib/photo';
 import { makeBackup } from '../lib/backup';
-import { SheetFrame, useSheetClose } from './Sheet';
+import { SheetFrame, useHosted, useSheetClose } from './Sheet';
 import * as I from '../ui/icons';
 
 const KIND_ITEMS: [ScheduleKind, string][] = [['Income', 'Income'], ['Bill', 'Bill'], ['Subscription', 'Subscription'], ['CardPayment', 'Card payment']];
@@ -25,8 +25,10 @@ const chip = (on: boolean) => ({ background: on ? TEXT : 'var(--surface)', color
 /* ---------------- Add / edit scheduled income, bill or subscription ---------------- */
 export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | null; day?: number; kind?: ScheduleKind; /** A new one started from a suggestion (setup): its name and category. */ seed?: { name: string; cat?: string; sub?: string } }) {
   const { data: d } = useApp();
-  const close = useSheetClose();
+  const close = useSheetClose(), hosted = useHosted();
   const base = id ? d.bills.find(b => b.id === id) : undefined;
+  // In the setup the pay comes from the income step, so a new item there is never income.
+  const kinds = hosted && base?.kind !== 'Income' ? KIND_ITEMS.filter(([k]) => k !== 'Income') : KIND_ITEMS;
   const [kind, setKind] = useState<ScheduleKind>(base?.kind ?? kind0 ?? 'Bill');
   const [name, setName] = useState(base?.name ?? seed?.name ?? '');
   const [amt, setAmt] = useState(base ? String(base.amt) : '');
@@ -107,8 +109,8 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
   return (
     <SheetFrame title={base ? `Edit ${KIND_LABEL[base.kind].toLowerCase()}` : 'New scheduled item'} action={{ label: base ? 'Save' : 'Add', onClick: save, disabled: cant }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 4, marginTop: 6, background: 'var(--color-neutral-200)', borderRadius: 24, padding: 4 }}>
-          {KIND_ITEMS.map(([k, label]) => (
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${kinds.length === 3 ? 3 : 2},minmax(0,1fr))`, gap: 4, marginTop: 6, background: 'var(--color-neutral-200)', borderRadius: 24, padding: 4 }}>
+          {kinds.map(([k, label]) => (
             <button key={k} onClick={() => pickKind(k)} style={{ height: 38, borderRadius: 14, border: 0, background: kind === k ? 'var(--surface)' : 'transparent', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', boxShadow: kind === k ? 'var(--shadow-sm)' : 'none', transition: 'background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease' }}>{label}</button>
           ))}
         </div>

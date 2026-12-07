@@ -1395,7 +1395,8 @@ This erases your accounts, pockets, income, bills and transactions on this phone
 Erase and start the setup|Borrar y empezar la configuración
 Start over with the setup|Empezar de nuevo con la configuración
 Start over|Empezar de nuevo
-Add a bank account first to have your pay arrive on its own. The amount is still used for your pockets.|Agrega primero una cuenta para que tu pago llegue solo. El monto igual se usa para tus bolsillos.
+Add a bank account to have your pay arrive on its own. Until then, Pockets reminds you on payday.|Agrega una cuenta para que tu pago llegue solo. Mientras tanto, Pockets te avisa el día de pago.
+If it's different each month, you can change it when each month starts.|Si cada mes es distinto, puedes cambiarlo cuando empiece cada mes.
 Add the Shortcut|Agrega el atajo
 Add your Apple Pay purchases on their own?|¿Quieres que tus compras con Apple Pay se agreguen solas?
 All set|Todo listo

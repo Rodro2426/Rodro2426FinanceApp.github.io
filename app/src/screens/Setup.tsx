@@ -331,8 +331,10 @@ function IncomeStep({ onDone }: { onDone: () => void }) {
     const made = makeIncome(num(amt), pay, num(day), acct);
     // Saved again after Back: the pay it made before is replaced, not added twice.
     const was = new Set((kept.get('inc:made') as string[] | undefined) ?? []);
-    kept.set('inc:made', acct ? made.bills.map(b => b.id) : []);
-    setData(x => ({ incomeStr: made.incomeStr, bills: [...x.bills.filter(b => !was.has(b.id)), ...(acct ? made.bills : [])] }));
+    // With no account to land in, the pay is still scheduled: Pockets reminds you on payday and you tick it off.
+    const sched = acct ? made.bills : made.bills.map(b => ({ ...b, acct: undefined, auto: false }));
+    kept.set('inc:made', sched.map(b => b.id));
+    setData(x => ({ incomeStr: made.incomeStr, bills: [...x.bills.filter(b => !was.has(b.id)), ...sched] }));
     onDone();
   };
   return <>
@@ -340,6 +342,7 @@ function IncomeStep({ onDone }: { onDone: () => void }) {
     <Big>How much do you earn a month?</Big>
     <Sub>What arrives each month after deductions. Pockets splits it into your pockets.</Sub>
     <div style={{ marginTop: 20 }}><Money big value={amt} onChange={setAmt} label="Monthly income" /></div>
+    <span style={{ margin: '8px 2px 0', fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: SOFT }}>If it's different each month, you can change it when each month starts.</span>
     <Label>How you're paid</Label>
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
       <Chip on={pay === 'month'} onClick={() => setPay('month')}>Once a month</Chip>
@@ -347,7 +350,7 @@ function IncomeStep({ onDone }: { onDone: () => void }) {
     </div>
     {pay === 'month' && <><Label>Payday</Label><input inputMode="numeric" value={day} onChange={e => setDay(e.target.value.replace(/\D/g, '').slice(0, 2))} aria-label="Payday" style={{ ...field, width: 110 }} /></>}
     {own.length > 1 && <><Label>It arrives in</Label><div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{own.map(a => <Chip key={a.id} on={acct === a.id} onClick={() => setAcct(a.id)} icon={<Logo src={a.photo ?? null} name={a.name} />}>{a.name}</Chip>)}</div></>}
-    {!own.length && <Sub>Add a bank account first to have your pay arrive on its own. The amount is still used for your pockets.</Sub>}
+    {!own.length && <Sub>Add a bank account to have your pay arrive on its own. Until then, Pockets reminds you on payday.</Sub>}
     <Gap />
     <Dock><Btn onClick={save} disabled={!(num(amt) > 0)}>Continue</Btn></Dock>
   </>;
