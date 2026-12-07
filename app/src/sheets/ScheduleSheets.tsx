@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { cardCycle, cardDueLabel, payDayOf } from '../lib/cards';
 import { openTripLink } from '../lib/tripNotify';
-import { useApp, setData, closeSheet, flash, openSheet } from '../lib/store';
+import { useApp, setData, flash, openSheet } from '../lib/store';
 import { HUES, TEXT, ink, tint } from '../lib/constants';
 import { curCode, fmt, isCOP, num, roundAmt, uid } from '../lib/derive';
 import { refreshUsdRate } from '../lib/invest';
@@ -13,7 +13,7 @@ import type { Bill, NotifKind, ScheduleKind } from '../lib/types';
 import { BillBadge, FieldLabel, GhostDanger, Segmented, SmallAmount, Toggle, textInput } from '../ui/bits';
 import { pickPhoto } from '../lib/photo';
 import { makeBackup } from '../lib/backup';
-import { SheetFrame } from './Sheet';
+import { SheetFrame, useSheetClose } from './Sheet';
 import * as I from '../ui/icons';
 
 const KIND_ITEMS: [ScheduleKind, string][] = [['Income', 'Income'], ['Bill', 'Bill'], ['Subscription', 'Subscription'], ['CardPayment', 'Card payment']];
@@ -23,11 +23,12 @@ const DEFAULT_CAT: Record<ScheduleKind, string> = { Income: '', Bill: 'Home', Su
 const chip = (on: boolean) => ({ background: on ? TEXT : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT });
 
 /* ---------------- Add / edit scheduled income, bill or subscription ---------------- */
-export function ScheduleSheet({ id, day, kind: kind0 }: { id: string | null; day?: number; kind?: ScheduleKind }) {
+export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | null; day?: number; kind?: ScheduleKind; /** A new one started from a suggestion (setup): its name and category. */ seed?: { name: string; cat?: string; sub?: string } }) {
   const { data: d } = useApp();
+  const close = useSheetClose();
   const base = id ? d.bills.find(b => b.id === id) : undefined;
   const [kind, setKind] = useState<ScheduleKind>(base?.kind ?? kind0 ?? 'Bill');
-  const [name, setName] = useState(base?.name ?? '');
+  const [name, setName] = useState(base?.name ?? seed?.name ?? '');
   const [amt, setAmt] = useState(base ? String(base.amt) : '');
   const [currency, setCurrency] = useState<'USD' | 'COP'>(base?.currency ?? 'COP');
   const canUsd = curCode() !== 'USD';
@@ -40,7 +41,7 @@ export function ScheduleSheet({ id, day, kind: kind0 }: { id: string | null; day
   const [auto, setAuto] = useState(base ? !!base.auto : true);
   const [others, setOthers] = useState(!!base?.notMine);
   const [pocket, setPocket] = useState(base?.pocket ?? '');
-  const [cat, setCat] = useState(base?.cat ?? DEFAULT_CAT[base?.kind ?? kind0 ?? 'Bill']);
+  const [cat, setCat] = useState(base?.cat ?? seed?.cat ?? DEFAULT_CAT[base?.kind ?? kind0 ?? 'Bill']);
   const [confirmDel, setConfirmDel] = useState(false);
   const [photo, setPhoto] = useState<string | null>(base?.photo ?? null);
   const cards = d.accounts.filter(a => a.type === 'card');
@@ -79,13 +80,13 @@ export function ScheduleSheet({ id, day, kind: kind0 }: { id: string | null; day
       pocket: undefined, cat: undefined, sub: undefined, start: restart ? today : base?.start
     } : {
       name: name.trim(), kind, amt: base?.salary ? base.amt : usd ? Math.round(v * 100) / 100 : roundAmt(v), currency: usd ? 'USD' : undefined, dueDay, photo, acct: acctOk && !notMineOn ? acct : undefined, auto: auto && acctOk && !notMineOn, notMine: notMineOn || undefined,
-      pocket: income || notMineOn ? undefined : pocket || undefined, cat: income ? undefined : cat, sub: income ? undefined : base && base.cat === cat ? base.sub : subs[0] || '',
+      pocket: income || notMineOn ? undefined : pocket || undefined, cat: income ? undefined : cat, sub: income ? undefined : base && base.cat === cat ? base.sub : (seed?.cat === cat && seed.sub) || subs[0] || '',
       start: restart ? today : base?.start
     };
     patch.notify = before === DEFAULT_BEFORE && onDay === DEFAULT_DAY ? undefined : { before, day: onDay };
     if (base) setData(x => ({ bills: x.bills.map(b => (b.id === base.id ? { ...b, ...patch } : b)) }));
     else setData(x => ({ bills: [...x.bills, { id: uid('b'), hue, paidMonths: [], ...patch } as Bill] }));
-    closeSheet(); flash(base ? `${patch.name} updated` : `${patch.name} scheduled`);
+    close(); flash(base ? `${patch.name} updated` : `${patch.name} scheduled`);
   };
   const notifRow = (label: string, sub: string, v: string | null, set: (x: string | null) => void, def: string) => (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0' }}>
@@ -100,7 +101,7 @@ export function ScheduleSheet({ id, day, kind: kind0 }: { id: string | null; day
   const remove = () => {
     if (!confirmDel) return setConfirmDel(true);
     setData(x => ({ bills: x.bills.filter(b => b.id !== base!.id) }));
-    closeSheet(); flash(`${base!.name} deleted`);
+    close(); flash(`${base!.name} deleted`);
   };
 
   return (

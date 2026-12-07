@@ -1,12 +1,20 @@
-import { useRef, type PointerEvent, type ReactNode } from 'react';
+import { createContext, useContext, useRef, type PointerEvent, type ReactNode } from 'react';
 import { EASE, FLICK } from '../ui/swipe';
 import { closeSheet, getState } from '../lib/store';
 import { tr } from '../lib/i18n';
 import * as I from '../ui/icons';
 
+/** A sheet shown inside the first-time setup's story (Setup.tsx) instead of over the app: same form and features, in the
+ *  story's dark look (.story-skin), with its main button at the bottom; closing it goes back to the setup's list. */
+export const SheetHost = createContext<{ close: () => void } | null>(null);
+/** What a sheet calls when it's done: back to the setup's list when hosted there, otherwise it closes. */
+export const useSheetClose = () => useContext(SheetHost)?.close ?? closeSheet;
+export const useHosted = () => !!useContext(SheetHost);
+
 /** `action`: the sheet's main button (Save, Add…), shown at the top right next to the close button. */
 export function SheetFrame({ title, children, topOnFocus, action, tool }: { title: string; children: ReactNode; topOnFocus?: boolean; tool?: ReactNode; action?: { label: string; onClick: () => void; disabled?: boolean } }) {
   const panel = useRef<HTMLDivElement>(null);
+  const host = useContext(SheetHost);
   // Keep the top of the sheet in view while the keyboard slides up.
   const toTop = () => { if (!topOnFocus) return; [0, 120, 350].forEach(t => setTimeout(() => panel.current?.scrollTo({ top: 0 }), t)); };
   // Dragging the bar on top: the sheet follows the finger down; let go past a third of it, or with a quick
@@ -41,6 +49,19 @@ export function SheetFrame({ title, children, topOnFocus, action, tool }: { titl
     if (s) { s.style.transition = 'opacity 300ms ease'; s.style.opacity = ''; }
     setTimeout(() => { if (!drag.current) { p.style.transition = ''; p.style.transform = ''; } }, 320);
   };
+  if (host) return (
+    <div className="story-skin" role="group" aria-label={title} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 34 }}>
+        <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.7)' }}>{title}</span>
+        <button onClick={host.close} style={{ height: 34, padding: '0 14px', borderRadius: 999, border: 0, background: 'rgba(255,255,255,0.12)', color: 'var(--color-text)', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Cancel</button>
+      </div>
+      {children}
+      <span style={{ flex: 1, minHeight: 20 }} />
+      {action && <div style={{ position: 'sticky', bottom: 'calc(var(--tb, 0px) + 12px)', marginTop: 16, zIndex: 3 }}>
+        <button onClick={action.onClick} disabled={action.disabled} className="pr97" style={{ width: '100%', height: 54, borderRadius: 999, border: 0, background: action.disabled ? '#3a4266' : '#8ea6ff', color: action.disabled ? 'rgba(242,239,234,0.55)' : '#0b1440', fontSize: 16, fontWeight: 800, cursor: action.disabled ? 'default' : 'pointer' }}>{action.label}</button>
+      </div>}
+    </div>
+  );
   return (
     // Over the month plan (z 86) when it's open, so "New pocket" in its last step opens on top of it.
     <div data-sheet style={{ position: 'absolute', inset: 0, zIndex: getState().ui.monthChange ? 95 : 40, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>

@@ -64,14 +64,26 @@ export function suggestPockets(income: number): PocketPick[] {
 }
 
 export interface BillPick { key: string; name: string; kind: Bill['kind']; cat: string; sub: string; on: boolean; amt: number; day: number }
-export const BILLS: Omit<BillPick, 'on' | 'amt' | 'day'>[] = [
-  { key: 'Rent', name: 'Rent', kind: 'Bill', cat: 'Home', sub: 'Rent' },
-  { key: 'Utilities', name: 'Utilities', kind: 'Bill', cat: 'Home', sub: 'Utilities' },
-  { key: 'Internet', name: 'Internet', kind: 'Bill', cat: 'Home', sub: 'Internet' },
-  { key: 'Phone plan', name: 'Phone plan', kind: 'Bill', cat: 'Home', sub: 'Utilities' },
-  { key: 'Netflix', name: 'Netflix', kind: 'Subscription', cat: 'Entertainment', sub: 'Movies' },
-  { key: 'Spotify', name: 'Spotify', kind: 'Subscription', cat: 'Entertainment', sub: 'Events' },
-  { key: 'Gym', name: 'Gym', kind: 'Subscription', cat: 'Health', sub: 'Gym' }
+/** Setup's fixed-bill ideas, shown in groups: home, services, subscriptions and others. */
+export type BillGroup = 'home' | 'services' | 'subs' | 'other';
+export const BILLS: (Omit<BillPick, 'on' | 'amt' | 'day'> & { group: BillGroup; icon: string })[] = [
+  { key: 'Rent', icon: 'pk:home', name: 'Rent', kind: 'Bill', cat: 'Home', sub: 'Rent', group: 'home' },
+  { key: 'Electricity', icon: 'pk:receipt', name: 'Electricity', kind: 'Bill', cat: 'Home', sub: 'Utilities', group: 'services' },
+  { key: 'Water', icon: 'pk:receipt', name: 'Water', kind: 'Bill', cat: 'Home', sub: 'Utilities', group: 'services' },
+  { key: 'Natural gas', icon: 'pk:fuel', name: 'Natural gas', kind: 'Bill', cat: 'Home', sub: 'Utilities', group: 'services' },
+  { key: 'Internet', icon: 'pk:phone', name: 'Internet', kind: 'Bill', cat: 'Home', sub: 'Internet', group: 'services' },
+  { key: 'Phone plan', icon: 'pk:phone', name: 'Phone plan', kind: 'Bill', cat: 'Home', sub: 'Utilities', group: 'services' },
+  { key: 'Building fee', icon: 'pk:home', name: 'Building fee', kind: 'Bill', cat: 'Home', sub: 'Rent', group: 'home' },
+  { key: 'Netflix', icon: 'pk:film', name: 'Netflix', kind: 'Subscription', cat: 'Entertainment', sub: 'Movies', group: 'subs' },
+  { key: 'Spotify', icon: 'pk:music', name: 'Spotify', kind: 'Subscription', cat: 'Entertainment', sub: 'Events', group: 'subs' },
+  { key: 'Disney+', icon: 'pk:film', name: 'Disney+', kind: 'Subscription', cat: 'Entertainment', sub: 'Movies', group: 'subs' },
+  { key: 'YouTube Premium', icon: 'pk:film', name: 'YouTube Premium', kind: 'Subscription', cat: 'Entertainment', sub: 'Movies', group: 'subs' },
+  { key: 'Amazon Prime', icon: 'pk:cart', name: 'Amazon Prime', kind: 'Subscription', cat: 'Entertainment', sub: 'Movies', group: 'subs' },
+  { key: 'iCloud', icon: 'pk:card', name: 'iCloud', kind: 'Subscription', cat: 'Shopping', sub: 'Tech', group: 'subs' },
+  { key: 'Gym', icon: 'pk:gym', name: 'Gym', kind: 'Subscription', cat: 'Health', sub: 'Gym', group: 'other' },
+  { key: 'Health plan', icon: 'pk:pill', name: 'Health plan', kind: 'Bill', cat: 'Health', sub: 'Medical', group: 'other' },
+  { key: 'Insurance', icon: 'pk:pill', name: 'Insurance', kind: 'Bill', cat: 'Health', sub: 'Insurance', group: 'other' },
+  { key: 'School or university', icon: 'pk:book', name: 'School or university', kind: 'Bill', cat: 'Education', sub: 'Courses', group: 'other' }
 ];
 
 /** What's left of the monthly income after the pockets and the bills: shown live while choosing. Negative = over. */

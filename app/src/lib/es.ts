@@ -2529,6 +2529,23 @@ Tap your bank (or several). Not on the list? Type it below.|Toca tu banco (o var
 Venezuelan bolívar|Bolívar venezolano
 Cuban peso|Peso cubano
 Account name|Nombre de la cuenta
+Services|Servicios
+Electricity|Energía
+Water|Agua
+Natural gas|Gas natural
+Building fee|Administración
+Health plan|Medicina prepagada
+School or university|Colegio o universidad
+Ideas|Ideas
+Create my own|Crear el mío
+Tap one to set it up step by step, or create your own. Then come back here for the next one.|Toca uno para armarlo paso a paso, o crea el tuyo. Luego vuelves aquí para el siguiente.
+Tap one to add its amount and day, or add your own. Pockets reminds you the day before and counts them in your month.|Toca uno para poner cuánto y qué día, o agrega el tuyo. Pockets te avisa el día antes y lo cuenta en tu mes.
+Your pockets so far|Tus bolsillos hasta ahora
+Your fixed bills so far|Tus gastos fijos hasta ahora
++ Add my own fixed bill|+ Agregar mi propio gasto fijo
+subscription|suscripción
+bill|servicio
+income|ingreso
 `;
 
 export const ES_PATTERNS = `
@@ -3342,4 +3359,5 @@ Year {0}|Año {0}
 Month {0}|Mes {0}
 1 hidden · {0}|1 oculta · {0}
 {0} hidden · {1}|{0} ocultas · {1}
+{0} · day {1}|{0} · día {1}
 `;

@@ -559,6 +559,21 @@ input[style*="var(--surface)"], textarea[style*="var(--surface)"], select[style*
 :root[data-theme="light"] .setup.story { --su-ph: rgba(242,239,234,0.38); }
 /* A box being typed in never hides under the docked Continue button. */
 .setup.story input, .setup.story [aria-haspopup] { scroll-margin-bottom: 120px; }
+/* A pocket or bill form shown inside the setup (sheets/Sheet.tsx SheetHost): the app's own colour names, set to the
+   story's dark glass, so the same form takes the story's look in either theme. */
+.story-skin {
+  color-scheme: dark; color: var(--color-text);
+  --page: transparent; --surface: rgba(255,255,255,0.07); --surface-solid: #1a2240; --surface-row: rgba(255,255,255,0.07);
+  --on-text: #0b1440; --color-text: #f2efea; --brand: #8ea6ff; --brand-tint: rgba(142,166,255,0.16);
+  --action: #8ea6ff; --action-press: #7d95f0; --action-ink: #0b1440;
+  --color-neutral-100: rgba(255,255,255,0.08); --color-neutral-200: rgba(255,255,255,0.12); --color-neutral-300: rgba(255,255,255,0.22);
+  --color-neutral-400: rgba(255,255,255,0.36); --color-neutral-500: rgba(255,255,255,0.5); --color-neutral-600: #9199b3;
+  --color-neutral-700: #b3b9cd; --color-neutral-800: #d2d6e3; --color-neutral-900: #eceef5;
+  --color-accent-100: #3b1711; --color-accent-200: #4f1c12; --color-accent-300: #7c2817; --color-accent-700: #ff8f78; --color-accent-800: #ffb4a4; --color-accent-900: #ffd8cf;
+  --tint-l: 0.31; --tint-c: 0.055; --ink-l: 0.87; --ink-c: 0.09; --mid-l: 0.66;
+  --ok-bg: oklch(0.3 0.05 155); --ok-ink: oklch(0.88 0.08 155); --warn-bg: oklch(0.32 0.05 80); --warn-ink: oklch(0.9 0.08 85);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.5); --shadow-md: 0 3px 10px rgba(0,0,0,.5); --glass: rgba(255,255,255,.12);
+}
 .su-mark-light { display: none !important; }
 :root[data-theme="light"] .setup .su-mark-dark { display: none !important; }
 :root[data-theme="light"] .setup .su-mark-light { display: block !important; }

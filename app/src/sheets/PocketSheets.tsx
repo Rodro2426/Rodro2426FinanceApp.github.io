@@ -20,7 +20,7 @@ import { MoneyInput } from '../ui/MoneyInput';
 import { AmountField, padText } from '../ui/AmountPad';
 import { HuePicker } from '../ui/HuePicker';
 import { CategoryPicker, IncomeCategoryPicker, type CatPick } from '../ui/CategoryPicker';
-import { SheetFrame } from './Sheet';
+import { SheetFrame, useHosted, useSheetClose } from './Sheet';
 import { SwipeRow } from '../ui/SwipeRow';
 import * as I from '../ui/icons';
 
@@ -941,15 +941,16 @@ export function RefillSheet({ id }: { id: string }) {
  * The amount can be typed per day (× the days it's for), per period (week or quincena) or per month; whatever the way,
  * the pocket stores its amount per period (`weeklyStr`), and `perMonth` / `perDay` only say how the form reopens.
  */
-export function EditPocketSheet({ id }: { id: string | null }) {
+export function EditPocketSheet({ id, seed }: { id: string | null; /** A new pocket started from a suggestion (setup): its name, icon and monthly amount. */ seed?: { name: string; emoji: string; monthly?: number } }) {
   const monthNow = ctxOf().month;
   const { data: d } = useApp();
+  const close = useSheetClose(), hosted = useHosted();
   const base = id ? d.pockets.find(p => p.id === id) : undefined;
   const isNew = !base;
   const [step, setStep] = useState(isNew ? 1 : 0);
-  const [name, setName] = useState(base?.name ?? '');
-  const [weekly, setWeekly] = useState(base?.weeklyStr ?? '');
-  const [emoji, setEmoji] = useState(base ? base.emoji || '' : 'pk:gym');
+  const [name, setName] = useState(base?.name ?? seed?.name ?? '');
+  const [weekly, setWeekly] = useState(base?.weeklyStr ?? (seed?.monthly ? String(salaryBills(d).length > 1 ? roundAmt(seed.monthly / 2) : seed.monthly) : ''));
+  const [emoji, setEmoji] = useState(base ? base.emoji || '' : seed?.emoji ?? 'pk:gym');
   const emojiIn = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<string | null>(base?.photo ?? null);
   const [allIcons, setAllIcons] = useState(false);
@@ -977,7 +978,7 @@ export function EditPocketSheet({ id }: { id: string | null }) {
   const weeksPer = (p: 'week' | 'half' | 'month' | undefined, ds: number[] | undefined) => periodsInMonth({ period: 'week', days: ds }, monthNow) / periodsInMonth({ period: p, days: ds }, monthNow);
   // Three ways to type it: a day, a week, and the pocket's own period (a quincena pocket has no "per month"; a weekly one does).
   const [unit, setUnitState] = useState<Unit>(base ? (base.perDay ? 'day' : base.perWeek && (base.period ?? 'week') !== 'week' ? 'week' : base.perMonth && !isMonthly(base) && base.period !== 'half' ? 'month' : 'period') : period === 'half' ? 'period' : 'month');
-  const [monthStr, setMonthStr] = useState(base?.weeklyStr ? String(roundAmt(num(base.weeklyStr) * periodsInMonth(base, monthNow))) : '');
+  const [monthStr, setMonthStr] = useState(base?.weeklyStr ? String(roundAmt(num(base.weeklyStr) * periodsInMonth(base, monthNow))) : seed?.monthly ? String(seed.monthly) : '');
   // shortcut: a per-day amount for a quincena or a month counts the spending days of the period it's saved in; other
   // periods get the same total (like "per month" does with the weeks). Store the per-day amount if that ever matters.
   const [dayStr0] = useState(base?.perDay && base.weeklyStr ? String(roundAmt(num(base.weeklyStr) / Math.max(1, perDays(base.period ?? 'week', base.days?.length ? base.days : [0, 1, 2, 3, 4, 5, 6])))) : '');
@@ -1073,17 +1074,17 @@ export function EditPocketSheet({ id }: { id: string | null }) {
     if (Object.keys(moved).length) setData(x => ({ ...applyRestOfMonth(x, ctxOf(x), moved, before), settings: x.settings }));
     // The carry-over switch, changed here, goes for every pocket: each one carries from its current period on.
     if (carry !== carryAll) setData(x => ({ settings: { ...x.settings, carryAll: carry }, pockets: x.pockets.map(q => (q.id === id ? q : { ...q, carry: carry ? (q.carry ?? periodAt(q, ctxOf(x).today)[0]) : undefined })) }));
-    if (isNew) { setData(x => ({ pockets: [...x.pockets, { ...p, id: uid('p') }] })); closeSheet(); }
-    else { setData(x => ({ pockets: x.pockets.map(q => (q.id === id ? p : q)) })); openSheet({ name: 'pocket', id: id! }); }
+    if (isNew) { setData(x => ({ pockets: [...x.pockets, { ...p, id: uid('p') }] })); close(); }
+    else { setData(x => ({ pockets: x.pockets.map(q => (q.id === id ? p : q)) })); if (hosted) close(); else openSheet({ name: 'pocket', id: id! }); }
     flash(isNew ? `${p.name} created` : 'Pocket updated');
   };
   const remove = () => {
     if (!confirmDel) { setConfirmDel(true); return; }
     setData(x => ({ pockets: x.pockets.filter(p => p.id !== id), moves: x.moves.filter(m => m.from !== id && m.to !== id) }));
-    closeSheet(); flash(`${name || 'Pocket'} deleted`);
+    close(); flash(`${name || 'Pocket'} deleted`);
   };
   // Each step starts at the top of the sheet.
-  useEffect(() => { document.querySelector('.sheet-panel')?.scrollTo({ top: 0 }); }, [step]);
+  useEffect(() => { document.querySelector('.sheet-panel, .setup.story')?.scrollTo({ top: 0 }); }, [step]);
 
   const icon = photo ? '' : emoji || name.trim().charAt(0).toUpperCase() || '·';
   const per = mon ? 'a month' : half ? 'every 15 days' : 'a week';

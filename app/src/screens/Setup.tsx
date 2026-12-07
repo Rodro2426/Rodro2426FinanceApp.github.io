@@ -11,7 +11,13 @@ import { pickPhoto } from '../lib/photo';
 import { findLogo, siteHost } from '../lib/logo';
 import { ctxOf, fmt, monthPlanOf, num, periodsInMonth, sliderStep } from '../lib/derive';
 import { daysInMonth, monthName } from '../lib/dates';
-import { BILLS, bankLogo, banksFor, leftFree, makeAccount, makeBills, makeCard, makeIncome, makePockets, suggestPockets, weeklyOf, type BillPick, type PocketPick } from '../lib/setup';
+import { BILLS, bankLogo, banksFor, makeAccount, makeCard, makeIncome, suggestPockets, weeklyOf, type BillGroup } from '../lib/setup';
+import type { Pocket, ScheduleKind } from '../lib/types';
+import { SheetHost } from '../sheets/Sheet';
+import { EditPocketSheet } from '../sheets/PocketSheets';
+import { ScheduleSheet } from '../sheets/ScheduleSheets';
+import { Fill } from '../ui/bits';
+import { ink, tint } from '../lib/constants';
 import { MoneyInput } from '../ui/MoneyInput';
 import { glyph } from '../ui/PocketIcons';
 import { tr } from '../lib/i18n';
@@ -67,7 +73,7 @@ export default function Setup() {
   const canBack = !!(prev && before.current[prev]);
   const asking = step !== 'hello' && step !== 'done';
   return (
-    <div ref={scroller} className="noscroll setup story" role="dialog" aria-label="Set up Pockets" style={{ position: 'absolute', inset: 0, zIndex: 85, overflowY: 'auto', overflowX: 'hidden', background: '#070b1a', color: INK }}>
+    <div ref={scroller} className="noscroll setup story story-skin" role="dialog" aria-label="Set up Pockets" style={{ position: 'absolute', inset: 0, zIndex: 85, overflowY: 'auto', overflowX: 'hidden', background: '#070b1a', color: INK }}>
       {/* Every slide starts from the cobalt of the iPhone's status bar above it and blends into its own colour. */}
       <div style={{ minHeight: '100%', background: `linear-gradient(#2f4fe0 0, rgba(47,79,224,0) 260px), ${SLIDE_BG[step]}` }}>
         <div style={{ maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', padding: 'calc(var(--top) + 12px) 18px calc(var(--tb, 0px) + 24px)', display: 'flex', flexDirection: 'column' }}>
@@ -337,68 +343,96 @@ function IncomeStep({ onDone }: { onDone: () => void }) {
   </>;
 }
 
+/** One row of what's already set up in this step (a pocket or a bill): tap it to change it. */
+function ReadyRow({ icon, hue, name, sub, onClick }: { icon: ReactNode; hue: number; name: string; sub: string; onClick: () => void }) {
+  return <button onClick={onClick} className="pr97" style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 60, padding: '8px 14px 8px 8px', borderRadius: 18, border: 0, background: 'rgba(255,255,255,0.08)', color: INK, cursor: 'pointer', textAlign: 'left' }}>
+    <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 14, flex: 'none', position: 'relative', overflow: 'hidden', background: tint(hue), color: ink(hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 800 }}>{icon}</span>
+    <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <b style={{ fontSize: 16, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</b>
+      <span style={{ fontSize: 13, fontWeight: 600, color: SOFT }}>{sub}</span>
+    </span>
+    <span aria-hidden="true" style={{ fontSize: 22, color: SOFT }}>›</span>
+  </button>;
+}
+/** An idea to start from (a pocket or a bill), or "your own". */
+function IdeaTile({ icon, name, sub, onClick, own }: { icon: ReactNode; name: string; sub?: string; onClick: () => void; own?: boolean }) {
+  return <button onClick={onClick} className="pr97" style={{ minHeight: 96, padding: '12px 6px 10px', borderRadius: 18, border: own ? '1.5px dashed rgba(255,255,255,0.3)' : 0, background: own ? 'transparent' : 'rgba(255,255,255,0.07)', color: INK, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+    <span aria-hidden="true" style={{ fontSize: 26, lineHeight: 1, color: MINT, display: 'flex', fontWeight: 800 }}>{icon}</span>
+    <span style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.2, textAlign: 'center', overflowWrap: 'anywhere' }}>{name}</span>
+    {sub && <span style={{ fontSize: 12, fontWeight: 600, color: SOFT }}>{sub}</span>}
+  </button>;
+}
+const ideaGrid: CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 };
+/** Opening a form and closing it starts at the top of the screen. */
+const toTop = () => { document.querySelector('.setup.story')?.scrollTo(0, 0); };
+
+/** Fixed bills: ideas in groups (or your own); tapping one opens the app's full bill form in the story's look, and
+ *  saving it comes back here with it in the list. */
 function BillsStep({ onDone }: { onDone: () => void }) {
   const { data: d } = useApp();
-  const [picks, setPicks] = useState<BillPick[]>(() => BILLS.map(b => ({ ...b, on: false, amt: 0, day: 5 })));
-  const upd = (key: string, patch: Partial<BillPick>) => setPicks(p => p.map(x => (x.key === key ? { ...x, ...patch } : x)));
-  const acct = (d.accounts.find(a => a.type === 'bank' && !a.notMine) ?? d.accounts.find(a => !a.notMine))?.id ?? '';
-  const save = () => { const bs = makeBills(picks, acct); if (bs.length) setData(x => ({ bills: [...x.bills, ...bs] })); onDone(); };
+  const [open, setOpen] = useState<null | { id: string | null; kind?: ScheduleKind; seed?: { name: string; cat?: string; sub?: string } }>(null);
+  useEffect(toTop, [open]);
+  if (open) return <SheetHost.Provider value={{ close: () => setOpen(null) }}><ScheduleSheet id={open.id} kind={open.kind} seed={open.seed} /></SheetHost.Provider>;
+  const made = d.bills.filter(b => b.kind !== 'Income' && !b.salary);
+  const names = new Set(made.map(b => b.name.toLowerCase()));
+  const ideas = BILLS.filter(b => !names.has(tr(b.name).toLowerCase()));
+  const groups: [BillGroup, string][] = [['home', 'Home'], ['services', 'Services'], ['subs', 'Subscriptions'], ['other', 'Other']];
   return <>
     <Kicker>Fixed bills</Kicker>
     <Big>Any fixed bills?</Big>
-    <Sub>Rent, services and subscriptions. Pockets reminds you the day before and counts them in your month.</Sub>
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
-      {picks.map(b => <Chip key={b.key} on={b.on} onClick={() => upd(b.key, { on: !b.on })}>{b.name}</Chip>)}
-    </div>
-    <OwnName placeholder="Another bill" label="Your own bill name" onAdd={n => setPicks(p => [...p, { key: 'own:' + n + p.length, name: n, kind: 'Bill', cat: 'Home', sub: 'Utilities', on: true, amt: 0, day: 5 }])} />
-    {picks.some(b => b.on) && <Label>Amount and day of the month</Label>}
-    {picks.filter(b => b.on).map(b => (
-      <div key={b.key} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</span>
-        <div style={{ width: '42%' }}><Money value={b.amt ? String(b.amt) : ''} onChange={v => upd(b.key, { amt: num(v) })} label={`Amount of ${b.name}`} /></div>
-        <input inputMode="numeric" value={String(b.day)} onChange={e => upd(b.key, { day: num(e.target.value.replace(/\D/g, '').slice(0, 2)) })} aria-label={`Day of ${b.name}`} style={{ ...field, width: 64, textAlign: 'center', padding: '14px 6px' }} />
+    <Sub>Tap one to add its amount and day, or add your own. Pockets reminds you the day before and counts them in your month.</Sub>
+    {made.length > 0 && <>
+      <Label>Your fixed bills so far</Label>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {made.map(b => <ReadyRow key={b.id} hue={b.hue} icon={b.photo ? <Fill src={b.photo} /> : glyph(BILLS.find(x => tr(x.name).toLowerCase() === b.name.toLowerCase())?.icon || 'pk:receipt')} name={b.name} sub={`${fmt(b.amt)} · day ${b.dueDay}`} onClick={() => setOpen({ id: b.id })} />)}
       </div>
-    ))}
+    </>}
+    {groups.map(([g, label]) => {
+      const list = ideas.filter(b => b.group === g);
+      return list.length > 0 && <div key={g}>
+        <Label>{label}</Label>
+        <div style={ideaGrid}>{list.map(b => <IdeaTile key={b.key} icon={glyph(b.icon)} name={b.name} onClick={() => setOpen({ id: null, kind: b.kind, seed: { name: tr(b.name), cat: b.cat, sub: b.sub } })} />)}</div>
+      </div>;
+    })}
+    <button onClick={() => setOpen({ id: null, kind: 'Bill' })} className="pr97" style={{ marginTop: 16, minHeight: 52, borderRadius: 18, border: '1.5px dashed rgba(255,255,255,0.3)', background: 'transparent', color: INK, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>+ Add my own fixed bill</button>
     <Gap />
-    <Dock><Btn onClick={save}>{picks.some(b => b.on && b.amt > 0) ? 'Continue' : 'No fixed bills'}</Btn></Dock>
+    <Dock><Btn onClick={onDone}>{made.length ? 'Continue' : 'No fixed bills'}</Btn></Dock>
   </>;
 }
 
+/** Pockets: what you spend on each month. Pick an idea or make your own; each opens the app's full new-pocket steps in
+ *  the story's look (name and icon, how often, how much, this month), and saving it comes back here for the next one. */
 function PocketsStep({ onDone }: { onDone: () => void }) {
   const { data: d } = useApp();
   const income = num(d.incomeStr), weeks = ctxOf().month;
-  const [picks, setPicks] = useState<PocketPick[]>(() => suggestPockets(income));
-  const [onlyMonth, setOnlyMonth] = useState(false);
-  const free = leftFree(income, picks, d.bills.filter(b => b.kind !== 'Income').map(b => ({ on: true, amt: b.amt })));
-  const upd = (key: string, patch: Partial<PocketPick>) => setPicks(p => p.map(x => (x.key === key ? { ...x, ...patch } : x)));
-  const save = () => { const ps = makePockets(picks, periodsInMonth({}, weeks), onlyMonth); if (ps.length) setData(x => ({ pockets: [...x.pockets, ...ps] })); onDone(); };
+  const [open, setOpen] = useState<null | { id: string | null; seed?: { name: string; emoji: string; monthly?: number } }>(null);
+  useEffect(toTop, [open]);
+  if (open) return <SheetHost.Provider value={{ close: () => setOpen(null) }}><EditPocketSheet id={open.id} seed={open.seed} /></SheetHost.Provider>;
+  const monthOf = (p: Pocket) => num(p.weeklyStr) * periodsInMonth(p, weeks);
+  const names = new Set(d.pockets.map(p => p.name.toLowerCase()));
+  const ideas = suggestPockets(income).filter(p => !names.has(p.name.toLowerCase()));
+  const bills = d.bills.filter(b => b.kind !== 'Income' && !b.notMine).reduce((a, b) => a + b.amt, 0);
+  const free = income - bills - d.pockets.reduce((a, p) => a + monthOf(p), 0);
   return <>
     <Kicker>Your pockets</Kicker>
     <Big>What do you spend on each month?</Big>
-    <Sub>Money for each kind of spending. Type what you spend on each one a month. We suggested amounts from your income.</Sub>
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
-      {picks.map(p => <Chip key={p.key} on={p.on} onClick={() => upd(p.key, { on: !p.on })} icon={<span style={{ width: 32, height: 32, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 17 }}>{glyph(p.emoji)}</span>}>{p.name}</Chip>)}
-    </div>
-    <OwnName placeholder="Your own pocket" label="Your own pocket name" onAdd={n => setPicks(p => [...p, { key: 'own:' + n + p.length, name: n, emoji: 'pk:pocket', share: 0, on: true, monthly: 0 }])} />
-    <Label>How you want to follow them</Label>
-    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-      <Chip on={!onlyMonth} onClick={() => setOnlyMonth(false)}>Week by week</Chip>
-      <Chip on={onlyMonth} onClick={() => setOnlyMonth(true)}>Just the month</Chip>
-    </div>
-    <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.4, color: SOFT }}>{onlyMonth ? 'One amount per pocket for the whole month. It starts over on the 1st.' : 'Each pocket gets a weekly budget that starts over every Monday.'}</div>
-    {picks.some(p => p.on) && <Label>Each month</Label>}
-    {picks.filter(p => p.on).map(p => (
-      <div key={p.key} style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
-        <span style={{ width: 28, display: 'inline-flex', justifyContent: 'center', fontSize: 20 }}>{glyph(p.emoji)}</span>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
-        <div style={{ width: '48%' }}><Money value={p.monthly ? String(p.monthly) : ''} onChange={v => upd(p.key, { monthly: num(v) })} label={`Monthly budget for ${p.name}`} /></div>
+    <Sub>Tap one to set it up step by step, or create your own. Then come back here for the next one.</Sub>
+    {d.pockets.length > 0 && <>
+      <Label>Your pockets so far</Label>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {d.pockets.map(p => <ReadyRow key={p.id} hue={p.hue} icon={<>{glyph(p.emoji || 'pk:pocket')}<Fill src={p.photo} /></>} name={p.name} sub={`${fmt(monthOf(p))} a month`} onClick={() => setOpen({ id: p.id })} />)}
       </div>
-    ))}
+    </>}
+    <Label>Ideas</Label>
+    <div style={ideaGrid}>
+      {ideas.map(p => <IdeaTile key={p.key} icon={glyph(p.emoji)} name={p.name} sub={p.monthly > 0 ? `${fmt(p.monthly)} a month` : undefined} onClick={() => setOpen({ id: null, seed: { name: p.name, emoji: p.emoji, monthly: p.monthly || undefined } })} />)}
+      <IdeaTile own icon="+" name="Create my own" onClick={() => setOpen({ id: null, seed: { name: '', emoji: 'pk:pocket' } })} />
+    </div>
     {income > 0 && <div role="status" style={{ marginTop: 16, minHeight: 44, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px', textAlign: 'center', fontSize: 14, fontWeight: 700, background: free < 0 ? 'rgba(239,138,138,0.16)' : 'rgba(142,166,255,0.14)', color: free < 0 ? RED : MINT }}>
       {free < 0 ? `Over your income by ${fmt(-free)} a month` : `Left free each month: ${fmt(free)}`}
     </div>}
     <Gap />
-    <Dock><Btn onClick={save} disabled={!picks.some(p => p.on)}>Continue</Btn></Dock>
+    <Dock><Btn onClick={onDone}>Continue</Btn></Dock>
   </>;
 }
 
