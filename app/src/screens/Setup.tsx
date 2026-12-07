@@ -1,178 +1,98 @@
-// First-time setup after creating an account (or starting from scratch): one question at a time, each a glass pill
-// that opens into a card, over a dark screen with the glowing Pockets logo and a breathing mint/lavender light.
-// The motion copies the approved mock (mocks/welcome-motion/compositions/opt-a.html). Every step saves as you go.
+// First-time setup after creating an account (or starting from scratch), told like the month plan (MonthChange.tsx):
+// one question per screen, each with its own colour, progress bars on top and big buttons, and a 0.38 s slide between
+// screens. Always dark, whatever the app's theme. Approved mock: mocks/inicio-historia. Every step saves as you go.
 import { refreshUsdRate } from '../lib/invest';
-import { CURRENCIES, CURRENCY_LIST, codeOf, type CurrencyCode } from '../lib/currency';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { COUNTRIES, CURRENCIES, TOP_COUNTRIES, countryFor, type Country } from '../lib/currency';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { closeSheet, flash, getData, replaceData, setData, setUI, useApp } from '../lib/store';
 import type { Data } from '../lib/types';
 import { emptyData } from '../lib/seed';
 import { pickPhoto } from '../lib/photo';
 import { findLogo, siteHost } from '../lib/logo';
 import { ctxOf, fmt, monthPlanOf, num, periodsInMonth, sliderStep } from '../lib/derive';
-import { monthName } from '../lib/dates';
-import { BANKS, BILLS, bankLogo, leftFree, makeAccount, makeBills, makeCard, makeIncome, makePockets, suggestPockets, weeklyOf, type BillPick, type PocketPick } from '../lib/setup';
+import { daysInMonth, monthName } from '../lib/dates';
+import { BILLS, bankLogo, banksFor, leftFree, makeAccount, makeBills, makeCard, makeIncome, makePockets, suggestPockets, weeklyOf, type BillPick, type PocketPick } from '../lib/setup';
 import { MoneyInput } from '../ui/MoneyInput';
 import { glyph } from '../ui/PocketIcons';
+import { tr } from '../lib/i18n';
+import { Big, Btn, Kicker, Slide } from './MonthChange';
 
 type Step = 'hello' | 'currency' | 'account' | 'card' | 'income' | 'bills' | 'pockets' | 'split' | 'done';
+const STEPS: Step[] = ['hello', 'currency', 'account', 'card', 'income', 'bills', 'pockets', 'split', 'done'];
 
-// Colours come from CSS (styles.css, .setup): dark or light with the app's theme, so the iPhone's top bar matches.
-const INK = 'var(--su-ink)', SOFT = 'var(--su-soft)', MINT = 'var(--su-accent)', DEEP = 'var(--su-on-accent)';
-const PILL = 76, R_PILL = 38, R_CARD = 36, EDGE = 2;
-const OPEN = 850, CLOSE = 800, SHAPE = 'cubic-bezier(0.76, 0, 0.24, 1)';
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
-
-/** The outline (ring) and the glass (panel) always get the same shape, the panel EDGE px inside it. */
-const shapes = (h: number) => {
-  const cut = Math.max(0, h - PILL);
-  return {
-    dot: [`inset(0px 45% ${cut}px 45% round ${R_PILL}px)`, `inset(${EDGE}px calc(45% + ${EDGE}px) ${cut + EDGE}px calc(45% + ${EDGE}px) round ${R_PILL - EDGE}px)`],
-    pill: [`inset(0px 0% ${cut}px 0% round ${R_PILL}px)`, `inset(${EDGE}px calc(0% + ${EDGE}px) ${cut + EDGE}px calc(0% + ${EDGE}px) round ${R_PILL - EDGE}px)`],
-    card: [`inset(0px 0% 0px 0% round ${R_CARD}px)`, `inset(${EDGE}px calc(0% + ${EDGE}px) ${EDGE}px calc(0% + ${EDGE}px) round ${R_CARD - EDGE}px)`]
-  };
+const INK = '#f2efea', SOFT = '#a9a49e', MINT = '#8ea6ff', DEEP = '#0b1440', RED = '#ef8a8a';
+const COBALT = 'radial-gradient(120% 80% at 20% 10%, #2f4fe0 0%, #0b1440 55%, #070b1a 100%)';
+const PURPLE = 'radial-gradient(120% 80% at 80% 15%, #7a68b8 0%, #2a2346 55%, #070b1a 100%)';
+// Each question has its own colour, like the month plan's slides.
+const SLIDE_BG: Record<Step, string> = {
+  hello: COBALT,
+  currency: 'radial-gradient(120% 70% at 50% 30%, #1a2a6e 0%, #070b1a 70%)',
+  account: 'radial-gradient(120% 70% at 30% 15%, #1d5a45 0%, #0f2a22 50%, #070b1a 100%)',
+  card: 'radial-gradient(120% 70% at 30% 15%, #6b3434 0%, #2a1616 50%, #070b1a 100%)',
+  income: PURPLE,
+  bills: 'radial-gradient(120% 70% at 70% 10%, #6b5a2a 0%, #2a2414 50%, #070b1a 100%)',
+  pockets: 'radial-gradient(120% 80% at 20% 15%, #7a68b8 0%, #2a2346 55%, #070b1a 100%)',
+  split: 'radial-gradient(120% 70% at 85% 0%, #2f4fe0 0%, #0b1440 50%, #070b1a 100%)',
+  done: COBALT
 };
-
-const QUESTION: Record<Step, string> = {
-  hello: 'Welcome to Pockets', currency: 'Which currency do you use?', account: "What's your main bank?", card: 'Do you have a credit card?', income: 'How much do you earn a month?',
-  pockets: 'What do you spend on each month?', split: 'How your income splits', bills: 'Any fixed bills?', done: 'All set'
-};
+const hueColor = (h: number) => `oklch(0.78 0.11 ${h})`;
 
 export default function Setup() {
   const { data: d } = useApp();
-  // Apple Pay purchases are an optional extra in Profile, never part of the first setup.
-  const steps: Step[] = ['hello', 'currency', 'account', 'card', 'income', 'bills', 'pockets', 'split', 'done'];
-  const [step, setStep] = useState<Step>(() => { const s = getData().settings.setupStep as Step | undefined; return s && QUESTION[s] ? s : 'hello'; });
-  // Reopened on a step that isn't in today's list (e.g. Apple Pay before the sign-in loaded): keep it, just before Done.
-  if (!steps.includes(step)) steps.splice(steps.length - 1, 0, step);
-  const [busy, setBusy] = useState(true);
-  const [open, setOpen] = useState(false);
-  const shape = useRef<HTMLDivElement>(null), ring = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null);
-  const q = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null), logo = useRef<HTMLSpanElement>(null), scroller = useRef<HTMLDivElement>(null);
-
-  // The shape the outline and the glass are in now. The end shape is also written on the element itself, so when the
-  // card under it grows or shrinks (a new step), it can be recomputed for the new height before anything is drawn.
-  const phase = useRef<'dot' | 'pill' | 'card'>('dot');
-  const setShape = (p: 'dot' | 'pill' | 'card') => {
-    const s = shapes(shape.current?.offsetHeight ?? 400);
-    [ring.current, panel.current].forEach((el, i) => { if (!el) return; el.getAnimations().forEach(a => a.cancel()); el.style.clipPath = s[p][i]; });
-    phase.current = p;
-  };
-  const morph = (from: 'dot' | 'pill' | 'card', to: 'pill' | 'card', ms: number, ease: string) => {
-    const s = shapes(shape.current?.offsetHeight ?? 400);
-    let done: Promise<unknown> = Promise.resolve();
-    [ring.current, panel.current].forEach((el, i) => {
-      if (!el) return;
-      el.getAnimations().forEach(a => a.cancel());
-      el.style.clipPath = s[to][i];
-      const a = el.animate([{ clipPath: s[from][i] }, { clipPath: s[to][i] }], { duration: ms, easing: ease });
-      if (i === 0) done = a.finished.catch(() => undefined);
-    });
-    phase.current = to;
-    return done;
-  };
-  const fade = (el: HTMLElement | null, on: boolean, ms: number) => el?.animate(
-    on ? [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }]
-      : [{ opacity: 1 }, { opacity: 0 }],
-    { duration: ms, easing: on ? 'cubic-bezier(0.23, 1, 0.32, 1)' : 'ease-in', fill: 'forwards' }
-  ).finished.catch(() => undefined);
-  const pulse = () => logo.current?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.14)' }, { transform: 'scale(1)' }], { duration: 700, easing: 'ease-out' });
-
-  /** Opens the current step: the question shows in the pill, then the pill opens into the card. */
-  const reveal = async (first: boolean) => {
-    if (reduced()) { setOpen(true); q.current && (q.current.style.opacity = '0'); await fade(body.current, true, 200); setBusy(false); return; }
-    if (first) { await wait(200); morph('dot', 'pill', 650, 'cubic-bezier(0.16, 1, 0.3, 1)'); await wait(200); }
-    await fade(q.current, true, 350);
-    await wait(first ? 450 : 250);
-    pulse();
-    fade(q.current, false, 220);
-    setOpen(true);
-    const opening = morph('pill', 'card', OPEN, SHAPE);
-    await wait(OPEN * 0.65);
-    await fade(body.current, true, 320);
-    await opening;
-    setBusy(false);
-  };
-  useLayoutEffect(() => {
-    // Start hidden: no shape, no text.
-    setShape('dot');
-    if (body.current) body.current.style.opacity = '0';
-    if (q.current) q.current.style.opacity = '0';
-  }, []);
-  // A new step's card has another height: fit the pill (or dot) to it before the screen is drawn, or the old shape
-  // flashes for a frame at the wrong size.
-  useLayoutEffect(() => { if (phase.current !== 'card') setShape(phase.current); }, [step]);
-  useEffect(() => { reveal(true); }, []);
+  const [step, setStep] = useState<Step>(() => { const s = getData().settings.setupStep as Step | undefined; return s && STEPS.includes(s) ? s : 'hello'; });
+  const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => { setData(x => (x.settings.setupStep === step ? {} : { settings: { ...x.settings, setupStep: step } })); }, [step]);
 
-  /** Next (or another) step: the card folds back into a pill, the next question appears, and it opens again. */
-  const go = async (to: Step) => {
-    if (busy) return;
-    setBusy(true);
-    if (reduced()) { await fade(body.current, false, 150); setStep(to); scroller.current?.scrollTo(0, 0); await wait(30); await fade(body.current, true, 200); setBusy(false); return; }
-    await fade(body.current, false, 200);
-    pulse();
-    setOpen(false);
-    await morph('card', 'pill', CLOSE, SHAPE);
-    setStep(to);
-    scroller.current?.scrollTo({ top: 0, behavior: 'smooth' });
-    await wait(60);
-    await reveal(false);
-  };
-  const next = () => go(steps[Math.min(steps.length - 1, steps.indexOf(step) + 1)]);
+  const go = (to: Step) => { setStep(to); scroller.current?.scrollTo(0, 0); };
+  const next = () => go(STEPS[Math.min(STEPS.length - 1, STEPS.indexOf(step) + 1)]);
   // What the data looked like when each step opened: going back to a step puts that back, so what the step saved is undone.
   const before = useRef<Partial<Record<Step, Data>>>({});
   useEffect(() => { before.current[step] = getData(); }, [step]);
-  const prev = steps[steps.indexOf(step) - 1];
+  const prev = STEPS[STEPS.indexOf(step) - 1];
   const back = () => {
     const snap = prev && before.current[prev];
-    if (!snap || busy) return;
+    if (!snap) return;
     replaceData({ ...snap, settings: { ...getData().settings, ...snap.settings, setupStep: prev } });
     go(prev);
   };
   // Pockets set up by the month: Home's cards open on the month instead of the week.
   const finish = () => { setData(x => ({ settings: { ...x.settings, setupStep: undefined, ...(x.pockets.length && x.pockets.every(p => p.period === 'month') ? { homeFaces: { safe: 2, pockets: 2 } } : {}) } })); setUI({ setup: false, tab: 'home' }); flash('Your Pockets is ready'); };
-
   // Leave setup right away: what earlier steps saved stays, the rest can be set up later in Budget and Accounts.
   const skipAll = () => { setData(x => ({ settings: { ...x.settings, setupStep: undefined } })); setUI({ setup: false, tab: 'home' }); };
 
-  const idx = steps.indexOf(step);
   const name = d.settings.name && d.settings.name !== 'there' ? d.settings.name : '';
+  // The bars count the questions, not the welcome or the end.
+  const qs = STEPS.slice(1, -1), at = qs.indexOf(step as Step);
+  // Back only while this visit remembers what the earlier step looked like (not after the app was reopened).
+  const canBack = !!(prev && before.current[prev]);
+  const asking = step !== 'hello' && step !== 'done';
   return (
-    <div ref={scroller} className="noscroll setup" role="dialog" aria-label="Set up Pockets" style={{ position: 'absolute', inset: 0, zIndex: 85, overflowY: 'auto', overflowX: 'hidden', background: 'var(--su-bg)', color: INK }}>
-      {/* Clipped, so the wide light never makes the page scroll sideways. */}
-      <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 1100, overflow: 'hidden', pointerEvents: 'none' }}>
-        <div className={'setup-glow' + (open ? ' open' : '')}><i /><i /><i /></div>
-      </div>
-      <div style={{ position: 'relative', maxWidth: 520, margin: '0 auto', padding: 'calc(var(--top) + 8px) 18px calc(var(--tb) + 40px)', minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
-        <div style={{ height: 44, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          {/* Back only while this visit remembers what the earlier step looked like (not after the app was reopened). */}
-          <button onClick={back} disabled={busy} aria-label="Back" style={{ ...ghost, width: 44, fontSize: 28, visibility: prev && before.current[prev] ? 'visible' : 'hidden' }}>‹</button>
-          {step !== 'done' && step !== 'hello' && <button onClick={next} disabled={busy} style={{ ...ghost, width: 'auto', padding: '0 14px', fontSize: 15, fontWeight: 600 }}>Skip</button>}
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'center', margin: '0 0 26px' }}>
-          <div className="setup-logo"><span ref={logo} style={{ display: 'block' }}><img className="su-mark-dark" src="./pockets-mark-dark.svg" alt="" width={64} height={64} /><img className="su-mark-light" src="./pockets-mark.svg" alt="" width={64} height={64} /></span></div>
-        </div>
-        <div ref={shape} style={{ position: 'relative' }}>
-          <div ref={ring} aria-hidden="true" style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}><div className="setup-spin" /></div>
-          <div ref={panel} aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'var(--su-panel)' }} />
-          <div ref={q} aria-live="polite" style={{ position: 'absolute', left: 24, right: 24, top: 0, height: PILL, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontSize: 17, fontWeight: 600, pointerEvents: 'none' }}>{QUESTION[step]}</div>
-          <div ref={body} style={{ position: 'relative', padding: '28px 22px 22px', minHeight: 180, pointerEvents: busy ? 'none' : undefined }}>
-            {step === 'hello' && <Hello name={name} onStart={next} />}
+    <div ref={scroller} className="noscroll setup story" role="dialog" aria-label="Set up Pockets" style={{ position: 'absolute', inset: 0, zIndex: 85, overflowY: 'auto', overflowX: 'hidden', background: '#070b1a', color: INK }}>
+      {/* Every slide starts from the cobalt of the iPhone's status bar above it and blends into its own colour. */}
+      <div style={{ minHeight: '100%', background: `linear-gradient(#2f4fe0 0, rgba(47,79,224,0) 260px), ${SLIDE_BG[step]}` }}>
+        <div style={{ maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', padding: 'calc(var(--top) + 12px) 18px calc(var(--tb, 0px) + 24px)', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {asking && <div style={{ display: 'flex', gap: 6, padding: '0 2px' }} aria-label={`Step ${at + 1} of ${qs.length}`}>
+              {qs.map((s, i) => <div key={s} style={{ flex: 1, height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.2)', overflow: 'hidden' }}><div className="mc-fill" style={{ height: '100%', background: '#fff', transform: `scaleX(${i <= at ? 1 : 0})` }} /></div>)}
+            </div>}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 36 }}>
+              {canBack && step !== 'hello' ? <button onClick={back} aria-label="Back" style={iconBtn}>‹</button> : <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.16em', color: 'rgba(255,255,255,0.85)' }}>POCKETS</span>}
+              <span style={{ flex: 1 }} />
+              {asking && <button onClick={next} style={{ ...iconBtn, width: 'auto', padding: '0 14px', fontSize: 14, fontWeight: 700 }}>Skip</button>}
+              {step !== 'done' && <button onClick={skipAll} aria-label="Skip setup, I'll do it later" style={iconBtn}>×</button>}
+            </div>
+          </div>
+          <div key={step} className="mc-step" style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingTop: 18 }}>
+            {step === 'hello' && <Hello name={name} onStart={next} onSkip={skipAll} />}
             {step === 'currency' && <CurrencyStep onDone={next} />}
             {step === 'account' && <AccountStep onDone={next} />}
             {step === 'card' && <CardStep onDone={next} />}
             {step === 'income' && <IncomeStep onDone={next} />}
+            {step === 'bills' && <BillsStep onDone={next} />}
             {step === 'pockets' && <PocketsStep onDone={next} />}
             {step === 'split' && <SplitStep onDone={next} />}
-            {step === 'bills' && <BillsStep onDone={next} />}
             {step === 'done' && <Done name={name} onFinish={finish} />}
           </div>
-        </div>
-        {step !== 'done' && <button onClick={skipAll} disabled={busy} style={{ alignSelf: 'center', marginTop: 18, minHeight: 44, padding: '0 16px', border: 0, background: 'transparent', color: SOFT, fontSize: 15, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}>Skip setup, I'll do it later</button>}
-        <div aria-hidden="true" style={{ marginTop: 'auto', paddingTop: 28, display: 'flex', justifyContent: 'center', gap: 7 }}>
-          {steps.map((s, i) => <span key={s} style={{ height: 7, width: i === idx ? 22 : 7, borderRadius: 4, background: i === idx ? MINT : 'var(--su-dot)', transition: `width .5s ${SHAPE}, background .5s` }} />)}
         </div>
       </div>
     </div>
@@ -180,18 +100,18 @@ export default function Setup() {
 }
 
 /* ---------------- Pieces ---------------- */
-const ghost: CSSProperties = { height: 44, borderRadius: 999, border: 0, background: 'var(--su-fill)', color: INK, fontSize: 28, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' };
-const field: CSSProperties = { width: '100%', boxSizing: 'border-box', border: 0, borderRadius: 14, background: 'var(--su-fill)', color: INK, fontSize: 17, fontWeight: 600, padding: '14px 16px', outline: 'none' };
-const H = ({ children }: { children: ReactNode }) => <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1 }}>{children}</div>;
-const Sub = ({ children }: { children: ReactNode }) => <div style={{ marginTop: 8, fontSize: 15, lineHeight: 1.4, color: SOFT }}>{children}</div>;
-const Label = ({ children }: { children: ReactNode }) => <div style={{ margin: '18px 2px 8px', fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: SOFT }}>{children}</div>;
+const iconBtn: CSSProperties = { width: 36, height: 36, borderRadius: 999, border: 0, background: 'rgba(255,255,255,0.12)', color: INK, fontSize: 22, lineHeight: 1, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 };
+const field: CSSProperties = { width: '100%', boxSizing: 'border-box', border: 0, borderRadius: 14, background: 'rgba(255,255,255,0.1)', color: INK, fontSize: 17, fontWeight: 600, padding: '14px 16px', outline: 'none' };
+const Sub = ({ children }: { children: ReactNode }) => <span style={{ marginTop: 12, fontSize: 15, fontWeight: 600, lineHeight: 1.45, color: 'rgba(255,255,255,0.8)' }}>{children}</span>;
+const Label = ({ children }: { children: ReactNode }) => <div style={{ margin: '20px 2px 8px', fontSize: 12, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.6)' }}>{children}</div>;
+const Gap = () => <span style={{ flex: 1, minHeight: 20 }} />;
+/** The main button stays at the bottom of the screen while a long list scrolls under it. */
+const Dock = ({ children }: { children: ReactNode }) => <div style={{ position: 'sticky', bottom: 'calc(var(--tb, 0px) + 12px)', display: 'flex', flexDirection: 'column', gap: 8, marginTop: 16 }}>{children}</div>;
 function Chip({ on, onClick, children, icon }: { on?: boolean; onClick: () => void; children: ReactNode; icon?: ReactNode }) {
-  return <button onClick={onClick} aria-pressed={!!on} className="pr97" style={{ height: 44, padding: icon ? '0 16px 0 7px' : '0 16px', borderRadius: 24, border: 0, background: on ? MINT : 'var(--su-fill)', color: on ? DEEP : INK, fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8, transition: 'background .25s, color .25s' }}>{icon}{children}</button>;
+  return <button onClick={onClick} aria-pressed={!!on} className="pr97" style={{ height: 44, padding: icon ? '0 16px 0 7px' : '0 16px', borderRadius: 24, border: 0, background: on ? MINT : 'rgba(255,255,255,0.1)', color: on ? DEEP : INK, fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8, transition: 'background .2s, color .2s' }}>{icon}{children}</button>;
 }
-function Main({ onClick, children, disabled }: { onClick: () => void; children: ReactNode; disabled?: boolean }) {
-  return <button onClick={onClick} disabled={disabled} className="pr97" style={{ width: '100%', height: 54, marginTop: 24, borderRadius: 24, border: 0, background: MINT, color: DEEP, fontSize: 17, fontWeight: 700, cursor: 'pointer', opacity: disabled ? 0.4 : 1, transition: 'opacity .2s' }}>{children}</button>;
-}
-const Money = ({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) => <MoneyInput value={value} onChange={onChange} ariaLabel={label} style={field} />;
+const Money = ({ value, onChange, label, big }: { value: string; onChange: (v: string) => void; label: string; big?: boolean }) =>
+  <MoneyInput value={value} onChange={onChange} ariaLabel={label} style={big ? { ...field, fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em', padding: '16px 18px' } : field} />;
 /** A box to type your own name for something the suggestions don't have, with an Add button. */
 function OwnName({ placeholder, onAdd, label }: { placeholder: string; onAdd: (name: string) => void; label: string }) {
   const [v, setV] = useState('');
@@ -199,14 +119,17 @@ function OwnName({ placeholder, onAdd, label }: { placeholder: string; onAdd: (n
   return (
     <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
       <input value={v} onChange={e => setV(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') add(); }} placeholder={placeholder} aria-label={label} enterKeyHint="done" style={{ ...field, flex: 1, minWidth: 0 }} />
-      <button onClick={add} disabled={!v.trim()} className="pr97" style={{ flex: 'none', padding: '0 16px', borderRadius: 14, border: 0, background: v.trim() ? INK : 'var(--su-fill)', color: v.trim() ? DEEP : SOFT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Add</button>
+      <button onClick={add} disabled={!v.trim()} className="pr97" style={{ flex: 'none', padding: '0 16px', borderRadius: 14, border: 0, background: v.trim() ? INK : 'rgba(255,255,255,0.1)', color: v.trim() ? DEEP : SOFT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Add</button>
     </div>
   );
 }
-const Logo = ({ src, size = 32, pad }: { src: string | null; size?: number; pad?: boolean }) => src
-  ? <span style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), overflow: 'hidden', background: '#fff', flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 1px var(--su-line)' }}><img src={src} alt="" width={size} height={size} style={{ width: pad ? '72%' : '100%', height: pad ? '72%' : '100%', objectFit: 'contain' }} /></span>
-  : null;
-const padded = (name: string) => !!BANKS.find(b => b.name === name)?.pad;
+const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+/** A bank's logo on a white tile, or its initials when there's no logo. */
+const Logo = ({ src, name, size = 32 }: { src: string | null; name: string; size?: number }) => (
+  <span aria-hidden="true" style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), overflow: 'hidden', background: src ? '#fff' : 'rgba(255,255,255,0.16)', flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: Math.round(size * 0.36), fontWeight: 800, color: INK }}>
+    {src ? <img src={src} alt="" width={size} height={size} style={{ width: '82%', height: '82%', objectFit: 'contain' }} /> : initials(name)}
+  </span>
+);
 
 /** For a bank typed by hand: a photo from the phone, or the logo of its website. */
 function OwnLogo({ name, photo, onPhoto }: { name: string; photo: string | null; onPhoto: (p: string | null) => void }) {
@@ -217,9 +140,9 @@ function OwnLogo({ name, photo, onPhoto }: { name: string; photo: string | null;
     setState('busy');
     findLogo(site).then(u => { if (u) { onPhoto(u); setSite(''); } setState(u ? 'idle' : 'none'); });
   };
-  const small: CSSProperties = { flex: 'none', height: 40, padding: '0 14px', borderRadius: 14, border: 0, background: 'var(--su-fill2)', color: INK, fontSize: 15, fontWeight: 600, cursor: 'pointer' };
+  const small: CSSProperties = { flex: 'none', height: 40, padding: '0 14px', borderRadius: 14, border: 0, background: 'rgba(255,255,255,0.12)', color: INK, fontSize: 15, fontWeight: 600, cursor: 'pointer' };
   return (
-    <div style={{ margin: '8px 0 6px', padding: 10, borderRadius: 14, background: 'var(--su-card2)' }}>
+    <div style={{ margin: '8px 0 6px', padding: 10, borderRadius: 14, background: 'rgba(255,255,255,0.05)' }}>
       <div style={{ fontSize: 13, color: SOFT, margin: '0 2px 8px' }}>{`Logo for ${name}`}</div>
       <button onClick={() => pickPhoto().then(p => p && onPhoto(p))} className="pr97" style={{ ...small, width: '100%' }}>{photo ? 'Change photo' : 'Add photo'}</button>
       <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
@@ -233,69 +156,91 @@ function OwnLogo({ name, photo, onPhoto }: { name: string; photo: string | null;
 }
 
 /* ---------------- Steps ---------------- */
-function Hello({ name, onStart }: { name: string; onStart: () => void }) {
+function Hello({ name, onStart, onSkip }: { name: string; onStart: () => void; onSkip: () => void }) {
   return <>
-    <H>{name ? `Hi, ${name}` : 'Hi there'}</H>
+    <span style={{ flex: 1, minHeight: 24 }} />
+    <img className="mc-cal" src="./pockets-mark-dark.svg" alt="" width={96} height={96} style={{ alignSelf: 'flex-start' }} />
+    <span style={{ marginTop: 22 }}><Kicker>Welcome to POCKETS</Kicker></span>
+    <div className="mc-month" style={{ fontSize: 'clamp(48px, 15vw, 72px)', fontWeight: 800, letterSpacing: '-0.05em', lineHeight: 1, marginTop: 6 }}>{name ? `Hi, ${name}` : 'Hi there'}</div>
     <Sub>Let's set up your money in 2 minutes: your bank, your income and your pockets. You can skip anything and change it later.</Sub>
-    <Main onClick={onStart}>Let's start</Main>
+    <Gap />
+    <Btn onClick={onStart}>Let's start</Btn>
+    <button onClick={onSkip} style={{ alignSelf: 'center', marginTop: 8, minHeight: 44, padding: '0 16px', border: 0, background: 'transparent', color: SOFT, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>Skip setup, I'll do it later</button>
   </>;
 }
 
-/** The country's currency, asked first so every amount after it looks right. Changeable later in Profile. */
+/** The country, asked first so every amount after it looks right and the bank step suggests that country's banks. */
 function CurrencyStep({ onDone }: { onDone: () => void }) {
   const { data: d } = useApp();
-  const now = codeOf(d.settings.currency);
-  const pick = (k: CurrencyCode) => { setData(x => ({ settings: { ...x.settings, currency: k } })); refreshUsdRate(); onDone(); };
+  const now = countryFor(d.settings.country, d.settings.currency).id;
+  const pick = (c: Country) => { setData(x => ({ settings: { ...x.settings, currency: c.cur, country: c.id } })); refreshUsdRate(); };
+  const top = TOP_COUNTRIES.map(id => COUNTRIES.find(c => c.id === id)!);
+  const latam = COUNTRIES.filter(c => !TOP_COUNTRIES.includes(c.id) && c.id !== 'GB').sort((a, b) => tr(a.name).localeCompare(tr(b.name)));
+  const rest = COUNTRIES.filter(c => c.id === 'GB');
+  const row = (c: Country) => {
+    const on = c.id === now;
+    return <button key={c.id} onClick={() => pick(c)} aria-pressed={on} className="pr97" style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 54, padding: '0 16px', borderRadius: 16, border: 0, background: on ? MINT : 'rgba(255,255,255,0.07)', color: on ? DEEP : INK, cursor: 'pointer', textAlign: 'left', transition: 'background .2s, color .2s' }}>
+      <span aria-hidden="true" style={{ fontSize: 24, lineHeight: 1 }}>{c.flag}</span>
+      <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700 }}>{c.name}</span>
+      <span style={{ fontSize: 13, fontWeight: 700, opacity: 0.7 }}>{c.cur}</span>
+      <span aria-hidden="true" style={{ fontSize: 13, opacity: 0.7, minWidth: 22, textAlign: 'right' }}>{CURRENCIES[c.cur].symbol}</span>
+    </button>;
+  };
+  const list = (cs: Country[]) => <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{cs.map(row)}</div>;
   return <>
-    <H>Which currency do you use?</H>
+    <Kicker>Your currency</Kicker>
+    <Big>Which currency do you use?</Big>
     <Sub>Amounts in Pockets use it. You can still add a purchase in dollars, and change this later in Profile.</Sub>
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 18 }}>
-      {CURRENCY_LIST.map(k => (
-        <button key={k} onClick={() => pick(k)} aria-pressed={k === now} className="pr97" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderRadius: 14, border: 0, background: k === now ? MINT : 'var(--su-fill)', color: k === now ? DEEP : INK, fontSize: 17, fontWeight: 600, cursor: 'pointer', textAlign: 'left' }}>
-          <span aria-hidden="true" style={{ fontSize: 20 }}>{CURRENCIES[k].flag}</span>
-          <span style={{ flex: 1 }}>{CURRENCIES[k].country}</span>
-          <span style={{ fontSize: 15, opacity: 0.75 }}>{k}</span>
-        </button>
-      ))}
-    </div>
+    <Label>Most used</Label>{list(top)}
+    <Label>Latin America</Label>{list(latam)}
+    <Label>Others</Label>{list(rest)}
+    <Dock><Btn onClick={onDone}>Continue</Btn></Dock>
   </>;
 }
 
-/** Suggested banks are Colombian; elsewhere only Cash is offered and people type their own bank. */
-const banksFor = () => (codeOf(getData().settings.currency) === 'COP' ? BANKS : BANKS.filter(b => b.cash));
-
 function AccountStep({ onDone }: { onDone: () => void }) {
+  const { data: d } = useApp();
+  const country = countryFor(d.settings.country, d.settings.currency);
+  const banks = banksFor(country.id);
   const [rows, setRows] = useState<{ name: string; bal: string; photo?: string | null }[]>([]);
-  const own = (n: string) => !BANKS.some(b => b.name === n);
+  const own = (n: string) => !banks.some(b => b.name === n);
   const setPhoto = (n: string, photo: string | null) => setRows(x => x.map(y => (y.name === n ? { ...y, photo } : y)));
   const has = (n: string) => rows.some(r => r.name === n);
   const toggle = (n: string) => setRows(r => (has(n) ? r.filter(x => x.name !== n) : [...r, { name: n, bal: '' }]));
+  const logoOf = (n: string) => (own(n) ? rows.find(r => r.name === n)?.photo ?? null : bankLogo(n, country.id));
   const save = () => {
     const ok = rows.filter(r => r.name.trim());
     // One after another, so each new account gets the next colour.
-    if (ok.length) setData(x => ({ accounts: ok.reduce((acc, r) => [...acc, makeAccount({ ...x, accounts: acc }, r.name, num(r.bal), r.photo)], x.accounts) }));
+    if (ok.length) setData(x => ({ accounts: ok.reduce((acc, r) => [...acc, makeAccount({ ...x, accounts: acc }, r.name, num(r.bal), own(r.name) ? r.photo : undefined, country.id)], x.accounts) }));
     onDone();
   };
   return <>
-    <H>Your accounts</H>
-    <Sub>Tap your bank (or several) and add its logo in one go. Not on the list? Type it below.</Sub>
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
-      {banksFor().map(b => <Chip key={b.name} on={has(b.name)} onClick={() => toggle(b.name)} icon={<Logo src={bankLogo(b.name)} pad={b.pad} />}>{b.name}</Chip>)}
-      {rows.filter(r => own(r.name)).map(r => <Chip key={r.name} on onClick={() => toggle(r.name)} icon={<Logo src={r.photo ?? null} />}>{r.name}</Chip>)}
+    <Kicker>Your accounts</Kicker>
+    <Big>What's your main bank?</Big>
+    <Sub>Tap your bank (or several). Not on the list? Type it below.</Sub>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 18 }}>
+      {[...banks.map(b => b.name), ...rows.filter(r => own(r.name)).map(r => r.name)].map(n => {
+        const on = has(n);
+        return <button key={n} onClick={() => toggle(n)} aria-pressed={on} className="pr97" style={{ position: 'relative', minHeight: 96, padding: '12px 6px 10px', borderRadius: 18, border: 0, background: on ? 'rgba(142,166,255,0.24)' : 'rgba(255,255,255,0.07)', boxShadow: on ? `inset 0 0 0 2px ${MINT}` : 'none', color: INK, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, transition: 'background .2s, box-shadow .2s' }}>
+          <Logo src={n === 'Cash' ? null : logoOf(n)} name={n === 'Cash' ? '$' : n} size={40} />
+          <span style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.2, textAlign: 'center', overflowWrap: 'anywhere' }}>{n}</span>
+          {on && <span aria-hidden="true" style={{ position: 'absolute', top: 6, right: 6, width: 20, height: 20, borderRadius: 10, background: MINT, color: DEEP, fontSize: 12, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✓</span>}
+        </button>;
+      })}
     </div>
     <OwnName placeholder="Another bank or wallet" label="Your own bank name" onAdd={n => !has(n) && setRows(r => [...r, { name: n, bal: '' }])} />
     {rows.length > 0 && <Label>How much is in each one now?</Label>}
     {rows.map(r => (
       <div key={r.name} style={{ marginTop: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Logo src={own(r.name) ? r.photo ?? null : bankLogo(r.name)} size={36} pad={padded(r.name)} />
-          <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
+          <Logo src={r.name === 'Cash' ? null : logoOf(r.name)} name={r.name === 'Cash' ? '$' : r.name} size={36} />
+          <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
           <div style={{ width: '52%' }}><Money value={r.bal} onChange={v => setRows(x => x.map(y => (y.name === r.name ? { ...y, bal: v } : y)))} label={`Balance of ${r.name}`} /></div>
         </div>
         {own(r.name) && <OwnLogo name={r.name} photo={r.photo ?? null} onPhoto={p => setPhoto(r.name, p)} />}
       </div>
     ))}
-    <Main onClick={save} disabled={!rows.length}>Continue</Main>
+    <Dock><Btn onClick={save} disabled={!rows.length}>Continue</Btn></Dock>
   </>;
 }
 
@@ -317,15 +262,20 @@ function CardStep({ onDone }: { onDone: () => void }) {
       <input inputMode="numeric" value={f[k]} placeholder={ph} aria-label={label} onChange={e => set(k)(e.target.value.replace(/\D/g, '').slice(0, 2))} style={field} /></label>
   );
   return <>
-    <H>Credit cards</H>
+    <Kicker>Credit cards</Kicker>
+    <Big>Do you have a credit card?</Big>
     <Sub>Pockets keeps track of what you owe on each card and reminds you before the pay-by day.</Sub>
-    {!added.length && <>
-      <Label>Do you want to add a credit card?</Label>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <Chip on={yes === true} onClick={() => setYes(true)}>Yes</Chip>
-        <Chip on={yes === false} onClick={() => setYes(false)}>No</Chip>
-      </div>
-    </>}
+    {/* The card itself, filling in as you type. */}
+    <div className="mc-cal" aria-hidden="true" style={{ marginTop: 20, aspectRatio: '1.586', maxWidth: 320, width: '100%', alignSelf: 'center', borderRadius: 20, padding: 18, boxSizing: 'border-box', background: 'linear-gradient(135deg, #c94f4f 0%, #6b3434 55%, #2a1616 100%)', boxShadow: '0 18px 40px rgba(0,0,0,.45)', display: 'flex', flexDirection: 'column' }}>
+      <span style={{ width: 38, height: 28, borderRadius: 6, background: 'linear-gradient(135deg, #f2c76e, #b8913f)' }} />
+      <span style={{ flex: 1 }} />
+      <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.name.trim() || added[added.length - 1] || 'Visa'}</span>
+      <span style={{ marginTop: 2, fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>{num(f.limit) > 0 ? fmt(num(f.limit)) : '•••• •••• •••• 4242'}</span>
+    </div>
+    {!added.length && <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
+      <Chip on={yes === true} onClick={() => setYes(true)}>Yes</Chip>
+      <Chip on={yes === false} onClick={() => setYes(false)}>No</Chip>
+    </div>}
     {added.length > 0 && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 16 }}>{added.map((n, k) => <Chip key={k} on onClick={() => {}}>{`✓ ${n}`}</Chip>)}</div>}
     {yes && <>
       <Label>{added.length ? 'Another card' : 'Card name'}</Label>
@@ -335,9 +285,10 @@ function CardStep({ onDone }: { onDone: () => void }) {
       <Label>What you owe today</Label>
       <Money value={f.owed} onChange={set('owed')} label="What you owe today" />
       <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>{day('cut', 'Cutoff day', '25')}{day('pay', 'Pay-by day', '10')}</div>
-      <button onClick={add} disabled={!f.name.trim()} className="pr97" style={{ width: '100%', height: 48, marginTop: 16, borderRadius: 24, border: 0, background: 'var(--su-fill)', color: INK, fontSize: 15, fontWeight: 700, cursor: 'pointer', opacity: f.name.trim() ? 1 : 0.4 }}>Add and add another</button>
+      <Btn ghost onClick={add} disabled={!f.name.trim()} style={{ marginTop: 16 }}>Add and add another</Btn>
     </>}
-    <Main onClick={save} disabled={yes === null || (yes && !f.name.trim() && !added.length)}>{added.length && !f.name.trim() ? 'Done with cards' : 'Continue'}</Main>
+    <Gap />
+    <Dock><Btn onClick={save} disabled={yes === null || (!!yes && !f.name.trim() && !added.length)}>{added.length && !f.name.trim() ? 'Done with cards' : 'Continue'}</Btn></Dock>
   </>;
 }
 
@@ -354,19 +305,47 @@ function IncomeStep({ onDone }: { onDone: () => void }) {
     onDone();
   };
   return <>
-    <H>Your income</H>
+    <Kicker>Your income</Kicker>
+    <Big>How much do you earn a month?</Big>
     <Sub>What arrives each month after deductions. Pockets splits it into your pockets.</Sub>
-    <Label>Every month</Label>
-    <Money value={amt} onChange={setAmt} label="Monthly income" />
+    <div style={{ marginTop: 20 }}><Money big value={amt} onChange={setAmt} label="Monthly income" /></div>
     <Label>How you're paid</Label>
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
       <Chip on={pay === 'month'} onClick={() => setPay('month')}>Once a month</Chip>
       <Chip on={pay === 'half'} onClick={() => setPay('half')}>Quincena (15 and 30)</Chip>
     </div>
     {pay === 'month' && <><Label>Payday</Label><input inputMode="numeric" value={day} onChange={e => setDay(e.target.value.replace(/\D/g, '').slice(0, 2))} aria-label="Payday" style={{ ...field, width: 110 }} /></>}
-    {own.length > 1 && <><Label>It arrives in</Label><div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{own.map(a => <Chip key={a.id} on={acct === a.id} onClick={() => setAcct(a.id)} icon={<Logo src={a.photo ?? null} pad={padded(a.name)} />}>{a.name}</Chip>)}</div></>}
+    {own.length > 1 && <><Label>It arrives in</Label><div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{own.map(a => <Chip key={a.id} on={acct === a.id} onClick={() => setAcct(a.id)} icon={<Logo src={a.photo ?? null} name={a.name} />}>{a.name}</Chip>)}</div></>}
     {!own.length && <Sub>Add a bank account first to have your pay arrive on its own. The amount is still used for your pockets.</Sub>}
-    <Main onClick={save} disabled={!(num(amt) > 0)}>Continue</Main>
+    <Gap />
+    <Dock><Btn onClick={save} disabled={!(num(amt) > 0)}>Continue</Btn></Dock>
+  </>;
+}
+
+function BillsStep({ onDone }: { onDone: () => void }) {
+  const { data: d } = useApp();
+  const [picks, setPicks] = useState<BillPick[]>(() => BILLS.map(b => ({ ...b, on: false, amt: 0, day: 5 })));
+  const upd = (key: string, patch: Partial<BillPick>) => setPicks(p => p.map(x => (x.key === key ? { ...x, ...patch } : x)));
+  const acct = (d.accounts.find(a => a.type === 'bank' && !a.notMine) ?? d.accounts.find(a => !a.notMine))?.id ?? '';
+  const save = () => { const bs = makeBills(picks, acct); if (bs.length) setData(x => ({ bills: [...x.bills, ...bs] })); onDone(); };
+  return <>
+    <Kicker>Fixed bills</Kicker>
+    <Big>Any fixed bills?</Big>
+    <Sub>Rent, services and subscriptions. Pockets reminds you the day before and counts them in your month.</Sub>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
+      {picks.map(b => <Chip key={b.key} on={b.on} onClick={() => upd(b.key, { on: !b.on })}>{b.name}</Chip>)}
+    </div>
+    <OwnName placeholder="Another bill" label="Your own bill name" onAdd={n => setPicks(p => [...p, { key: 'own:' + n + p.length, name: n, kind: 'Bill', cat: 'Home', sub: 'Utilities', on: true, amt: 0, day: 5 }])} />
+    {picks.some(b => b.on) && <Label>Amount and day of the month</Label>}
+    {picks.filter(b => b.on).map(b => (
+      <div key={b.key} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</span>
+        <div style={{ width: '42%' }}><Money value={b.amt ? String(b.amt) : ''} onChange={v => upd(b.key, { amt: num(v) })} label={`Amount of ${b.name}`} /></div>
+        <input inputMode="numeric" value={String(b.day)} onChange={e => upd(b.key, { day: num(e.target.value.replace(/\D/g, '').slice(0, 2)) })} aria-label={`Day of ${b.name}`} style={{ ...field, width: 64, textAlign: 'center', padding: '14px 6px' }} />
+      </div>
+    ))}
+    <Gap />
+    <Dock><Btn onClick={save}>{picks.some(b => b.on && b.amt > 0) ? 'Continue' : 'No fixed bills'}</Btn></Dock>
   </>;
 }
 
@@ -379,7 +358,8 @@ function PocketsStep({ onDone }: { onDone: () => void }) {
   const upd = (key: string, patch: Partial<PocketPick>) => setPicks(p => p.map(x => (x.key === key ? { ...x, ...patch } : x)));
   const save = () => { const ps = makePockets(picks, periodsInMonth({}, weeks), onlyMonth); if (ps.length) setData(x => ({ pockets: [...x.pockets, ...ps] })); onDone(); };
   return <>
-    <H>Your pockets</H>
+    <Kicker>Your pockets</Kicker>
+    <Big>What do you spend on each month?</Big>
     <Sub>Money for each kind of spending. Type what you spend on each one a month. We suggested amounts from your income.</Sub>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
       {picks.map(p => <Chip key={p.key} on={p.on} onClick={() => upd(p.key, { on: !p.on })} icon={<span style={{ width: 32, height: 32, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 17 }}>{glyph(p.emoji)}</span>}>{p.name}</Chip>)}
@@ -395,99 +375,58 @@ function PocketsStep({ onDone }: { onDone: () => void }) {
     {picks.filter(p => p.on).map(p => (
       <div key={p.key} style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
         <span style={{ width: 28, display: 'inline-flex', justifyContent: 'center', fontSize: 20 }}>{glyph(p.emoji)}</span>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
         <div style={{ width: '48%' }}><Money value={p.monthly ? String(p.monthly) : ''} onChange={v => upd(p.key, { monthly: num(v) })} label={`Monthly budget for ${p.name}`} /></div>
       </div>
     ))}
-    {income > 0 && <div style={{ marginTop: 16, padding: '12px 14px', borderRadius: 14, background: free < 0 ? 'rgba(229,72,77,0.16)' : 'var(--su-good)', fontSize: 15, fontWeight: 600 }}>
+    {income > 0 && <div role="status" style={{ marginTop: 16, minHeight: 44, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px', textAlign: 'center', fontSize: 14, fontWeight: 700, background: free < 0 ? 'rgba(239,138,138,0.16)' : 'rgba(142,166,255,0.14)', color: free < 0 ? RED : MINT }}>
       {free < 0 ? `Over your income by ${fmt(-free)} a month` : `Left free each month: ${fmt(free)}`}
     </div>}
-    <Main onClick={save} disabled={!picks.some(p => p.on)}>Continue</Main>
+    <Gap />
+    <Dock><Btn onClick={save} disabled={!picks.some(p => p.on)}>Continue</Btn></Dock>
   </>;
 }
 
-/** The income as one bar: a slice per pocket, the fixed bills, and what's left to save. Sliders change each pocket's month. */
+/** The income as one bar, like the month plan's last step: a slice per pocket, the fixed bills, and what's not in a pocket yet. */
 function SplitStep({ onDone }: { onDone: () => void }) {
   const { data: d } = useApp();
-  const income = num(d.incomeStr), weeks = ctxOf().month;
+  const income = num(d.incomeStr), weeks = ctxOf().month, days = daysInMonth(weeks);
   const bills = d.bills.filter(b => b.kind !== 'Income').reduce((a, b) => a + b.amt, 0);
   const [month, setMonth] = useState<Record<string, number>>(() => Object.fromEntries(d.pockets.map(p => [p.id, num(p.weeklyStr) * periodsInMonth(p, weeks)])));
   if (!income || !d.pockets.length) return <>
-    <H>Your split</H>
+    <Kicker>Last step</Kicker>
+    <Big>Your split</Big>
     <Sub>{!income ? 'Add your monthly income to see how it splits into your pockets. You can do it later in the Budget tab.' : 'Add a pocket to see how your income splits. You can do it later in the Budget tab.'}</Sub>
-    <Main onClick={onDone}>Continue</Main>
+    <Gap />
+    <Btn onClick={onDone}>Continue</Btn>
   </>;
-  const used = Object.values(month).reduce((a, m) => a + m, 0) + bills, rest = income - used;
-  const max = Math.max(income / 2, ...Object.values(month));
-  const pct = (n: number) => `${Math.round(n / income * 100)}%`;
-  const color = (h: number) => `oklch(0.74 0.12 ${h})`;
-  const whole = Math.max(income, used);
-  const segs: [string, number][] = [...d.pockets.map(p => [color(p.hue), month[p.id] ?? 0] as [string, number]), ['var(--su-soft)', bills], ['var(--su-accent)', Math.max(0, rest)]];
+  const free = income - bills - Object.values(month).reduce((a, m) => a + m, 0);
+  const max = Math.max(income, ...Object.values(month));
+  const seg = (w: number, color: string, k: string) => w > 0 ? <div key={k} style={{ flexGrow: w, flexBasis: 0, minWidth: 4, background: color, borderRadius: 8, transition: 'flex-grow .2s' }} /> : null;
   const save = () => {
     setData(x => ({ pockets: x.pockets.map(p => (p.id in month ? { ...p, weeklyStr: String(weeklyOf(month[p.id], periodsInMonth(p, weeks))), perMonth: p.period === 'month' ? undefined : true } : p)) }));
     onDone();
   };
   return <>
-    <H>Here's how your income splits</H>
-    <Sub>Each pocket takes a slice of what you earn. Slide to give one more or less; what's left goes to savings.</Sub>
-    <div style={{ marginTop: 18, padding: 16, borderRadius: 24, background: 'var(--su-card)', boxShadow: '0 0 0 1px var(--su-line)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: SOFT }}>Monthly income</span>
-        <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em' }}>{fmt(income)}</span>
-      </div>
-      <div aria-hidden="true" style={{ marginTop: 12, height: 22, borderRadius: 999, background: 'var(--su-fill)', display: 'flex', gap: 2, overflow: 'hidden' }}>
-        {segs.map(([c, v], i) => <div key={i} style={{ flex: `0 0 calc(${(v / whole) * 100}% - 2px)`, background: c, opacity: i === segs.length - 1 ? 0.35 : 1, transition: 'flex-basis .25s cubic-bezier(0.23, 1, 0.32, 1)' }} />)}
-      </div>
-      <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: '6px 12px', fontSize: 12, fontWeight: 600, color: SOFT }}>
-        {[...d.pockets.map(p => [color(p.hue), p.name]), ...(bills ? [['var(--su-soft)', 'Bills']] : []), ['var(--su-accent)', 'Savings']].map(([c, n]) => <span key={n} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 8, height: 8, borderRadius: 4, background: c }} />{n}</span>)}
-      </div>
-      <div aria-live="polite" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--su-line)', display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 15, fontWeight: 700, color: rest < 0 ? 'var(--su-red)' : INK }}>
-        {rest >= 0 ? <><span>Left to save</span><span>{`${fmt(rest)} · ${pct(rest)}`}</span></> : <><span>Over your income by</span><span>{fmt(-rest)}</span></>}
-      </div>
+    <Kicker>Last step</Kicker>
+    <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', marginTop: 6 }}>{`Share out your ${fmt(income)}`}</span>
+    {bills > 0 && <span style={{ fontSize: 13, fontWeight: 600, color: SOFT, marginTop: 4 }}>{`${fmt(bills)} goes to your fixed bills`}</span>}
+    <div style={{ display: 'flex', gap: 3, height: 22, marginTop: 14 }} aria-hidden="true">
+      {seg(bills, 'rgba(255,255,255,0.45)', 'b')}{d.pockets.map(p => seg(month[p.id] ?? 0, hueColor(p.hue), p.id))}{seg(Math.max(0, free), 'rgba(255,255,255,0.12)', 'f')}
     </div>
-    {d.pockets.map(p => {
-      const m = month[p.id] ?? 0, c = color(p.hue), txt = `oklch(var(--su-hue-l) 0.13 ${p.hue})`, per = periodsInMonth(p, weeks);
-      return <div key={p.id} style={{ marginTop: 10, padding: 14, borderRadius: 24, background: 'var(--su-card)', boxShadow: '0 0 0 1px var(--su-line)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ width: 28, display: 'inline-flex', justifyContent: 'center', fontSize: 20, color: txt }}>{glyph(p.emoji || 'pk:pocket')}</span>
-          <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
-          <span style={{ fontSize: 17, fontWeight: 800, color: txt, fontVariantNumeric: 'tabular-nums' }}>{pct(m)}</span>
-        </div>
-        <input type="range" className="su-range" min={0} max={max} step={sliderStep()} value={m} aria-label={`${p.name} per month`} aria-valuetext={fmt(m)}
-          onChange={e => setMonth(x => ({ ...x, [p.id]: Number(e.target.value) }))}
-          style={{ '--c': c, '--p': `${(m / max) * 100}%` } as CSSProperties} />
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>
-          <span>{`${fmt(m)} a month`}</span>
-          <span>{p.period === 'month' ? 'For the whole month' : p.period === 'half' ? `${fmt(weeklyOf(m, per))} every 15 days` : `${fmt(weeklyOf(m, per))} a week`}</span>
-        </div>
-      </div>;
-    })}
-    <Main onClick={save}>Looks good</Main>
-  </>;
-}
-
-function BillsStep({ onDone }: { onDone: () => void }) {
-  const { data: d } = useApp();
-  const [picks, setPicks] = useState<BillPick[]>(() => BILLS.map(b => ({ ...b, on: false, amt: 0, day: 5 })));
-  const upd = (key: string, patch: Partial<BillPick>) => setPicks(p => p.map(x => (x.key === key ? { ...x, ...patch } : x)));
-  const acct = (d.accounts.find(a => a.type === 'bank' && !a.notMine) ?? d.accounts.find(a => !a.notMine))?.id ?? '';
-  const save = () => { const bs = makeBills(picks, acct); if (bs.length) setData(x => ({ bills: [...x.bills, ...bs] })); onDone(); };
-  return <>
-    <H>Fixed bills</H>
-    <Sub>Rent, services and subscriptions. Pockets reminds you the day before and counts them in your month.</Sub>
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
-      {picks.map(b => <Chip key={b.key} on={b.on} onClick={() => upd(b.key, { on: !b.on })}>{b.name}</Chip>)}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
+      {d.pockets.map(p => {
+        const m = month[p.id] ?? 0, per = periodsInMonth(p, weeks);
+        const note = p.period === 'month' ? 'For the whole month' : p.period === 'half' ? `${fmt(weeklyOf(m, per))} every 15 days` : `${fmt(weeklyOf(m, per))} a week`;
+        return <Slide key={p.id} name={p.name} note={note} color={hueColor(p.hue)} value={m} max={max} step={sliderStep()} days={days} onChange={n => setMonth(x => ({ ...x, [p.id]: n }))} />;
+      })}
     </div>
-    <OwnName placeholder="Another bill" label="Your own bill name" onAdd={n => setPicks(p => [...p, { key: 'own:' + n + p.length, name: n, kind: 'Bill', cat: 'Home', sub: 'Utilities', on: true, amt: 0, day: 5 }])} />
-    {picks.some(b => b.on) && <Label>Amount and day of the month</Label>}
-    {picks.filter(b => b.on).map(b => (
-      <div key={b.key} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</span>
-        <div style={{ width: '42%' }}><Money value={b.amt ? String(b.amt) : ''} onChange={v => upd(b.key, { amt: num(v) })} label={`Amount of ${b.name}`} /></div>
-        <input inputMode="numeric" value={String(b.day)} onChange={e => upd(b.key, { day: num(e.target.value.replace(/\D/g, '').slice(0, 2)) })} aria-label={`Day of ${b.name}`} style={{ ...field, width: 64, textAlign: 'center', padding: '14px 6px' }} />
-      </div>
-    ))}
-    <Main onClick={save}>{picks.some(b => b.on && b.amt > 0) ? 'Continue' : 'No fixed bills'}</Main>
+    <div role="status" style={{ marginTop: 12, minHeight: 44, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px', textAlign: 'center', fontSize: 14, fontWeight: 700,
+      background: free < -0.004 ? 'rgba(239,138,138,0.16)' : 'rgba(142,166,255,0.14)', color: free < -0.004 ? RED : MINT }}>
+      {free < -0.004 ? `${fmt(-free)} more than comes in` : free > 0.004 ? `Left to save: ${fmt(free)}` : 'All your income has a pocket ✓'}
+    </div>
+    <Gap />
+    <Dock><Btn onClick={save}>Looks good</Btn></Dock>
   </>;
 }
 
@@ -512,18 +451,39 @@ export function StartOverButton() {
   ) : <button onClick={() => setAsk(true)} className="hv-n200" style={{ marginTop: 12, height: 46, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-accent-700)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Start over with the setup</button>;
 }
 
+/** The end, like a Wrapped card: the coin pops in, what you can spend counts up, and what you set up in three cards. */
 function Done({ name, onFinish }: { name: string; onFinish: () => void }) {
   const { data: d } = useApp();
   // Pockets by the week: what this week holds; any other period: the whole month (a weekly sum would mix periods).
   const weekly = d.pockets.every(p => !p.period || p.period === 'week'), c = ctxOf();
   const total = weekly ? d.pockets.reduce((a, p) => a + num(p.weeklyStr), 0) : d.pockets.reduce((a, p) => a + monthPlanOf(p, c), 0);
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (!total || matchMedia('(prefers-reduced-motion: reduce)').matches) { setShown(total); return; }
+    let raf = 0; const t0 = performance.now();
+    const tick = (t: number) => { const k = Math.min(1, (t - t0) / 1100); setShown(Math.round(total * (1 - (1 - k) ** 3))); if (k < 1) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [total]);
+  const bills = d.bills.filter(b => b.kind !== 'Income').length;
   return <>
-    <H>{name ? `You're all set, ${name}` : "You're all set"}</H>
+    <img className="mc-cal" src="./pockets-mark-dark.svg" alt="" width={84} height={84} style={{ alignSelf: 'flex-start', marginTop: 8 }} />
+    <span style={{ height: 10 }} />
+    <Big>{name ? `You're all set, ${name}` : "You're all set"}</Big>
     {total > 0 ? <>
       <Sub>{weekly ? 'This week you can spend' : `In ${monthName(c.month)} you can spend`}</Sub>
-      <div style={{ marginTop: 6, fontSize: 44, fontWeight: 800, letterSpacing: '-0.03em', color: MINT }}>{fmt(total)}</div>
-      <Sub>Every expense comes out of a pocket. When a pocket runs out, Pockets helps you move money from another one.</Sub>
+      <div className="mc-month" style={{ marginTop: 4, fontSize: 'clamp(44px, 13vw, 64px)', fontWeight: 800, letterSpacing: '-0.05em', lineHeight: 1, color: MINT, fontVariantNumeric: 'tabular-nums' }}>{fmt(shown)}</div>
     </> : <Sub>You can add accounts, income and pockets anytime from their tabs.</Sub>}
-    <Main onClick={onFinish}>Go to Pockets</Main>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 22 }}>
+      {([['Your accounts', d.accounts.length], ['Your pockets', d.pockets.length], ['Fixed bills', bills]] as const).map(([label, n], i) => (
+        <div key={label} className="mc-cal" style={{ animationDelay: `${0.25 + i * 0.08}s`, padding: '14px 14px 12px', borderRadius: 20, background: 'rgba(255,255,255,0.1)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 6 }}>
+          <span style={{ fontSize: 12, fontWeight: 600, lineHeight: 1.25, color: 'rgba(255,255,255,0.7)' }}>{label}</span>
+          <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1 }}>{String(n)}</span>
+        </div>
+      ))}
+    </div>
+    {total > 0 && <Sub>Every expense comes out of a pocket. When a pocket runs out, Pockets helps you move money from another one.</Sub>}
+    <Gap />
+    <Btn onClick={onFinish}>Go to POCKETS</Btn>
   </>;
 }

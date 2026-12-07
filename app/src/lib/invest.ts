@@ -11,7 +11,7 @@ export interface Holding {
 }
 
 /** Rough rates per US dollar, used only until the first live update arrives (they move; the live ones win). */
-const FX_FALLBACK: Record<string, number> = { EUR: 0.92, GBP: 0.79, MXN: 18, ARS: 1000, CLP: 950, PEN: 3.7, UYU: 40, PYG: 7500, BOB: 6.9, BRL: 5.5, CRC: 510, GTQ: 7.7, HNL: 25, NIO: 36.7, DOP: 60 };
+const FX_FALLBACK: Record<string, number> = { EUR: 0.92, GBP: 0.79, MXN: 18, ARS: 1000, CLP: 950, PEN: 3.7, UYU: 40, PYG: 7500, BOB: 6.9, BRL: 5.5, CRC: 510, GTQ: 7.7, HNL: 25, NIO: 36.7, DOP: 60, VES: 40, CUP: 120 };
 /** How much of the app's currency one US dollar is worth. */
 export function perUsd(inv: Investments, app: string) {
   const code = codeOf(app);

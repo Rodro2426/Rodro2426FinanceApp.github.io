@@ -2517,9 +2517,22 @@ Chart color|Color en la gráfica
 Only its color in the Investments chart|Solo su color en la gráfica de Inversiones
 Only in the Investments chart. Each account keeps its own color in Accounts.|Solo en la gráfica de Inversiones. Cada cuenta conserva su propio color en Cuentas.
 Chart color: pick any color|Color en la gráfica: escoge cualquier color
+Most used|Las más usadas
+Latin America|Latinoamérica
+Others|Otras
+United States|Estados Unidos
+Panama|Panamá
+Puerto Rico|Puerto Rico
+Welcome to POCKETS|Te damos la bienvenida a POCKETS
+Go to POCKETS|Ir a POCKETS
+Tap your bank (or several). Not on the list? Type it below.|Toca tu banco (o varios). ¿No está en la lista? Escríbelo abajo.
+Venezuelan bolívar|Bolívar venezolano
+Cuban peso|Peso cubano
 `;
 
 export const ES_PATTERNS = `
+{0} goes to your fixed bills|{0} se van en tus gastos fijos
+Left to save: {0}|Queda para ahorrar: {0}
 {0} × {1} weeks = {2} a month|{0} × {1} semanas = {2} al mes
 {0} × {1} weeks = {2} every 15 days|{0} × {1} semanas = {2} cada 15 días
 About {0} a week · {1} a day|Unos {0} a la semana · {1} al día

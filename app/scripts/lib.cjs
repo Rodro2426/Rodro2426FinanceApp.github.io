@@ -51,12 +51,18 @@ async function openApp({ url = 'http://localhost:5199/', size = 'phone', theme =
  *   page:investments | page:social | page:<any ui.page value>
  *   sheet:<name>  e.g. sheet:add, sheet:settings, sheet:editPocket (id null), sheet:schedule (id null)
  *   sheet:<name>:<id>  e.g. sheet:pocket:groc, sheet:acct:<accountId>
+ *   setup:<step>  the first-time setup at hello | currency | account | card | income | bills | pockets | split | done
  */
 async function go(page, where) {
   const [kind, name, id] = where.split(':');
   if (kind === 'tab') await page.evaluate(n => window.__setUI({ tab: n, page: null, sheet: null }), name);
   else if (kind === 'page') await page.evaluate(n => window.__setUI({ page: n, sheet: null }), where.slice(5));
   else if (kind === 'sheet') await page.evaluate(([n, i]) => window.__setUI({ sheet: { name: n, id: i ?? null } }), [name, id]);
+  else if (kind === 'setup') {
+    await page.evaluate(n => { window.__setUI({ setup: false, sheet: null, page: null }); window.__setData(x => ({ settings: { ...x.settings, setupStep: n } })); }, name);
+    await page.waitForTimeout(50);
+    await page.evaluate(() => window.__setUI({ setup: true }));
+  }
   else throw new Error('Unknown place: ' + where);
   await page.waitForTimeout(700);
 }

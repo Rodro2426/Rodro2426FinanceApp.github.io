@@ -2,27 +2,46 @@
 // Everything here is plain data in, data out, so it can be tested without the screen.
 import type { Account, Bill, Data, Pocket } from './types';
 import { ACCT_KIND, HUES } from './constants';
-import { logoUrl } from './logo';
 import { tr } from './i18n';
 import { isCOP, moneyScale, roundAmt, uid } from './derive';
 import { addDays, todayISO } from './dates';
 
-/** Banks people in Colombia pick most; the logo comes from the bank's website. `cash` is the wallet. */
-export const BANKS: { name: string; site?: string; cash?: boolean; /** Logo drawn to the edge: shrink it inside its tile. */ pad?: boolean }[] = [
-  { name: 'Bancolombia', site: 'bancolombia.com', pad: true },
-  { name: 'Davivienda', site: 'davivienda.com' },
-  { name: 'Nequi', site: 'nequi.com.co', pad: true },
-  { name: 'Nu', site: 'nu.com.co', pad: true },
-  { name: 'BBVA', site: 'bbva.com.co' },
-  { name: 'Banco de Bogotá', site: 'bancodebogota.com' },
-  { name: 'Daviplata', site: 'daviplata.com' },
-  { name: 'Lulo Bank', site: 'lulobank.com' },
-  { name: 'Rappi', site: 'rappi.com.co' },
-  { name: 'Cash', cash: true }
-];
+/** The banks and money apps people use most in each country (lib/currency.ts COUNTRIES), as [name, website]. Their
+ *  logos ship with the app in public/banks/<website>.png (no website: no logo yet, the tile shows initials). */
+const BY_COUNTRY: Record<string, [string, string?][]> = {
+  CO: [['Bancolombia', 'bancolombia.com'], ['Nequi', 'nequi.com.co'], ['Davivienda', 'davivienda.com'], ['Nu', 'nu.com.co'], ['BBVA', 'bbva.com.co'], ['Banco de Bogotá', 'bancodebogota.com'], ['Daviplata', 'daviplata.com'], ['Lulo Bank', 'lulobank.com']],
+  AR: [['Mercado Pago', 'mercadopago.com.ar'], ['Banco Nación', 'bna.com.ar'], ['Galicia', 'bancogalicia.com'], ['Santander', 'santander.com.ar'], ['BBVA', 'bbva.com.ar'], ['Ualá', 'uala.com.ar'], ['Brubank', 'brubank.com'], ['Banco Provincia', 'bancoprovincia.com.ar']],
+  BO: [['Banco Unión', 'bancounion.com.bo'], ['BancoSol', 'bancosol.com.bo'], ['BNB', 'bnb.com.bo'], ['Mercantil Santa Cruz', 'bmsc.com.bo'], ['BCP', 'bcp.com.bo'], ['Banco Ganadero', 'bg.com.bo'], ['Banco FIE', 'bancofie.com.bo'], ['Tigo Money', 'tigo.com.bo']],
+  BR: [['Nubank', 'nubank.com.br'], ['Itaú', 'itau.com.br'], ['Banco do Brasil', 'bb.com.br'], ['Bradesco', 'bradesco.com.br'], ['Caixa', 'caixa.gov.br'], ['Inter', 'bancointer.com.br'], ['PicPay', 'picpay.com'], ['Mercado Pago', 'mercadopago.com.br']],
+  CL: [['BancoEstado', 'bancoestado.cl'], ['Banco de Chile', 'bancochile.cl'], ['Santander', 'santander.cl'], ['BCI', 'bci.cl'], ['Scotiabank', 'scotiabankchile.cl'], ['Itaú', 'itau.cl'], ['MACH', 'somosmach.com'], ['Tenpo', 'tenpo.cl']],
+  CR: [['BAC', 'baccredomatic.com'], ['Banco Nacional', 'bncr.fi.cr'], ['Banco de Costa Rica', 'bancobcr.com'], ['Banco Popular', 'bancopopular.fi.cr'], ['Davivienda', 'davivienda.cr'], ['Promerica', 'promerica.fi.cr']],
+  CU: [['Transfermóvil'], ['EnZona'], ['Banco Metropolitano'], ['BANDEC'], ['BPA']],
+  EC: [['Banco Pichincha', 'pichincha.com'], ['Banco Guayaquil', 'bancoguayaquil.com'], ['Produbanco', 'produbanco.com.ec'], ['Banco del Pacífico', 'bancodelpacifico.com'], ['Banco Internacional', 'bancointernacional.com.ec'], ['Banco Bolivariano'], ['Deuna', 'deuna.app'], ['JEP', 'coopjep.fin.ec']],
+  SV: [['Banco Agrícola', 'bancoagricola.com'], ['Banco Cuscatlán', 'bancocuscatlan.com'], ['Davivienda', 'davivienda.com.sv'], ['BAC', 'baccredomatic.com'], ['Banco Hipotecario', 'hipotecario.com.sv'], ['Promerica', 'bancopromerica.com.sv'], ['Chivo', 'chivowallet.com']],
+  GT: [['Banco Industrial', 'corporacionbi.com'], ['Banrural', 'banrural.com.gt'], ['BAM', 'bam.com.gt'], ['G&T Continental', 'gytcontinental.com.gt'], ['BAC', 'baccredomatic.com'], ['Promerica', 'bancopromerica.com.gt'], ['Tigo Money', 'tigo.com.gt']],
+  HN: [['Banco Atlántida', 'bancatlan.hn'], ['Ficohsa', 'ficohsa.com'], ['BAC', 'baccredomatic.com'], ['Banpaís', 'banpais.hn'], ['Occidente', 'bancocci.hn'], ['Davivienda', 'davivienda.com.hn'], ['Banco Azteca', 'bancoazteca.com.hn'], ['Tigo Money', 'tigo.com.hn']],
+  MX: [['BBVA', 'bbva.mx'], ['Banorte', 'banorte.com'], ['Santander', 'santander.com.mx'], ['Nu', 'nu.com.mx'], ['Mercado Pago', 'mercadopago.com.mx'], ['Banamex', 'banamex.com'], ['Banco Azteca', 'bancoazteca.com.mx'], ['Spin by OXXO', 'spinbyoxxo.com.mx']],
+  NI: [['Banpro', 'banprogrupopromerica.com.ni'], ['BAC', 'baccredomatic.com'], ['LAFISE', 'lafise.com'], ['BDF', 'bdfnet.com'], ['Avanz', 'avanzbanc.com'], ['Ficohsa', 'ficohsa.com.ni']],
+  PA: [['Banco General', 'bgeneral.com'], ['Yappy', 'yappy.com.pa'], ['Banistmo', 'banistmo.com'], ['BAC', 'baccredomatic.com'], ['Banco Nacional', 'banconal.com.pa'], ['Global Bank', 'globalbank.com.pa'], ['Caja de Ahorros', 'cajadeahorros.com.pa'], ['Nequi', 'nequi.com.pa']],
+  PY: [['Itaú', 'itau.com.py'], ['Continental', 'bancontinental.com.py'], ['ueno bank', 'ueno.com.py'], ['Sudameris', 'sudameris.com.py'], ['Banco Basa', 'bancobasa.com.py'], ['Visión Banco', 'visionbanco.com'], ['BNF', 'bnf.gov.py'], ['Tigo Money', 'tigo.com.py']],
+  PE: [['BCP', 'viabcp.com'], ['Yape', 'yape.com.pe'], ['Interbank', 'interbank.pe'], ['BBVA', 'bbva.pe'], ['Scotiabank', 'scotiabank.com.pe'], ['Plin', 'plin.pe'], ['BanBif', 'banbif.com.pe'], ['Banco de la Nación', 'bn.com.pe']],
+  PR: [['Banco Popular', 'popular.com'], ['FirstBank', '1firstbank.com'], ['Oriental', 'orientalbank.com'], ['ATH Móvil', 'athmovil.com']],
+  DO: [['Banreservas', 'banreservas.com'], ['Banco Popular', 'popularenlinea.com'], ['BHD', 'bhd.com.do'], ['Scotiabank', 'scotiabank.com.do'], ['Banco Santa Cruz', 'bsc.com.do'], ['APAP', 'apap.com.do'], ['Qik', 'qik.do']],
+  UY: [['BROU', 'brou.com.uy'], ['Itaú', 'itau.com.uy'], ['Santander', 'santander.com.uy'], ['Scotiabank', 'scotiabank.com.uy'], ['BBVA', 'bbva.com.uy'], ['Prex', 'prex.com.uy'], ['Mercado Pago', 'mercadopago.com.uy'], ['OCA', 'oca.com.uy']],
+  VE: [['Banco de Venezuela', 'bancodevenezuela.com'], ['Banesco', 'banesco.com'], ['Mercantil', 'mercantilbanco.com'], ['Provincial', 'provincial.com'], ['Bancamiga', 'bancamiga.com'], ['BNC', 'bncenlinea.com'], ['Banco del Tesoro', 'bt.gob.ve']],
+  US: [['Chase', 'chase.com'], ['Bank of America', 'bankofamerica.com'], ['Wells Fargo', 'wellsfargo.com'], ['Capital One', 'capitalone.com'], ['Citi', 'citi.com'], ['Cash App', 'cash.app'], ['PayPal', 'paypal.com'], ['Chime', 'chime.com']],
+  EU: [['Revolut', 'revolut.com'], ['N26', 'n26.com'], ['Wise', 'wise.com'], ['Santander', 'santander.com'], ['BBVA', 'bbva.es'], ['CaixaBank', 'caixabank.es'], ['ING', 'ing.com'], ['BNP Paribas', 'group.bnpparibas']],
+  GB: [['Monzo', 'monzo.com'], ['Barclays', 'barclays.co.uk'], ['HSBC', 'hsbc.co.uk'], ['Lloyds', 'lloydsbank.com'], ['NatWest', 'natwest.com'], ['Santander', 'santander.co.uk'], ['Revolut', 'revolut.com'], ['Starling', 'starlingbank.com']]
+};
+export interface BankPick { name: string; site?: string; cash?: boolean }
+/** Setup's bank choices for a country, then cash. */
+export const banksFor = (country: string): BankPick[] => [...(BY_COUNTRY[country] ?? []).map(([name, site]) => ({ name, site })), { name: 'Cash', cash: true }];
 
-/** The bank's logo address, or null for a bank typed by hand or cash. */
-export const bankLogo = (name: string) => { const b = BANKS.find(x => x.name === name); return b?.site ? logoUrl(b.site) : null; };
+/** The bank's logo (a file in the app), looked up in that country first, or null for a bank typed by hand or cash. */
+export function bankLogo(name: string, country = 'CO') {
+  const hit = [BY_COUNTRY[country] ?? [], ...Object.values(BY_COUNTRY)].flat().find(b => b[0] === name);
+  return hit?.[1] ? `./banks/${hit[1]}.png` : null;
+}
 
 export interface PocketPick { key: string; name: string; emoji: string; share: number; on: boolean; /** What the person spends on it a month. */ monthly: number }
 
@@ -66,10 +85,10 @@ const hueAt = (i: number) => HUES[i % HUES.length];
 const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
 
 /** A bank, savings or cash account, with its logo when it's a known bank (or the photo or website logo the person chose). */
-export function makeAccount(d: Data, name: string, bal: number, photo?: string | null): Account {
-  const cash = BANKS.find(b => b.name === name)?.cash;
+export function makeAccount(d: Data, name: string, bal: number, photo?: string | null, country?: string): Account {
+  const cash = name === 'Cash';
   const type = cash ? 'cash' : 'bank';
-  return { id: uid('x'), name: tr(clean(name)), kind: ACCT_KIND[type], type, bal: Math.max(0, Math.round(bal)), hue: hueAt(d.accounts.length), photo: photo ?? bankLogo(name) };
+  return { id: uid('x'), name: tr(clean(name)), kind: ACCT_KIND[type], type, bal: Math.max(0, Math.round(bal)), hue: hueAt(d.accounts.length), photo: photo ?? bankLogo(name, country) };
 }
 
 /** A credit card: what's owed now, the limit, and the cutoff and pay-by days. */

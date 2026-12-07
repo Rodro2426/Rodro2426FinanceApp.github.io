@@ -5,7 +5,9 @@ import { makeCtx } from './dates';
 import { monthSummary } from './plan';
 import { monthPlanOf, periodsInMonth } from './derive';
 import { dueDate, runSchedule } from './schedule';
-import { bankLogo, leftFree, makeAccount, makeBills, makeCard, makeIncome, makePockets, roundBudget, suggestPockets, BILLS } from './setup';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { bankLogo, banksFor, leftFree, makeAccount, makeBills, makeCard, makeIncome, makePockets, roundBudget, suggestPockets, BILLS } from './setup';
 
 const d = emptyData(sampleData());
 
@@ -34,9 +36,21 @@ describe('first-time setup', () => {
     const a = makeAccount(d, 'Davivienda', 1_500_000.4);
     expect(a).toMatchObject({ name: 'Davivienda', type: 'bank', bal: 1500000, photo: bankLogo('Davivienda') });
     expect(a.photo).toContain('davivienda.com');
-    const own = makeAccount(d, '  Banco   Pichincha ', -5);
-    expect(own).toMatchObject({ name: 'Banco Pichincha', type: 'bank', bal: 0, photo: null });
+    const own = makeAccount(d, '  Banco   del Barrio ', -5);
+    expect(own).toMatchObject({ name: 'Banco del Barrio', type: 'bank', bal: 0, photo: null });
     expect(makeAccount(d, 'Cash', 50000).type).toBe('cash');
+  });
+
+  it('offers each country its own banks, then cash, with a logo file for every bank that has a website', () => {
+    expect(banksFor('MX').map(b => b.name)).toContain('Banorte');
+    expect(banksFor('MX').at(-1)).toMatchObject({ name: 'Cash', cash: true });
+    expect(banksFor('XX')).toEqual([{ name: 'Cash', cash: true }]);
+    // Santander has a site per country: the country picked wins.
+    expect(bankLogo('Santander', 'CL')).toBe('./banks/santander.cl.png');
+    expect(makeAccount(d, 'Yape', 0, undefined, 'PE').photo).toBe('./banks/yape.com.pe.png');
+    const files = new Set(readdirSync(join(__dirname, '../../public/banks')));
+    for (const c of ['CO', 'AR', 'BO', 'BR', 'CL', 'CR', 'CU', 'EC', 'SV', 'GT', 'HN', 'MX', 'NI', 'PA', 'PY', 'PE', 'PR', 'DO', 'UY', 'VE', 'US', 'EU', 'GB'])
+      for (const b of banksFor(c)) { const l = bankLogo(b.name, c); if (l) expect(files.has(l.slice(8))).toBe(true); }
   });
 
   it('makes a card and drops impossible days', () => {

@@ -342,8 +342,8 @@ function Shell({ bg, children }: { bg: string; children: React.ReactNode }) {
     </div>
   );
 }
-const Kicker = ({ children }: { children: string }) => <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.7)' }}>{children}</span>;
-const Big = ({ children }: { children: string }) => <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.05, marginTop: 8 }}>{children}</span>;
+export const Kicker = ({ children }: { children: string }) => <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.7)' }}>{children}</span>;
+export const Big = ({ children }: { children: string }) => <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.05, marginTop: 8 }}>{children}</span>;
 const Stat = ({ label, value }: { label: string; value: string }) => (
   <div style={{ padding: '16px 20px', borderRadius: 22, background: 'rgba(255,255,255,0.1)', display: 'flex', flexDirection: 'column', gap: 2 }}>
     <span style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.7)' }}>{label}</span>
@@ -355,13 +355,13 @@ const Row = ({ label, value }: { label: string; value: string }) => (
     {label}<b style={{ fontSize: 19, fontWeight: 800, color: INK }}>{value}</b>
   </div>
 );
-function Btn({ children, onClick, ghost, disabled, style }: { children: string; onClick: () => void; ghost?: boolean; disabled?: boolean; style?: React.CSSProperties }) {
+export function Btn({ children, onClick, ghost, disabled, style }: { children: string; onClick: () => void; ghost?: boolean; disabled?: boolean; style?: React.CSSProperties }) {
   return <button onClick={onClick} disabled={disabled} className="pr97" style={{ height: 54, borderRadius: 999, border: 0, fontSize: 16, fontWeight: 800, cursor: disabled ? 'default' : 'pointer', background: ghost ? 'rgba(255,255,255,0.1)' : MINT, color: ghost ? INK : DEEP, opacity: disabled ? 0.4 : 1, flex: 'none', ...style }}>{children}</button>;
 }
 
 type Unit = 'month' | 'week' | 'day';
 /** A pocket's amount: a slider for the whole (month, or what's left of it), and an arrow that opens a box to type it per month, week or day. */
-function Slide({ name, note, color, value, max, step, days, onChange, mark }: { name: string; note: string; color: string; value: number; max: number; step: number; days: number; anyDay?: boolean; onChange: (n: number) => void; /** A dot on the track at this amount; its label under it sets the slider there. */ mark?: { at: number; label: string } }) {
+export function Slide({ name, note, color, value, max, step, days, onChange, mark }: { name: string; note: string; color: string; value: number; max: number; step: number; days: number; anyDay?: boolean; onChange: (n: number) => void; /** A dot on the track at this amount; its label under it sets the slider there. */ mark?: { at: number; label: string } }) {
   const [open, setOpen] = useState(false);
   const [unit, setUnit] = useState<Unit>('month');
   const [str, setStr] = useState<string | null>(null);

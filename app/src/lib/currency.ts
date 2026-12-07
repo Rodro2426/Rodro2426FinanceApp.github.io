@@ -26,6 +26,8 @@ export const CURRENCIES = {
   HNL: { country: 'Honduras', flag: '🇭🇳', name: 'Honduran lempira', symbol: 'L', decimals: 2, group: ',', dec: '.', quick: [200, 500, 1000] },
   NIO: { country: 'Nicaragua', flag: '🇳🇮', name: 'Nicaraguan córdoba', symbol: 'C$', decimals: 2, group: ',', dec: '.', quick: [200, 500, 1000] },
   DOP: { country: 'Dominican Republic', flag: '🇩🇴', name: 'Dominican peso', symbol: 'RD$', decimals: 2, group: ',', dec: '.', quick: [500, 1000, 2000] },
+  VES: { country: 'Venezuela', flag: '🇻🇪', name: 'Venezuelan bolívar', symbol: 'Bs.', space: true, decimals: 2, group: '.', dec: ',', quick: [500, 1000, 5000] },
+  CUP: { country: 'Cuba', flag: '🇨🇺', name: 'Cuban peso', symbol: '$', decimals: 2, group: ',', dec: '.', quick: [500, 1000, 2000] },
   USD: { country: 'Ecuador, El Salvador, Panama, USA', flag: '🇺🇸', name: 'US dollar', symbol: '$', decimals: 2, group: ',', dec: '.', quick: [25, 50, 100] },
   EUR: { country: 'Europe', flag: '🇪🇺', name: 'Euro', symbol: '€', decimals: 2, group: '.', dec: ',', quick: [25, 50, 100] },
   GBP: { country: 'United Kingdom', flag: '🇬🇧', name: 'British pound', symbol: '£', decimals: 2, group: ',', dec: '.', quick: [25, 50, 100] }
@@ -47,5 +49,25 @@ export function formatNumber(n: number, info: CurrencyInfo, decimals: number = i
   const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, info.group);
   return frac ? grouped + info.dec + frac : grouped;
 }
+/** A country people pick in setup: its flag, name and currency. Several countries share the dollar or the euro; the
+ *  country also says which banks setup suggests (lib/setup.ts BANKS). */
+export interface Country { id: string; flag: string; name: string; cur: CurrencyCode }
+const c = (id: string, flag: string, name: string, cur: CurrencyCode): Country => ({ id, flag, name, cur });
+/** Latin America A–Z (by its Spanish name, as most people read it), then the rest. */
+export const COUNTRIES: Country[] = [
+  c('CO', '🇨🇴', 'Colombia', 'COP'), c('US', '🇺🇸', 'United States', 'USD'), c('EU', '🇪🇺', 'Europe', 'EUR'),
+  c('AR', '🇦🇷', 'Argentina', 'ARS'), c('BO', '🇧🇴', 'Bolivia', 'BOB'), c('BR', '🇧🇷', 'Brazil', 'BRL'), c('CL', '🇨🇱', 'Chile', 'CLP'),
+  c('CR', '🇨🇷', 'Costa Rica', 'CRC'), c('CU', '🇨🇺', 'Cuba', 'CUP'), c('EC', '🇪🇨', 'Ecuador', 'USD'), c('SV', '🇸🇻', 'El Salvador', 'USD'),
+  c('GT', '🇬🇹', 'Guatemala', 'GTQ'), c('HN', '🇭🇳', 'Honduras', 'HNL'), c('MX', '🇲🇽', 'Mexico', 'MXN'), c('NI', '🇳🇮', 'Nicaragua', 'NIO'),
+  c('PA', '🇵🇦', 'Panama', 'USD'), c('PY', '🇵🇾', 'Paraguay', 'PYG'), c('PE', '🇵🇪', 'Peru', 'PEN'), c('PR', '🇵🇷', 'Puerto Rico', 'USD'),
+  c('DO', '🇩🇴', 'Dominican Republic', 'DOP'), c('UY', '🇺🇾', 'Uruguay', 'UYU'), c('VE', '🇻🇪', 'Venezuela', 'VES'),
+  c('GB', '🇬🇧', 'United Kingdom', 'GBP')
+];
+/** Shown first in setup: the peso, the dollar and the euro. */
+export const TOP_COUNTRIES = ['CO', 'US', 'EU'];
+export const countryOf = (id: string | undefined) => COUNTRIES.find(x => x.id === id);
+/** The country saved in setup, or the one a currency belongs to (dollars: the United States). */
+export const countryFor = (id: string | undefined, cur: string | undefined) => countryOf(id) ?? COUNTRIES.find(x => x.cur === codeOf(cur)) ?? COUNTRIES[0];
+
 /** Units per currency unit for splitting money: 1 for currencies without cents, 100 with them. */
 export const unitsOf = (c: string | undefined) => (infoOf(c).decimals === 0 ? 1 : 100);
