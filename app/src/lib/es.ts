@@ -2548,6 +2548,8 @@ Your fixed bills so far|Tus gastos fijos hasta ahora
 subscription|suscripción
 bill|servicio
 income|ingreso
+Someone else pays it · just a reminder|Lo paga otra persona · solo te avisa
+The day before and on the day|El día antes y el mismo día
 `;
 
 export const ES_PATTERNS = `
@@ -3362,4 +3364,7 @@ Month {0}|Mes {0}
 1 hidden · {0}|1 oculta · {0}
 {0} hidden · {1}|{0} ocultas · {1}
 {0} · day {1}|{0} · día {1}
+Arrives on its own in {0}|Llega solo a {0}
+Paid automatically from {0}|Se paga solo desde {0}
+Every {0}|Cada mes, el {0}
 `;

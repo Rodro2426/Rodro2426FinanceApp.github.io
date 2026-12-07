@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cardCycle, cardDueLabel, payDayOf } from '../lib/cards';
 import { openTripLink } from '../lib/tripNotify';
 import { useApp, setData, flash, openSheet } from '../lib/store';
@@ -15,6 +15,7 @@ import { pickPhoto } from '../lib/photo';
 import { makeBackup } from '../lib/backup';
 import { SheetFrame, useHosted, useSheetClose } from './Sheet';
 import * as I from '../ui/icons';
+import { tr } from '../lib/i18n';
 
 const KIND_ITEMS: [ScheduleKind, string][] = [['Income', 'Income'], ['Bill', 'Bill'], ['Subscription', 'Subscription'], ['CardPayment', 'Card payment']];
 const PLACEHOLDER: Record<ScheduleKind, string> = { Income: 'Salary', Bill: 'Rent', Subscription: 'Netflix', CardPayment: 'Card payment' };
@@ -52,6 +53,10 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
   // Lock-screen notifications for this event: the day before and on the day, each at its own time (or off).
   const [before, setBefore] = useState<string | null>(base ? notifyTime(base, 'before') : DEFAULT_BEFORE);
   const [onDay, setOnDay] = useState<string | null>(base ? notifyTime(base, 'day') : DEFAULT_DAY);
+  // A new item opens on its amount; an existing one starts with every row closed.
+  const [open, setOpen] = useState<string | null>(base ? null : 'amt');
+  const dayStrip = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (open === 'day') dayStrip.current?.querySelector('[data-on]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [open]);
 
   const income = kind === 'Income', cardPay = kind === 'CardPayment';
   const accounts = income || cardPay ? d.accounts.filter(a => a.type !== 'card') : d.accounts;
@@ -106,14 +111,77 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
     close(); flash(`${base!.name} deleted`);
   };
 
+  // Option B: the item as it will look on top, then a row per setting that opens right where it is.
+  const amtText = cardPay ? (payMode === 'full' ? 'Minimum payment' : fmt(v)) : usd ? fmtUsd(v) : fmt(v);
+  const howText = notMineOn ? 'Someone else pays it · just a reminder'
+    : auto && acctName ? (income ? `Arrives on its own in ${acctName}` : `Paid automatically from ${acctName}`) : "Just remind me, I'll tick it off myself";
+  const notifText = before && onDay ? 'The day before and on the day' : before ? 'The day before' : onDay ? 'On the day' : 'Off';
+  const group: CSSProperties = { marginTop: 12, background: 'var(--surface)', borderRadius: 24, overflow: 'hidden' };
+  const sep = <div style={{ height: 1, background: 'var(--color-neutral-200)', margin: '0 14px' }} />;
+  const row = (k: string, label: string, value: string, body: ReactNode) => <>
+    <button onClick={() => setOpen(o => (o === k ? null : k))} aria-expanded={open === k} style={{ width: '100%', minHeight: 52, display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', border: 0, background: 'transparent', color: TEXT, cursor: 'pointer', textAlign: 'left' }}>
+      <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{label}</span>
+      <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--action)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '55%' }}>{value}</span>
+      <span aria-hidden="true" style={{ display: 'flex', color: 'var(--color-neutral-500)', transform: open === k ? 'rotate(90deg)' : 'none', transition: 'transform .2s' }}><I.Chevron size={16} /></span>
+    </button>
+    {open === k && <div style={{ padding: '0 14px 14px', display: 'flex', flexDirection: 'column' }}>{body}</div>}
+  </>;
+  const toggleLine = (title: string, sub: string, on: boolean, set: (x: boolean) => void) => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px' }}>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+        <span style={{ fontSize: 15, fontWeight: 600 }}>{title}</span>
+        <span style={{ fontSize: 12, lineHeight: 1.35, color: 'var(--color-neutral-700)' }}>{sub}</span>
+      </div>
+      <Toggle on={on} onChange={set} label={title} />
+    </div>
+  );
+  const note = (t: string) => <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{t}</span>;
+  const strip = { display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -14px', padding: '0 14px' } as const;
+
+  const amountBody = cardPay ? <>
+    <Segmented items={[['full', 'Minimum payment'], ['fixed', 'Fixed amount']]} value={payMode} onPick={setPayMode} mt={0} />
+    {payMode === 'fixed' && <div style={{ marginTop: 8 }}><SmallAmount value={amt} onChange={setAmt} /></div>}
+    {note(`${payMode === 'full' ? (cy?.cycle ? `Pays what you bought up to the cutoff and haven't paid yet (now ${fmt(cy.statement)}). What you buy after the cutoff waits for the next cycle.` : `Pays whatever the card owes that day${card ? ` (now ${fmt(card.bal)})` : ''}. Add the card's cutoff day to leave out what you buy after it.`) : 'Never more than the card owes.'} If the account doesn't have enough, it pays what's there.`)}
+  </> : <>
+    {canUsd && <div style={{ display: 'flex', gap: 2, background: 'var(--color-neutral-200)', borderRadius: 999, padding: 3, alignSelf: 'flex-start', marginBottom: 8 }}>
+      {(['COP', 'USD'] as const).map(c => (
+        <button key={c} onClick={() => { if (c !== currency) { setCurrency(c); setAmt(''); } }} style={{ height: 28, padding: '0 12px', borderRadius: 999, border: 0, background: currency === c ? 'var(--surface)' : 'transparent', boxShadow: currency === c ? 'var(--shadow-sm)' : 'none', color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{c === 'COP' ? curCode() : 'USD'}</button>
+      ))}
+    </div>}
+    {usd ? (
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--color-neutral-100)', borderRadius: 14, padding: '13px 18px' }}>
+        <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>US$</span>
+        <input type="text" inputMode="decimal" placeholder="0,00" aria-label="Amount in dollars" value={amt.replace('.', ',')} onChange={e => setAmt(e.target.value.replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d{2}).+/, '$1'))}
+          style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
+      </div>
+    ) : <SmallAmount value={amt} onChange={setAmt} />}
+    {usd && note(`${isCOP() && todayTrm ? `Today's TRM is ${fmt(todayTrm)}` : `About ${fmt(rate)} per dollar`}${v > 0 ? `, so ${fmtUsd(v)} ≈ ${fmt(v * rate)}` : ''}. ${auto ? (isCOP() ? 'On the day it runs, it uses that day\'s official TRM.' : 'On the day it runs, it uses that day\'s rate.') : ''}`)}
+  </>;
+
   return (
     <SheetFrame title={base ? `Edit ${KIND_LABEL[base.kind].toLowerCase()}` : 'New scheduled item'} action={{ label: base ? 'Save' : 'Add', onClick: save, disabled: cant }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${kinds.length === 3 ? 3 : 2},minmax(0,1fr))`, gap: 4, marginTop: 6, background: 'var(--color-neutral-200)', borderRadius: 24, padding: 4 }}>
+        {/* How it will look. */}
+        <div style={{ marginTop: 6, padding: 18, borderRadius: 26, background: tint(cardPay && card ? card.hue : hue), color: ink(cardPay && card ? card.hue : hue), display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            {/* On the card's own colour the badge sits on a plain tile, or its letter would vanish into it. */}
+            {(cardPay ? card?.photo : photo) ? <BillBadge b={cardPay && card ? { name: card.name, hue: card.hue, kind, photo: card.photo ?? null } : { name, hue, kind, photo }} size={48} radius={16} />
+              : <span aria-hidden="true" style={{ width: 48, height: 48, borderRadius: 16, flex: 'none', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, fontWeight: 800 }}>{((cardPay ? card?.name : name.trim()) || tr(PLACEHOLDER[kind])).charAt(0).toUpperCase()}</span>}
+            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+              <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: '-0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cardPay ? (card ? `${card.name} payment` : 'Card payment') : name.trim() || PLACEHOLDER[kind]}</span>
+              <span style={{ fontSize: 13, fontWeight: 600, opacity: 0.8 }}>{`Every ${ordinal(dueDay)}`}</span>
+            </div>
+          </div>
+          <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1 }}>{base?.salary ? fmt(base.amt) : amtText}</span>
+          <span style={{ fontSize: 13, fontWeight: 600, opacity: 0.85 }}>{howText}</span>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${kinds.length === 3 ? 3 : 2},minmax(0,1fr))`, gap: 4, marginTop: 12, background: 'var(--color-neutral-200)', borderRadius: 24, padding: 4 }}>
           {kinds.map(([k, label]) => (
             <button key={k} onClick={() => pickKind(k)} style={{ height: 38, borderRadius: 14, border: 0, background: kind === k ? 'var(--surface)' : 'transparent', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', boxShadow: kind === k ? 'var(--shadow-sm)' : 'none', transition: 'background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease' }}>{label}</button>
           ))}
         </div>
+
         {cardPay ? <>
           <FieldLabel m="14px 4px 6px">Card to pay</FieldLabel>
           <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
@@ -125,117 +193,77 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
             ))}
             {cards.length === 0 && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', padding: '6px 0' }}>Add a credit card first, in the Accounts tab.</span>}
           </div>
-          <FieldLabel m="14px 4px 0">How much</FieldLabel>
-          <Segmented items={[['full', 'Minimum payment'], ['fixed', 'Fixed amount']]} value={payMode} onPick={setPayMode} mt={6} />
-          {payMode === 'fixed' && <div style={{ marginTop: 8 }}><SmallAmount value={amt} onChange={setAmt} /></div>}
-          <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>
-            {payMode === 'full' ? (cy?.cycle ? `Pays what you bought up to the cutoff and haven't paid yet (now ${fmt(cy.statement)}). What you buy after the cutoff waits for the next cycle.` : `Pays whatever the card owes that day${card ? ` (now ${fmt(card.bal)})` : ''}. Add the card's cutoff day to leave out what you buy after it.`) : 'Never more than the card owes.'} If the account doesn't have enough, it pays what's there.
-          </span>
         </> : <>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, background: 'var(--surface)', borderRadius: 24, padding: 12, marginTop: 12 }}>
-          <BillBadge b={{ name: name || PLACEHOLDER[kind], hue, kind, photo }} size={56} radius={18} />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
-            <button onClick={() => pickPhoto().then(p => p && setPhoto(p))} style={{ height: 34, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <FieldLabel m="14px 4px 6px">Name</FieldLabel>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <input value={name} placeholder={PLACEHOLDER[kind]} onChange={e => setName(e.target.value)} aria-label="Name" style={{ ...textInput, flex: 1, minWidth: 0 }} />
+            <button onClick={() => pickPhoto().then(p => p && setPhoto(p))} style={{ flex: 'none', height: 44, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
               <I.Image size={14} />{photo ? 'Change logo' : 'Add logo'}
             </button>
-            {photo && <button onClick={() => setPhoto(null)} style={{ padding: '0 4px', border: 0, background: 'transparent', color: 'var(--color-accent-700)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Remove logo</button>}
           </div>
-        </div>
-        <FieldLabel m="14px 4px 6px">Name</FieldLabel>
-        <input value={name} placeholder={PLACEHOLDER[kind]} onChange={e => setName(e.target.value)} style={textInput} />
-        {base?.salary ? <span style={{ margin: '14px 4px 0', fontSize: 13, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>The amount comes from your monthly income in Budget.</span> : <>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '14px 4px 6px', gap: 8 }}>
-          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Amount</span>
-          {canUsd && (
-            <div style={{ display: 'flex', gap: 2, background: 'var(--color-neutral-200)', borderRadius: 999, padding: 3 }}>
-              {(['COP', 'USD'] as const).map(c => (
-                <button key={c} onClick={() => { if (c !== currency) { setCurrency(c); setAmt(''); } }} style={{ height: 28, padding: '0 12px', borderRadius: 999, border: 0, background: currency === c ? 'var(--surface)' : 'transparent', boxShadow: currency === c ? 'var(--shadow-sm)' : 'none', color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{c === 'COP' ? curCode() : 'USD'}</button>
+          {photo && <button onClick={() => setPhoto(null)} style={{ alignSelf: 'flex-end', marginTop: 4, padding: '4px', border: 0, background: 'transparent', color: 'var(--color-accent-700)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Remove logo</button>}
+        </>}
+
+        <div style={group}>
+          {base?.salary ? <span style={{ display: 'block', padding: '14px', fontSize: 13, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>The amount comes from your monthly income in Budget.</span>
+            : row('amt', cardPay ? 'How much' : 'Amount', v > 0 || (cardPay && payMode === 'full') ? amtText : '—', amountBody)}
+          {sep}
+          {row('day', 'Day of the month', ordinal(dueDay), <>
+            <div className="noscroll" ref={dayStrip} style={strip}>
+              {Array.from({ length: 31 }, (_, i) => i + 1).map(n => (
+                <button key={n} data-on={n === dueDay || undefined} onClick={() => setDueDay(n)} aria-pressed={n === dueDay} style={{ flex: 'none', width: 42, height: 50, borderRadius: 14, border: 0, background: n === dueDay ? ink(hue) : 'var(--color-neutral-100)', color: n === dueDay ? 'var(--on-text)' : TEXT, fontSize: 16, fontWeight: 700, cursor: 'pointer', padding: 0 }}>{n}</button>
               ))}
             </div>
-          )}
-        </div>
-        {usd ? (
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 18px' }}>
-            <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>US$</span>
-            <input type="text" inputMode="decimal" placeholder="0,00" value={amt.replace('.', ',')} onChange={e => setAmt(e.target.value.replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d{2}).+/, '$1'))}
-              style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
-          </div>
-        ) : <SmallAmount value={amt} onChange={setAmt} />}
-        {usd && (
-          <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>
-            {isCOP() && todayTrm ? `Today's TRM is ${fmt(todayTrm)}` : `About ${fmt(rate)} per dollar`}{v > 0 ? `, so ${fmtUsd(v)} ≈ ${fmt(v * rate)}` : ''}. {auto ? (isCOP() ? 'On the day it runs, it uses that day\'s official TRM.' : 'On the day it runs, it uses that day\'s rate.') : ''}
-          </span>
-        )}
-        </>}
-        </>}
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', margin: '14px 4px 6px' }}>
-          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Day of the month</span>
-          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-600)' }}>Every {ordinal(dueDay)}</span>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 4, background: 'var(--surface)', borderRadius: 24, padding: 8 }}>
-          {Array.from({ length: 31 }, (_, i) => i + 1).map(n => (
-            <button key={n} onClick={() => setDueDay(n)} style={{ height: 36, borderRadius: 14, border: 0, background: n === dueDay ? ink(hue) : 'transparent', color: n === dueDay ? 'var(--on-text)' : TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer', padding: 0 }}>{n}</button>
-          ))}
-        </div>
-        {dueDay > 28 && <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>In shorter months it happens on the last day.</span>}
-
-        {!income && !cardPay && (
-          <div style={{ marginTop: 16, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: 15, fontWeight: 600 }}>Not paid by me</span>
-              <span style={{ fontSize: 12, lineHeight: 1.35, color: 'var(--color-neutral-700)' }}>{others ? 'Someone else pays it. It stays on your list and you still get reminders, but no money is taken and it isn’t counted in your totals.' : 'Turn on for things you use but someone else pays, like a shared family plan.'}</span>
-            </div>
-            <Toggle on={others} onChange={setOthers} label="Not paid by me" />
-          </div>
-        )}
-
-        {!notMineOn && <>
-        <FieldLabel>{income ? 'Goes into' : 'Paid from'}</FieldLabel>
-        <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
-          {accounts.map(a => (
-            <button key={a.id} onClick={() => setAcct(a.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${a.id === acct ? ink(a.hue) : 'var(--surface)'}`, background: a.id === acct ? tint(a.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: a.id === acct ? ink(a.hue) : TEXT }}>
-              <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{a.name}</span>
-              <span style={{ fontSize: 12, color: 'inherit', opacity: 0.75, whiteSpace: 'nowrap' }}>{a.type === 'card' ? `${fmt((a.limit || 0) - a.bal)} available` : fmt(a.bal)}</span>
-            </button>
-          ))}
-          {accounts.length === 0 && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', padding: '6px 0' }}>Add {income ? 'a bank or cash account' : 'an account'} first, in the Accounts tab.</span>}
+            {dueDay > 28 && note('In shorter months it happens on the last day.')}
+          </>)}
+          {!notMineOn && <>
+            {sep}
+            {row('acct', income ? 'Goes into' : 'Paid from', acctName ?? '—', <div className="noscroll" style={strip}>
+              {accounts.map(a => (
+                <button key={a.id} onClick={() => setAcct(a.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${a.id === acct ? ink(a.hue) : 'transparent'}`, background: a.id === acct ? tint(a.hue) : 'var(--color-neutral-100)', cursor: 'pointer', textAlign: 'left', color: a.id === acct ? ink(a.hue) : TEXT }}>
+                  <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{a.name}</span>
+                  <span style={{ fontSize: 12, color: 'inherit', opacity: 0.75, whiteSpace: 'nowrap' }}>{a.type === 'card' ? `${fmt((a.limit || 0) - a.bal)} available` : fmt(a.bal)}</span>
+                </button>
+              ))}
+              {accounts.length === 0 && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', padding: '6px 0' }}>Add {income ? 'a bank or cash account' : 'an account'} first, in the Accounts tab.</span>}
+            </div>)}
+            {sep}
+            {toggleLine(income ? 'Add to my balance automatically' : 'Pay automatically',
+              auto && acctName ? (cardPay ? `${payMode === 'full' ? 'Minimum payment' : fmt(v)} from ${acctName} to ${card?.name || 'the card'} on the ${ordinal(dueDay)}` : `${income ? '+' : '−'}${usd ? fmtUsd(v) + ' in pesos' : fmt(v)} ${income ? 'into' : 'from'} ${acctName} on the ${ordinal(dueDay)}`) : "Just remind me, I'll tick it off myself",
+              auto, setAuto)}
+          </>}
         </div>
 
-        <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: 15, fontWeight: 600 }}>{income ? 'Add to my balance automatically' : 'Pay automatically'}</span>
-            <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>
-              {auto && acctName ? (cardPay ? `${payMode === 'full' ? 'Minimum payment' : fmt(v)} from ${acctName} to ${card?.name || 'the card'} on the ${ordinal(dueDay)}` : `${income ? '+' : '−'}${usd ? fmtUsd(v) + ' in pesos' : fmt(v)} ${income ? 'into' : 'from'} ${acctName} on the ${ordinal(dueDay)}`) : "Just remind me, I'll tick it off myself"}
-            </span>
-          </div>
-          <Toggle on={auto} onChange={setAuto} label="Automatic" />
-        </div>
-        </>}
+        {!income && !cardPay && <div style={group}>
+          {toggleLine('Not paid by me', others ? 'Someone else pays it. It stays on your list and you still get reminders, but no money is taken and it isn’t counted in your totals.' : 'Turn on for things you use but someone else pays, like a shared family plan.', others, setOthers)}
+        </div>}
 
-        {!income && !cardPay && !notMineOn && <>
-          <FieldLabel>Pocket (optional)</FieldLabel>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {[{ id: '', name: 'No pocket' }, ...d.pockets].map(p => (
-              <button key={p.id} onClick={() => setPocket(p.id)} style={{ height: 34, padding: '0 13px', borderRadius: 999, border: 0, ...chip(p.id === pocket), fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>{p.name}</button>
-            ))}
-          </div>
-          <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>{pocket ? "It will count toward this pocket's weekly budget." : "It won't take money from your weekly pockets."}</span>
-          <FieldLabel>Category</FieldLabel>
-          <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
-            {d.cats.map(k => (
-              <button key={k.name} onClick={() => setCat(k.name)} style={{ flex: 'none', height: 34, padding: '0 13px', borderRadius: 999, border: 0, ...chip(k.name === cat), fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', boxShadow: 'inset 0 0 0 1px var(--color-neutral-200)' }}>{k.name}</button>
-            ))}
-          </div>
-        </>}
-
-        <FieldLabel m="18px 4px 6px">Notifications</FieldLabel>
-        <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '2px 14px' }}>
-          {notifRow('The day before', income ? 'A reminder that it arrives tomorrow' : 'A reminder that it\'s due tomorrow', before, setBefore, DEFAULT_BEFORE)}
-          <div style={{ height: 1, background: 'var(--color-neutral-200)' }} />
-          {notifRow('On the day', income ? 'When it arrives' : auto && !notMineOn ? 'When it\'s charged' : 'When it\'s due', onDay, setOnDay, DEFAULT_DAY)}
+        <div style={group}>
+          {!income && !cardPay && !notMineOn && <>
+            {row('pocket', 'Pocket', d.pockets.find(p => p.id === pocket)?.name ?? 'No pocket', <>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {[{ id: '', name: 'No pocket' }, ...d.pockets].map(p => (
+                  <button key={p.id} onClick={() => setPocket(p.id)} style={{ height: 34, padding: '0 13px', borderRadius: 999, border: 0, ...chip(p.id === pocket), fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', boxShadow: 'inset 0 0 0 1px var(--color-neutral-200)' }}>{p.name}</button>
+                ))}
+              </div>
+              {note(pocket ? "It will count toward this pocket's weekly budget." : "It won't take money from your weekly pockets.")}
+            </>)}
+            {sep}
+            {row('cat', 'Category', cat || '—', <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {d.cats.map(k => (
+                <button key={k.name} onClick={() => setCat(k.name)} style={{ height: 34, padding: '0 13px', borderRadius: 999, border: 0, ...chip(k.name === cat), fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', boxShadow: 'inset 0 0 0 1px var(--color-neutral-200)' }}>{k.name}</button>
+              ))}
+            </div>)}
+            {sep}
+          </>}
+          {row('notif', 'Notifications', notifText, <>
+            {notifRow('The day before', income ? 'A reminder that it arrives tomorrow' : 'A reminder that it\'s due tomorrow', before, setBefore, DEFAULT_BEFORE)}
+            <div style={{ height: 1, background: 'var(--color-neutral-200)' }} />
+            {notifRow('On the day', income ? 'When it arrives' : auto && !notMineOn ? 'When it\'s charged' : 'When it\'s due', onDay, setOnDay, DEFAULT_DAY)}
+            {note('Lock-screen notifications (turn them on in Profile). They arrive within a few minutes of the time you pick.')}
+          </>)}
         </div>
-        <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Lock-screen notifications (turn them on in Profile). They arrive within a few minutes of the time you pick.</span>
+
         {base && <GhostDanger onClick={remove}>{confirmDel ? 'Tap again to delete' : `Delete ${KIND_LABEL[base.kind].toLowerCase()}`}</GhostDanger>}
         {base && <span style={{ margin: '4px 4px 0', fontSize: 12, color: 'var(--color-neutral-600)', textAlign: 'center' }}>{describeDay(base)}. Past transactions stay in your history.</span>}
       </div>
