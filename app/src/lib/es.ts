@@ -2528,9 +2528,11 @@ Go to POCKETS|Ir a POCKETS
 Tap your bank (or several). Not on the list? Type it below.|Toca tu banco (o varios). ¿No está en la lista? Escríbelo abajo.
 Venezuelan bolívar|Bolívar venezolano
 Cuban peso|Peso cubano
+Account name|Nombre de la cuenta
 `;
 
 export const ES_PATTERNS = `
++ Another account at {0}|+ Otra cuenta en {0}
 {0} goes to your fixed bills|{0} se van en tus gastos fijos
 Left to save: {0}|Queda para ahorrar: {0}
 {0} × {1} weeks = {2} a month|{0} × {1} semanas = {2} al mes

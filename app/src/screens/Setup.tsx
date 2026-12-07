@@ -127,7 +127,8 @@ const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w
 /** A bank's logo on a white tile, or its initials when there's no logo. */
 const Logo = ({ src, name, size = 32 }: { src: string | null; name: string; size?: number }) => (
   <span aria-hidden="true" style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), overflow: 'hidden', background: src ? '#fff' : 'rgba(255,255,255,0.16)', flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: Math.round(size * 0.36), fontWeight: 800, color: INK }}>
-    {src ? <img src={src} alt="" width={size} height={size} style={{ width: '82%', height: '82%', objectFit: 'contain' }} /> : initials(name)}
+    {/* The bundled logos are already drawn as app icons (their own background, the mark centred), so they fill the tile. */}
+    {src ? <img src={src} alt="" width={size} height={size} style={src.startsWith('./banks/') ? { width: '100%', height: '100%', objectFit: 'cover' } : { width: '82%', height: '82%', objectFit: 'contain' }} /> : initials(name)}
   </span>
 );
 
@@ -202,16 +203,21 @@ function AccountStep({ onDone }: { onDone: () => void }) {
   const { data: d } = useApp();
   const country = countryFor(d.settings.country, d.settings.currency);
   const banks = banksFor(country.id);
-  const [rows, setRows] = useState<{ name: string; bal: string; photo?: string | null }[]>([]);
+  // A row per account. Several can be at the same bank (two savings accounts): \`bank\` is the tile, \`name\` the account.
+  type Row = { id: number; bank: string; name: string; bal: string; photo?: string | null };
+  const [rows, setRows] = useState<Row[]>([]);
+  const nextId = useRef(1);
+  const row = (bank: string, name = bank): Row => ({ id: nextId.current++, bank, name, bal: '' });
   const own = (n: string) => !banks.some(b => b.name === n);
-  const setPhoto = (n: string, photo: string | null) => setRows(x => x.map(y => (y.name === n ? { ...y, photo } : y)));
-  const has = (n: string) => rows.some(r => r.name === n);
-  const toggle = (n: string) => setRows(r => (has(n) ? r.filter(x => x.name !== n) : [...r, { name: n, bal: '' }]));
-  const logoOf = (n: string) => (own(n) ? rows.find(r => r.name === n)?.photo ?? null : bankLogo(n, country.id));
+  const upd = (id: number, patch: Partial<Row>) => setRows(x => x.map(y => (y.id === id ? { ...y, ...patch } : y)));
+  const has = (n: string) => rows.some(r => r.bank === n);
+  const toggle = (n: string) => setRows(r => (has(n) ? r.filter(x => x.bank !== n) : [...r, row(n)]));
+  const another = (bank: string) => setRows(r => { const k = r.filter(x => x.bank === bank).length + 1, at = r.map(x => x.bank).lastIndexOf(bank); return [...r.slice(0, at + 1), row(bank, `${bank} ${k}`), ...r.slice(at + 1)]; });
+  const logoOf = (bank: string) => (bank === 'Cash' ? null : own(bank) ? rows.find(r => r.bank === bank)?.photo ?? null : bankLogo(bank, country.id));
   const save = () => {
     const ok = rows.filter(r => r.name.trim());
-    // One after another, so each new account gets the next colour.
-    if (ok.length) setData(x => ({ accounts: ok.reduce((acc, r) => [...acc, makeAccount({ ...x, accounts: acc }, r.name, num(r.bal), own(r.name) ? r.photo : undefined, country.id)], x.accounts) }));
+    // One after another, so each new account gets the next colour. Every account at a bank gets that bank's logo.
+    if (ok.length) setData(x => ({ accounts: ok.reduce((acc, r) => [...acc, makeAccount({ ...x, accounts: acc }, r.name, num(r.bal), logoOf(r.bank), country.id)], x.accounts) }));
     onDone();
   };
   return <>
@@ -219,27 +225,34 @@ function AccountStep({ onDone }: { onDone: () => void }) {
     <Big>What's your main bank?</Big>
     <Sub>Tap your bank (or several). Not on the list? Type it below.</Sub>
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 18 }}>
-      {[...banks.map(b => b.name), ...rows.filter(r => own(r.name)).map(r => r.name)].map(n => {
+      {[...banks.map(b => b.name), ...new Set(rows.filter(r => own(r.bank)).map(r => r.bank))].map(n => {
         const on = has(n);
         return <button key={n} onClick={() => toggle(n)} aria-pressed={on} className="pr97" style={{ position: 'relative', minHeight: 96, padding: '12px 6px 10px', borderRadius: 18, border: 0, background: on ? 'rgba(142,166,255,0.24)' : 'rgba(255,255,255,0.07)', boxShadow: on ? `inset 0 0 0 2px ${MINT}` : 'none', color: INK, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, transition: 'background .2s, box-shadow .2s' }}>
-          <Logo src={n === 'Cash' ? null : logoOf(n)} name={n === 'Cash' ? '$' : n} size={40} />
+          <Logo src={logoOf(n)} name={n === 'Cash' ? '$' : n} size={40} />
           <span style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.2, textAlign: 'center', overflowWrap: 'anywhere' }}>{n}</span>
           {on && <span aria-hidden="true" style={{ position: 'absolute', top: 6, right: 6, width: 20, height: 20, borderRadius: 10, background: MINT, color: DEEP, fontSize: 12, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✓</span>}
         </button>;
       })}
     </div>
-    <OwnName placeholder="Another bank or wallet" label="Your own bank name" onAdd={n => !has(n) && setRows(r => [...r, { name: n, bal: '' }])} />
+    <OwnName placeholder="Another bank or wallet" label="Your own bank name" onAdd={n => !has(n) && setRows(r => [...r, row(n)])} />
     {rows.length > 0 && <Label>How much is in each one now?</Label>}
-    {rows.map(r => (
-      <div key={r.name} style={{ marginTop: 8 }}>
+    {rows.map((r, i) => {
+      const first = rows.findIndex(x => x.bank === r.bank) === i, last = rows.map(x => x.bank).lastIndexOf(r.bank) === i;
+      return <div key={r.id} style={{ marginTop: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Logo src={r.name === 'Cash' ? null : logoOf(r.name)} name={r.name === 'Cash' ? '$' : r.name} size={36} />
-          <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
-          <div style={{ width: '52%' }}><Money value={r.bal} onChange={v => setRows(x => x.map(y => (y.name === r.name ? { ...y, bal: v } : y)))} label={`Balance of ${r.name}`} /></div>
+          <Logo src={logoOf(r.bank)} name={r.bank === 'Cash' ? '$' : r.bank} size={36} />
+          {/* The bank's first account shows its name; another one at the same bank gets a box to name it. */}
+          {first ? <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
+            : <input value={r.name} onChange={e => upd(r.id, { name: e.target.value })} aria-label="Account name" style={{ ...field, flex: 1, minWidth: 0, padding: '10px 12px', fontSize: 15 }} />}
+          {first ? <div style={{ width: '52%' }}><Money value={r.bal} onChange={v => upd(r.id, { bal: v })} label={`Balance of ${r.name}`} /></div>
+            : <button onClick={() => setRows(x => x.filter(y => y.id !== r.id))} aria-label={`Remove ${r.name}`} style={{ ...iconBtn, width: 32, height: 32, fontSize: 18, flex: 'none' }}>×</button>}
         </div>
-        {own(r.name) && <OwnLogo name={r.name} photo={r.photo ?? null} onPhoto={p => setPhoto(r.name, p)} />}
-      </div>
-    ))}
+        {/* Another account at the same bank: its name on one line, its balance under it. */}
+        {!first && <div style={{ margin: '8px 0 0 46px' }}><Money value={r.bal} onChange={v => upd(r.id, { bal: v })} label={`Balance of ${r.name}`} /></div>}
+        {first && own(r.bank) && <OwnLogo name={r.bank} photo={r.photo ?? null} onPhoto={p => setRows(x => x.map(y => (y.bank === r.bank ? { ...y, photo: p } : y)))} />}
+        {last && r.bank !== 'Cash' && <button onClick={() => another(r.bank)} style={{ marginTop: 6, marginLeft: 46, height: 32, padding: '0 12px', border: 0, borderRadius: 999, background: 'rgba(255,255,255,0.08)', color: INK, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>{`+ Another account at ${r.bank}`}</button>}
+      </div>;
+    })}
     <Dock><Btn onClick={save} disabled={!rows.length}>Continue</Btn></Dock>
   </>;
 }
