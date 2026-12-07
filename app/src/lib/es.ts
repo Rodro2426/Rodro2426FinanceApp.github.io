@@ -2554,6 +2554,10 @@ Personalize: logo and color|Personalizar: logo y color
 Done personalizing|Listo
 Card color|Color de la tarjeta
 your card|tu tarjeta
+Changing it below|La estás cambiando abajo
+Tap to change|Toca para cambiarla
+Change this card|Cambiar esta tarjeta
+Save and add another|Guardar y agregar otra
 `;
 
 export const ES_PATTERNS = `

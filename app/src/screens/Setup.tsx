@@ -54,18 +54,19 @@ export default function Setup() {
   const go = (to: Step) => { setStep(to); setForm(false); scroller.current?.scrollTo(0, 0); };
   const next = () => go(STEPS[Math.min(STEPS.length - 1, STEPS.indexOf(step) + 1)]);
   // Going back keeps what was saved: each step shows its answers again (useKept) and saving it again updates them.
-  useState(() => kept.clear());
+  // Opening at the welcome is a new setup; opening at a later step (after a reload) carries on with what it remembers.
+  useState(() => { if (step === 'hello') forgetSetup(); });
   const prev = STEPS[STEPS.indexOf(step) - 1];
   const back = () => { if (prev) go(prev); };
   // Pockets set up by the month: Home's cards open on the month instead of the week.
-  const finish = () => { setData(x => ({ settings: { ...x.settings, setupStep: undefined, ...(x.pockets.length && x.pockets.every(p => p.period === 'month') ? { homeFaces: { safe: 2, pockets: 2 } } : {}) } })); setUI({ setup: false, tab: 'home' }); flash('Your Pockets is ready'); };
+  const finish = () => { forgetSetup(); setData(x => ({ settings: { ...x.settings, setupStep: undefined, ...(x.pockets.length && x.pockets.every(p => p.period === 'month') ? { homeFaces: { safe: 2, pockets: 2 } } : {}) } })); setUI({ setup: false, tab: 'home' }); flash('Your Pockets is ready'); };
 
   const name = d.settings.name && d.settings.name !== 'there' ? d.settings.name : '';
   // The bars count the questions, not the welcome or the end.
   const qs = STEPS.slice(1, -1), at = qs.indexOf(step as Step);
   // Back only to a step this visit has seen (after the app was reopened, the earlier answers aren't on screen anymore).
   const canBack = !!prev && kept.has(`seen:${prev}`);
-  useEffect(() => { kept.set(`seen:${step}`, true); }, [step]);
+  useEffect(() => { keep(`seen:${step}`, true); }, [step]);
   const asking = step !== 'hello' && step !== 'done';
   return (
     <div ref={scroller} className="noscroll setup story story-skin" role="dialog" aria-label="Set up Pockets" style={{ position: 'absolute', inset: 0, zIndex: 85, overflowY: 'auto', overflowX: 'hidden', background: '#070b1a', color: INK }}>
@@ -100,11 +101,18 @@ export default function Setup() {
 }
 
 /* ---------------- Pieces ---------------- */
-// What each step had on screen, so going Back shows it again. Emptied each time the setup opens.
-const kept = new Map<string, unknown>();
+// What each step had on screen, so going Back shows it again, and which accounts, cards and pay each step saved, so
+// saving it again updates them instead of adding them twice. Kept on the phone (not only in memory): the app can
+// reload in the middle of the setup (an update, iOS closing it) and must still know what it already made.
+const KEPT_KEY = 'pockets-setup-kept';
+const kept = new Map<string, unknown>((() => { try { return Object.entries(JSON.parse(localStorage.getItem(KEPT_KEY) || '{}')); } catch { return []; } })());
+const store = () => { try { localStorage.setItem(KEPT_KEY, JSON.stringify(Object.fromEntries(kept))); } catch { /* full: memory still has it */ } };
+const keep = (k: string, v: unknown) => { kept.set(k, v); store(); };
+/** A new setup starts with nothing remembered. */
+export const forgetSetup = () => { kept.clear(); try { localStorage.removeItem(KEPT_KEY); } catch { /* nothing to remove */ } };
 function useKept<T>(key: string, init: T | (() => T)) {
   const [v, setV] = useState<T>(() => (kept.has(key) ? kept.get(key) as T : init instanceof Function ? init() : init));
-  useEffect(() => { kept.set(key, v); }, [key, v]);
+  useEffect(() => { keep(key, v); }, [key, v]);
   return [v, setV] as const;
 }
 const iconBtn: CSSProperties = { width: 36, height: 36, borderRadius: 999, border: 0, background: 'rgba(255,255,255,0.12)', color: INK, fontSize: 22, lineHeight: 1, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 };
@@ -232,7 +240,7 @@ function AccountStep({ onDone }: { onDone: () => void }) {
       if (was) { ids[r.id] = was.id; return acc.map(y => (y.id === was.id ? { ...y, name: a.name, bal: a.bal, photo: a.photo } : y)); }
       ids[r.id] = a.id; return [...acc, a];
     }, x.accounts.filter(a => !gone.has(a.id))) }));
-    setMade(ids); kept.set('acct:made', ids);
+    setMade(ids); keep('acct:made', ids);
     onDone();
   };
   return <>
@@ -274,28 +282,40 @@ function AccountStep({ onDone }: { onDone: () => void }) {
 
 function CardStep({ onDone }: { onDone: () => void }) {
   const [yes, setYes] = useKept<boolean | null>('card:yes', null);
-  const empty = { name: '', limit: '', owed: '', cut: '', pay: '' };
-  const [f, setF] = useKept('card:form', empty);
-  // Cards added in this step (they're saved right away, so "Add another" can follow).
-  const [added, setAdded] = useKept<string[]>('card:added', []);
-  // Personalize: the card's logo (a photo or its website's logo) and its colour.
-  const nextHue = () => HUES[getData().accounts.length % HUES.length];
-  const [hue, setHue] = useKept('card:hue', nextHue);
-  const [photo, setPhoto] = useKept<string | null>('card:photo', null);
+  // Every card of this step is a draft until Continue: coming back shows them, and saving again updates the same
+  // cards (which card each draft saved is in `made`), removes the ones taken out, and adds the new ones.
+  type Draft = { id: number; name: string; limit: string; owed: string; cut: string; pay: string; hue: number; photo: string | null };
+  const [list, setList] = useKept<Draft[]>('card:list', []);
+  const [made] = useKept<Record<number, string>>('card:made', {});
+  const nextId = useRef(Math.max(0, ...list.map(c => c.id)) + 1);
+  const blank = (n = list.length): Draft => ({ id: nextId.current++, name: '', limit: '', owed: '', cut: '', pay: '', hue: HUES[(getData().accounts.filter(a => a.type === 'card' && !Object.values(made).includes(a.id)).length + n) % HUES.length], photo: null });
+  const [f, setF] = useKept<Draft>('card:form', () => blank());
   const [custom, setCustom] = useKept('card:custom', false);
-  const set = (k: keyof typeof f) => (v: string) => setF(x => ({ ...x, [k]: v }));
-  const add = () => {
-    if (!f.name.trim()) return;
-    setData(x => ({ accounts: [...x.accounts, { ...makeCard(x, f.name, num(f.owed), num(f.limit), num(f.cut), num(f.pay)), hue, photo }] }));
-    setAdded(a => [...a, f.name.trim()]); setF(empty); setPhoto(null); setCustom(false); setHue(nextHue());
+  const set = (k: 'name' | 'limit' | 'owed' | 'cut' | 'pay') => (v: string) => setF(x => ({ ...x, [k]: v }));
+  // The card being typed joins the list (or replaces itself, when it was one of them being changed).
+  const withForm = (l: Draft[]) => (f.name.trim() ? (l.some(c => c.id === f.id) ? l.map(c => (c.id === f.id ? f : c)) : [...l, f]) : l);
+  const add = () => { const l = withForm(list); setList(l); setF(blank(l.length)); setCustom(false); };
+  const edit = (c: Draft) => { const l = withForm(list); setList(l); setF(c); };
+  const drop = (c: Draft) => { setList(l => l.filter(x => x.id !== c.id)); if (f.id === c.id) setF(blank()); };
+  const save = () => {
+    const l = yes ? withForm(list) : [];
+    const ids: Record<number, string> = {}, mine = new Set(Object.values(made));
+    setData(x => ({ accounts: l.reduce((acc, c) => {
+      const was = made[c.id] && acc.find(a => a.id === made[c.id]);
+      const a = { ...makeCard({ ...x, accounts: acc }, c.name, num(c.owed), num(c.limit), num(c.cut), num(c.pay)), hue: c.hue, photo: c.photo };
+      if (was) { ids[c.id] = was.id; return acc.map(y => (y.id === was.id ? { ...y, ...a, id: was.id } : y)); }
+      ids[c.id] = a.id; return [...acc, a];
+    }, x.accounts.filter(a => !mine.has(a.id) || l.some(c => made[c.id] === a.id))) }));
+    keep('card:made', ids); keep('card:list', l); keep('card:form', blank(l.length));
+    onDone();
   };
-  const base = isCustomColor(hue) ? hexOfColor(hue) : `oklch(0.56 0.14 ${hue})`;
-  const save = () => { if (yes) { add(); kept.set('card:form', empty); } onDone(); };
+  const base = isCustomColor(f.hue) ? hexOfColor(f.hue) : `oklch(0.56 0.14 ${f.hue})`;
   const nameBox = useRef<HTMLInputElement>(null);
   const day = (k: 'cut' | 'pay', label: string, ph: string) => (
     <label style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'block', margin: '0 2px 6px', fontSize: 13, color: SOFT }}>{label}</span>
       <input inputMode="numeric" value={f[k]} placeholder={ph} aria-label={label} onChange={e => set(k)(e.target.value.replace(/\D/g, '').slice(0, 2))} style={field} /></label>
   );
+  const changing = list.some(c => c.id === f.id);
   return <>
     <Kicker>Credit cards</Kicker>
     <Big>Do you have a credit card?</Big>
@@ -304,19 +324,33 @@ function CardStep({ onDone }: { onDone: () => void }) {
     <div className="mc-cal" aria-hidden="true" style={{ marginTop: 20, aspectRatio: '1.586', maxWidth: 320, width: '100%', alignSelf: 'center', borderRadius: 20, padding: 18, boxSizing: 'border-box', background: `linear-gradient(135deg, ${base} 0%, color-mix(in oklab, ${base} 55%, black) 55%, color-mix(in oklab, ${base} 22%, black) 100%)`, boxShadow: '0 18px 40px rgba(0,0,0,.45)', display: 'flex', flexDirection: 'column', transition: 'background .25s' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <span style={{ width: 38, height: 28, borderRadius: 6, background: 'linear-gradient(135deg, #f2c76e, #b8913f)' }} />
-        {photo && <Logo src={photo} name={f.name || 'Card'} size={36} />}
+        {f.photo && <Logo src={f.photo} name={f.name || 'Card'} size={36} />}
       </div>
       <span style={{ flex: 1 }} />
-      <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.name.trim() || added[added.length - 1] || 'Visa'}</span>
+      <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.name.trim() || 'Visa'}</span>
       <span style={{ marginTop: 2, fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>{num(f.limit) > 0 ? fmt(num(f.limit)) : '•••• •••• •••• 4242'}</span>
     </div>
-    {!added.length && <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
+    <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
       <Chip on={yes === true} onClick={() => { setYes(true); setTimeout(() => nameBox.current?.focus(), 50); }}>Yes</Chip>
       <Chip on={yes === false} onClick={() => setYes(false)}>No</Chip>
-    </div>}
-    {added.length > 0 && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 16 }}>{added.map((n, k) => <Chip key={k} on onClick={() => {}}>{`✓ ${n}`}</Chip>)}</div>}
+    </div>
+    {yes && list.length > 0 && <>
+      <Label>Your cards</Label>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {list.map(c => <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button onClick={() => edit(c)} aria-pressed={f.id === c.id} className="pr97" style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '6px 14px 6px 8px', borderRadius: 16, border: 0, background: f.id === c.id ? 'rgba(142,166,255,0.24)' : 'rgba(255,255,255,0.08)', boxShadow: f.id === c.id ? `inset 0 0 0 2px ${MINT}` : 'none', color: INK, cursor: 'pointer', textAlign: 'left' }}>
+            <span aria-hidden="true" style={{ width: 38, height: 26, borderRadius: 6, flex: 'none', background: isCustomColor(c.hue) ? hexOfColor(c.hue) : `oklch(0.56 0.14 ${c.hue})` }} />
+            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+              <b style={{ fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</b>
+              <span style={{ fontSize: 12, fontWeight: 600, color: SOFT }}>{f.id === c.id ? 'Changing it below' : num(c.owed) > 0 ? `You owe ${fmt(num(c.owed))}` : 'Tap to change'}</span>
+            </span>
+          </button>
+          <button onClick={() => drop(c)} aria-label={`Remove ${c.name}`} style={{ ...iconBtn, width: 36, height: 36, fontSize: 18, flex: 'none' }}>×</button>
+        </div>)}
+      </div>
+    </>}
     {yes && <>
-      <Label>{added.length ? 'Another card' : 'Card name'}</Label>
+      <Label>{changing ? 'Change this card' : list.length ? 'Another card' : 'Card name'}</Label>
       <input ref={nameBox} value={f.name} onChange={e => set('name')(e.target.value)} placeholder="Visa Davivienda" aria-label="Card name" enterKeyHint="next" style={{ ...field, scrollMarginBottom: 120 }} />
       <Label>Credit limit</Label>
       <Money value={f.limit} onChange={set('limit')} label="Credit limit" />
@@ -325,16 +359,16 @@ function CardStep({ onDone }: { onDone: () => void }) {
       <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>{day('cut', 'Cutoff day', '25')}{day('pay', 'Pay-by day', '10')}</div>
       <button onClick={() => setCustom(c => !c)} aria-expanded={custom} style={{ marginTop: 16, alignSelf: 'flex-start', height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: custom ? MINT : 'rgba(255,255,255,0.1)', color: custom ? DEEP : INK, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>{custom ? 'Done personalizing' : 'Personalize: logo and color'}</button>
       {custom && <>
-        <OwnLogo name={f.name.trim() || 'your card'} photo={photo} onPhoto={setPhoto} />
-        {photo && <button onClick={() => setPhoto(null)} style={{ alignSelf: 'flex-start', padding: '4px 2px', border: 0, background: 'transparent', color: SOFT, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Remove logo</button>}
+        <OwnLogo name={f.name.trim() || 'your card'} photo={f.photo} onPhoto={p => setF(x => ({ ...x, photo: p }))} />
+        {f.photo && <button onClick={() => setF(x => ({ ...x, photo: null }))} style={{ alignSelf: 'flex-start', padding: '4px 2px', border: 0, background: 'transparent', color: SOFT, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Remove logo</button>}
         <Label>Card color</Label>
-        <HuePicker value={hue} onChange={setHue} label="Card color" />
+        <HuePicker value={f.hue} onChange={h => setF(x => ({ ...x, hue: h }))} label="Card color" />
       </>}
-      <Btn ghost onClick={add} disabled={!f.name.trim()} style={{ marginTop: 16 }}>Add and add another</Btn>
+      <Btn ghost onClick={add} disabled={!f.name.trim()} style={{ marginTop: 16 }}>{changing ? 'Save and add another' : 'Add and add another'}</Btn>
     </>}
     <Gap />
     {/* Not docked: on the phone a docked button sat over the card's fields and the keyboard. */}
-    <Btn onClick={save} disabled={yes === null} style={{ marginTop: 20 }}>{added.length && !f.name.trim() ? 'Done with cards' : 'Continue'}</Btn>
+    <Btn onClick={save} disabled={yes === null} style={{ marginTop: 20 }}>{yes && list.length && !f.name.trim() ? 'Done with cards' : 'Continue'}</Btn>
   </>;
 }
 
@@ -352,7 +386,7 @@ function IncomeStep({ onDone }: { onDone: () => void }) {
     const was = new Set((kept.get('inc:made') as string[] | undefined) ?? []);
     // With no account to land in, the pay is still scheduled: Pockets reminds you on payday and you tick it off.
     const sched = acct ? made.bills : made.bills.map(b => ({ ...b, acct: undefined, auto: false }));
-    kept.set('inc:made', sched.map(b => b.id));
+    keep('inc:made', sched.map(b => b.id));
     setData(x => ({ incomeStr: made.incomeStr, bills: [...x.bills.filter(b => !was.has(b.id)), ...sched] }));
     onDone();
   };
