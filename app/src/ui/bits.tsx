@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { bankLook } from '../lib/banks';
 import { glyph } from './PocketIcons';
 import type { Account, Data, Expense } from '../lib/types';
+import { expenseDebts, owedLine } from '../lib/friendSplit';
 import { LINE, TEXT, ink, isCustomColor, tint } from '../lib/constants';
 import { catOf, curSymbol, fmt, fxText, initialOf, moneyScale, pocketStats, type PocketStats } from '../lib/derive';
 import { relDay, type Ctx } from '../lib/dates';
@@ -149,13 +150,14 @@ export function Segmented<K extends string>({ items, value, onPick, h = 38, mt =
   );
 }
 
-export interface ExpView { key: string; initial: string; photoBg: string; tint: string; ink: string; note: string; meta: string; amtFmt: string; tagLine: string; amtColor?: string; /** Cashback taken off the price, shown under it. */ cbFmt?: string }
+export interface ExpView { key: string; initial: string; photoBg: string; tint: string; ink: string; note: string; meta: string; amtFmt: string; tagLine: string; amtColor?: string; /** Cashback taken off the price, shown under it. */ cbFmt?: string; /** Split with people: who owes you, shown under the price. */ owedFmt?: string }
 /** `noDay`: leave the date out of the row (the list already shows it above, as Home's Recent does). */
 export function expView(d: Data, e: Expense, c: Ctx, stats?: Map<string, PocketStats>, noDay?: boolean): ExpView {
   const p = stats?.get(e.p) || pocketStats(d, e.p, c), a = d.accounts.find(x => x.id === e.a);
+  const lentTo = expenseDebts(d, e.id).filter(x => x.acct === e.a), lent = lentTo.reduce((s, x) => s + x.amt, 0);
   return {
     key: e.id, initial: p ? p.initial : initialOf(e.note), photoBg: p ? p.photoBg : 'none', tint: tint(p ? p.hue : 0), ink: ink(p ? p.hue : 0), note: e.note,
-    meta: [e.split ? `${catOf(e)[0]} (split)` : catOf(e)[0], p ? (tr(p.name) === tr(catOf(e)[0]) ? '' : p.name) : e.ruleId ? 'Scheduled' : 'No pocket', a && a.name, noDay ? '' : relDay(e.date, c.today), fxText(e.orig) || ''].filter(Boolean).join(' · '), amtFmt: '−' + fmt(e.amt + (e.cb || 0)), cbFmt: e.cb ? '+ ' + fmt(e.cb) : undefined,
+    meta: [e.split ? `${catOf(e)[0]} (split)` : catOf(e)[0], p ? (tr(p.name) === tr(catOf(e)[0]) ? '' : p.name) : e.ruleId ? 'Scheduled' : 'No pocket', a && a.name, noDay ? '' : relDay(e.date, c.today), fxText(e.orig) || ''].filter(Boolean).join(' · '), amtFmt: '−' + fmt(e.amt + (e.cb || 0) + lent), cbFmt: e.cb ? '+ ' + fmt(e.cb) : undefined, owedFmt: owedLine(lentTo) ?? undefined,
     tagLine: (e.tags || []).map(t => '#' + t).join('  ')
   };
 }
@@ -171,6 +173,7 @@ export function ExpRow({ v, last, size = 40, onClick }: { v: ExpView; last: bool
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
         <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', color: v.amtColor }}>{v.amtFmt}</span>
+        {v.owedFmt && <span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--money-in)' }}>{v.owedFmt}</span>}
         {v.cbFmt && <span aria-label={`Cashback ${v.cbFmt}`} style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--money-in)' }}>{v.cbFmt}</span>}
       </div>
     </div>

@@ -10,6 +10,9 @@ import { BigAmount, CashbackBox, FieldLabel, GhostDanger, PickChip, textInput } 
 import { SheetFrame } from './Sheet';
 import { deleteIncome, editIncomeAmount } from '../lib/plan';
 import { incCatOf } from '../lib/reports';
+import { deleteDebt } from '../lib/debts';
+import { expenseDebts } from '../lib/friendSplit';
+import { unshareDebt } from '../lib/social';
 import { cashbackOn, cashbackPct } from '../lib/cards';
 
 /**
@@ -25,8 +28,12 @@ export function deleteTxn(kind: 'expense' | 'income', id: string): boolean {
   if (!t || inc?.interest) return false;
   haptic();
   const splitTotal = inc ? incomeMoves(d.moves, inc).reduce((a, m) => a + m.amt, 0) : 0;
-  if (e) setData(x => ({ accounts: chargeAccount(x.accounts, e.a, -e.amt), expenses: x.expenses.filter(y => y.id !== e.id) }));
-  else if (inc) setData(x => deleteIncome(x, inc.id));
+  // A purchase split with people takes its debts with it (and stops sharing them with friends).
+  const lent = e ? expenseDebts(d, e.id) : [];
+  if (e) {
+    setData(x => lent.reduce((y, z) => ({ ...y, ...deleteDebt(y, z.id) }), { ...x, accounts: chargeAccount(x.accounts, e.a, -e.amt), expenses: x.expenses.filter(y => y.id !== e.id) }));
+    lent.forEach(z => { if (z.friend && z.share && z.share !== 'gone') unshareDebt(z.id); });
+  } else if (inc) setData(x => deleteIncome(x, inc.id));
   flash(splitTotal > 0 ? `${t.note} deleted · ${fmt(splitTotal)} taken back out of your pockets` : `${t.note} deleted`);
   return true;
 }
@@ -117,6 +124,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
         {e && <>
           <FieldLabel>Category</FieldLabel>
           <CategoryPicker value={[cat, sub]} onChange={setCat} />
+          {expenseDebts(d, e.id).length > 0 && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`Split with ${expenseDebts(d, e.id).map(x => x.name).join(', ')}: the amount here is your part. What they owe you is in Debts. Deleting this expense deletes those debts too.`}</span>}
           {e.split && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Part of a purchase split across {d.expenses.filter(x => x.split === e.split).length} categories. Changes here only affect this part.</span>}
         </>}
 

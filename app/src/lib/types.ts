@@ -106,6 +106,8 @@ export interface DebtPay { id: string; ts: number; amt: number; date: string; ac
  */
 export interface Debt {
   id: string; ts: number; dir: 'owed' | 'owe'; name: string; friend?: string; amt: number; date: string; due?: string; acct?: string; note?: string; pays: DebtPay[];
+  /** Made by splitting this expense with people (you paid it all): the expense row shows the full price and who owes you. */
+  exp?: string;
   /** Shared with `friend` (lib/debtShare.ts): waiting for them, accepted, declined, or no longer shared (they deleted it). */
   share?: 'pending' | 'accepted' | 'declined' | 'gone';
   /** When this phone last matched the shared copy (its updatedAt). */

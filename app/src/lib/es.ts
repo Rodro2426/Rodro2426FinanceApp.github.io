@@ -1125,6 +1125,13 @@ Taken off every expense you add with this card.|Se descuenta de cada gasto que r
 When you add an expense with this card, we ask if it had cashback.|Al registrar un gasto con esta tarjeta te preguntamos si tuvo cashback.
 The cashback is taken off the purchase price.|El cashback se resta del precio de la compra.
 Does this purchase have cashback?|¿Esta compra tiene cashback?
+Split it with friends?|¿Lo dividen con amigos?
+You paid it all and they owe you their part|Tú pagaste todo y ellos te deben su parte
++ Another person|+ Otra persona
+Equal parts|Partes iguales
+Your part|Tu parte
+Each their amount|Cada uno su valor
+Type how much each person owes you.|Escribe cuánto te debe cada persona.
 Use one category|Usar una categoría
 Split into categories|Dividir en categorías
 Part|Parte
@@ -2571,6 +2578,11 @@ Save and add another|Guardar y agregar otra
 `;
 
 export const ES_PATTERNS = `
+Their parts add up to {0} more than the total.|Sus partes suman {0} más que el total.
+The whole {0} is saved on the account, but only your part ({1}) counts in your pockets. They owe you {2} in Debts.|Se guarda todo el valor ({0}) en la cuenta, pero a tus bolsillos solo les cuenta tu parte ({1}). Te deben {2} en Deudas.
+{0} and {1} owe you {2}|{0} y {1} te deben {2}
+{0} and {1} paid you back|{0} y {1} te pagaron
+Split with {0}: the amount here is your part. What they owe you is in Debts. Deleting this expense deletes those debts too.|Dividido con {0}: el valor aquí es tu parte. Lo que te deben está en Deudas. Si borras este gasto, también se borran esas deudas.
 {0} gives {1}% back on every purchase|{0} te devuelve {1}% en todas las compras
 {0} gives {1}% back on some purchases|{0} te devuelve {1}% en algunas compras
 You get {0} back, so it counts as {1}.|Te devuelven {0}, así que cuenta como {1}.

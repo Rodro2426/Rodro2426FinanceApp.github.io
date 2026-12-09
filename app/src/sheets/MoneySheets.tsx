@@ -26,6 +26,7 @@ import { pickPhoto } from '../lib/photo';
 import { findLogo, siteHost } from '../lib/logo';
 import { makeBackup, pickBackupFile, readBackup, restoreBackup } from '../lib/backup';
 import { dayGain, earnsInterest, perDay } from '../lib/interest';
+import { expenseDebts, owedLine } from '../lib/friendSplit';
 import type { Account, AcctType, Currency } from '../lib/types';
 import type { CSSProperties, ReactNode } from 'react';
 import { addTransfer, deleteTransfer, isTransfer } from '../lib/transfer';
@@ -210,7 +211,8 @@ export function AcctSheet({ id }: { id: string }) {
                     {t.tags.length > 0 && <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-accent-700)' }}>{t.tags.map(x => '#' + x).join('  ')}</span>}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                    <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: t.show > 0 ? GREEN_TEXT : TEXT }}>{(t.show > 0 ? '+' : '−') + fmt(Math.abs(t.show) + (t.cb || 0))}</span>
+                    <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: t.show > 0 ? GREEN_TEXT : TEXT }}>{(t.show > 0 ? '+' : '−') + fmt(Math.abs(t.show) + (t.cb || 0) + (t.lent || 0))}</span>
+                    {!!t.lent && <span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--money-in)' }}>{owedLine(expenseDebts(d, t.id))}</span>}
                     {!!t.cb && <span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--money-in)' }}>{'+ ' + fmt(t.cb)}</span>}
                     <span style={{ fontSize: 11, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>{(card ? 'Owed ' : 'Bal. ') + fmt(t.after)}</span>
                   </div>

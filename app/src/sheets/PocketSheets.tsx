@@ -3,6 +3,9 @@ import { glyph, lastEmoji, POCKET_ICONS } from '../ui/PocketIcons';
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useApp, setData, setUI, openSheet, closeSheet, flash } from '../lib/store';
 import { cashbackOn, cashbackPct } from '../lib/cards';
+import { saveDebt } from '../lib/debts';
+import { splitShares } from '../lib/friendSplit';
+import { FriendSplitBox, type SplitPerson } from './DebtSheets';
 import { HUES, LINE, RED, TEXT, glassOn, ink, mid, tint } from '../lib/constants';
 import { freeMode, monthRoom, tiedBills } from '../lib/free';
 import { livePockets, curCode, moneyScale, curInfo, isMonthly, periodsInMonth, sliderStep, withMonthPlan, weekBase, weeksText, weeksWorth, DAY_LETTERS, DAY_NAMES, catOf, editMove, incomeMoves, moveInPeriod, moveMax, moveMonth, moveTime, undoMove, allStats, monthAhead, byDateDesc, chargeAccount, ctxOf, curSymbol, dayLabel, dayStats, fmt, isHalf, monthExpenses, monthPlanOf, monthStats, num, pctOf, periodAt, pocketCtx, pocketStats, weekdayOf, roundAmt, sortedExpenses, uid, weekExpenses, weeksLeft, type DayStats, myExpenses } from '../lib/derive';
@@ -294,7 +297,14 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
   const cbOn = cbPct > 0 && (cbAll || cbAsk);
   const cbOf = (n: number) => (cbOn ? cashbackOn(n, cbPct) : 0);
   const cb = cbOf(v);
-  const after = addS ? addS.left - (v - cb) : 0;
+  // Split with people: you paid it all; each one owes you their part (a debt each) and only your part is spending.
+  const [fsOn, setFsOn] = useState(false);
+  const [people, setPeople] = useState<SplitPerson[]>([]);
+  const [fsEqual, setFsEqual] = useState(true);
+  const fs = splitShares(roundAmt(v), people.map(x => num(x.amt)), fsEqual);
+  const sharing = fsOn && !split && people.length > 0;
+  const mine = sharing ? fs.mine : v;
+  const after = addS ? addS.left - (mine - cb) : 0;
   let preview = 'Enter an amount, a category and a pocket.', previewColor = 'var(--color-neutral-700)';
   if (!p && v > 0) preview = `Not in any pocket: it won't touch your weekly budgets, but it still counts in ${monthName(c.month)}'s spending and comes out of ${payA?.name ?? 'the account'}.`;
   if (addS && v > 0) {
@@ -307,9 +317,12 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
   const partNums = parts.map(x => roundAmt(num(x.amt)));
   const assigned = partNums.reduce((s0, n) => s0 + n, 0), rest = roundAmt(v - assigned);
   const splitOk = split && parts.length >= 2 && parts.every((x, i) => x.cat[0] && partNums[i] > 0) && Math.abs(rest) < 0.005;
-  const cant = !(v > 0 && (addS || p === '') && payA && (split ? splitOk : cat));
+  // Your part can't go below 0, also after cashback (taken on the whole price).
+  const shareOk = !sharing || (fs.mine - cb >= 0 && fs.owed.every(x => x > 0));
+  const cant = !(v > 0 && (addS || p === '') && payA && (split ? splitOk : cat) && shareOk);
   if (v > 0 && !split && !cat) { preview = 'Pick a category to save it.'; previewColor = RED; }
   if (v > 0 && split && !splitOk) { preview = Math.abs(rest) >= 0.005 ? (rest > 0 ? `${fmt(rest)} still needs a category.` : `The parts add up to ${fmt(-rest)} more than the total.`) : 'Pick a category for each part.'; previewColor = RED; }
+  if (v > 0 && !shareOk) { preview = fs.mine < 0 ? `Their parts add up to ${fmt(-fs.mine)} more than the total.` : 'Type how much each person owes you.'; previewColor = RED; }
   const startSplit = () => {
     setSplit(true);
     setParts([{ id: uid('pt'), cat: cat ? [cat, sub] : ['', ''], amt: v > 0 ? String(roundAmt(v)) : '' }, { id: uid('pt'), cat: ['', ''], amt: '' }]);
@@ -330,6 +343,13 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
       const group = uid('split'), name = note.trim() || parts.map(x => x.cat[0]).join(' + ');
       const rows = parts.map((x, i) => ({ id: uid('e') + i, ts: ts + i, p, a, note: name, date: c.today, tags: tagSel, amt: partNums[i] - cbOf(partNums[i]), cat: x.cat[0], sub: x.cat[1], split: group, ...(cbOf(partNums[i]) > 0 ? { cb: cbOf(partNums[i]) } : {}) }));
       setData(x => ({ expenses: [...rows, ...x.expenses], accounts: chargeAccount(x.accounts, a, rows.reduce((s0, r) => s0 + r.amt, 0)) }));
+    } else if (sharing) {
+      const id = uid('e'), name = note.trim() || (sub && sub !== 'General' ? sub : cat);
+      setData(x => {
+        let y: Data = { ...x, expenses: [{ id, ts, p, a, amt: fs.mine - cb, note: name, date: c.today, tags: tagSel, cat, sub, ...(cb > 0 ? { cb } : {}) }, ...x.expenses], accounts: chargeAccount(x.accounts, a, fs.mine - cb) };
+        people.forEach((q, i) => { y = { ...y, ...saveDebt(y, { id: uid('debt'), ts: ts + i, dir: 'owed', name: q.name, friend: q.friend, amt: fs.owed[i], date: c.today, acct: a, note: name, pays: [], exp: id }) }; });
+        return y;
+      });
     } else setData(x => ({
       expenses: [{ id: uid('e'), ts, p, a, amt: val - cb, note: note.trim() || (sub && sub !== 'General' ? sub : cat), date: c.today, tags: tagSel, cat, sub, ...(cb > 0 ? { cb } : {}), ...(usd ? { orig: { amt: Math.round(num(amt) * 100) / 100, cur: 'USD' as const, rate, official: false } } : {}) }, ...x.expenses],
       accounts: chargeAccount(x.accounts, a, val - cb)
@@ -395,6 +415,7 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
             </button>
           ))}
         </div>
+        {!split && <FriendSplitBox on={fsOn} onToggle={setFsOn} people={people} setPeople={setPeople} equal={fsEqual} setEqual={setFsEqual} mine={fs.mine} owed={fs.owed} price={roundAmt(v)} />}
         {payA && cbPct > 0 && <CashbackBox card={payA} ask={!cbAll} on={cbOn} onChange={setCbAsk} price={v} cb={cb} />}
         {d.accounts.find(x => x.id === a)?.notMine && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>This card or account isn't yours: the expense is saved on it, but it isn't counted as your spending or taken from your pockets.</span>}
         <FieldLabel>Tags</FieldLabel>

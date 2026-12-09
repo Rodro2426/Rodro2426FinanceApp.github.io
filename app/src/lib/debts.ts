@@ -70,7 +70,8 @@ export function debtAcctLines(d: Data, acctId: string) {
   const card = d.accounts.find(a => a.id === acctId)?.type === 'card';
   const out: { id: string; debt: string; ts: number; date: string; note: string; show: number; effect: number }[] = [];
   for (const x of debtsOf(d)) {
-    if (x.acct === acctId) {
+    // A debt made by splitting an expense on this account shows inside that expense's row (lib/derive.ts acctTxns).
+    if (x.acct === acctId && !(x.exp && d.expenses.some(e => e.id === x.exp && e.a === acctId))) {
       const flow = startFlow(x) * x.amt;
       out.push({ id: x.id, debt: x.id, ts: x.ts, date: x.date, note: x.dir === 'owed' ? `Lent to ${x.name}` : `Borrowed from ${x.name}`, show: flow, effect: card ? -flow : flow });
     }
@@ -136,3 +137,4 @@ export function debtTiming(d: Data, x: Debt, today: string): { tone: 'ok' | 'war
   if (x.due <= need) return { tone: 'ok', text: card ? `Comes back before ${card.name} is due, so your pockets don't change.` : 'Comes back this month, so your pockets don\'t change.' };
   return { tone: 'warn', text: card ? `Comes back after ${card.name} is due: your pockets cover it for now.` : 'Comes back after this month: your pockets cover it for now.' };
 }
+
