@@ -88,7 +88,7 @@ export default function Setup() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 36 }}>
               {canBack && step !== 'hello' && !form ? <button onClick={back} aria-label="Back" style={iconBtn}>‹</button> : <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.16em', color: 'rgba(255,255,255,0.85)' }}>POCKETS</span>}
               <span style={{ flex: 1 }} />
-              {asking && !form && <button onClick={next} style={{ ...iconBtn, width: 'auto', padding: '0 14px', fontSize: 14, fontWeight: 700 }}>Skip</button>}
+              {asking && !form && !(step === 'pockets' && !d.pockets.length) && <button onClick={next} style={{ ...iconBtn, width: 'auto', padding: '0 14px', fontSize: 14, fontWeight: 700 }}>Skip</button>}
             </div>
           </div>
           <div key={step} className="mc-step" style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingTop: 18 }}>
@@ -513,7 +513,8 @@ function PocketsStep({ onDone, onForm }: { onDone: () => void; onForm: (open: bo
       {free < 0 ? `Over your income by ${fmt(-free)} a month` : `Left free each month: ${fmt(free)}`}
     </div>}
     <Gap />
-    <Dock><Btn onClick={onDone}>Continue</Btn></Dock>
+    {!d.pockets.length && <span style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.7)' }}>Create at least one pocket to continue.</span>}
+    <Dock><Btn onClick={onDone} disabled={!d.pockets.length}>Continue</Btn></Dock>
   </>;
 }
 
