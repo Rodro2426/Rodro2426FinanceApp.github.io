@@ -12,6 +12,11 @@ import { ctxOf, fmt, monthPlanOf, num, periodsInMonth, sliderStep } from '../lib
 import { daysInMonth, monthName } from '../lib/dates';
 import { BILLS, CAT_IDEAS, TAG_IDEAS, bankLogo, banksFor, catInUse, makeAccount, makeCard, makeIncome, subInUse, suggestPockets, toggleCat, toggleSub, weeklyOf, type BillGroup } from '../lib/setup';
 import { cleanTag, tagUses } from '../lib/tags';
+import { enablePush, pushOn, pushSupport } from '../lib/push';
+import { savePushSub } from '../lib/social';
+import { biometricAvailable, disableLock, enableLock, lockOn } from '../lib/lock';
+import { useSync } from '../sheets/CloudSheet';
+import { haptic } from '../ui/haptic';
 import { catHue } from '../ui/CategoryPicker';
 import type { Pocket, ScheduleKind } from '../lib/types';
 import { SheetHost } from '../sheets/Sheet';
@@ -25,8 +30,8 @@ import { glyph } from '../ui/PocketIcons';
 import { tr } from '../lib/i18n';
 import { Big, Btn, Kicker, Slide } from './MonthChange';
 
-type Step = 'hello' | 'currency' | 'account' | 'card' | 'income' | 'bills' | 'pockets' | 'cats' | 'split' | 'done';
-const STEPS: Step[] = ['hello', 'currency', 'account', 'card', 'income', 'pockets', 'bills', 'cats', 'split', 'done'];
+type Step = 'hello' | 'currency' | 'account' | 'card' | 'income' | 'bills' | 'pockets' | 'cats' | 'split' | 'touches' | 'done';
+const STEPS: Step[] = ['hello', 'currency', 'account', 'card', 'income', 'pockets', 'bills', 'cats', 'split', 'touches', 'done'];
 
 const INK = '#f2efea', SOFT = '#a9a49e', MINT = '#8ea6ff', DEEP = '#0b1440', RED = '#ef8a8a';
 const COBALT = 'radial-gradient(120% 80% at 20% 10%, #2f4fe0 0%, #0b1440 55%, #070b1a 100%)';
@@ -42,6 +47,7 @@ const SLIDE_BG: Record<Step, string> = {
   pockets: 'radial-gradient(120% 80% at 20% 15%, #7a68b8 0%, #2a2346 55%, #070b1a 100%)',
   cats: 'radial-gradient(120% 70% at 25% 10%, #1f6070 0%, #10303a 50%, #070b1a 100%)',
   split: 'radial-gradient(120% 70% at 85% 0%, #2f4fe0 0%, #0b1440 50%, #070b1a 100%)',
+  touches: 'radial-gradient(110% 60% at 50% 0%, #5b42a0 0%, #2a1f4c 45%, #0b0b1c 85%)',
   done: COBALT
 };
 const hueColor = (h: number) => `oklch(0.78 0.11 ${h})`;
@@ -95,7 +101,8 @@ export default function Setup() {
             {step === 'pockets' && <PocketsStep onDone={next} onForm={setForm} />}
             {step === 'cats' && <CatsStep onDone={next} />}
             {step === 'split' && <SplitStep onDone={next} />}
-            {step === 'done' && <Done name={name} onFinish={finish} />}
+            {step === 'touches' && <TouchesStep onDone={next} />}
+            {step === 'done' && <Done name={name} onFinish={finish} onTour={() => { finish(); setUI({ guide: true }); }} />}
           </div>
         </div>
       </div>
@@ -181,7 +188,10 @@ function Hello({ name, onStart }: { name: string; onStart: () => void }) {
     <img className="mc-cal" src="./pockets-mark-dark.svg" alt="" width={96} height={96} style={{ alignSelf: 'flex-start' }} />
     <span style={{ marginTop: 22 }}><Kicker>Welcome to POCKETS</Kicker></span>
     <div className="mc-month" style={{ fontSize: 'clamp(48px, 15vw, 72px)', fontWeight: 800, letterSpacing: '-0.05em', lineHeight: 1, marginTop: 6 }}>{name ? `Hi, ${name}` : 'Hi there'}</div>
-    <Sub>Let's set up your money in 2 minutes: your bank, your income and your pockets. You can skip a question and change anything later.</Sub>
+    <Sub>Let's set up your money with a few quick questions. You can skip any of them and change everything later.</Sub>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 16 }}>
+      {['Accounts', 'Cards', 'Income', 'Budget pockets', 'Fixed bills', 'Categories'].map(w => <span key={w} style={{ fontSize: 13, fontWeight: 700, padding: '6px 11px', borderRadius: 12, background: 'rgba(255,255,255,0.12)' }}>{w}</span>)}
+    </div>
     <Gap />
     <Btn onClick={onStart}>Let's start</Btn>
   </>;
@@ -607,6 +617,63 @@ function SplitStep({ onDone }: { onDone: () => void }) {
   </>;
 }
 
+/** Last touches: two twin tiles. Reminders (on by default) asks the phone's permission on Continue; Face ID turns on
+ *  when its tile is tapped, since the phone only asks for your face right after a tap. Approved mock: mocks/ultimos-toques-3. */
+function TouchesStep({ onDone }: { onDone: () => void }) {
+  const sync = useSync();
+  const pushCan = !!sync.uid && pushSupport() === 'ok';
+  const [push, setPush] = useState(() => pushOn() || pushCan);
+  const [lock, setLock] = useState(lockOn());
+  const [bio, setBio] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { biometricAvailable().then(setBio); }, []);
+  const lockCan = !!sync.uid && bio === true;
+  const flipLock = async () => {
+    if (busy) return;
+    if (lock) { disableLock(); setLock(false); return; }
+    setBusy(true);
+    const e = await enableLock(60);
+    if (e) flash(e); else haptic('success');
+    setLock(lockOn()); setBusy(false);
+  };
+  const go = async () => {
+    if (push && pushCan && !pushOn()) { setBusy(true); const e = await enablePush(savePushSub, getData()); if (e) flash(e); setBusy(false); }
+    onDone();
+  };
+  const reason = !sync.uid ? 'Needs your Pockets account' : 'Not available on this phone';
+  const tile = (on: boolean, can: boolean, onTap: () => void, icon: string, title: string, text: string, example: ReactNode) =>
+    <button onClick={() => { if (!can) return; haptic(); onTap(); }} aria-pressed={on && can} aria-disabled={!can} className="pr97" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '22px 14px 18px', borderRadius: 28, border: 0, cursor: can ? 'pointer' : 'default', color: INK, opacity: can ? 1 : 0.55,
+      background: on && can ? 'rgba(142,166,255,0.16)' : 'rgba(255,255,255,0.07)', boxShadow: on && can ? `inset 0 0 0 2px ${MINT}` : 'inset 0 0 0 1px rgba(255,255,255,0.12)', transition: 'background .25s, box-shadow .25s' }}>
+      <span aria-hidden="true" style={{ width: 60, height: 60, borderRadius: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, background: on && can ? MINT : 'rgba(255,255,255,0.09)', color: on && can ? DEEP : 'rgba(255,255,255,0.8)', transition: 'background .25s, color .25s' }}>{glyph(icon)}</span>
+      <b style={{ fontSize: 16.5, marginTop: 14 }}>{title}</b>
+      <span style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: 'rgba(255,255,255,0.74)', marginTop: 6, minHeight: 54 }}>{can ? text : reason}</span>
+      <span aria-hidden="true" style={{ marginTop: 14, width: '100%', height: 96, borderRadius: 18, background: 'rgba(0,0,0,0.24)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '14px 12px', boxSizing: 'border-box', fontSize: 12, fontWeight: 700, lineHeight: 1.4 }}>{example}</span>
+      <span style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 800, color: on && can ? MINT : 'rgba(255,255,255,0.62)' }}>
+        <span aria-hidden="true" style={{ width: 46, height: 28, borderRadius: 14, background: on && can ? MINT : 'rgba(255,255,255,0.22)', position: 'relative', transition: 'background .25s' }}>
+          <span style={{ position: 'absolute', left: 3, top: 3, width: 22, height: 22, borderRadius: 999, background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,.3)', transform: on && can ? 'translateX(18px)' : 'none', transition: 'transform .25s cubic-bezier(.23,1,.32,1)' }} />
+        </span>
+        {on && can ? 'Turned on' : 'Turned off'}
+      </span>
+    </button>;
+  return <>
+    <Gap />
+    <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      <span aria-hidden="true" style={{ width: 72, height: 72, borderRadius: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 34, color: MINT, background: 'linear-gradient(160deg, rgba(142,166,255,0.35), rgba(142,166,255,0.08))', boxShadow: 'inset 0 0 0 1px rgba(142,166,255,0.4)' }}>{glyph('pk:sparkle')}</span>
+      <span style={{ fontSize: 31, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.1, marginTop: 20 }}>Last touches</span>
+      <span style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.5, color: 'rgba(255,255,255,0.78)', marginTop: 10, maxWidth: 300 }}>Two things that make your Pockets more useful and safer.</span>
+    </div>
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 30 }}>
+      {tile(push, pushCan, () => setPush(v => !v), 'pk:bell', 'Reminders', 'We remind you the day before each bill.',
+        <><span style={{ width: 26, height: 26, borderRadius: 8, background: '#fff', color: '#2f4fe0', fontWeight: 900, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>p</span><span>Netflix is tomorrow<br />{fmt(44900)}</span></>)}
+      {tile(lock, lockCan, flipLock, 'pk:faceid', 'Face ID', 'Only you open the app and see your money.',
+        <><span style={{ fontSize: 22, display: 'flex', color: 'rgba(255,255,255,0.85)' }}>{glyph('pk:lock')}</span><span>Opens with<br />your face</span></>)}
+    </div>
+    <span style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.62)', marginTop: 24 }}>You can change this anytime in your profile.</span>
+    <Gap />
+    <Dock><Btn onClick={go} disabled={busy}>Continue</Btn></Dock>
+  </>;
+}
+
 /** Profile → start over: erases this phone's data (and the cloud copy, once it syncs) and runs the setup again. */
 export function StartOverButton() {
   const [ask, setAsk] = useState(false);
@@ -629,7 +696,7 @@ export function StartOverButton() {
 }
 
 /** The end, like a Wrapped card: the coin pops in, what you can spend counts up, and what you set up in three cards. */
-function Done({ name, onFinish }: { name: string; onFinish: () => void }) {
+function Done({ name, onFinish, onTour }: { name: string; onFinish: () => void; onTour: () => void }) {
   const { data: d } = useApp();
   // Pockets by the week: what this week holds; any other period: the whole month (a weekly sum would mix periods).
   const weekly = d.pockets.every(p => !p.period || p.period === 'week'), c = ctxOf();
@@ -660,6 +727,10 @@ function Done({ name, onFinish }: { name: string; onFinish: () => void }) {
       ))}
     </div>
     {total > 0 && <Sub>Every expense comes out of a pocket. When a pocket runs out, Pockets helps you move money from another one.</Sub>}
+    <button onClick={onTour} className="pr97" style={{ marginTop: 18, display: 'flex', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20, border: 0, background: 'rgba(255,255,255,0.1)', color: INK, cursor: 'pointer', textAlign: 'left' }}>
+      <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 999, background: MINT, color: DEEP, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z" /></svg></span>
+      <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><b style={{ fontSize: 15 }}>Show me how it works</b><span style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.75)' }}>8 cards, under a minute</span></span>
+    </button>
     <Gap />
     <Btn onClick={onFinish}>Go to POCKETS</Btn>
   </>;

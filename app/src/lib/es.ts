@@ -1,6 +1,22 @@
 // Spanish for every English text in Pockets, one per line: English|Spanish.
 // Texts with changing parts ({0}, {1}…) are in ES_PATTERNS. Brand, bank and store names stay as they are.
 export const ES_WORDS = `
+Budget pockets|Bolsillos
+Turned on|Prendido
+Turned off|Apagado
+Show me how it works|Muéstrame cómo funciona
+8 cards, under a minute|8 tarjetas, menos de un minuto
+Let's set up your money with a few quick questions. You can skip any of them and change everything later.|Armemos tu plata con unas preguntas rápidas. Puedes saltar cualquiera y cambiar todo después.
+Last touches|Últimos toques
+Two things that make your Pockets more useful and safer.|Dos cosas que hacen tu Pockets más útil y más segura.
+We remind you the day before each bill.|Te avisamos el día antes de cada pago.
+Only you open the app and see your money.|Solo tú abres la app y ves tu plata.
+Netflix is tomorrow|Netflix es mañana
+Opens with|Se abre con
+your face|tu cara
+You can change this anytime in your profile.|Puedes cambiar esto cuando quieras en tu perfil.
+Needs your Pockets account|Necesita tu cuenta de Pockets
+Not available on this phone|No disponible en este celular
 Travel|Viajes
 Pet food|Comida de mascota
 Vet|Veterinario
