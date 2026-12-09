@@ -2,6 +2,7 @@ import { moneyHidden } from '../lib/privacy';
 import { glyph, lastEmoji, POCKET_ICONS } from '../ui/PocketIcons';
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useApp, setData, setUI, openSheet, closeSheet, flash } from '../lib/store';
+import { monthCashback } from '../lib/cards';
 import { HUES, LINE, RED, TEXT, glassOn, ink, mid, tint } from '../lib/constants';
 import { freeMode, monthRoom, tiedBills } from '../lib/free';
 import { livePockets, curCode, moneyScale, curInfo, isMonthly, periodsInMonth, sliderStep, withMonthPlan, weekBase, weeksText, weeksWorth, DAY_LETTERS, DAY_NAMES, catOf, editMove, incomeMoves, moveInPeriod, moveMax, moveMonth, moveTime, undoMove, allStats, monthAhead, byDateDesc, chargeAccount, ctxOf, curSymbol, dayLabel, dayStats, fmt, isHalf, monthExpenses, monthPlanOf, monthStats, num, pctOf, periodAt, pocketCtx, pocketStats, weekdayOf, roundAmt, sortedExpenses, uid, weekExpenses, weeksLeft, type DayStats, myExpenses } from '../lib/derive';
@@ -301,6 +302,17 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
   const cant = !(v > 0 && (addS || p === '') && payA && (split ? splitOk : cat));
   if (v > 0 && !split && !cat) { preview = 'Pick a category to save it.'; previewColor = RED; }
   if (v > 0 && split && !splitOk) { preview = Math.abs(rest) >= 0.005 ? (rest > 0 ? `${fmt(rest)} still needs a category.` : `The parts add up to ${fmt(-rest)} more than the total.`) : 'Pick a category for each part.'; previewColor = RED; }
+  // Cashback: only for a card that has it. The % starts at the card's rule for the category; tapping another sticks.
+  const rules = payA?.cashback ?? [];
+  const [cbOn, setCbOn] = useState(false);
+  const [cbPick, setCbPick] = useState<number | 'other' | null>(null);
+  const [cbOther, setCbOther] = useState('');
+  useEffect(() => setCbPick(null), [a]);
+  const cbCat = split ? parts[0]?.cat[0] ?? '' : cat;
+  const cbIdx = cbPick ?? (rules.some(r => r.cat === cbCat) ? rules.findIndex(r => r.cat === cbCat) : rules.findIndex(r => !r.cat));
+  const cbPct = cbIdx === 'other' ? num(cbOther) : rules[cbIdx]?.pct ?? 0;
+  const cbOf = (n: number) => (cbOn && rules.length ? roundAmt((n * cbPct) / 100) : 0);
+  const cb = cbOf(v);
   const startSplit = () => {
     setSplit(true);
     setParts([{ id: uid('pt'), cat: cat ? [cat, sub] : ['', ''], amt: v > 0 ? String(roundAmt(v)) : '' }, { id: uid('pt'), cat: ['', ''], amt: '' }]);
@@ -319,10 +331,10 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
     const val = roundAmt(v), ts = Date.now();
     if (split) {
       const group = uid('split'), name = note.trim() || parts.map(x => x.cat[0]).join(' + ');
-      const rows = parts.map((x, i) => ({ id: uid('e') + i, ts: ts + i, p, a, amt: partNums[i], note: name, date: c.today, tags: tagSel, cat: x.cat[0], sub: x.cat[1], split: group }));
+      const rows = parts.map((x, i) => ({ id: uid('e') + i, ts: ts + i, p, a, amt: partNums[i], note: name, date: c.today, tags: tagSel, cat: x.cat[0], sub: x.cat[1], split: group, ...(cbOf(partNums[i]) > 0 ? { cb: cbOf(partNums[i]) } : {}) }));
       setData(x => ({ expenses: [...rows, ...x.expenses], accounts: chargeAccount(x.accounts, a, val) }));
     } else setData(x => ({
-      expenses: [{ id: uid('e'), ts, p, a, amt: val, note: note.trim() || (sub && sub !== 'General' ? sub : cat), date: c.today, tags: tagSel, cat, sub, ...(usd ? { orig: { amt: Math.round(num(amt) * 100) / 100, cur: 'USD' as const, rate, official: false } } : {}) }, ...x.expenses],
+      expenses: [{ id: uid('e'), ts, p, a, amt: val, note: note.trim() || (sub && sub !== 'General' ? sub : cat), date: c.today, tags: tagSel, cat, sub, ...(cb > 0 ? { cb } : {}), ...(usd ? { orig: { amt: Math.round(num(amt) * 100) / 100, cur: 'USD' as const, rate, official: false } } : {}) }, ...x.expenses],
       accounts: chargeAccount(x.accounts, a, val)
     }));
     if (p && !otherWeek) setUI({ sheet: { name: 'saved', id: p }, lastAdd: { pocket: p, acct: a } });
@@ -386,6 +398,31 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
             </button>
           ))}
         </div>
+        {payA && rules.length > 0 && (
+          <div style={{ marginTop: 10, background: 'var(--surface)', borderRadius: 20, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span style={{ fontSize: 15, fontWeight: 700 }}>Does this purchase have cashback?</span>
+                <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{`${payA.name} gives cashback on some purchases`}</span>
+              </div>
+              <Toggle on={cbOn} onChange={setCbOn} label="Does this purchase have cashback?" />
+            </div>
+            {cbOn && <>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {[...rules.map((r, i) => [i, <><span>{r.cat || 'Everything else'}</span> {String(r.pct).replace('.', ',')}%</>] as const), ['other', 'Other %'] as const].map(([k, label]) => (
+                  <button key={k} onClick={() => setCbPick(k)} aria-pressed={cbIdx === k} style={{ height: 34, padding: '0 14px', borderRadius: 999, border: 0, background: cbIdx === k ? TEXT : 'var(--color-neutral-100)', color: cbIdx === k ? 'var(--on-text)' : TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>{label}</button>
+                ))}
+              </div>
+              {cbIdx === 'other' && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 2, height: 44, borderRadius: 14, background: 'var(--color-neutral-100)', padding: '0 14px' }}>
+                  <input type="text" inputMode="decimal" placeholder="0" aria-label="Cashback %" value={cbOther} onChange={e => setCbOther(e.target.value.replace(/[^\d.,]/g, ''))} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-400)' }}>%</span>
+                </div>
+              )}
+              {cb > 0 && <span style={{ borderRadius: 14, padding: '10px 12px', background: 'color-mix(in srgb, var(--money-in) 14%, transparent)', fontSize: 13, lineHeight: 1.4 }}>{`You get ${fmt(cb)} back. That makes ${fmt(monthCashback(d, a, c.today.slice(0, 7)) + cb)} of cashback this month on ${payA.name}.`}</span>}
+            </>}
+          </div>
+        )}
         {d.accounts.find(x => x.id === a)?.notMine && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>This card or account isn't yours: the expense is saved on it, but it isn't counted as your spending or taken from your pockets.</span>}
         <FieldLabel>Tags</FieldLabel>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>

@@ -246,12 +246,18 @@ const cycleFields = (f: { cutDay?: string; payDay?: string; due: string }) => ({
   // The old free-text date is only kept while no pay-by day has been typed.
   due: num(f.payDay) ? undefined : f.due.trim() || undefined
 });
+/** A card's cashback rules from the form: rows at 0% are left out (none left: no cashback). */
+const cashbackFields = (f: { cashback?: { cat: string; pct: string }[] }) => {
+  const r = (f.cashback ?? []).map(x => ({ cat: x.cat, pct: num(x.pct) })).filter(x => x.pct > 0);
+  return { cashback: r.length ? r : undefined };
+};
 
 function AcctForm({ title, initial, isNew, onSave, onDelete }: {
   title: string;
-  initial: { name: string; type: AcctType; bal: string; limit: string; due: string; cutDay?: string; payDay?: string; photo: string | null; hue: number; rate: string; cardImg?: string | null; cardText?: 'light' | 'dark'; notMine?: boolean };
+  initial: { name: string; type: AcctType; bal: string; limit: string; due: string; cutDay?: string; payDay?: string; photo: string | null; hue: number; rate: string; cardImg?: string | null; cardText?: 'light' | 'dark'; notMine?: boolean; cashback?: { cat: string; pct: string }[] };
   isNew: boolean; onSave: (v: typeof initial) => void; onDelete?: () => void;
 }) {
+  const { data: d } = useApp();
   const [f, setF] = useState(initial);
   const [confirmDel, setConfirmDel] = useState(false);
   // The bank's website: its logo becomes the account's photo.
@@ -337,6 +343,37 @@ function AcctForm({ title, initial, isNew, onSave, onDelete }: {
           </span>
         </>
       )}
+      {isCard && (
+        <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <span style={{ fontSize: 15, fontWeight: 700 }}>This card gives cashback</span>
+              <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>It gives back a % of what you buy. When you add an expense with it, we ask if that purchase had cashback.</span>
+            </div>
+            <Toggle on={!!f.cashback} onChange={v => setF(x => ({ ...x, cashback: v ? [{ cat: '', pct: '' }] : undefined }))} label="This card gives cashback" />
+          </div>
+          {f.cashback && <>
+            <span style={{ margin: '4px 4px 0', fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>On which purchases</span>
+            {f.cashback.map((r, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <select aria-label="Category" value={r.cat} onChange={e => setF(x => ({ ...x, cashback: x.cashback!.map((y, j) => (j === i ? { ...y, cat: e.target.value } : y)) }))}
+                  style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', fontSize: 15, fontWeight: 600, color: TEXT, padding: '0 10px' }}>
+                  <option value="">Everything else</option>
+                  {d.cats.map(k => <option key={k.name} value={k.name}>{k.name}</option>)}
+                </select>
+                <div style={{ width: 84, height: 44, borderRadius: 14, background: 'var(--color-neutral-100)', display: 'flex', alignItems: 'center', padding: '0 12px', gap: 2 }}>
+                  <input type="text" inputMode="decimal" placeholder="0" aria-label="Cashback %" value={r.pct} onChange={e => setF(x => ({ ...x, cashback: x.cashback!.map((y, j) => (j === i ? { ...y, pct: e.target.value.replace(/[^\d.,]/g, '') } : y)) }))}
+                    style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none', textAlign: 'right' }} />
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-400)' }}>%</span>
+                </div>
+                {f.cashback!.length > 1 && <button aria-label="Remove" onClick={() => setF(x => ({ ...x, cashback: x.cashback!.filter((_, j) => j !== i) }))} style={{ width: 32, height: 32, borderRadius: 999, border: 0, background: 'transparent', color: 'var(--color-neutral-700)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><I.X size={16} /></button>}
+              </div>
+            ))}
+            <button onClick={() => setF(x => ({ ...x, cashback: [...x.cashback!, { cat: d.cats.find(k => !x.cashback!.some(y => y.cat === k.name))?.name ?? '', pct: '' }] }))} style={{ height: 40, borderRadius: 999, border: '2px dashed var(--color-neutral-300)', background: 'transparent', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><I.Plus size={14} sw={2.5} />Add category</button>
+            <span style={{ margin: '0 4px', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>"Everything else" covers the categories not listed. Leave it out if the card only gives cashback on those.</span>
+          </>}
+        </div>
+      )}
       <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 15, fontWeight: 700 }}>{isCard ? "This card isn't mine" : "This account isn't mine"}</span>
@@ -359,10 +396,10 @@ export function EditAcctSheet({ id }: { id: string }) {
   return (
     <>
       <AcctForm title="Edit account" isNew={false}
-        initial={{ name: a.name, type: a.type, bal: String(roundAmt(a.bal)), limit: String(a.limit || ''), due: a.due || '', cutDay: a.cutDay ? String(a.cutDay) : '', payDay: payDayOf(a) ? String(payDayOf(a)) : '', photo: a.photo || null, hue: a.hue, rate: a.rate ? String(a.rate) : '', cardImg: a.cardImg ?? null, cardText: a.cardText, notMine: a.notMine }}
+        initial={{ name: a.name, type: a.type, bal: String(roundAmt(a.bal)), limit: String(a.limit || ''), due: a.due || '', cutDay: a.cutDay ? String(a.cutDay) : '', payDay: payDayOf(a) ? String(payDayOf(a)) : '', photo: a.photo || null, hue: a.hue, rate: a.rate ? String(a.rate) : '', cardImg: a.cardImg ?? null, cardText: a.cardText, notMine: a.notMine, cashback: a.cashback?.map(r => ({ cat: r.cat, pct: String(r.pct) })) }}
         onSave={f => {
           const card = f.type === 'card';
-          setData(x => ({ accounts: x.accounts.map(y => (y.id === id ? { ...y, name: f.name.trim(), type: f.type, kind: ACCT_KIND[f.type], bal: editedBalance(num(f.bal), y.bal), limit: card ? num(f.limit) : undefined, ...(card ? cycleFields(f) : { cutDay: undefined, payDay: undefined, minPay: undefined, due: undefined }), photo: f.photo, hue: f.hue, cardImg: card ? f.cardImg : undefined, cardText: card && f.cardImg ? f.cardText : undefined, notMine: f.notMine || undefined, ...rateFields(y, f) } : y)) }));
+          setData(x => ({ accounts: x.accounts.map(y => (y.id === id ? { ...y, name: f.name.trim(), type: f.type, kind: ACCT_KIND[f.type], bal: editedBalance(num(f.bal), y.bal), limit: card ? num(f.limit) : undefined, ...(card ? cycleFields(f) : { cutDay: undefined, payDay: undefined, minPay: undefined, due: undefined }), photo: f.photo, hue: f.hue, cardImg: card ? f.cardImg : undefined, cardText: card && f.cardImg ? f.cardText : undefined, notMine: f.notMine || undefined, ...(card ? cashbackFields(f) : { cashback: undefined }), ...rateFields(y, f) } : y)) }));
           openSheet({ name: 'acct', id }); flash('Account updated');
         }}
         onDelete={() => {
@@ -382,7 +419,7 @@ export function AddAcctSheet({ name0, type0, linkCard: wallet }: { name0?: strin
       <AcctForm title="New account" isNew initial={{ name: name0 ?? '', type: type0 ?? 'bank', bal: '', limit: '', due: '', photo: null, hue: HUES[d.accounts.length % HUES.length], rate: '' }}
         onSave={f => {
           const card = f.type === 'card';
-          const a = { id: uid('x'), name: f.name.trim(), kind: ACCT_KIND[f.type], type: f.type, bal: roundAmt(num(f.bal)), hue: f.hue, photo: f.photo, ...(card && f.cardImg ? { cardImg: f.cardImg, cardText: f.cardText } : {}), ...(card ? { limit: num(f.limit), ...cycleFields(f) } : {}), ...(f.notMine ? { notMine: true } : {}), ...rateFields(null, f) };
+          const a = { id: uid('x'), name: f.name.trim(), kind: ACCT_KIND[f.type], type: f.type, bal: roundAmt(num(f.bal)), hue: f.hue, photo: f.photo, ...(card && f.cardImg ? { cardImg: f.cardImg, cardText: f.cardText } : {}), ...(card ? { limit: num(f.limit), ...cycleFields(f) } : {}), ...(f.notMine ? { notMine: true } : {}), ...(card ? cashbackFields(f) : {}), ...rateFields(null, f) };
           setData(x => ({ accounts: [...x.accounts, a] }));
           if (wallet) { setData(x => linkCard(x, wallet, a.id)); setUI({ sheet: null }); flash(`${a.name} added · ${wallet} purchases go here`); return; }
           setUI({ sheet: null, tab: 'accounts' }); flash(`${a.name} added`);

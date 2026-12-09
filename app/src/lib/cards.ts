@@ -81,3 +81,12 @@ export function cardDueLabel(d: Data, a: Account, today: string): string {
   const due = cardCycle(d, a, today).due;
   return due ? shortDate(due) : a.due || '';
 }
+
+/** The cashback % a card gives for an expense category: its rule for that category, else its "everything else" rule, else 0. */
+export function cashbackPct(a: Pick<Account, 'cashback'>, cat: string): number {
+  const r = a.cashback ?? [];
+  return (r.find(x => x.cat && x.cat === cat) ?? r.find(x => !x.cat))?.pct ?? 0;
+}
+/** Cashback earned on a card in a month ("YYYY-MM"), from the expenses marked with it. */
+export const monthCashback = (d: Pick<Data, 'expenses'>, acct: string, month: string) =>
+  cents(d.expenses.reduce((s, e) => s + (e.a === acct && e.date.startsWith(month) ? e.cb || 0 : 0), 0));

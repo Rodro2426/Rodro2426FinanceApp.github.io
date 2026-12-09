@@ -1115,6 +1115,15 @@ Pick a category for each part.|Elige una categoría para cada parte.
 e.g. Lunch at Crepes & Waffles|ej. Almuerzo en Crepes & Waffles
 Categories|Categorías
 Category|Categoría
+This card gives cashback|Esta tarjeta da cashback
+It gives back a % of what you buy. When you add an expense with it, we ask if that purchase had cashback.|Te devuelve un % de lo que compras. Al registrar un gasto con ella te preguntamos si esa compra tuvo cashback.
+On which purchases|En qué compras
+Everything else|Todo lo demás
+Cashback %|% de cashback
+Add category|Agregar categoría
+"Everything else" covers the categories not listed. Leave it out if the card only gives cashback on those.|"Todo lo demás" cubre las categorías que no están en la lista. Quítalo si la tarjeta solo da cashback en esas.
+Does this purchase have cashback?|¿Esta compra tiene cashback?
+Other %|Otro %
 Use one category|Usar una categoría
 Split into categories|Dividir en categorías
 Part|Parte
@@ -2561,6 +2570,8 @@ Save and add another|Guardar y agregar otra
 `;
 
 export const ES_PATTERNS = `
+{0} gives cashback on some purchases|{0} da cashback en algunas compras
+You get {0} back. That makes {1} of cashback this month on {2}.|Te devuelven {0}. Con esto llevas {1} de cashback este mes en {2}.
 + Another account at {0}|+ Otra cuenta en {0}
 {0} goes to your fixed bills|{0} se van en tus gastos fijos
 Left to save: {0}|Queda para ahorrar: {0}
