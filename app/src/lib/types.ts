@@ -95,7 +95,36 @@ export interface Fund {
   minAmount?: number; units?: number; notes?: string;
   start: string; moves: FundMove[]; closed?: string;
 }
-export interface Investments { /** Left out of the Investments donut (swiped away with the eye): tickers, `cdt:<id>`, `fund:<id>`, `acct:<id>`. */ hidden?: string[]; /** Colours picked for the Investments donut: by ticker, or `_cdt`, `_fund`, `_acct` for those groups. */ colors?: Record<string, string>; funds?: Fund[]; cdts?: Cdt[]; trades: Trade[]; quotes: Record<string, Quote>; usdRate: number; usdRateAt: number; /** Units of each currency per US dollar (euros, Mexican pesos…), for apps not in pesos or dollars. */ fxPerUsd?: Record<string, number>; usdManual?: boolean; sim?: { amt: string; rate: string; months: string; deposit: string; /** Time typed and shown in years (`months` is still kept in months). */ years?: boolean; /** What the amount was ticked from (`a:` account, `s:` stock, `c:` CDT, `f:` fund ids). */ from?: string[] } }
+/** A home loan: crédito hipotecario or leasing habitacional (lib/mortgage.ts). */
+export interface Mortgage {
+  id: string; ts: number; name: string; bank: string; hue: number;
+  /** Leasing habitacional: the bank owns the home until the last payment (and the purchase option). */
+  leasing?: boolean;
+  /** In pesos (fixed rate) or in UVR (grows with inflation). */
+  mode: 'pesos' | 'uvr';
+  /** "fixed": cuota fija (same payment). "capital": abono constante a capital (payment goes down). */
+  system: 'fixed' | 'capital';
+  /** What the bank lent, the rate (% E.A.; in UVR, the rate over UVR), the term in months and the first payment's date. */
+  amount: number; rate: number; months: number; start: string;
+  /** What the home is worth today (to count what part of it is yours) and when you last updated it. */
+  homeValue: number; homeUpdated?: string;
+  /** Monthly insurance in the payment: life (vida deudores) and fire and earthquake (incendio y terremoto). */
+  lifeIns?: number; homeIns?: number;
+  /** FRECH / Mi Casa Ya: rate points the government pays for the first 84 payments. */
+  subsidy?: number;
+  /** UVR only: the yearly inflation you expect (5 if not set). */
+  inflation?: number;
+  /** Extra payments: fewer months ("term") or a smaller payment ("payment"). */
+  extras: { id: string; date: string; amt: number; keep: 'payment' | 'term'; acct?: string }[];
+  /** The balance on a bank statement: the loan follows it from that day. */
+  statement?: { date: string; amt: number };
+  /** Count the home and the loan in net worth. */
+  inNetWorth: boolean;
+  /** The scheduled payment made for it in Scheduled, if any. */
+  billId?: string;
+}
+
+export interface Investments { /** Left out of the Investments donut (swiped away with the eye): tickers, `cdt:<id>`, `fund:<id>`, `acct:<id>`. */ hidden?: string[]; /** Colours picked for the Investments donut: by ticker, or `_cdt`, `_fund`, `_acct` for those groups. */ colors?: Record<string, string>; funds?: Fund[]; cdts?: Cdt[]; /** Home loans (lib/mortgage.ts). */ mortgages?: Mortgage[]; trades: Trade[]; quotes: Record<string, Quote>; usdRate: number; usdRateAt: number; /** Units of each currency per US dollar (euros, Mexican pesos…), for apps not in pesos or dollars. */ fxPerUsd?: Record<string, number>; usdManual?: boolean; sim?: { amt: string; rate: string; months: string; deposit: string; /** Time typed and shown in years (`months` is still kept in months). */ years?: boolean; /** What the amount was ticked from (`a:` account, `s:` stock, `c:` CDT, `f:` fund ids). */ from?: string[] } }
 
 /** A payment back on a debt: money into your account (they paid you) or out of it (you paid them). */
 export interface DebtPay { id: string; ts: number; amt: number; date: string; acct?: string }
@@ -199,6 +228,8 @@ export type Sheet =
   | { name: 'holding'; ticker: string }
   | { name: 'cdt'; id?: string | null }
   | { name: 'cdtInfo'; id: string }
+  | { name: 'mortgage'; id: string | null }
+  | { name: 'mortgageInfo'; id: string }
   | { name: 'reconcile' }
   | { name: 'cloud' }
   | { name: 'tripNew' }

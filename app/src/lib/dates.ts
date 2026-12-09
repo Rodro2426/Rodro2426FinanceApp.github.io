@@ -6,6 +6,8 @@ export const parse = (s: string) => { const [y, m, d] = s.split('-').map(Number)
 export const todayISO = () => iso(new Date());
 export const addDays = (s: string, n: number) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
 export const monthKey = (s: string) => s.slice(0, 7);
+/** The same day `n` months later (or earlier); a day the month doesn't have becomes its last day (Jan 31 + 1 → Feb 28). */
+export const addMonthsISO = (s: string, n: number) => { const [y, m, d] = s.split('-').map(Number); const t = new Date(y, m - 1 + n, 1, 12); const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); t.setDate(Math.min(d, last)); return iso(t); };
 export const prevMonthKey = (m: string) => { const d = parse(m + '-01'); d.setMonth(d.getMonth() - 1); return iso(d).slice(0, 7); };
 export const daysInMonth = (m: string) => { const d = parse(m + '-01'); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); };
 export const daysBetween = (a: string, b: string) => Math.round((parse(b).getTime() - parse(a).getTime()) / 86400000);

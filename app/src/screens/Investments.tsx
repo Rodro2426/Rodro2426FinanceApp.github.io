@@ -11,6 +11,8 @@ import { MoneyInput } from '../ui/MoneyInput';
 import { AmountField, padText } from '../ui/AmountPad';
 import { cdtView, cdtsOf, type CdtView } from '../lib/cdt';
 import { CdtBadge } from '../sheets/CdtSheets';
+import { HomeBadge, mortgageLine } from '../sheets/MortgageSheets';
+import { mortgagesOf } from '../lib/mortgage';
 import { STARS, moneyHidden } from '../lib/privacy';
 import { KIND_LABEL, RISK_LABEL, fundView, fundsOf, localValue, type FundView } from '../lib/funds';
 import { fmtDay } from '../lib/dates';
@@ -186,6 +188,8 @@ function Portfolio() {
         <I.Plus size={18} sw={2.5} />Add investment fund
       </button>
 
+      <HomeLoans />
+
       {accts.length > 0 && <>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, padding: '6px 4px 0' }}>
           <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Accounts that earn interest</span>
@@ -231,6 +235,40 @@ function Portfolio() {
 
 /** The colour an investment (or a group) has in the Investments chart, and only there: a row that opens the colours,
  *  the last one the system palette (the iOS colour picker on iPhone) for any colour. */
+/** Home loans: what part of each home is yours already, and the next payment. */
+function HomeLoans() {
+  const { data: d } = useApp();
+  const list = mortgagesOf(d).map(m => ({ m, ...mortgageLine(m) }));
+  const equity = list.reduce((a, x) => a + x.v.equity, 0), owed = list.reduce((a, x) => a + x.v.balance, 0);
+  return <>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, padding: '6px 4px 0' }}>
+      <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Home loans</span>
+      <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{list.length ? `You owe ${fmt(Math.round(owed))}` : 'Mortgage or leasing'}</span>
+    </div>
+    <ListCard>
+      {list.map(({ m, v, sub }, i) => (
+        <div key={m.id} onClick={() => openSheet({ name: 'mortgageInfo', id: m.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: `1px solid ${i === list.length - 1 ? 'transparent' : LINE}`, cursor: 'pointer' }}>
+          <HomeBadge hue={m.hue} />
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.name}</span>
+            <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>
+            {m.homeValue > 0 && <div style={{ marginTop: 6, height: 4, borderRadius: 99, background: 'var(--color-neutral-200)', overflow: 'hidden' }}><div style={{ width: `${Math.round(v.owned * 100)}%`, height: '100%', background: ink(m.hue) }} /></div>}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+            <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(Math.round(m.homeValue > 0 ? v.equity : v.balance))}</span>
+            <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{m.homeValue > 0 ? `${Math.round(v.owned * 100)}% yours` : 'owed'}</span>
+          </div>
+        </div>
+      ))}
+      {list.length === 0 && <div style={{ padding: '16px 0', fontSize: 15, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Paying a home? Add your mortgage or housing leasing, in pesos or UVR, to see what part of the home is already yours, where each payment goes and what an extra payment would save.</div>}
+    </ListCard>
+    {list.length > 1 && <span style={{ margin: '-4px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>{`Yours already: ${fmt(Math.round(equity))}`}</span>}
+    <button onClick={() => openSheet({ name: 'mortgage', id: null })} className="hv-n200" style={{ height: 54, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 17, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      <I.Plus size={18} sw={2.5} />Add home loan
+    </button>
+  </>;
+}
+
 export function ChartColor({ k, color, note = 'Only its color in the Investments chart' }: { k: string; color: string; note?: string }) {
   const [open, setOpen] = useState(false);
   const pick = (c: string) => setData(x => ({ investments: { ...x.investments, colors: { ...x.investments.colors, [k]: c } } }));

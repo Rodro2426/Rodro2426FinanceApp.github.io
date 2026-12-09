@@ -54,6 +54,7 @@ import { TripItemSheet, TripNewSheet, TripPeopleSheet } from './sheets/TripSheet
 import { HoldingSheet, PriceSettingsSheet, TradeSheet } from './sheets/InvestSheets';
 import { CdtInfoSheet, CdtSheet } from './sheets/CdtSheets';
 import { FundInfoSheet, FundMoveSheet, FundSheet } from './sheets/FundSheets';
+import { MortgageInfoSheet, MortgageSheet } from './sheets/MortgageSheets';
 import { ReconcileSheet } from './sheets/ReconcileSheet';
 import { DebtPaySheet, DebtSheet } from './sheets/DebtSheets';
 import { GroupItemSheet, GroupSheet } from './sheets/GroupSheets';
@@ -145,6 +146,8 @@ function SheetRouter({ sheet }: { sheet: Sheet }) {
     case 'holding': return <HoldingSheet ticker={sheet.ticker} />;
     case 'cdt': return <CdtSheet id={sheet.id ?? null} />;
     case 'cdtInfo': return <CdtInfoSheet id={sheet.id} />;
+    case 'mortgage': return <MortgageSheet id={sheet.id} />;
+    case 'mortgageInfo': return <MortgageInfoSheet id={sheet.id} />;
     case 'reconcile': return <ReconcileSheet />;
     case 'cloud': return <CloudSheet />;
     case 'tripNew': return <TripNewSheet />;

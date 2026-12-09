@@ -2665,6 +2665,88 @@ Change this card|Cambiar esta tarjeta
 Save and add another|Guardar y agregar otra
 New friend request|Nueva solicitud de amistad
 You are friends now: share trips, debts and messages.|Ya son amigos: compartan viajes, deudas y mensajes.
+Home loans|Créditos de vivienda
+Mortgage or leasing|Hipoteca o leasing
+Add home loan|Agregar crédito de vivienda
+Paying a home? Add your mortgage or housing leasing, in pesos or UVR, to see what part of the home is already yours, where each payment goes and what an extra payment would save.|¿Estás pagando vivienda? Agrega tu crédito hipotecario o leasing habitacional, en pesos o UVR, para ver qué parte de la casa ya es tuya, a dónde va cada cuota y cuánto te ahorraría un abono.
+Home loan|Crédito de vivienda
+New home loan|Nuevo crédito de vivienda
+Edit home loan|Editar crédito de vivienda
+Home loan updated|Crédito de vivienda actualizado
+Home loan deleted|Crédito de vivienda eliminado
+Mortgage|Crédito hipotecario
+Housing leasing|Leasing habitacional
+With leasing the bank owns the home until your last payment and the purchase option. It works the same for your monthly payment.|Con leasing el banco es dueño de la vivienda hasta tu último pago y la opción de compra. Para tu cuota mensual funciona igual.
+How is it counted?|¿En qué está?
+In pesos|En pesos
+In UVR|En UVR
+The rate is fixed. Your extract says "pesos" or "tasa fija".|La tasa es fija. Tu extracto dice "pesos" o "tasa fija".
+The loan grows with inflation: the rate is lower, but the balance and the payment in pesos go up every month.|El crédito crece con la inflación: la tasa es más baja, pero el saldo y la cuota en pesos suben cada mes.
+Same payment|Cuota fija
+Payment goes down|Cuota que baja
+Cuota fija: you pay the same every month. Most loans are like this.|Cuota fija: pagas lo mismo cada mes. La mayoría de créditos son así.
+Abono constante a capital: the same part of the loan every month, so the payment starts higher and goes down.|Abono constante a capital: pagas la misma parte del crédito cada mes, así que la cuota empieza más alta y va bajando.
+What the bank lent you|Lo que te prestó el banco
+Loan amount|Monto del crédito
+Rate over UVR|Tasa sobre UVR
+Rate|Tasa
+Term in years|Plazo en años
+First payment|Primera cuota
+Inflation you expect each year|Inflación que esperas cada año
+Expected inflation|Inflación esperada
+% a year|% al año
+Only to estimate how the UVR grows. Update it when inflation changes.|Solo para estimar cuánto crece la UVR. Actualízala cuando cambie la inflación.
+What the home is worth today|Lo que vale la vivienda hoy
+Home value|Valor de la vivienda
+What you paid, or a recent appraisal (avalúo). It shows what part of the home is already yours.|Lo que pagaste o un avalúo reciente. Sirve para ver qué parte de la vivienda ya es tuya.
+Monthly insurance in the payment|Seguros mensuales en la cuota
+Life|Vida
+Fire and earthquake|Incendio y terremoto
+Life insurance|Seguro de vida
+Fire and earthquake insurance|Seguro de incendio y terremoto
+The bank requires both. They come in your statement (seguro de vida deudores, incendio y terremoto).|El banco exige los dos. Vienen en tu extracto (seguro de vida deudores, incendio y terremoto).
+Rate subsidy (FRECH / Mi Casa Ya)|Cobertura de tasa (FRECH / Mi Casa Ya)
+Rate subsidy points|Puntos de cobertura
+points|puntos
+If the bank's balance is different, type it and Pockets follows it from today.|Si el saldo del banco es distinto, escríbelo y Pockets lo sigue desde hoy.
+Count it in net worth|Contarlo en el patrimonio
+The home counts as yours and the loan as a debt, so only the part you've paid adds to your net worth.|La vivienda cuenta como tuya y el crédito como deuda, así que a tu patrimonio solo suma la parte que ya pagaste.
+First payment (it goes up with inflation)|Primera cuota (sube con la inflación)
+First payment (it goes down every month)|Primera cuota (baja cada mes)
+Your monthly payment|Tu cuota mensual
+Delete this home loan? Its scheduled payment stays in Scheduled.|¿Eliminar este crédito de vivienda? Su pago programado sigue en Programados.
+Keep it|Conservarlo
+Delete home loan|Eliminar crédito de vivienda
+This loan was deleted.|Este crédito fue eliminado.
+Yours already|Ya es tuyo
+You still owe|Todavía debes
+Your loan|Tu crédito
+Early on, most of each payment is interest. Extra payments now save the most.|Al principio, la mayor parte de cada cuota es interés. Los abonos ahora son los que más ahorran.
+Most of each payment now lowers your loan.|Ahora la mayor parte de cada cuota baja tu crédito.
+Still to pay|Falta por pagar
+Interest still to pay|Intereses por pagar
+Inflation used|Inflación usada
+Home value updated|Valor actualizado
+Pay extra (abono a capital)|Abonar a capital
+Extra payment|Abono
+Fewer months|Menos meses
+Smaller payment|Cuota más baja
+Banks take extra payments without a penalty. Tell them whether you want fewer months or a smaller payment: fewer months saves more interest.|Los bancos reciben abonos sin multa. Diles si quieres menos meses o una cuota más baja: menos meses ahorra más intereses.
+Don't touch my accounts|No tocar mis cuentas
+I made this payment|Ya hice este abono
+Remove extra payment|Quitar abono
+fewer months|menos meses
+smaller payment|cuota más baja
+Keep it up to date|Mantenlo al día
+Save home value|Guardar valor
+Update what the home is worth|Actualizar lo que vale la vivienda
+Type the balance from a statement|Escribir el saldo del extracto
+Add the payment to Scheduled|Agregar la cuota a Programados
+The payment is in Scheduled. In UVR it changes every month: update its amount now and then.|La cuota está en Programados. En UVR cambia cada mes: actualiza su valor de vez en cuando.
+The payment is in Scheduled, with its reminders.|La cuota está en Programados, con sus recordatorios.
+Added to Scheduled: it reminds you before each payment|Agregada a Programados: te avisa antes de cada pago
+Paid off 🎉|Pagado 🎉
+Your home|Tu vivienda
 `;
 
 export const ES_PATTERNS = `
@@ -3507,4 +3589,28 @@ Only {0} can go to goals: you're {1} short, and leftovers cover that first.|Solo
 You're {0} short this month: cover that first, then save what's left.|Este mes te faltan {0}: cubre eso primero y luego ahorra lo que quede.
 A goal only gets money that's really in your accounts. Your pockets promise {0} more than you have, so leftovers cover that before anything is saved.|Una meta solo recibe plata que de verdad está en tus cuentas. Tus bolsillos prometen {0} más de lo que tienes, así que lo que sobra cubre eso antes de ahorrar.
 {0} is {1} under plan this week. Save it in {2}?|{0} va {1} por debajo del plan esta semana. ¿Lo guardas en {2}?
+Yours already: {0}|Ya es tuyo: {0}
+{0} on {1} · {2} left|{0} el {1} · faltan {2}
+{0}% yours|{0}% tuyo
+{0}% of {1} · the bank: {2}|{0}% de {1} · el banco: {2}
+Next payment · {0}|Próxima cuota · {0}
+Interest {0}|Intereses {0}
+Your loan {0}|Tu crédito {0}
+Insurance {0}|Seguros {0}
+The FRECH subsidy pays {0} of this payment's interest.|La cobertura FRECH paga {0} de los intereses de esta cuota.
+It takes {0}% of your monthly income: more than the 30% banks recommend.|Se lleva el {0}% de tu ingreso mensual: más del 30% que recomiendan los bancos.
+It takes {0}% of your monthly income.|Se lleva el {0}% de tu ingreso mensual.
+{0} payments · until {1}|{0} cuotas · hasta {1}
+Interest paid in {0}|Intereses pagados en {0}
+Home-loan interest can lower your income tax, up to {0} UVT a year ({1} in 2026). Ask {2} for the interest certificate (certificado de intereses) when you file.|Los intereses del crédito de vivienda pueden bajar tu impuesto de renta, hasta {0} UVT al año ({1} en 2026). Pídele a {2} el certificado de intereses cuando declares.
+You'd save {0} in interest and finish {1} months sooner ({2}).|Ahorrarías {0} en intereses y terminarías {1} meses antes ({2}).
+Your payment would go from {0} to {1}, and you'd save {2} in interest.|Tu cuota pasaría de {0} a {1}, y ahorrarías {2} en intereses.
+Extra payment of {0} saved|Abono de {0} guardado
+Interest in total: {0} · ends {1}|Intereses en total: {0} · termina en {1}
+If the government covers part of your rate, type the points (usually 4 or 5). It lasts the first {0} years.|Si el Gobierno te cubre parte de la tasa, escribe los puntos (normalmente 4 o 5). Dura los primeros {0} años.
+Mortgage · {0}|Hipoteca · {0}
+Leasing · {0}|Leasing · {0}
+{0} · {1} · {2}% E.A.|{0} · {1} · {2}% E.A.
+{0} · fewer months|{0} · menos meses
+{0} · smaller payment|{0} · cuota más baja
 `;

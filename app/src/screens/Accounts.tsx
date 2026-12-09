@@ -30,6 +30,8 @@ export default function Accounts({ only }: { only?: string }) {
     ...(nw.includeInvestments && nw.investments ? [{ label: 'Investments', value: nw.investments }] : []),
     ...nw.groups.filter(x => x.counted && x.value).map(x => ({ label: x.g.name, value: x.value })),
     ...(nw.includeOwed && nw.owedToMe ? [{ label: 'Owed to you', value: nw.owedToMe }] : []),
+    ...(nw.homes ? [{ label: 'Your home', value: nw.homes }] : []),
+    ...(nw.homeLoans ? [{ label: 'Home loan', value: -nw.homeLoans }] : []),
     ...(nw.cards ? [{ label: 'Cards', value: -nw.cards }] : []),
     ...(nw.iOwe ? [{ label: 'Debts', value: -nw.iOwe }] : [])
   ];
