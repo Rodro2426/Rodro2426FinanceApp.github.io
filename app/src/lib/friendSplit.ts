@@ -22,7 +22,9 @@ export function owedLine(ds: Debt[]): string | null {
   // Only the people who still owe are named; once everyone paid, all of them.
   const open = ds.filter(x => leftOf(x) > EPS), names = (open.length ? open : ds).map(x => x.name);
   const many = names.length > 1, list = names.slice(0, -1).join(', '), last = names[names.length - 1];
-  if (!open.length) return many ? `${list} and ${last} paid you back` : `${last} paid you back`;
+  // Three or more names make the row too long: just count them. Opening the expense names everyone.
+  const who = names.length > 2 ? `${names.length} friends` : many ? `${list} and ${last}` : last;
+  if (!open.length) return `${who} paid you back`;
   const left = open.reduce((s, x) => s + leftOf(x), 0);
-  return many ? `${list} and ${last} owe you ${fmt(left)}` : `${last} owes you ${fmt(left)}`;
+  return many ? `${who} owe you ${fmt(left)}` : `${who} owes you ${fmt(left)}`;
 }

@@ -17,7 +17,7 @@ describe('splitting a purchase with people', () => {
     expect(owedLine([])).toBeNull();
     expect(owedLine([debt('Ana', 40000)])).toBe('Ana owes you $40.000');
     expect(owedLine([debt('Ana', 40000), debt('Juan', 40000, 10000)])).toBe('Ana and Juan owe you $70.000');
-    expect(owedLine([debt('Ana', 1), debt('Juan', 1), debt('Caro', 1)])).toBe('Ana, Juan and Caro owe you $3');
+    expect(owedLine([debt('Ana', 1), debt('Juan', 1), debt('Caro', 1)])).toBe('3 friends owe you $3');
     expect(owedLine([debt('Ana', 40000, 40000)])).toBe('Ana paid you back');
     expect(owedLine([debt('Ana', 40000, 40000), debt('Juan', 40000)])).toBe('Juan owes you $40.000');
     expect(owedLine([debt('Ana', 40000, 40000), debt('Juan', 40000, 40000)])).toBe('Ana and Juan paid you back');
