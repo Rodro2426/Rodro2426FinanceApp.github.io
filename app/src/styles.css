@@ -185,7 +185,10 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 /* Full pages (Investments, Friends & trips…) slide in from the right like on iPhone; going from one page to another just fades. */
 @keyframes page-in { from { transform: translateX(100%); } to { transform: none; } }
 .shell:not(.desk) .page { animation: page-in .34s cubic-bezier(.22, 1, .36, 1); box-shadow: -12px 0 30px rgba(0,0,0,.10); }
-.shell:not(.desk)[data-nav="swap"] .page { animation: fade-in .2s ease; }
+/* Page to page (a trip's chat back to the trip): the page itself is solid at once and only its content fades in,
+   so the tab underneath (Friends & trips) never shows through for a moment. */
+.shell:not(.desk)[data-nav="swap"] .page { animation: none; }
+.shell:not(.desk)[data-nav="swap"] .page > * { animation: fade-in .2s ease; }
 /* Tapping a tab: the new tab glides in from its side. */
 @keyframes tab-in-r { from { transform: translateX(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes tab-in-l { from { transform: translateX(-8px); opacity: 0; } to { transform: none; opacity: 1; } }

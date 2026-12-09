@@ -1,7 +1,7 @@
 // Pockets push notifications: a Cloudflare Worker (free plan).
 //
 // Firebase keeps all the data. This Worker only delivers lock-screen notifications:
-//   POST /notify    A signed-in user tells their friends "I sent a message / added an expense". The Worker checks the
+//   POST /notify    A signed-in user tells their friends "I sent a message / added an expense / sent you a friend request". The Worker checks the
 //                   user's Firebase sign-in, reads who is in that trip or conversation from Firestore (as that user, so
 //                   Firestore's own rules apply), reads each person's notification addresses from their profile and
 //                   delivers the notification through Apple/Google/Mozilla push services.
@@ -59,6 +59,10 @@ async function notify(env, token, uid, body) {
   if (thread.startsWith('dm:')) {
     const pair = thread.slice(3);
     const d = await firestoreGet(env, token, `dms/${pair}`);
+    people = d ? arr(d.fields.users) : [];
+  } else if (thread.startsWith('fr:')) {
+    // A friend request (or its acceptance): the two people in that friendship. Firestore only lets them read it.
+    const d = await firestoreGet(env, token, `friendships/${thread.slice(3)}`);
     people = d ? arr(d.fields.users) : [];
   } else if (thread) {
     const d = await firestoreGet(env, token, `trips/${thread}`);

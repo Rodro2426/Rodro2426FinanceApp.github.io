@@ -1,5 +1,5 @@
 // Turns new activity in shared trips (other people's expenses, payments and messages) into Home notifications.
-import { checkDmActivity, checkTripActivity, dmKey, loadItems, markRead, myUid, type DmActivity, type TripActivity } from './social';
+import { checkDmActivity, checkTripActivity, dmKey, loadFriends, loadItems, markRead, myUid, getSocial, type DmActivity, type Friend, type TripActivity } from './social';
 import { getState, openSheet, setData, setUI } from './store';
 import { fmt, moneyScale } from './derive';
 import { sharesOf } from './settle';
@@ -51,21 +51,50 @@ export function dmNotifs(acts: DmActivity[], today: string, existing: Notif[], n
   });
 }
 
+/**
+ * Friend requests sent to you, and your requests that were accepted: one notification each, once.
+ * `seen` lists what was already handled ("in:<id>" for a request to you, "ok:<id>" for an accepted friendship);
+ * null the first time, when friendships accepted before don't need a notification (requests waiting for you still do).
+ */
+export function friendNotifs(friends: Friend[], seen: string[] | null, today: string, now = Date.now()): { notifs: Notif[]; seen: string[] } {
+  const had = new Set(seen ?? []), out: Notif[] = [], next = new Set(had);
+  friends.forEach(f => {
+    if (f.status === 'pending' && f.incoming) {
+      if (!had.has(`in:${f.id}`)) out.push({ id: `fr:${f.id}`, date: today, ts: now, kind: 'trip', title: 'New friend request', body: `${f.name} wants to be your friend on Pockets. Tap to accept.`, read: false, dismissed: false, bannered: false, link: { friends: true } });
+      next.add(`in:${f.id}`);
+    }
+    if (f.status === 'accepted') {
+      if (seen && !had.has(`ok:${f.id}`) && !f.incoming) out.push({ id: `fra:${f.id}`, date: today, ts: now, kind: 'trip', title: `${f.name} accepted your request`, body: 'You are friends now: share trips, debts and messages.', read: false, dismissed: false, bannered: false, link: { friends: true } });
+      next.add(`ok:${f.id}`);
+    }
+  });
+  return { notifs: out, seen: [...next].slice(-400) };
+}
+const FR_SEEN = 'pockets-fr-seen';
+async function checkFriends(): Promise<Notif[]> {
+  await loadFriends();
+  let seen: string[] | null = null;
+  try { const raw = localStorage.getItem(`${FR_SEEN}:${myUid()}`); seen = raw ? JSON.parse(raw) : null; } catch { /* none */ }
+  const r = friendNotifs(getSocial().friends, seen, todayISO());
+  try { localStorage.setItem(`${FR_SEEN}:${myUid()}`, JSON.stringify(r.seen)); } catch { /* not saved */ }
+  return r.notifs;
+}
+
 let busy = false;
 /** Checks the trips once and adds what's new to the notifications. Skipped during the tour (practice data). */
 export async function pollTrips() {
   if (busy) return;
   busy = true;
   try {
-    const [acts, dmActs] = await Promise.all([checkTripActivity(), checkDmActivity().catch(() => [] as DmActivity[])]);
+    const [acts, dmActs, frs] = await Promise.all([checkTripActivity(), checkDmActivity().catch(() => [] as DmActivity[]), checkFriends().catch(() => [] as Notif[])]);
     const page = getState().ui.page;
     // A conversation you're looking at right now doesn't need a notification.
     const dms = dmActs.filter(a => page !== `dm:${a.dm.other}`);
     // Messages in a chat you're looking at right now don't need a notification.
     const shown = acts.map(a => (page === `tripchat:${a.trip.id}` ? { ...a, messages: [] } : a)).filter(a => a.items.length || a.messages.length || a.joined);
-    if (!shown.length && !dms.length) return;
+    if (!shown.length && !dms.length && !frs.length) return;
     setData(x => {
-      const fresh = [...tripNotifs(shown, myUid(), todayISO(), x.notifications), ...dmNotifs(dms, todayISO(), x.notifications)];
+      const fresh = [...frs, ...tripNotifs(shown, myUid(), todayISO(), x.notifications), ...dmNotifs(dms, todayISO(), x.notifications)];
       const ids = new Set(fresh.map(n => n.id));
       return { notifications: [...fresh, ...x.notifications.filter(n => !ids.has(n.id))] };
     });
@@ -74,6 +103,7 @@ export async function pollTrips() {
 
 /** Opens what a trip notification is about: the chat, or the trip with that expense open. */
 export async function openTripLink(link: NonNullable<Notif['link']>) {
+  if (link.friends) { setUI({ sheet: null, page: null, tab: 'social' }); return; }
   if (link.dm) { setUI({ sheet: null, page: `dm:${link.dm}` }); markRead(dmKey(link.dm)); return; }
   if (!link.trip) return;
   if (link.chat) { setUI({ sheet: null, page: `tripchat:${link.trip}` }); markRead(link.trip); return; }

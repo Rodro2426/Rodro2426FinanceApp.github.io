@@ -7,6 +7,7 @@
 import { addDoc, collection, deleteDoc, deleteField, doc, getDoc, getDocs, limit, orderBy, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore/lite';
 import { auth, db, getSync } from './cloud';
 import { notifyThread } from './push';
+import { getLang } from './i18n';
 import { getData, setData, flash } from './store';
 import { debtsOf, saveDebt } from './debts';
 import { debtFromDoc, planDebtSync, type DebtDoc } from './debtShare';
@@ -123,14 +124,18 @@ export async function addFriendByEmail(email: string): Promise<string | null> {
       const f = existing.data() as { status: string; from: string };
       if (f.status === 'accepted') return `${name} is already your friend.`;
       if (f.from === u.uid) return `You already sent ${name} a request.`;
-      await updateDoc(ref, { status: 'accepted' }); await loadFriends(); return null; // they had asked you: accept
+      await updateDoc(ref, { status: 'accepted' }); acceptedPush(id); await loadFriends(); return null; // they had asked you: accept
     }
     await setDoc(ref, { users: [u.uid, uid], from: u.uid, status: 'pending', names: { [u.uid]: myName(), [uid]: name }, emails: { [u.uid]: clean(u.email ?? ''), [uid]: e }, createdAt: Date.now() });
+    // A lock-screen notification for them (the Worker checks they're in this friendship). The app also tells them when it opens.
+    notifyThread(`fr:${id}`, getLang() === 'es' ? { title: 'Nueva solicitud de amistad', body: `${myName()} quiere ser tu amigo en Pockets. Toca para aceptar.`, url: '#friends', tag: `fr:${id}` } : { title: 'New friend request', body: `${myName()} wants to be your friend on Pockets. Tap to accept.`, url: '#friends', tag: `fr:${id}` });
     await loadFriends();
     return null;
   } catch (err) { return fail(err); }
 }
-export async function acceptFriend(id: string) { try { await updateDoc(doc(db, 'friendships', id), { status: 'accepted' }); await loadFriends(); return null; } catch (e) { return fail(e); } }
+/** Tells the person who sent the request that it was accepted. */
+const acceptedPush = (id: string) => notifyThread(`fr:${id}`, getLang() === 'es' ? { title: `${myName()} aceptó tu solicitud`, body: 'Ya son amigos: compartan viajes, deudas y mensajes.', url: '#friends', tag: `fr:${id}` } : { title: `${myName()} accepted your request`, body: 'You are friends now: share trips, debts and messages.', url: '#friends', tag: `fr:${id}` });
+export async function acceptFriend(id: string) { try { await updateDoc(doc(db, 'friendships', id), { status: 'accepted' }); acceptedPush(id); await loadFriends(); return null; } catch (e) { return fail(e); } }
 export async function removeFriend(id: string) { try { await deleteDoc(doc(db, 'friendships', id)); await loadFriends(); return null; } catch (e) { return fail(e); } }
 
 /* ---------------- Trips ---------------- */

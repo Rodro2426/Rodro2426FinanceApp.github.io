@@ -49,7 +49,8 @@ function backButton(): HTMLElement | null {
 function backLayer(): HTMLElement | null {
   const { ui } = getState();
   if (ui.sheet) return document.querySelector<HTMLElement>('.sheet-panel');
-  const pages = document.querySelectorAll<HTMLElement>('.page');
+  // A trip's chat isn't a .page (it sizes itself to the keyboard) but sits on top of the trip like one.
+  const pages = document.querySelectorAll<HTMLElement>('.page, .chatpage');
   return pages.length ? pages[pages.length - 1] : null;
 }
 

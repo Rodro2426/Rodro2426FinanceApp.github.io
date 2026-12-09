@@ -205,6 +205,7 @@ export default function App() {
       const h = link.replace(/^\.?\/?#?/, '');
       if (/^(dm|trip|tripchat|tripstats):/.test(h)) setUI({ sheet: null, page: h as never });
       else if (h === 'calendar' || h === 'accounts') setUI({ sheet: null, page: null, tab: h });
+      else if (h === 'friends') setUI({ sheet: null, page: null, tab: 'social' });
       else if (h === 'backup') setUI({ sheet: { name: 'appSettings' } });
       else if (h === 'add') setUI({ sheet: { name: 'add' } });
       else return false;
@@ -235,6 +236,7 @@ export default function App() {
   // Each check only looks inside trips that changed. It runs when the app opens or comes back (at most every
   // 5 minutes), and every 90 seconds only while a trip, its chat or a conversation is on screen.
   const onTrip = !!ui.page && /^(trip|tripchat|tripstats|dm):/.test(ui.page);
+  const tripUnder = ui.page?.match(/^(?:trip|tripchat|tripstats):(.+)$/)?.[1] ?? null;
   useEffect(() => {
     if (!sync.uid) return;
     let last = 0;
@@ -390,7 +392,9 @@ export default function App() {
       {ui.page === 'trophies' && <TrophiesPage />}
       {ui.page?.startsWith('pockets:') && <PocketManager id={ui.page.slice(8)} />}
       {ui.page?.startsWith('report:') && <ReportPage id={ui.page.slice(7)} />}
-      {ui.page?.startsWith('trip:') && <TripPage id={ui.page.slice(5)} />}
+      {/* A trip stays drawn under its chat and its spending, so going back (button or swipe) lands on it at once
+          instead of showing Friends & trips for a moment while it comes back. */}
+      {tripUnder && <TripPage key={tripUnder} id={tripUnder} />}
       {ui.page?.startsWith('tripstats:') && <TripStatsPage id={ui.page.slice(10)} />}
       {ui.page?.startsWith('tripchat:') && <TripChatPage id={ui.page.slice(9)} />}
       {ui.page?.startsWith('dm:') && <DmPage uid={ui.page.slice(3)} />}

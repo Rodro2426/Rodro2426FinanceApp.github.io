@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tripNotifs } from './tripNotify';
+import { tripNotifs, friendNotifs } from './tripNotify';
 import type { Trip } from './social';
 
 const trip: Trip = { id: 't1', name: 'Cartagena', emoji: '🏖️', owner: 'me', members: ['me', 'ana', 'juan'], guests: [], names: { me: 'Santi', ana: 'Ana', juan: 'Juan' }, createdAt: 0, updatedAt: 0 };
@@ -51,5 +51,28 @@ describe('direct message notifications', () => {
     expect(first[0]).toMatchObject({ id: 'dm:ana:2026-11-06', kind: 'dm', title: 'Ana', body: 'Hola!', link: { dm: 'ana' } });
     const next = dmNotifs([{ dm, messages: [{ id: 'b', uid: 'ana', name: 'Ana', text: '', createdAt: 2, img: { thumb: 'x', w: 1, h: 1 } }] }], '2026-11-06', first);
     expect(next[0].body).toBe('2 new messages · 📷 Photo');
+  });
+});
+
+describe('friendNotifs', () => {
+  const req = { id: 'a_b', uid: 'b', name: 'Ana', email: '', status: 'pending' as const, incoming: true };
+  const mine = { id: 'a_c', uid: 'c', name: 'Juan', email: '', status: 'pending' as const, incoming: false };
+  it('tells you once about a request sent to you, even the first time', () => {
+    const r = friendNotifs([req, mine], null, '2026-12-09', 1);
+    expect(r.notifs.map(n => n.id)).toEqual(['fr:a_b']);
+    expect(r.notifs[0].link).toEqual({ friends: true });
+    expect(friendNotifs([req, mine], r.seen, '2026-12-09', 2).notifs).toEqual([]);
+  });
+  it('tells you when your request is accepted, but not about old friendships the first time', () => {
+    const old = { ...mine, id: 'a_d', status: 'accepted' as const };
+    const first = friendNotifs([mine, old], null, '2026-12-09', 1);
+    expect(first.notifs).toEqual([]);
+    const later = friendNotifs([{ ...mine, status: 'accepted' }, old], first.seen, '2026-12-10', 2);
+    expect(later.notifs.map(n => n.id)).toEqual(['fra:a_c']);
+    expect(later.notifs[0].title).toBe('Juan accepted your request');
+  });
+  it('does not tell you about a request you accepted yourself', () => {
+    const r = friendNotifs([req], null, '2026-12-09', 1);
+    expect(friendNotifs([{ ...req, status: 'accepted' }], r.seen, '2026-12-09', 2).notifs).toEqual([]);
   });
 });

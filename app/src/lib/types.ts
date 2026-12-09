@@ -55,7 +55,7 @@ export type NotifKind = 'bill' | 'income' | 'budget' | 'card' | 'backup' | 'trip
 /** Your own reminder (lib/customReminders.ts). `time` is "HH:MM"; `days` are weekdays, 0 = Monday … 6 = Sunday. */
 export interface CustomReminder { id: string; title: string; body: string; time: string; days: number[]; on: boolean }
 /** `id` is a stable key, so the same event never notifies twice. */
-export interface Notif { id: string; date: string; ts: number; kind: NotifKind; title: string; body: string; read: boolean; dismissed: boolean; bannered: boolean; /** Trip or direct-message activity: tapping opens the chat, the expense or the conversation (dm = friend's id). */ link?: { trip?: string; chat?: boolean; item?: string; dm?: string }; /** An Apple Pay purchase to check: tapping opens that expense to edit it. */ txn?: string; /** A Wallet card Pockets doesn't know yet: tapping asks which account it is. */ card?: string }
+export interface Notif { id: string; date: string; ts: number; kind: NotifKind; title: string; body: string; read: boolean; dismissed: boolean; bannered: boolean; /** Trip or direct-message activity: tapping opens the chat, the expense or the conversation (dm = friend's id). */ link?: { trip?: string; chat?: boolean; item?: string; dm?: string; /** A friend request: opens Friends & trips. */ friends?: boolean }; /** An Apple Pay purchase to check: tapping opens that expense to edit it. */ txn?: string; /** A Wallet card Pockets doesn't know yet: tapping asks which account it is. */ card?: string }
 export interface Goal { id: string; name: string; saved: number; target: number; months: number; hue: number }
 export interface Category { name: string; subs: string[] }
 

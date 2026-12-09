@@ -266,7 +266,7 @@ Credit cards|Tarjetas de crédito
 Pockets keeps track of what you owe on each card and reminds you before the pay-by day.|Pockets lleva la cuenta de lo que debes en cada tarjeta y te recuerda antes de la fecha de pago.
 Do you want to add a credit card?|¿Quieres agregar una tarjeta de crédito?
 Another card|Otra tarjeta
-Add and add another|Agregar y agregar otra
+Add another|Agregar otra
 Done with cards|Listo con las tarjetas
 What’s left in all your pockets this month. It turns green, yellow or red as you spend, and starts over on the 1st. After the tour, swipe it to see today or the week.|Lo que queda en todos tus bolsillos este mes. Se pone verde, amarillo o rojo a medida que gastas, y vuelve a empezar el día 1. Después del recorrido, deslízala para ver hoy o la semana.
 Monthly budgets for each kind of spending. Tap one to see what you spent, or move leftovers to another pocket or a goal.|Presupuestos mensuales para cada tipo de gasto. Toca uno para ver lo que gastaste, o mueve lo que sobra a otro bolsillo o a una meta.
@@ -2663,6 +2663,8 @@ Changing it below|La estás cambiando abajo
 Tap to change|Toca para cambiarla
 Change this card|Cambiar esta tarjeta
 Save and add another|Guardar y agregar otra
+New friend request|Nueva solicitud de amistad
+You are friends now: share trips, debts and messages.|Ya son amigos: compartan viajes, deudas y mensajes.
 `;
 
 export const ES_PATTERNS = `
@@ -3498,4 +3500,6 @@ Month {0}|Mes {0}
 Arrives on its own in {0}|Llega solo a {0}
 Paid automatically from {0}|Se paga solo desde {0}
 Every {0}|Cada mes, el {0}
+{0} wants to be your friend on Pockets. Tap to accept.|{0} quiere ser tu amigo en Pockets. Toca para aceptar.
+{0} accepted your request|{0} aceptó tu solicitud
 `;

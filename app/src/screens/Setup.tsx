@@ -377,7 +377,7 @@ function CardStep({ onDone }: { onDone: () => void }) {
         <Label>Card color</Label>
         <HuePicker value={f.hue} onChange={h => setF(x => ({ ...x, hue: h }))} label="Card color" />
       </>}
-      <Btn ghost onClick={add} disabled={!f.name.trim()} style={{ marginTop: 16 }}>{changing ? 'Save and add another' : 'Add and add another'}</Btn>
+      <Btn ghost onClick={add} disabled={!f.name.trim()} style={{ marginTop: 16 }}>{changing ? 'Save and add another' : 'Add another'}</Btn>
     </>}
     <Gap />
     {/* Not docked: on the phone a docked button sat over the card's fields and the keyboard. */}
