@@ -27,6 +27,8 @@ import { CategoryPicker, IncomeCategoryPicker, type CatPick } from '../ui/Catego
 import { SheetFrame, useHosted, useSheetClose } from './Sheet';
 import { SwipeRow } from '../ui/SwipeRow';
 import * as I from '../ui/icons';
+import { matchName, nameKey, suggest, usable, type Fill as AutoFill, type Learned } from '../lib/autofill';
+import { FillChoices, FilledPill, NameSuggestions } from '../ui/Autofill';
 
 const pill = (k: string, h: number) => ({ fontSize: 12, fontWeight: 600, color: k, background: glassOn(h), padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }) as const;
 
@@ -287,6 +289,24 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
   // Split: one purchase shared between categories (each part is saved as its own transaction, linked together).
   const [split, setSplit] = useState(false);
   const [parts, setParts] = useState<{ id: string; cat: CatPick; amt: string }[]>([]);
+  // Autofill: the name fills pocket, category, account and tags from past expenses with that name (lib/autofill.ts).
+  const [nameFocus, setNameFocus] = useState(false);
+  const [filled, setFilled] = useState<{ key: string; name: string; before: AutoFill } | null>(null);
+  const [choice, setChoice] = useState<Learned | null>(null);
+  const apply = (l: Learned, f: AutoFill) => {
+    const now: AutoFill = { p, a, cat, sub, tags: tagSel }, u = usable(d, f, now);
+    setFilled(x => ({ key: l.key, name: l.name, before: x?.before ?? now }));
+    setP(u.p); setA(u.a); setCat([u.cat, u.sub]); setTagSel(u.tags); setChoice(null);
+  };
+  const undoFill = () => { if (!filled) return; const b = filled.before; setP(b.p); setA(b.a); setCat([b.cat, b.sub]); setTagSel(b.tags); setFilled(null); };
+  // When you leave the name field: fill on its own if it was always filed the same way, else ask which one.
+  const nameDone = (name = note) => {
+    if (split) return;
+    const m = matchName(d, name);
+    if (m.sure) { if (filled?.key !== m.sure.key) apply(m.sure, m.sure.options[0]); }
+    else setChoice(m.choices && filled?.key !== m.choices.key ? m.choices : null);
+  };
+  const known = !split && !amt ? matchName(d, note) : {}, lastAmt = (known.sure ?? known.choices)?.lastAmt;
 
   const all = allStats(d, c), addS = all.find(x => x.id === p), payA = d.accounts.find(x => x.id === a);
   const v = usd ? roundAmt(num(amt) * rate) : num(amt);
@@ -375,7 +395,15 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
           </div>
         )}
         <FieldLabel m="14px 4px 6px">Name of the transaction</FieldLabel>
-        <input placeholder="e.g. Lunch at Crepes & Waffles" aria-label="Name of the transaction" value={note} onChange={e => setNote(e.target.value)} style={textInput} />
+        <input placeholder="e.g. Lunch at Crepes & Waffles" aria-label="Name of the transaction" value={note} onChange={e => { setNote(e.target.value); setChoice(null); }}
+          onFocus={() => setNameFocus(true)} onBlur={() => { setNameFocus(false); nameDone(); }} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} autoComplete="off" style={textInput} />
+        {nameFocus && !split && <NameSuggestions d={d} all={all} items={suggest(d, note).filter(l => !(filled?.key === l.key && nameKey(note) === l.key))}
+          onPick={l => { setNote(l.name); (document.activeElement as HTMLElement | null)?.blur(); nameDone(l.name); }} />}
+        {!nameFocus && lastAmt !== undefined && lastAmt > 0 && <button onClick={() => setAmt(String(lastAmt))} style={{ alignSelf: 'flex-start', margin: '8px 4px 0', padding: 0, border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
+          {`Last time: ${fmt(lastAmt)} · tap to use it`}
+        </button>}
+        {filled && !nameFocus && nameKey(note) === filled.key && <FilledPill name={filled.name} onUndo={undoFill} />}
+        {choice && !nameFocus && <FillChoices d={d} all={all} l={choice} onPick={o => apply(choice, o)} onSkip={() => setChoice(null)} />}
         <DateField value={date} onChange={setDate} today={today} />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '16px 4px 8px', gap: 8 }}>
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{split ? 'Categories' : 'Category'} {!split && !cat && <span style={{ color: RED, fontWeight: 700 }}>· required</span>}</span>

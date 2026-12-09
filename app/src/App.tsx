@@ -61,6 +61,7 @@ import { BackupNowButton, NOTIF_TONE, NotifIcon, NotificationsSheet, ScheduleShe
 import { CropperHost } from './ui/Cropper';
 import { tookSwipe, useSwipeNav, type Peek } from './ui/swipe';
 import { CardLinkSheet, QuickAddSheet } from './sheets/QuickAddSheet';
+import AutofillPage from './screens/AutofillPage';
 import { pullQuickInbox, pushQuickMenu } from './lib/quickaddSync';
 import { quickMenu } from './lib/quickadd';
 import { EditTxnSheet } from './sheets/EditTxn';
@@ -384,6 +385,7 @@ export default function App() {
       {ui.page === 'reports' && <ReportsIndex />}
       {ui.page === 'categories' && <CategoriesPage />}
       {ui.page === 'fixed' && <FixedPage />}
+      {ui.page === 'autofill' && <AutofillPage />}
       {ui.page?.startsWith('blocks:') && <BlockStore key={ui.page} page={ui.page.slice(7) as Screen} />}
       {ui.page === 'trophies' && <TrophiesPage />}
       {ui.page?.startsWith('pockets:') && <PocketManager id={ui.page.slice(8)} />}

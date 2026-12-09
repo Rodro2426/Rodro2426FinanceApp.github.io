@@ -155,12 +155,15 @@ Last updated: 2026-11-08. Everything in "Done" is deployed to GitHub Pages.
 - Screens in `site/screens/{es,en}/` are real app screenshots with sample data (Sofía, plus demo investments and a Cartagena trip). `og.jpg` is the WhatsApp link preview. To retake them, see `docs/gotchas.md`.
 - Design record: `PRODUCT.md`, `DESIGN.md`, and `.impeccable/` (the site's direction contract and detector settings).
 
+- Autofill (`lib/autofill.ts`, `ui/Autofill.tsx`, `screens/AutofillPage.tsx`): typing an expense name suggests names used before and fills pocket, category, subcategory, account and tags. It fills on its own only when a name was always filed the same way (2+ times) or is pinned/made by hand; otherwise it asks "Which one was it?". The amount is only offered ("Last time: $X"). Settings → Autofill is a full page to make, edit, pin, forget and restore them. Only pins/hand-made ones and forgotten names are saved (`settings.autofill`). No monthly/recurring detection, on purpose: the owner wants recurring items in the calendar.
+
 ## Waiting on the owner (not confirmed yet)
 
 Nothing right now. Scheduled reminders and the Face ID lock were confirmed on the phone, and the Firestore rules are saved in `docs/firestore.rules` (Nov 2026).
 
 ## Next / ideas (not started)
 
+- Layout profiles (parked by the owner, Dec 2026; mock in `mocks/perfiles-layout/`, not committed): six ready-made layouts for the five screens built only from block-store blocks: Día a día, Ahorrador, Patrimonio, Al día con pagos, Con amigos, Lo básico. Ideas for where to offer them: a setup question "¿Cómo manejas tu plata?", a "Perfiles" row at the top of the block store with "Usar este", and a suggestion from the person's data (card debt → Al día con pagos, investments → Patrimonio, shared expenses → Con amigos) that never changes anything on its own.
 - Known limits left by recent features:
   - The Excel "For AI" weekly table computes pocket budgets by hand: it ignores carry over and 15-day periods (it does count one-time next-week moves).
   - The Excel/"For AI" export is English only.

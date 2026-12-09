@@ -1455,6 +1455,28 @@ This erases your accounts, pockets, income, bills and transactions on this phone
 Erase and start the setup|Borrar y empezar la configuración
 Start over with the setup|Empezar de nuevo con la configuración
 Start over|Empezar de nuevo
+Autofill|Autocompletar
+Type a name when you add an expense and Pockets fills the pocket, category and account. It learns from your expenses, and you can make your own here.|Escribe un nombre al agregar un gasto y POCKETS llena el bolsillo, la categoría y la cuenta. Aprende de tus gastos, y aquí puedes crear los tuyos.
+New autofill|Nuevo autocompletado
+Edit autofill|Editar autocompletado
+Create autofill|Crear autocompletado
+Made by you|Creados por ti
+Learned from your expenses|Aprendidos de tus gastos
+When the name is|Cuando el nombre sea
+e.g. Uber, Netflix, Lunch|ej. Uber, Netflix, Almuerzo
+You already made one with this name.|Ya creaste uno con este nombre.
+Pick a category to save it.|Escoge una categoría para guardarlo.
+Back to settings|Volver a ajustes
+Adding expenses|Agregar gastos
+Names you've used fill in the rest|Los nombres que ya usaste llenan lo demás
+Names you've used|Nombres que ya usaste
+Which one was it?|¿Cuál de estos fue?
+Something else, I'll pick|Otra cosa, la escojo yo
+Forget|Olvidar
+Forgotten|Olvidados
+Learn again|Volver a aprender
+Pockets learns from your expenses: type a name you've used and it fills the pocket, category and account. Pin one so it always fills the same way, or forget it so it never suggests anything.|POCKETS aprende de tus gastos: escribe un nombre que ya usaste y llena el bolsillo, la categoría y la cuenta. Fija uno para que siempre llene lo mismo, u olvídalo para que no sugiera nada.
+Nothing learned yet. Add a few expenses with a name and they'll show up here.|Todavía no ha aprendido nada. Agrega unos gastos con nombre y aparecerán aquí.
 Layout|Diseño
 Blocks|Bloques
 Adding to|Agregando a
@@ -3325,6 +3347,14 @@ Move {0} down|Bajar {0}
 Hide {0}|Ocultar {0}
 Remove {0}|Quitar {0}
 {0} blocks|{0} bloques
+Autofilled from “{0}”|Autocompletado de “{0}”
+“{0}” will fill in on its own|“{0}” se llenará solo
+{0} ways|{0} opciones
+{0} · {1} time|{0} · {1} vez
+{0} · {1} times|{0} · {1} veces
+{0} time|{0} vez
+{0} times|{0} veces
+Last time: {0} · tap to use it|La última vez: {0} · tócalo para usarlo
 Overdue {0}|Vencido {0}
 US${0} at {1}{2}|US${0} a {1}{2}
 {0} paid {1} {2}|{0} le pagó {2} a {1}
