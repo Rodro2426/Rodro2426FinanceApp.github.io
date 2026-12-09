@@ -16,7 +16,7 @@ import { refreshUsdRate } from '../lib/invest';
 import { addDays, ctxAt, daysBetween, daysInMonth, monthName, relDay, shortDate, todayISO, weekPart, weekParts } from '../lib/dates';
 import { pickPhoto } from '../lib/photo';
 import { applyRestOfMonth } from '../lib/monthChange';
-import { COVER, NEXT, pocketToSpend, addExtraIncome, borrowNext, coverFirst, coverWith, leftovers, monthSummary, overBy, refillFrom, splitAmong, suggestCover, suggestRefill, transferLeftover, type ExtraIncome, type SplitDist, type SplitMode } from '../lib/plan';
+import { COVER, NEXT, goalParts, goalRoom, pocketToSpend, addExtraIncome, borrowNext, coverFirst, coverWith, leftovers, monthSummary, overBy, refillFrom, splitAmong, suggestCover, suggestRefill, transferLeftover, type ExtraIncome, type SplitDist, type SplitMode } from '../lib/plan';
 import { largestRemainder, unitsFor } from '../lib/split';
 import type { Data, Move, Pocket, PocketView } from '../lib/types';
 import { BigAmount, CashbackBox, DateField, Fill, Toggle, Bar, ExpRow, FieldLabel, GhostDanger, PctSlider, PickChip, PocketDot, PrimaryBtn, Segmented, SmallAmount, expView, textInput } from '../ui/bits';
@@ -604,8 +604,11 @@ function PocketNudge({ id }: { id: string }) {
   const left = whole(s.left);
   if (left > 0 && daysBetween(c.today, s.to) <= 1) {
     const goal = d.goals.find(g => g.saved < g.target) ?? d.goals[0];
+    // Only money that's really in your accounts goes to a goal: with a shortfall, the leftover covers it first.
+    const gp = goal ? goalParts(d, c, id, goal.id, left) : {}, saved = goal ? gp[goal.id] ?? 0 : 0, covered = gp[COVER] ?? 0;
     return box('oklch(0.95 0.05 150)', 'oklch(0.38 0.1 150)', `You have ${fmt(left)} left in ${s.name}`, 'What do we do with it?', [
-      ...(goal ? [btn(`Save it for ${goal.name}`, () => done(transferLeftover(d, c, id, { [goal.id]: left }), `${fmt(left)} saved for ${goal.name}`))] : []),
+      ...(goal && saved > 0 ? [btn(`Save it for ${goal.name}`, () => done(transferLeftover(d, c, id, gp), covered > 0 ? `${fmt(covered)} covers the shortfall and ${fmt(saved)} is saved for ${goal.name}` : `${fmt(left)} saved for ${goal.name}`))] : []),
+      ...(goal && !saved && covered > 0 ? [btn('Cover the shortfall', () => done(transferLeftover(d, c, id, gp), `${fmt(covered)} from ${s.name} now covers the shortfall`))] : []),
       btn(isMonthly(d.pockets.find(p => p.id === id)) ? 'Move it to next month' : isHalf(d.pockets.find(p => p.id === id)) ? 'Move it to the next quincena' : 'Move it to next week',
         () => done(transferLeftover(d, c, id, { [NEXT]: left }), `${fmt(left)} goes to ${s.name}'s next period`))
     ]);
@@ -768,7 +771,7 @@ export function SavedSheet({ id }: { id: string }) {
 
 /* ---------------- Move leftover ---------------- */
 /** Split what's left in a pocket this week among other pockets and goals. Only a transfer: no new money. */
-export function MoveSheet({ id, to }: { id: string; to?: string }) {
+export function MoveSheet({ id, to, amt }: { id: string; to?: string; amt?: number }) {
   const { data: d } = useApp();
   const c = ctxOf(d);
   const all = allStats(d, c), s = all.find(x => x.id === id);
@@ -777,16 +780,21 @@ export function MoveSheet({ id, to }: { id: string; to?: string }) {
   const half = isHalf(d.pockets.find(p => p.id === id)), mon = isMonthly(d.pockets.find(p => p.id === id));
   const shortfall = Math.max(0, roundAmt(monthSummary(d, c).real));
   /** Everything to one place (for the shortfall, only as much as it needs). */
+  const isGoal = (key: string) => d.goals.some(g => g.id === key);
   const allTo = (key: string): Record<string, string> => {
+    // All to a goal: the part the shortfall needs covers it first, the rest is saved.
+    if (isGoal(key)) return Object.fromEntries(Object.entries(goalParts(d, c, id, key, Math.floor(leftover * moneyScale()) / moneyScale())).map(([k2, v]) => [k2, String(v)]));
     const v = key === COVER ? Math.min(leftover, shortfall) : leftover;
     return v > 0 ? { [key]: String(Math.floor(v * moneyScale()) / moneyScale()) } : {};
   };
-  const [parts, setParts] = useState<Record<string, string>>(() => (to ? allTo(to) : {}));
+  const [parts, setParts] = useState<Record<string, string>>(() => (to && amt && isGoal(to) ? Object.fromEntries(Object.entries(goalParts(d, c, id, to, Math.min(amt, leftover))).map(([k2, v]) => [k2, String(v)])) : to ? allTo(to) : {}));
   if (!s) return null;
   const nums = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, roundAmt(num(v))]));
   const total = Object.values(nums).reduce((a, n) => a + n, 0);
   const remaining = roundAmt(leftover - total), tooMuch = remaining < -0.004;
-  const patch = !tooMuch && total > 0 ? transferLeftover(d, c, id, nums) : null;
+  const toGoals = Object.entries(nums).filter(([k2]) => isGoal(k2)).reduce((a, [, v]) => a + v, 0);
+  const room = s ? goalRoom(d, c, id, nums) : 0, goalTooMuch = !tooMuch && toGoals > room + 0.004;
+  const patch = !tooMuch && !goalTooMuch && total > 0 ? transferLeftover(d, c, id, nums) : null;
   const after = patch ? { ...d, ...patch } : d;
   const sumB = monthSummary(d, c), sumA = monthSummary(after, c);
   const weekLeftAfter = (pid: string) => pocketStats(after, pid, c)?.left ?? 0;
@@ -816,7 +824,7 @@ export function MoveSheet({ id, to }: { id: string; to?: string }) {
         <span style={{ fontSize: 15, color: ink(hue) }}>{curSymbol()}</span>
         <MoneyInput value={parts[key] || ''} onChange={x => setParts(p0 => ({ ...p0, [key]: x }))} ariaLabel={`To ${name}`} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: ink(hue), padding: 0, outline: 'none', textAlign: 'right' }} />
       </div>
-      <PctSlider amount={nums[key] || 0} total={leftover} max={Math.min(key === COVER ? shortfall : leftover, leftover - (total - (nums[key] || 0)))} hue={hue} label={`Percent for ${name}`} onChange={v => setParts(p0 => ({ ...p0, [key]: v > 0 ? String(v) : '' }))} />
+      <PctSlider amount={nums[key] || 0} total={leftover} max={Math.min(key === COVER ? shortfall : isGoal(key) ? goalRoom(d, c, id, { ...nums, [key]: 0 }) - (toGoals - (nums[key] || 0)) : leftover, leftover - (total - (nums[key] || 0)))} hue={hue} label={`Percent for ${name}`} onChange={v => setParts(p0 => ({ ...p0, [key]: v > 0 ? String(v) : '' }))} />
     </div>
   );
 
@@ -826,7 +834,7 @@ export function MoveSheet({ id, to }: { id: string; to?: string }) {
         <div style={{ background: tint(s.hue), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 13, fontWeight: 600, color: k }}>Left in {s.name} this week</span>
           <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: k }}>{fmt(leftover)}</span>
-          <span style={{ fontSize: 13, color: tooMuch ? RED : k }}>{tooMuch ? `That's ${fmt(-remaining)} more than ${s.name} has left.` : total > 0 ? `${fmt(total)} moves · ${fmt(remaining)} stays in ${s.name}` : 'Tap a pocket to move it all, or slide to choose a percent.'}</span>
+          <span style={{ fontSize: 13, color: tooMuch || goalTooMuch ? RED : k }}>{tooMuch ? `That's ${fmt(-remaining)} more than ${s.name} has left.` : goalTooMuch ? (room > 0 ? `Only ${fmt(room)} can go to goals: you're ${fmt(shortfall)} short, and leftovers cover that first.` : `You're ${fmt(shortfall)} short this month: cover that first, then save what's left.`) : total > 0 ? `${fmt(total)} moves · ${fmt(remaining)} stays in ${s.name}` : 'Tap a pocket to move it all, or slide to choose a percent.'}</span>
         </div>
 
         <div style={{ marginTop: 12, background: 'var(--surface)', borderRadius: 24, padding: '10px 12px 4px', display: 'flex', flexDirection: 'column' }}>
@@ -853,6 +861,7 @@ export function MoveSheet({ id, to }: { id: string; to?: string }) {
             </div>
           ))}
           {d.goals.some(g => (nums[g.id] || 0) > 0) && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>Money sent to a goal leaves the pockets and is saved there.</span>}
+          {d.goals.length > 0 && shortfall > 0.004 && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{`A goal only gets money that's really in your accounts. Your pockets promise ${fmt(shortfall)} more than you have, so leftovers cover that before anything is saved.`}</span>}
         </div>
         <PrimaryBtn haptic onClick={confirm} disabled={!patch}>{total > 0 && !tooMuch ? `Move ${fmt(total)}` : 'Move'}</PrimaryBtn>
       </div>

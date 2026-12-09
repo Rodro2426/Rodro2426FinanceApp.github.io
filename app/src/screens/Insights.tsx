@@ -6,6 +6,7 @@ import { HUES, LINE, ink, mid, tint } from '../lib/constants';
 import { allStats, catOf, ctxOf, fmt, monthExpenses, pctOf, plural, myExpenses } from '../lib/derive';
 import { inRange, monthName } from '../lib/dates';
 import { expenseCats } from '../lib/reports';
+import { goalRoom, spareSoFar } from '../lib/plan';
 import type { Data } from '../lib/types';
 import type { Ctx } from '../lib/dates';
 import { Bar } from '../ui/bits';
@@ -29,7 +30,10 @@ export default function Insights({ only }: { only?: string }) {
   const lastWeek = myExpenses(d).filter(e => known.has(e.p) && inRange(e.date, c.lastWeekStart, c.lastWeekEnd)).reduce((a, e) => a + e.amt, 0);
   const maxW = Math.max(weekSpent, lastWeek, 1);
 
-  const best = all.filter(x => x.budget > 0 && x.left > 0).sort((a, b) => b.left / b.budget - a.left / a.budget)[0];
+  // Only what a pocket has really saved so far (not the money for the days still ahead), and only money that's in your
+  // accounts (not while the pockets promise more than you have).
+  const spares = all.filter(x => x.budget > 0 && x.left > 0).map(x => ({ ...x, spare: Math.min(spareSoFar(d, c, x.id), goalRoom(d, c, x.id)) })).filter(x => x.spare > 0);
+  const best = spares.sort((a, b) => b.spare / b.budget - a.spare / a.budget)[0];
   const goal0 = d.goals[0];
 
   const tagHue = (t: string) => HUES[Math.max(0, d.tags.indexOf(t)) % HUES.length];
@@ -61,8 +65,8 @@ export default function Insights({ only }: { only?: string }) {
         <div style={{ background: 'var(--tip-bg)', borderRadius: 24, padding: 18, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
           <div style={{ width: 38, height: 38, borderRadius: 999, background: 'var(--tip-icon-bg)', color: 'var(--tip-icon)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I.Bulb size={18} /></div>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <span style={{ fontSize: 15, lineHeight: 1.4, color: 'var(--tip-ink)', textWrap: 'pretty' }}>{best.name} still has {fmt(best.left)} this week. Move some to {goal0.name}?</span>
-            <button onClick={() => openSheet({ name: 'move', id: best.id, to: goal0.id })} style={{ alignSelf: 'flex-start', height: 36, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--tip-btn)', color: 'var(--tip-btn-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Move to goal</button>
+            <span style={{ fontSize: 15, lineHeight: 1.4, color: 'var(--tip-ink)', textWrap: 'pretty' }}>{`${best.name} is ${fmt(best.spare)} under plan this week. Save it in ${goal0.name}?`}</span>
+            <button onClick={() => openSheet({ name: 'move', id: best.id, to: goal0.id, amt: best.spare })} style={{ alignSelf: 'flex-start', height: 36, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--tip-btn)', color: 'var(--tip-btn-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Move to goal</button>
           </div>
         </div>
         ) }] : []),

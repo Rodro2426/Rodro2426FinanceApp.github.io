@@ -3502,4 +3502,9 @@ Paid automatically from {0}|Se paga solo desde {0}
 Every {0}|Cada mes, el {0}
 {0} wants to be your friend on Pockets. Tap to accept.|{0} quiere ser tu amigo en Pockets. Toca para aceptar.
 {0} accepted your request|{0} aceptó tu solicitud
+{0} covers the shortfall and {1} is saved for {2}|{0} cubre el faltante y {1} queda ahorrado para {2}
+Only {0} can go to goals: you're {1} short, and leftovers cover that first.|Solo {0} puede ir a metas: te faltan {1}, y lo que sobra cubre eso primero.
+You're {0} short this month: cover that first, then save what's left.|Este mes te faltan {0}: cubre eso primero y luego ahorra lo que quede.
+A goal only gets money that's really in your accounts. Your pockets promise {0} more than you have, so leftovers cover that before anything is saved.|Una meta solo recibe plata que de verdad está en tus cuentas. Tus bolsillos prometen {0} más de lo que tienes, así que lo que sobra cubre eso antes de ahorrar.
+{0} is {1} under plan this week. Save it in {2}?|{0} va {1} por debajo del plan esta semana. ¿Lo guardas en {2}?
 `;

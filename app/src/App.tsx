@@ -109,7 +109,7 @@ function SheetRouter({ sheet }: { sheet: Sheet }) {
     case 'add': return <AddSheet pocket={sheet.pocket} mode={sheet.mode} date={sheet.date} />;
     case 'pocket': return <PocketSheet id={sheet.id} view={sheet.view} />;
     case 'saved': return <SavedSheet id={sheet.id} />;
-    case 'move': return <MoveSheet id={sheet.id} to={sheet.to} />;
+    case 'move': return <MoveSheet id={sheet.id} to={sheet.to} amt={sheet.amt} />;
     case 'cover': return <CoverSheet />;
     case 'moneyCheck': return <MoneyCheckSheet />;
     case 'refill': return <RefillSheet id={sheet.id} />;

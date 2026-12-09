@@ -5,6 +5,7 @@ import { makeCtx } from './dates';
 import { emptyData, sampleData } from './seed';
 import { monthStats, pocketStats, weekBase } from './derive';
 import { largestRemainder, weekShares } from './split';
+import { goalParts, goalRoom, shortfallNow, spareSoFar } from './plan';
 import { overBy, refillFrom, suggestRefill, addExtraIncome, COVER, coverFirst, coverWith, deleteIncome, editIncomeAmount, findMismatches, markIncluded, monthSummary, splitAmong, suggestCover, transferLeftover, undoMoves, type ExtraIncome } from './plan';
 
 /**
@@ -181,12 +182,42 @@ describe('moving a pocket\'s leftover', () => {
     expect(transferLeftover(d0, c, 'salidas', { nope: 1000 })).toBeNull();
     expect(transferLeftover(d0, c, 'salidas', { lunch: 64000 })).not.toBeNull();
   });
+  // Enough in the bank that every pocket's promise is covered.
+  const rich = (d: Data): Data => ({ ...d, accounts: d.accounts.map(a => (a.id === 'bank' ? { ...a, bal: 5000000 } : a)) });
   it('sending part to a goal saves it there; the plan and income stay the same', () => {
-    const d0 = withGoal(), before = monthSummary(d0, c);
+    const d0 = rich(withGoal()), before = monthSummary(d0, c);
     const d1 = apply(d0, transferLeftover(d0, c, 'salidas', { lunch: 10000, trip: 30000 })!), after = monthSummary(d1, c);
     expect(d1.goals[0].saved).toBe(130000);
     expect([after.income, after.plan, after.planGap, after.balance]).toEqual([before.income, before.plan, before.planGap, before.balance]);
     expect(after.toSpend).toBe(before.toSpend - 30000); // that money is no longer in a pocket to spend
+  });
+  it('a goal never gets money that isn\'t in your accounts: with a shortfall, leftovers cover it first', () => {
+    const poor = (bal: number): Data => { const d = withGoal(); return { ...d, accounts: d.accounts.map(a => (a.id === 'bank' ? { ...a, bal } : a)) }; };
+    const d0 = poor(monthSummary(withGoal(), c).toSpend - 20000); // the pockets promise 20.000 more than the bank has
+    expect(shortfallNow(d0, c)).toBe(20000);
+    expect(goalRoom(d0, c, 'salidas')).toBe(64000 - 20000);
+    expect(transferLeftover(d0, c, 'salidas', { trip: 50000 })).toBeNull();
+    expect(transferLeftover(d0, c, 'salidas', { trip: 44000 })).not.toBeNull();
+    // Covering the shortfall in the same move counts toward it; moving to another pocket takes room too.
+    expect(goalRoom(d0, c, 'salidas', { [COVER]: 20000 })).toBe(44000);
+    expect(goalRoom(d0, c, 'salidas', { lunch: 30000 })).toBe(14000);
+    // Asking for 30.000 to the goal: 20.000 covers the shortfall, 10.000 is saved.
+    const parts = goalParts(d0, c, 'salidas', 'trip', 30000);
+    expect(parts).toEqual({ [COVER]: 20000, trip: 10000 });
+    const d1 = apply(d0, transferLeftover(d0, c, 'salidas', parts)!);
+    expect(d1.goals[0].saved).toBe(110000);
+    expect(shortfallNow(d1, c)).toBe(0);
+    // Far short: nothing can go to a goal.
+    expect(goalRoom(poor(0), c, 'salidas')).toBe(0);
+  });
+  it('mid-week only the part ahead of plan counts as saved; on the last day all of it does', () => {
+    const d0 = rich(withGoal());
+    const s = pocketStats(d0, 'salidas', c)!;
+    const spare = spareSoFar(d0, c, 'salidas');
+    expect(spare).toBeGreaterThanOrEqual(0);
+    expect(spare).toBeLessThan(s.left);
+    const sunday = makeCtx(4, s.to);
+    expect(spareSoFar(d0, sunday, 'salidas')).toBe(Math.floor(pocketStats(d0, 'salidas', sunday)!.left));
   });
   it('the transfer is only for this week: next week each pocket starts from its own budget', () => {
     const d1 = apply(cleaned(), transferLeftover(cleaned(), c, 'salidas', { lunch: 20000 })!);

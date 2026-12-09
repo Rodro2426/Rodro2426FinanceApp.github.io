@@ -1,7 +1,7 @@
 // The month's money in one place: income, plan, the two gaps, extra income splits and fixing mismatches.
 import type { Data, Income, Move } from './types';
-import { ctxAt, monthKey, weekParts, type Ctx } from './dates';
-import { incomeMoves, livePockets, isHalf, isMonthly, monthPlanOf, monthStats, moveMonth, periodAt, pocketStats, uid, weeksLeft } from './derive';
+import { addDays, ctxAt, monthKey, weekParts, type Ctx } from './dates';
+import { daysOf, incomeMoves, livePockets, isHalf, isMonthly, monthPlanOf, monthStats, moveMonth, periodAt, pocketCtx, pocketStats, uid, weekdayOf, weeksLeft } from './derive';
 import { largestRemainder, unitsFor } from './split';
 import { debtOutlook } from './debts';
 import { baseIncome } from './salary';
@@ -171,12 +171,54 @@ export function transferLeftover(d: Data, c: Ctx, from: string, parts: Record<st
   const known = (id: string) => id === NEXT || id !== from && (id === COVER || d.pockets.some(p => p.id === id) || d.goals.some(g => g.id === id));
   const total = sum(entries.map(([, v]) => v));
   if (!entries.length || entries.some(([to, v]) => !known(to) || v < 0) || total > Math.max(0, src.left) + 1e-9) return null;
+  // A goal only gets money that's really in your accounts: while the pockets promise more than you have, leftovers cover that first.
+  const toGoals = sum(entries.filter(([to]) => d.goals.some(g => g.id === to)).map(([, v]) => v));
+  if (toGoals > goalRoom(d, c, from, parts) + 1e-9) return null;
   const moves: Move[] = entries.map(([to, amt]) => (to === NEXT ? { id: uid('m'), week: c.weekStart, day: c.today, from, to: from, amt, next: true } : { id: uid('m'), week: c.weekStart, day: c.today, from, to, amt }));
   const toGoal = new Map(entries.filter(([to]) => d.goals.some(g => g.id === to)));
   return {
     moves: [...d.moves, ...moves],
     goals: toGoal.size ? d.goals.map(g => (toGoal.has(g.id) ? { ...g, saved: g.saved + toGoal.get(g.id)! } : g)) : d.goals
   };
+}
+
+/** How much more your pockets still promise this month than your accounts have (0 when everything is covered). */
+export const shortfallNow = (d: Data, c: Ctx) => Math.max(0, whole(d, monthSummary(d, c).real));
+const floorTo = (d: Data, n: number) => Math.floor(n * scale(d) + 1e-9) / scale(d);
+
+/**
+ * The most of pocket `from`'s leftover that can go to savings goals in one move, next to the other `parts` of that move.
+ * A goal is money set aside for real, so it can't take the part of the leftover that isn't in your accounts: while there
+ * is a shortfall, the first part of any leftover covers it (whatever goes to "cover the shortfall" counts toward that).
+ */
+export function goalRoom(d: Data, c: Ctx, from: string, parts: Record<string, number> = {}): number {
+  const src = pocketStats(d, from, c);
+  if (!src) return 0;
+  const isGoal = (k: string) => d.goals.some(g => g.id === k);
+  const others = sum(Object.entries(parts).filter(([k]) => !isGoal(k) && k !== COVER).map(([, v]) => Math.max(0, v || 0)));
+  const cover = Math.max(0, parts[COVER] || 0);
+  return Math.max(0, floorTo(d, Math.max(0, src.left) - others - Math.max(cover, shortfallNow(d, c))));
+}
+
+/** Sending `amt` of a pocket's leftover to a goal, the honest way: the part the shortfall needs covers it, the rest goes to the goal. */
+export function goalParts(d: Data, c: Ctx, from: string, goal: string, amt: number): Record<string, number> {
+  const cover = Math.min(amt, shortfallNow(d, c)), rest = whole(d, amt - cover);
+  return { ...(cover > 0 ? { [COVER]: cover } : {}), ...(rest > 0 ? { [goal]: rest } : {}) };
+}
+
+/**
+ * What a pocket has really saved so far this period: its leftover beyond the share planned for its spending days still
+ * ahead (today included). Taking only this part never leaves the coming days short. On the period's last day it's all
+ * that's left. Mid-week, "left" still holds the money for the rest of the week, so it isn't savings yet.
+ */
+export function spareSoFar(d: Data, c: Ctx, id: string): number {
+  const p = d.pockets.find(x => x.id === id), s = pocketStats(d, id, c);
+  if (!p || !s || s.left <= 0) return 0;
+  const pc = pocketCtx(p, c), on = new Set(daysOf(p)), days: string[] = [];
+  for (let x = pc.weekStart; x <= pc.weekEnd; x = addDays(x, 1)) if (on.has(weekdayOf(x))) days.push(x);
+  const ahead = days.filter(x => x >= c.today).length;
+  const keep = !days.length || c.today >= pc.weekEnd ? 0 : Math.max(0, s.budget) * ahead / days.length;
+  return Math.max(0, floorTo(d, s.left - keep));
 }
 
 /**

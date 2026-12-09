@@ -163,7 +163,7 @@ export type Sheet =
   | { name: 'add'; pocket?: string; mode?: 'expense' | 'income'; /** Starts on this day instead of today. */ date?: string }
   | { name: 'pocket'; id: string; view?: PocketView }
   | { name: 'saved'; id: string }
-  | { name: 'move'; id: string; to?: string }
+  | { name: 'move'; id: string; to?: string; /** How much to start with (the Insights tip: what the pocket saved so far). */ amt?: number }
   | { name: 'cover' }
   | { name: 'moneyCheck' }
   | { name: 'refill'; id: string }
