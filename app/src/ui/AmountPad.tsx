@@ -13,6 +13,14 @@ export function padText(raw: string, code?: string, hide = moneyHidden()) {
   return b !== undefined ? int + i.dec + b : int;
 }
 const n = (s: string) => Number(s) || 0;
+/**
+ * A quick "+" amount. In money without cents (pesos) a number under 1.000 is read as thousands, the way people say
+ * "1" for "1 mil": 1 then +500 is 1.500, the same as 1.000 then +500, and 45 then +1.000 is 46.000. With cents
+ * (dollars) or another unit (a rate, months) it just adds.
+ */
+export function quickAdd(draft: number, step: number, thousands: boolean) {
+  return (thousands && draft > 0 && draft < 1000 ? draft * 1000 : draft) + step;
+}
 
 /**
  * A big amount that opens its own keypad, like sending money with Apple Cash: the number large on top, what it was
@@ -49,7 +57,7 @@ function AmountPad({ value, title, sub, code, symbol, unit, onDone, onClose }: {
     if (next.replace('.', '').length <= 12) setDraft(next);
     setFresh(false);
   };
-  const add = (x: number) => { haptic(); setDraft(round(n(draft) + x)); setFresh(false); };
+  const add = (x: number) => { haptic(); setDraft(round(quickAdd(n(draft), x, !cents && !unit))); setFresh(false); };
   const done = () => { haptic('success'); onDone(draft.replace(/\.$/, '')); };
   // A computer keyboard works too: digits, comma or point, ⌫, Enter and Esc.
   useEffect(() => {
