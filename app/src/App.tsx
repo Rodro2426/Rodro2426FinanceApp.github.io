@@ -47,6 +47,8 @@ import ReportPage, { ReportsIndex } from './screens/Reports';
 import CategoriesPage from './screens/Categories';
 import { StreakShare, StreakStamp, TrophiesPage, startStreakWatch } from './ui/Streak';
 import SocialPage, { FriendAddSheet, PersonPage, TripPage, WhatHappenedSheet } from './screens/Social';
+// Any screen can show another screen's blocks (the block store); the catalog asks these for just one block.
+registerScreens({ home: Home, accounts: Accounts, budget: Budget, insights: Insights, social: SocialPage });
 import { DmPage, TripChatPage, TripStatsPage } from './screens/TripExtras';
 import { TripItemSheet, TripNewSheet, TripPeopleSheet } from './sheets/TripSheets';
 import { HoldingSheet, PriceSettingsSheet, TradeSheet } from './sheets/InvestSheets';
@@ -68,7 +70,8 @@ import { MonthChange } from './screens/MonthChange';
 import { needsMonthChange } from './lib/monthChange';
 import { AdjustSheet } from './sheets/AdjustSheet';
 import { VacationSheet } from './sheets/VacationSheet';
-import HomeCatalog from './screens/HomeCatalog';
+import BlockStore from './screens/BlockStore';
+import { registerScreens, type Screen } from './ui/blockCatalog';
 import { AcctActionsSheet, AcctSheet, AddAcctSheet, EditAcctSheet, ExportSheet, GoalSheet, NewGoalSheet, PaySheet, SettingsSheet, AppSettingsSheet, TransferSheet } from './sheets/MoneySheets';
 import * as I from './ui/icons';
 
@@ -381,7 +384,7 @@ export default function App() {
       {ui.page === 'reports' && <ReportsIndex />}
       {ui.page === 'categories' && <CategoriesPage />}
       {ui.page === 'fixed' && <FixedPage />}
-      {ui.page === 'homeCatalog' && <HomeCatalog />}
+      {ui.page?.startsWith('blocks:') && <BlockStore key={ui.page} page={ui.page.slice(7) as Screen} />}
       {ui.page === 'trophies' && <TrophiesPage />}
       {ui.page?.startsWith('pockets:') && <PocketManager id={ui.page.slice(8)} />}
       {ui.page?.startsWith('report:') && <ReportPage id={ui.page.slice(7)} />}

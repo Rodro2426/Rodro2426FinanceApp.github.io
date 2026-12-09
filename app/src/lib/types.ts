@@ -215,7 +215,7 @@ export interface UI {
   toast: string | null;
   lastAdd: { pocket: string; acct: string };
   /** A full-screen page shown over the tabs. */
-  page?: 'investments' | 'homeCatalog' | 'categories' | 'reports' | 'fixed' | 'trophies' | 'streak' | `pockets:${string}` | `report:${string}` | `trip:${string}` | `tripstats:${string}` | `tripchat:${string}` | `dm:${string}` | `person:${string}` | null;
+  page?: 'investments' | `blocks:${string}` | 'categories' | 'reports' | 'fixed' | 'trophies' | 'streak' | `pockets:${string}` | `report:${string}` | `trip:${string}` | `tripstats:${string}` | `tripchat:${string}` | `dm:${string}` | `person:${string}` | null;
   /** First open on this device: choose sample data, a fresh start or a backup. */
   welcome?: boolean;
   /** Home-screen install guide: shown in iPhone Safari, or opened from Profile. */
@@ -224,6 +224,8 @@ export interface UI {
   setup?: boolean;
   /** The look-only tour over the real screen (Profile → App tutorial). */
   guide?: boolean;
+  /** The screen whose blocks are being moved and hidden in place (from the block store). */
+  editLayout?: string;
   /** The streak stamp on screen right now (days in a row), or nothing. */
   stamp?: number | null;
   /** The month change on screen: opened on its own at the start of a month ('auto', with the calendar) or from Budget ('manual'). */

@@ -13,7 +13,7 @@ import {
 } from '../lib/social';
 import { balances, personTotals, settleUp, sharesOf } from '../lib/settle';
 import { Fill, Skeleton, Wait, textInput } from '../ui/bits';
-import { Blocks } from '../ui/Blocks';
+import { Blocks, type Block } from '../ui/Blocks';
 import * as I from '../ui/icons';
 import { isOpen } from '../lib/debts';
 import { DebtNotes, DebtRequests, DebtRow, MoneyBetween } from './Debts';
@@ -55,10 +55,23 @@ export function usePeople() {
   return peopleOf(d, so, myUid(), moneyScale());
 }
 
-export default function SocialPage() {
+export default function SocialPage({ only }: { only?: string }) {
   const sync = useSync();
   const so = useSocial();
   useEffect(() => { if (sync.uid) refreshSocial(); }, [sync.uid]);
+  const blocks: Block[] = [
+      { id: 'totals', name: 'Who owes whom', desc: 'People owe you and you owe', node: <MoneyBetween /> },
+      { id: 'lists', name: 'Trips and people', desc: 'Requests, your trips, and everyone you share money with', node: <>
+        <FriendRequests />
+        <DebtRequests />
+        {sync.uid && (so.loading && !so.loadedAt ? <Skeleton rows={3} /> : <TripRow />)}
+        <PeopleList />
+        <DebtNotes />
+      </> }
+    ];
+  // Another screen shows just this one block (added from the block store).
+  if (only) return <>{blocks.find(b => b.id === only)?.node}</>;
+
   return <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
     <ScreenBand />
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -68,16 +81,7 @@ export default function SocialPage() {
     </div>
     {sync.uid && <VerifyBanner />}
     {so.error && sync.uid && <div role="alert" style={{ background: 'var(--color-accent-100)', color: 'var(--color-accent-900)', borderRadius: 14, padding: '10px 12px', fontSize: 13 }}>{so.error}</div>}
-    <Blocks page="social" title="Friends & trips" gap={12} blocks={[
-      { id: 'totals', name: 'Who owes whom', desc: 'People owe you and you owe', node: <MoneyBetween /> },
-      { id: 'lists', name: 'Trips and people', desc: 'Requests, your trips, and everyone you share money with', node: <>
-        <FriendRequests />
-        <DebtRequests />
-        {sync.uid && (so.loading && !so.loadedAt ? <Skeleton rows={3} /> : <TripRow />)}
-        <PeopleList />
-        <DebtNotes />
-      </> }
-    ]} />
+    <Blocks page="social" title="Friends & trips" gap={12} blocks={blocks} />
   </div>;
 }
 

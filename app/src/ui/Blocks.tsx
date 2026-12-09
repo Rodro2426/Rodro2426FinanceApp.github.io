@@ -1,7 +1,8 @@
 // Edit layout: any main page is a list of blocks. In edit mode each block gets an invisible box with a handle, arrows and a
 // remove button; the block's own design never changes. The order and hidden blocks are saved in settings (so they sync).
-import { useRef, useState, type ReactNode } from 'react';
-import { setData, useApp } from '../lib/store';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { getState, setData, setUI, useApp } from '../lib/store';
+import { foreignBlocks } from './blockCatalog';
 import * as I from './icons';
 
 export interface Block { id: string; name: string; node: ReactNode; /** Shown in the hidden list. */ desc?: string }
@@ -25,9 +26,14 @@ export const saveLayout = (page: string, l: Layout | undefined) => setData(x => 
 
 const round: React.CSSProperties = { width: 40, height: 40, borderRadius: 999, border: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' };
 
-export function Blocks({ page, title, blocks, gap = 14, footer, extras, onEdit }: { page: string; title: string; blocks: Block[]; gap?: number; /** Shown after the blocks (not movable), e.g. Add buttons. */ footer?: ReactNode; /** Optional blocks, hidden until added. */ extras?: string[]; /** Edit layout opens this instead of editing in place (Home's catalog). */ onEdit?: () => void }) {
-  const { data: d } = useApp();
-  const [editing, setEditing] = useState(false);
+export function Blocks({ page, title, blocks: own, gap = 14, footer, extras: ownExtras = [] }: { page: string; title: string; blocks: Block[]; gap?: number; /** Shown after the blocks (not movable), e.g. Add buttons. */ footer?: ReactNode; /** Optional blocks, hidden until added. */ extras?: string[] }) {
+  const { data: d, ui } = useApp();
+  // Every other screen's blocks can be added here from the block store; they stay hidden until then.
+  const more = foreignBlocks(page), blocks = [...own, ...more], extras = [...ownExtras, ...more.map(b => b.id)];
+  // Moving and hiding in place is opened from the store, and ends when you leave the screen.
+  const editing = ui.editLayout === page;
+  const setEditing = (on: boolean) => setUI({ editLayout: on ? page : undefined });
+  useEffect(() => () => { if (getState().ui.editLayout === page) setUI({ editLayout: undefined }); }, [page]);
   const [drag, setDrag] = useState<string | null>(null);
   const refs = useRef(new Map<string, HTMLDivElement>());
   const ids = blocks.map(b => b.id);
@@ -70,9 +76,9 @@ export function Blocks({ page, title, blocks, gap = 14, footer, extras, onEdit }
     <div className="blocks-grid" style={{ display: 'flex', flexDirection: 'column', gap }}>
       {shown.map(id => <div key={id} style={{ display: 'flex', flexDirection: 'column', gap }}>{byId.get(id)!.node}</div>)}
       {footer && <div className="span-all" style={{ display: 'flex', flexDirection: 'column', gap }}>{footer}</div>}
-      <button onClick={() => (onEdit ? onEdit() : setEditing(true))} className="hv-n200 span-all" style={{ alignSelf: 'center', marginTop: 6, height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
-        Edit layout
+      <button onClick={() => setUI({ page: `blocks:${page}` })} className="hv-n200 span-all" style={{ alignSelf: 'center', marginTop: 6, height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <LayoutIcon />
+        Layout
       </button>
     </div>
   );
@@ -114,10 +120,10 @@ export function Blocks({ page, title, blocks, gap = 14, footer, extras, onEdit }
         );
       })}
 
-      {hidden.length > 0 && (
+      {hidden.some(id => !extras.includes(id)) && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 6 }}>
           <span style={{ padding: '0 4px', fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--color-neutral-700)' }}>Hidden blocks</span>
-          {hidden.map(id => {
+          {hidden.filter(id => !extras.includes(id)).map(id => {
             const b = byId.get(id)!;
             return (
               <div key={id} style={{ borderRadius: 24, border: '2px dashed var(--color-neutral-300)', padding: '10px 10px 10px 16px', display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -137,6 +143,9 @@ export function Blocks({ page, title, blocks, gap = 14, footer, extras, onEdit }
     </div>
   );
 }
+
+/** Four tiles with a plus: the block store. */
+export const LayoutIcon = ({ size = 15 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><path d="M16.5 13.5v6M13.5 16.5h6" /></svg>;
 
 /** A section title with a little arrow that folds the section; the fold is remembered (and synced). */
 export function useFolded() {

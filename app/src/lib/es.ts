@@ -1455,6 +1455,29 @@ This erases your accounts, pockets, income, bills and transactions on this phone
 Erase and start the setup|Borrar y empezar la configuración
 Start over with the setup|Empezar de nuevo con la configuración
 Start over|Empezar de nuevo
+Layout|Diseño
+Blocks|Bloques
+Adding to|Agregando a
+Screen to add blocks to|Pantalla a la que agregas bloques
+Blocks by screen|Bloques por pantalla
+Home screen|Inicio
+Move or hide|Mover u ocultar
+The blocks you have now|Los bloques que ya tienes
+Back to the original layout|Volver al diseño original
+On Home screen|En Inicio
+On Accounts|En Cuentas
+On Budget|En Presupuesto
+On Insights|En Análisis
+On Friends|En Amigos
+Also on Home screen|También en Inicio
+Income split|Reparto del ingreso
+Nothing to show right now|Por ahora no hay nada que mostrar
+Without pockets|Sin bolsillos
+What the pockets take from your month|Lo que los bolsillos toman de tu mes
+Stocks, CDTs and funds|Acciones, CDTs y fondos
+Your categories, reports and payments|Tus categorías, reportes y pagos
+This week against your plan|Esta semana contra tu plan
+Spending so far against last week|Lo gastado hasta ahora contra la semana pasada
 Add a bank account to have your pay arrive on its own. Until then, Pockets reminds you on payday.|Agrega una cuenta para que tu pago llegue solo. Mientras tanto, Pockets te avisa el día de pago.
 If it's different each month, you can change it when each month starts.|Si cada mes es distinto, puedes cambiarlo cuando empiece cada mes.
 Add the Shortcut|Agrega el atajo
@@ -3301,6 +3324,7 @@ Move {0} up|Subir {0}
 Move {0} down|Bajar {0}
 Hide {0}|Ocultar {0}
 Remove {0}|Quitar {0}
+{0} blocks|{0} bloques
 Overdue {0}|Vencido {0}
 US${0} at {1}{2}|US${0} a {1}{2}
 {0} paid {1} {2}|{0} le pagó {2} a {1}

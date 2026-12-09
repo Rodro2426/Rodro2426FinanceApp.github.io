@@ -1,6 +1,6 @@
 import { ScreenBand } from '../ui/ScreenBand';
 import { useState, type ReactNode } from 'react';
-import { Blocks } from '../ui/Blocks';
+import { Blocks, type Block } from '../ui/Blocks';
 import { useApp, openSheet, setUI } from '../lib/store';
 import { HUES, LINE, ink, mid, tint } from '../lib/constants';
 import { allStats, catOf, ctxOf, fmt, monthExpenses, pctOf, plural, myExpenses } from '../lib/derive';
@@ -13,7 +13,7 @@ import * as I from '../ui/icons';
 import { REPORTS, ReportIcon } from './Reports';
 import { DaySummary } from '../ui/DaySummary';
 
-export default function Insights() {
+export default function Insights({ only }: { only?: string }) {
   const { data: d } = useApp();
   const c = ctxOf(d);
   const all = allStats(d, c);
@@ -55,12 +55,7 @@ export default function Insights() {
     </button>
   );
 
-  return (
-    <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <ScreenBand />
-      <div style={{ padding: '4px 4px 0', fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Insights</div>
-
-      <Blocks page="insights" title="Insights" blocks={[
+  const blocks: Block[] = [
         ...(best && goal0 ? [{ id: 'tip', name: 'Savings tip', desc: 'Move leftovers to a goal', node: (
 
         <div style={{ background: 'var(--tip-bg)', borderRadius: 24, padding: 18, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
@@ -142,7 +137,16 @@ export default function Insights() {
         <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{weekSpent <= lastWeek ? `${fmt(lastWeek - weekSpent)} less than last week so far.` : `${fmt(weekSpent - lastWeek)} more than last week.`}</span>
       </div>
       </> },
-      ]} />
+      ];
+  // Another screen shows just this one block (added from the block store).
+  if (only) return <>{blocks.find(b => b.id === only)?.node}</>;
+
+  return (
+    <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <ScreenBand />
+      <div style={{ padding: '4px 4px 0', fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Insights</div>
+
+      <Blocks page="insights" title="Insights" blocks={blocks} />
     </div>
   );
 }

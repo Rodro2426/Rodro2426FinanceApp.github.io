@@ -13,7 +13,7 @@ import { billRows } from '../lib/bills';
 import { BillBadge, Fill, ExpRow, ListCard, SectionHead, expView } from '../ui/bits';
 import * as I from '../ui/icons';
 import { netWorth } from '../lib/networth';
-import { Blocks } from '../ui/Blocks';
+import { Blocks, type Block } from '../ui/Blocks';
 import { RollingMoney, useSettled } from '../ui/RollingMoney';
 import { SwipeRow } from '../ui/SwipeRow';
 import { useDesk } from '../ui/Desk';
@@ -24,7 +24,8 @@ import { bandOf } from '../lib/band';
 import { freeMode, freeView, homeMode } from '../lib/free';
 import { byDay } from '../lib/homeBoxes';
 import { BOX_IDS, HOME_BOXES } from '../ui/HomeBoxes';
-import { arrange } from '../ui/Blocks';
+import { arrange, LayoutIcon } from '../ui/Blocks';
+import { foreignBlocks } from '../ui/blockCatalog';
 
 const C = 100.53; // ring circumference (r=16)
 
@@ -35,7 +36,7 @@ const SAFE_TONES = {
   red: { key: 'red', bg: 'var(--color-accent-100)', label: 'var(--color-accent-800)', amount: 'var(--color-accent-900)', bar: 'var(--color-accent)' }
 };
 
-export default function Home({ live }: { live?: boolean }) {
+export default function Home({ live, only }: { live?: boolean; only?: string }) {
   const { data: d, ui } = useApp();
   const c = ctxOf(d);
   const all = liveStats(d, c);
@@ -157,10 +158,13 @@ export default function Home({ live }: { live?: boolean }) {
       </ListCard>
   );
 
-  if (desk) {
+  if (desk && !only) {
     // "Tu semana": the week as a short report, top to bottom (see .impeccable/surfaces/app-src-ui-desk-tsx.md).
     const hidden = d.settings.layouts?.home?.hidden ?? [];
-    const deskBoxes = arrange(['pockets', 'friends', 'coming', 'recent', ...BOX_IDS], d.settings.layouts?.home, BOX_IDS).shown.flatMap(id => HOME_BOXES.filter(b => b.id === id));
+    // Boxes from the catalog and blocks from other screens, in your order (the four basics have their own places here).
+    const more = foreignBlocks('home'), moreIds = more.map(b => b.id);
+    const deskBoxes = arrange(['pockets', 'friends', 'coming', 'recent', ...BOX_IDS, ...moreIds], d.settings.layouts?.home, [...BOX_IDS, ...moreIds]).shown
+      .flatMap(id => [...HOME_BOXES.filter(b => b.id === id).map(b => ({ id, node: <b.C /> })), ...more.filter(b => b.id === id)]);
     const safe = fv ? (view === 'day'
       ? { tone: fvToday!.tone, title: 'Free today', left: fv.today.left, budget: fv.today.budget, spent: fv.today.spent, sub: fvTodaySub! }
       : view === 'week' ? { tone: fvWeek!.tone, title: 'Free this week', left: fv.week.left, budget: fv.week.budget, spent: fv.week.spent, sub: fvWeekSub! }
@@ -241,11 +245,37 @@ export default function Home({ live }: { live?: boolean }) {
 
         {!hidden.includes('friends') && <DeskFriends />}
         {/* Boxes added from the catalog, two by two. */}
-        {deskBoxes.length > 0 && <div className="dh-two">{deskBoxes.map(b => <section key={b.id} className="dh-sec"><b.C /></section>)}</div>}
-        <button onClick={() => setUI({ page: 'homeCatalog' })} className="hv-n200" style={{ alignSelf: 'center', height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Edit layout</button>
+        {deskBoxes.length > 0 && <div className="dh-two">{deskBoxes.map(b => <section key={b.id} className="dh-sec">{b.node}</section>)}</div>}
+        <button onClick={() => setUI({ page: 'blocks:home' })} className="hv-n200" style={{ alignSelf: 'center', height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><LayoutIcon />Layout</button>
       </div>
     );
   }
+
+  const blocks: Block[] = [
+        { id: 'pockets', name: 'Your pockets', desc: 'What is left in each pocket', node: <>
+      <SectionHead title={getLang() === 'es' ? 'Bolsillos' : 'Pockets'} right={pocketPage === 0 ? 'Today' : pocketPage === 1 ? `Week ${c.weekNo} (${weekDays(c.weekStart, c.weekEnd)})` : `All of ${monthName(c.month)}`} muted />
+      {all.length > 0 && <Pager label="Pockets" names={['today', 'this week', 'this month']} initial={pocketFace} pinned={pocketFace} onPin={i => pinFace('pockets', i)} onPage={setPocketPage} pages={[
+        <PocketGrid key="d" tour view="day" items={all.map((p, i) => ({ p, left: days[i].left, budget: days[i].allowance, off: !days[i].active ? (days[i].spentToday > 0 ? `Spent ${fmt(days[i].spentToday)} today` : days[i].next ? `Not today · ${dayLabel(days[i].next!.date, c).slice(0, 3)} ${fmt(days[i].next!.amount)}` : 'Not today') : undefined }))} />,
+        <PocketGrid key="w" view="week" items={all.map(p => ({ p, left: p.left, budget: p.budget }))} tour />,
+        <PocketGrid key="m" tour view="month" items={all.map((p, i) => ({ p, left: months[i].left, budget: months[i].budget }))} />
+      ]} />}
+      {all.length === 0 && <EmptyHint text="No pockets yet. Create them in the Budget tab." onClick={() => setUI({ tab: 'budget' })} />}
+
+      </> },
+        { id: 'friends', name: 'Friends & trips', desc: 'Who owes you, what you owe, and shared trips', node: <FriendsHomeCard /> },
+        { id: 'coming', name: 'Coming up', desc: 'Bills due soon', node: <>
+      <SectionHead title="Coming up" right="All payments" onRight={() => setUI({ tab: 'insights' })} />
+      {comingList}
+
+      </> },
+        { id: 'recent', name: 'Recent', desc: 'Latest expenses and income', node: <>
+      <SectionHead title="Recent" right="Search" onRight={() => openSheet({ name: 'search' })} />
+      {recentList}
+      </> },
+        ...HOME_BOXES.map(b => ({ id: b.id, name: b.name, desc: b.desc, node: <b.C /> }))
+      ].filter(b => !(mode !== 'pockets' && b.id === 'pockets'));
+  // Another screen shows just this one block (added from the block store).
+  if (only) return <>{blocks.find(b => b.id === only)?.node}</>;
 
   return (
     <div ref={root} style={{ display: 'flex', flexDirection: 'column', gap: 14, position: 'relative', isolation: 'isolate' }}>
@@ -304,29 +334,7 @@ export default function Home({ live }: { live?: boolean }) {
 
       </div>
 
-      <Blocks page="home" title="Home" blocks={[
-        { id: 'pockets', name: 'Pockets', desc: 'What is left in each pocket', node: <>
-      <SectionHead title={getLang() === 'es' ? 'Bolsillos' : 'Pockets'} right={pocketPage === 0 ? 'Today' : pocketPage === 1 ? `Week ${c.weekNo} (${weekDays(c.weekStart, c.weekEnd)})` : `All of ${monthName(c.month)}`} muted />
-      {all.length > 0 && <Pager label="Pockets" names={['today', 'this week', 'this month']} initial={pocketFace} pinned={pocketFace} onPin={i => pinFace('pockets', i)} onPage={setPocketPage} pages={[
-        <PocketGrid key="d" tour view="day" items={all.map((p, i) => ({ p, left: days[i].left, budget: days[i].allowance, off: !days[i].active ? (days[i].spentToday > 0 ? `Spent ${fmt(days[i].spentToday)} today` : days[i].next ? `Not today · ${dayLabel(days[i].next!.date, c).slice(0, 3)} ${fmt(days[i].next!.amount)}` : 'Not today') : undefined }))} />,
-        <PocketGrid key="w" view="week" items={all.map(p => ({ p, left: p.left, budget: p.budget }))} tour />,
-        <PocketGrid key="m" tour view="month" items={all.map((p, i) => ({ p, left: months[i].left, budget: months[i].budget }))} />
-      ]} />}
-      {all.length === 0 && <EmptyHint text="No pockets yet. Create them in the Budget tab." onClick={() => setUI({ tab: 'budget' })} />}
-
-      </> },
-        { id: 'friends', name: 'Friends & trips', desc: 'Who owes you, what you owe, and shared trips', node: <FriendsHomeCard /> },
-        { id: 'coming', name: 'Coming up', desc: 'Bills due soon', node: <>
-      <SectionHead title="Coming up" right="All payments" onRight={() => setUI({ tab: 'insights' })} />
-      {comingList}
-
-      </> },
-        { id: 'recent', name: 'Recent', desc: 'Latest expenses and income', node: <>
-      <SectionHead title="Recent" right="Search" onRight={() => openSheet({ name: 'search' })} />
-      {recentList}
-      </> },
-        ...HOME_BOXES.map(b => ({ id: b.id, name: b.name, desc: b.desc, node: <b.C /> }))
-      ].filter(b => !(mode !== 'pockets' && b.id === 'pockets'))} extras={BOX_IDS} onEdit={() => setUI({ page: 'homeCatalog' })} />
+      <Blocks page="home" title="Home screen" blocks={blocks} extras={BOX_IDS} />
     </div>
   );
 }

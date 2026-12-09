@@ -15,13 +15,13 @@ import * as I from '../ui/icons';
 import { setData } from '../lib/store';
 import { netWorth, investmentsValue, groupValue } from '../lib/networth';
 import { Toggle } from '../ui/bits';
-import { Blocks, FoldHead, useFolded } from '../ui/Blocks';
+import { Blocks, FoldHead, useFolded, type Block } from '../ui/Blocks';
 import { CardFace, cardInk } from '../ui/CardFace';
 import type { AssetGroup } from '../lib/types';
 import { shortDate, todayISO } from '../lib/dates';
 import { cardDueLabel } from '../lib/cards';
 
-export default function Accounts() {
+export default function Accounts({ only }: { only?: string }) {
   const { data: d } = useApp();
   const nw = netWorth(d), inv = investmentsValue(d);
   const assets = nw.assets, debt = nw.debts;
@@ -41,33 +41,7 @@ export default function Accounts() {
   const hasOpts = inv.total > 0 || inv.stocksCount > 0 || inv.cdtCount > 0 || inv.fundCount > 0 || nw.owedToMe > 0.004 || nw.includeOwed;
   const pos = 'oklch(0.62 0.12 160)', neg = 'oklch(0.9 0.05 25)';
 
-  return (
-    <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <ScreenBand />
-      <div style={{ padding: '4px 4px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-        <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Accounts</span>
-        <div style={{ display: 'flex', gap: 8 }}>
-        <EyeToggle size={38} />
-        <button data-tour="invest" onClick={() => setUI({ page: 'investments' })} aria-label="Investments" className="hv-n200" style={{ width: 38, height: 38, borderRadius: 999, border: 0, background: 'var(--surface)', color: GREEN_TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
-          <I.TrendUp size={17} />
-        </button>
-        <button data-tour="excel" onClick={() => openSheet({ name: 'export', acct: 'all' })} className="hv-n200" style={{ height: 38, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
-          {/* It sits on the cobalt band, so a light mint green (a darker green disappears on the blue). */}
-          <I.Download size={15} color="oklch(0.88 0.15 155)" />
-          Excel
-        </button>
-        </div>
-      </div>
-      <Blocks page="accounts" title="Accounts" footer={<>
-      <button data-tour="add-account" onClick={() => openSheet({ name: 'addAcct' })} className="hv-white" style={{ height: 54, borderRadius: 999, border: '2px dashed var(--color-neutral-400)', background: 'transparent', color: 'var(--color-text)', fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-        <I.Plus size={18} />
-        Add account or card
-      </button>
-      <button onClick={() => openSheet({ name: 'group', id: null })} className="hv-white" style={{ height: 54, marginTop: -4, borderRadius: 999, border: '2px dashed var(--color-neutral-400)', background: 'transparent', color: 'var(--color-text)', fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-        <I.Plus size={18} />
-        Create a group (home, car, other assets)
-      </button>
-      </>} blocks={[
+  const blocks: Block[] = [
         { id: 'networth', name: 'Net worth', desc: 'Total you have and owe', node: <>
       <div onClick={hasOpts ? () => setNwOpen(o => !o) : undefined} style={{ background: 'var(--surface)', borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column', gap: 6, cursor: hasOpts ? 'pointer' : 'default' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -146,7 +120,37 @@ export default function Accounts() {
       {!isFolded('investments') && <InvestmentsCard inv={inv} />}
       </> },
         ...(d.groups ?? []).map(g => ({ id: `group:${g.id}`, name: `${g.emoji} ${g.name}`, desc: 'Your custom group', node: <GroupCard g={g} /> })),
-      ]} />
+      ];
+  // Another screen shows just this one block (added from the block store).
+  if (only) return <>{blocks.find(b => b.id === only)?.node}</>;
+
+  return (
+    <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <ScreenBand />
+      <div style={{ padding: '4px 4px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+        <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Accounts</span>
+        <div style={{ display: 'flex', gap: 8 }}>
+        <EyeToggle size={38} />
+        <button data-tour="invest" onClick={() => setUI({ page: 'investments' })} aria-label="Investments" className="hv-n200" style={{ width: 38, height: 38, borderRadius: 999, border: 0, background: 'var(--surface)', color: GREEN_TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+          <I.TrendUp size={17} />
+        </button>
+        <button data-tour="excel" onClick={() => openSheet({ name: 'export', acct: 'all' })} className="hv-n200" style={{ height: 38, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
+          {/* It sits on the cobalt band, so a light mint green (a darker green disappears on the blue). */}
+          <I.Download size={15} color="oklch(0.88 0.15 155)" />
+          Excel
+        </button>
+        </div>
+      </div>
+      <Blocks page="accounts" title="Accounts" footer={<>
+      <button data-tour="add-account" onClick={() => openSheet({ name: 'addAcct' })} className="hv-white" style={{ height: 54, borderRadius: 999, border: '2px dashed var(--color-neutral-400)', background: 'transparent', color: 'var(--color-text)', fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <I.Plus size={18} />
+        Add account or card
+      </button>
+      <button onClick={() => openSheet({ name: 'group', id: null })} className="hv-white" style={{ height: 54, marginTop: -4, borderRadius: 999, border: '2px dashed var(--color-neutral-400)', background: 'transparent', color: 'var(--color-text)', fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <I.Plus size={18} />
+        Create a group (home, car, other assets)
+      </button>
+      </>} blocks={blocks} />
     </div>
   );
 }

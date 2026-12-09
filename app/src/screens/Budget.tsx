@@ -1,7 +1,7 @@
 import { ScreenBand } from '../ui/ScreenBand';
 import { salaryBills, withIncome } from '../lib/salary';
 import { glyph } from '../ui/PocketIcons';
-import { Blocks } from '../ui/Blocks';
+import { Blocks, type Block } from '../ui/Blocks';
 import { useApp, openSheet, setData, setUI } from '../lib/store';
 import { extraIncomes, monthSummary } from '../lib/plan';
 import { RED, TEXT, glassOn, ink, mid, tint } from '../lib/constants';
@@ -13,7 +13,7 @@ import { freeMode, freeView } from '../lib/free';
 import * as I from '../ui/icons';
 import { AmountField, padText } from '../ui/AmountPad';
 
-export default function Budget() {
+export default function Budget({ only }: { only?: string }) {
   const { data: d } = useApp();
   // The month's weeks: its days ÷ 7 (30 days ≈ 4.29), the same count the plan uses.
   const c = ctxOf(d), weeks = periodsInMonth({}, c.month), cur = curSymbol();
@@ -31,14 +31,7 @@ export default function Budget() {
   const pill = { height: 50, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '0 14px' } as const;
   const chipStyle = { fontSize: 13, fontWeight: 600, background: 'var(--color-neutral-200)', padding: '7px 12px', borderRadius: 999, whiteSpace: 'nowrap' } as const;
 
-  return (
-    <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <ScreenBand />
-      <div style={{ padding: '4px 4px 0', display: 'flex', flexDirection: 'column' }}>
-        <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Budget</span>
-        <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{monthLabel(c.month)}</span>
-      </div>
-      <Blocks page="budget" title="Budget" blocks={[
+  const blocks: Block[] = [
         { id: 'income', name: 'Income', desc: 'Your monthly income', node: <>
       <div data-tour="income" style={{ background: 'var(--surface)', borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
         <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>Monthly income</span>
@@ -145,7 +138,18 @@ export default function Budget() {
         Add savings goal
       </button>
       </> },
-      ].filter(b => !(b.id === 'cover' && mode !== 'pockets'))} />
+      ].filter(b => !(b.id === 'cover' && mode !== 'pockets'));
+  // Another screen shows just this one block (added from the block store).
+  if (only) return <>{blocks.find(b => b.id === only)?.node}</>;
+
+  return (
+    <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <ScreenBand />
+      <div style={{ padding: '4px 4px 0', display: 'flex', flexDirection: 'column' }}>
+        <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Budget</span>
+        <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{monthLabel(c.month)}</span>
+      </div>
+      <Blocks page="budget" title="Budget" blocks={blocks} />
     </div>
   );
 }

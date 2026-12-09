@@ -27,3 +27,28 @@ describe('arrange: optional blocks (Home catalog)', () => {
     expect(arrange(['a', 'b', 'x'], { order: ['x', 'a', 'b'], hidden: [] }, ['x'])).toEqual({ shown: ['x', 'a', 'b'], hidden: [] });
   });
 });
+
+describe('block store', async () => {
+  const { CATALOG, idOn, isShown, foreignBlocks } = await import('./blockCatalog');
+  const e = (src: string, id: string) => CATALOG.find(x => x.src === src && x.id === id)!;
+  const d = (layouts?: Record<string, { order: string[]; hidden: string[] }>) => ({ settings: { layouts } }) as never;
+  it('uses a block’s own id on its screen, Home’s box for a twin, and from:… elsewhere', () => {
+    expect(idOn(e('budget', 'income'), 'budget')).toBe('income');
+    expect(idOn(e('budget', 'income'), 'social')).toBe('from:budget:income');
+    expect(idOn(e('accounts', 'networth'), 'home')).toBe('networth');
+    expect(idOn(e('accounts', 'networth'), 'budget')).toBe('from:home:networth');
+  });
+  it('offers each other block once, never the screen’s own', () => {
+    const ids = foreignBlocks('accounts').map(b => b.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.some(id => id.startsWith('from:accounts:'))).toBe(false);
+    expect(ids).not.toContain('from:home:networth');
+  });
+  it('shows own blocks until hidden and others only once added', () => {
+    expect(isShown(d(), 'budget', 'income')).toBe(true);
+    expect(isShown(d(), 'budget', 'from:social:totals')).toBe(false);
+    expect(isShown(d(), 'home', 'pace')).toBe(false);
+    expect(isShown(d({ budget: { order: ['from:social:totals'], hidden: [] } }), 'budget', 'from:social:totals')).toBe(true);
+    expect(isShown(d({ budget: { order: ['income'], hidden: ['income'] } }), 'budget', 'income')).toBe(false);
+  });
+});
