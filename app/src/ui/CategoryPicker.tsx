@@ -1,6 +1,6 @@
 // Picking a category for a transaction: your last 3 categories, a search box that finds categories and
 // subcategories as you type, and "Create" when nothing matches. Once chosen, it shows as one clear row.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { setData, useApp } from '../lib/store';
 import { catOf, initialOf } from '../lib/derive';
 import { TEXT, ink, tint } from '../lib/constants';
@@ -27,6 +27,8 @@ export function CategoryPicker({ value, onChange, compact }: { value: CatPick; o
   const { data: d } = useApp();
   const [cat, sub] = value;
   const [editing, setEditing] = useState(!cat);
+  // A value set from outside (autofill, undo) shows as chosen, or reopens the search when cleared.
+  useEffect(() => setEditing(!cat), [cat, sub]);
   const [q, setQ] = useState('');
   const [newSub, setNewSub] = useState<string | null>(null);
   const recent = useMemo(() => { const r = recentCats(d.expenses); return r.length ? r : d.cats.slice(0, 3).map(k => [k.name, k.subs[0] || ''] as CatPick); }, [d.expenses, d.cats]);

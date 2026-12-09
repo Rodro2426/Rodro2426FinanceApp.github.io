@@ -10,7 +10,8 @@ export interface Option extends Fill { count: number }
 export interface Learned { key: string; name: string; count: number; lastAmt: number; options: Option[]; pinned: boolean }
 
 export const nameKey = (s: string) => storeKey(s);
-const combo = (f: Fill) => `${f.p}|${f.a}|${f.cat}|${f.sub}`;
+// Two expenses count as the same when name, category, subcategory and tags match; pocket and account come from the latest.
+const combo = (f: Fill) => `${f.cat}|${f.sub}|${[...f.tags].sort().join(',')}`;
 
 /** Every name you've used, most used first, with what it was filed under (most used first). Forgotten names are left out. */
 export function learnedNames(d: Data): Learned[] {
@@ -31,7 +32,7 @@ export function learnedNames(d: Data): Learned[] {
       if (o) o.count++; else opts.set(combo(f), { ...f, count: 1 });
     }
     const pin = st?.pinned?.[key];
-    // Only what you saved the exact same way (pocket, account, category, subcategory) at least twice is learned.
+    // Only what you saved the same way (category, subcategory, tags) at least twice is learned.
     const options = [...opts.values()].filter(o => o.count >= 2).sort((x, y) => y.count - x.count);
     if (!pin && !options.length) return [];
     const count = pin ? es.length : options.reduce((n, o) => n + o.count, 0);

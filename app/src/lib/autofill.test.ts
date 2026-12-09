@@ -28,12 +28,12 @@ describe('autofill', () => {
     expect(matchName(d, 'Almuerzo').choices?.options).toHaveLength(2);
     // Saved once, or a way used only once, isn't learned.
     expect(matchName(d, 'Netflix')).toEqual({});
-    expect(learnedNames(d).find(l => l.key === 'almuerzo')!.count).toBe(4);
+    expect(learnedNames(d).find(l => l.key === 'almuerzo')!.count).toBe(5);
     expect(matchName(d, 'Nada')).toEqual({});
   });
   it('a pinned name always fills its pin; a forgotten one suggests nothing', () => {
     const l = learnedNames(d).find(x => x.key === 'almuerzo')!;
-    const pinned = data(d.expenses, setPinned(d, { ...l, options: l.options.filter(o => o.p === P2) }, true).settings);
+    const pinned = data(d.expenses, setPinned(d, { ...l, options: l.options.filter(o => o.cat === C2) }, true).settings);
     expect(matchName(pinned, 'almuerzo').sure?.options[0].p).toBe(P2);
     const gone = data(d.expenses, setForgot(d, 'uber', true).settings);
     expect(suggest(gone, 'ub').map(x => x.key)).toEqual(['uber eats']);
@@ -52,5 +52,13 @@ describe('autofill', () => {
     expect(suggest(made, 'gim').map(l => l.name)).toEqual(['Gimnasio']);
     const renamed = data([], saveOwn(made, 'Gym', f, 'gimnasio').settings);
     expect(learnedNames(renamed).map(l => l.key)).toEqual(['gym']);
+  });
+  it('a different pocket or account is still the same; different tags are not', () => {
+    const t = data([ex('Wagon', P, C, { a: 'x', tags: ['viaje'] }), ex('Wagon', P2, C, { tags: ['viaje'] }), ex('Wagon', P, C)]);
+    const w = learnedNames(t);
+    expect(w).toHaveLength(1);
+    expect(w[0].count).toBe(2);
+    expect(w[0].options[0].tags).toEqual(['viaje']);
+    expect(matchName(t, 'wagon').sure).toBeTruthy();
   });
 });
