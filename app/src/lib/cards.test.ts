@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import type { Account, Bill, Data, Expense } from './types';
 import { emptyData, sampleData } from './seed';
-import { cardCycle, cardDueFor, cutOnOrAfter, cutOnOrBefore, payAfter, payDayOf, cashbackPct, monthCashback } from './cards';
+import { cardCycle, cardDueFor, cutOnOrAfter, cutOnOrBefore, payAfter, payDayOf, cashbackPct, cashbackOn } from './cards';
 import { cardPayAmount } from './schedule';
 import { neededBy } from './debts';
 
@@ -157,15 +157,15 @@ describe('edge cases', () => {
 });
 
 describe('cashback', () => {
-  const a = { cashback: [{ cat: 'Food & dining', pct: 3 }, { cat: '', pct: 1 }] };
-  it('uses the category rule, else everything else, else 0', () => {
-    expect(cashbackPct(a, 'Food & dining')).toBe(3);
-    expect(cashbackPct(a, 'Shopping')).toBe(1);
-    expect(cashbackPct({ cashback: [{ cat: 'Food & dining', pct: 3 }] }, 'Shopping')).toBe(0);
-    expect(cashbackPct({}, 'Shopping')).toBe(0);
+  it('reads the card %, none when missing or in the old shape', () => {
+    expect(cashbackPct({ cashback: { pct: 1, all: true } })).toBe(1);
+    expect(cashbackPct({})).toBe(0);
+    expect(cashbackPct(undefined)).toBe(0);
+    expect(cashbackPct({ cashback: [{ cat: '', pct: 3 }] as never })).toBe(0);
   });
-  it('adds up a card month', () => {
-    const e = (a: string, date: string, cb?: number) => ({ a, date, cb }) as never;
-    expect(monthCashback({ expenses: [e('v', '2026-12-01', 500), e('v', '2026-12-20', 1000), e('v', '2026-11-30', 700), e('x', '2026-12-02', 9), e('v', '2026-12-03')] }, 'v', '2026-12')).toBe(1500);
+  it('works out the cashback on a price, in whole pesos', () => {
+    expect(cashbackOn(24490, 1)).toBe(245);
+    expect(cashbackOn(50000, 3)).toBe(1500);
+    expect(cashbackOn(50000, 0)).toBe(0);
   });
 });

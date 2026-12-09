@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { bankLook } from '../lib/banks';
 import { glyph } from './PocketIcons';
-import type { Data, Expense } from '../lib/types';
+import type { Account, Data, Expense } from '../lib/types';
 import { LINE, TEXT, ink, isCustomColor, tint } from '../lib/constants';
 import { catOf, curSymbol, fmt, fxText, initialOf, moneyScale, pocketStats, type PocketStats } from '../lib/derive';
 import { relDay, type Ctx } from '../lib/dates';
@@ -149,13 +149,13 @@ export function Segmented<K extends string>({ items, value, onPick, h = 38, mt =
   );
 }
 
-export interface ExpView { key: string; initial: string; photoBg: string; tint: string; ink: string; note: string; meta: string; amtFmt: string; tagLine: string; amtColor?: string }
+export interface ExpView { key: string; initial: string; photoBg: string; tint: string; ink: string; note: string; meta: string; amtFmt: string; tagLine: string; amtColor?: string; /** Cashback taken off the price, shown under it. */ cbFmt?: string }
 /** `noDay`: leave the date out of the row (the list already shows it above, as Home's Recent does). */
 export function expView(d: Data, e: Expense, c: Ctx, stats?: Map<string, PocketStats>, noDay?: boolean): ExpView {
   const p = stats?.get(e.p) || pocketStats(d, e.p, c), a = d.accounts.find(x => x.id === e.a);
   return {
     key: e.id, initial: p ? p.initial : initialOf(e.note), photoBg: p ? p.photoBg : 'none', tint: tint(p ? p.hue : 0), ink: ink(p ? p.hue : 0), note: e.note,
-    meta: [e.split ? `${catOf(e)[0]} (split)` : catOf(e)[0], p ? (tr(p.name) === tr(catOf(e)[0]) ? '' : p.name) : e.ruleId ? 'Scheduled' : 'No pocket', a && a.name, noDay ? '' : relDay(e.date, c.today), fxText(e.orig) || ''].filter(Boolean).join(' · '), amtFmt: '−' + fmt(e.amt),
+    meta: [e.split ? `${catOf(e)[0]} (split)` : catOf(e)[0], p ? (tr(p.name) === tr(catOf(e)[0]) ? '' : p.name) : e.ruleId ? 'Scheduled' : 'No pocket', a && a.name, noDay ? '' : relDay(e.date, c.today), fxText(e.orig) || ''].filter(Boolean).join(' · '), amtFmt: '−' + fmt(e.amt + (e.cb || 0)), cbFmt: e.cb ? '+ ' + fmt(e.cb) : undefined,
     tagLine: (e.tags || []).map(t => '#' + t).join('  ')
   };
 }
@@ -169,7 +169,10 @@ export function ExpRow({ v, last, size = 40, onClick }: { v: ExpView; last: bool
         <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.meta}</span>
         {v.tagLine && <span className="tagline" style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-accent-700)' }}>{v.tagLine}</span>}
       </div>
-      <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', color: v.amtColor }}>{v.amtFmt}</span>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+        <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', color: v.amtColor }}>{v.amtFmt}</span>
+        {v.cbFmt && <span aria-label={`Cashback ${v.cbFmt}`} style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--money-in)' }}>{v.cbFmt}</span>}
+      </div>
     </div>
   );
 }
@@ -244,3 +247,26 @@ export function Skeleton({ rows = 3 }: { rows?: number }) {
 
 /** Text with a light passing through it, for "Saving…" and other short waits. Works on any text colour. */
 export const Wait = ({ children }: { children: ReactNode }) => <span className="shimmer-text">{children}</span>;
+
+/**
+ * Cashback on an expense paid with a card that has it. `ask`: show the yes/no switch (cards with cashback on some
+ * purchases, and every edit); without it the cashback just applies and the box only says how much.
+ */
+export function CashbackBox({ card, ask, on, onChange, price, cb }: { card: Account; ask: boolean; on: boolean; onChange: (v: boolean) => void; price: number; cb: number }) {
+  const pct = String(card.cashback?.pct ?? 0).replace('.', ',');
+  const result = on && cb > 0 && <span style={{ borderRadius: 14, padding: '10px 12px', background: 'color-mix(in srgb, var(--money-in) 14%, transparent)', fontSize: 13, lineHeight: 1.4 }}>{`You get ${fmt(cb)} back, so it counts as ${fmt(price - cb)}.`}</span>;
+  return (
+    <div style={{ marginTop: 10, background: 'var(--surface)', borderRadius: 20, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {ask ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={{ fontSize: 15, fontWeight: 700 }}>Does this purchase have cashback?</span>
+            <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{card.cashback?.all ? `${card.name} gives ${pct}% back on every purchase` : `${card.name} gives ${pct}% back on some purchases`}</span>
+          </div>
+          <Toggle on={on} onChange={onChange} label="Does this purchase have cashback?" />
+        </div>
+      ) : <span style={{ fontSize: 15, fontWeight: 700 }}>{`Cashback ${pct}%`}</span>}
+      {result}
+    </div>
+  );
+}

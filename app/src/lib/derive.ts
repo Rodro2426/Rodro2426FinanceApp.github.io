@@ -425,7 +425,7 @@ export const weeksLeft = (c: Ctx) => Math.max(1, c.weeks - c.weekNo + 1);
 
 export interface Txn {
   kind: 'expense' | 'payment' | 'income'; id: string; icon: string | null; photoBg: string; ts: number; date: string; note: string; pocket: string;
-  hue: number; tags: string[]; category: string; show: number; effect: number; after: number; fx?: string;
+  hue: number; tags: string[]; category: string; show: number; effect: number; after: number; fx?: string; /** Expense cashback, already taken off `show`. */ cb?: number;
   /** Lending, borrowing or paying back: the debt it belongs to. */ debt?: string;
 }
 /** Every movement on an account, newest first, with the running balance after each one. */
@@ -439,7 +439,7 @@ export function acctTxns(d: Data, id: string): { list: Txn[]; opening: number; c
       return {
         kind: 'expense' as const, id: e.id, icon: p ? (p.photo ? '' : p.emoji || p.name.charAt(0).toUpperCase()) : null,
         photoBg: p && p.photo ? `url(${p.photo})` : 'none', ts: e.ts, date: e.date, note: e.note, pocket: p ? p.name : '',
-        hue: p ? p.hue : a.hue, tags: e.tags || [], category: catOf(e)[0], show: -e.amt, effect: card ? e.amt : -e.amt, after: 0, fx: fxText(e.orig)
+        hue: p ? p.hue : a.hue, tags: e.tags || [], category: catOf(e)[0], show: -e.amt, effect: card ? e.amt : -e.amt, after: 0, fx: fxText(e.orig), cb: e.cb
       };
     }),
     ...(d.incomes || []).filter(t => t.a === id).map(t => ({

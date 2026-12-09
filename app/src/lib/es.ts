@@ -1116,14 +1116,15 @@ e.g. Lunch at Crepes & Waffles|ej. Almuerzo en Crepes & Waffles
 Categories|Categorías
 Category|Categoría
 This card gives cashback|Esta tarjeta da cashback
-It gives back a % of what you buy. When you add an expense with it, we ask if that purchase had cashback.|Te devuelve un % de lo que compras. Al registrar un gasto con ella te preguntamos si esa compra tuvo cashback.
-On which purchases|En qué compras
-Everything else|Todo lo demás
+It gives back a % of what you buy.|Te devuelve un % de lo que compras.
+Every purchase|Todas las compras
+Some purchases|Algunas compras
 Cashback %|% de cashback
-Add category|Agregar categoría
-"Everything else" covers the categories not listed. Leave it out if the card only gives cashback on those.|"Todo lo demás" cubre las categorías que no están en la lista. Quítalo si la tarjeta solo da cashback en esas.
+% back|% de cashback
+Taken off every expense you add with this card.|Se descuenta de cada gasto que registres con esta tarjeta.
+When you add an expense with this card, we ask if it had cashback.|Al registrar un gasto con esta tarjeta te preguntamos si tuvo cashback.
+The cashback is taken off the purchase price.|El cashback se resta del precio de la compra.
 Does this purchase have cashback?|¿Esta compra tiene cashback?
-Other %|Otro %
 Use one category|Usar una categoría
 Split into categories|Dividir en categorías
 Part|Parte
@@ -2570,8 +2571,9 @@ Save and add another|Guardar y agregar otra
 `;
 
 export const ES_PATTERNS = `
-{0} gives cashback on some purchases|{0} da cashback en algunas compras
-You get {0} back. That makes {1} of cashback this month on {2}.|Te devuelven {0}. Con esto llevas {1} de cashback este mes en {2}.
+{0} gives {1}% back on every purchase|{0} te devuelve {1}% en todas las compras
+{0} gives {1}% back on some purchases|{0} te devuelve {1}% en algunas compras
+You get {0} back, so it counts as {1}.|Te devuelven {0}, así que cuenta como {1}.
 + Another account at {0}|+ Otra cuenta en {0}
 {0} goes to your fixed bills|{0} se van en tus gastos fijos
 Left to save: {0}|Queda para ahorrar: {0}

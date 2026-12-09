@@ -2,7 +2,7 @@
 // is the statement, and it has to be paid by the pay-by day ("fecha límite de pago"). Anything bought after the
 // cutoff belongs to the next statement, so it isn't due yet.
 import type { Account, Data } from './types';
-import { acctTxns } from './derive';
+import { acctTxns, roundAmt } from './derive';
 import { daysInMonth, shortDate } from './dates';
 import { parseShortDate } from './schedule';
 
@@ -82,11 +82,7 @@ export function cardDueLabel(d: Data, a: Account, today: string): string {
   return due ? shortDate(due) : a.due || '';
 }
 
-/** The cashback % a card gives for an expense category: its rule for that category, else its "everything else" rule, else 0. */
-export function cashbackPct(a: Pick<Account, 'cashback'>, cat: string): number {
-  const r = a.cashback ?? [];
-  return (r.find(x => x.cat && x.cat === cat) ?? r.find(x => !x.cat))?.pct ?? 0;
-}
-/** Cashback earned on a card in a month ("YYYY-MM"), from the expenses marked with it. */
-export const monthCashback = (d: Pick<Data, 'expenses'>, acct: string, month: string) =>
-  cents(d.expenses.reduce((s, e) => s + (e.a === acct && e.date.startsWith(month) ? e.cb || 0 : 0), 0));
+/** The cashback % a card gives (0 when it has none; rules saved in the first version had no single % and count as none). */
+export const cashbackPct = (a?: Pick<Account, 'cashback'>) => a?.cashback?.pct || 0;
+/** The cashback on a price at a %, in the app's money units (whole pesos in COP). */
+export const cashbackOn = (price: number, pct: number) => roundAmt((price * pct) / 100);

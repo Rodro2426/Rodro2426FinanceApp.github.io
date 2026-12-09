@@ -6,10 +6,11 @@ import { useApp, setData, setUI, flash, getState } from '../lib/store';
 import { HUES, TEXT, ink, tint } from '../lib/constants';
 import { catOf, chargeAccount, fmt, incomeMoves, num, roundAmt } from '../lib/derive';
 import type { Sheet } from '../lib/types';
-import { BigAmount, FieldLabel, GhostDanger, PickChip, textInput } from '../ui/bits';
+import { BigAmount, CashbackBox, FieldLabel, GhostDanger, PickChip, textInput } from '../ui/bits';
 import { SheetFrame } from './Sheet';
 import { deleteIncome, editIncomeAmount } from '../lib/plan';
 import { incCatOf } from '../lib/reports';
+import { cashbackOn, cashbackPct } from '../lib/cards';
 
 /**
  * Deletes an expense or income and gives the account back what it moved; an income also takes back what it
@@ -41,7 +42,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
   const inc = kind === 'income' ? d.incomes.find(x => x.id === id) : undefined;
   const t = e || inc;
 
-  const [amt, setAmt] = useState(t ? String(roundAmt(t.amt)) : '');
+  const [amt, setAmt] = useState(t ? String(roundAmt(t.amt + (e?.cb || 0))) : '');
   const [note, setNote] = useState(t?.note ?? '');
   const [date, setDate] = useState(t?.date ?? '');
   const [acct, setAcct] = useState(t?.a ?? '');
@@ -50,6 +51,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
   const [tags, setTags] = useState<string[]>(e?.tags ?? []);
   const [confirmDel, setConfirmDel] = useState(false);
   const [incCat, setIncCat] = useState(inc ? incCatOf(d, inc) : '');
+  const [cbOn, setCbOn] = useState(!!e?.cb);
 
   if (!t) return <SheetFrame title="Transaction"><span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>This transaction no longer exists.</span></SheetFrame>;
   if (inc?.interest) {
@@ -67,6 +69,9 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
   const splitTotal = linked.reduce((a, m) => a + m.amt, 0);
   const splitNames = linked.map(m => d.pockets.find(p => p.id === m.to)?.name).filter(Boolean).join(', ');
   const v = num(amt);
+  // Cashback: the card's % on the price (an expense marked before keeps its amount while the price and card stay the same).
+  const payA = d.accounts.find(a => a.id === acct), cbPct = cashbackPct(payA);
+  const cb = !e || !cbOn ? 0 : e.cb && acct === e.a && roundAmt(v) === roundAmt(e.amt + e.cb) ? e.cb : cashbackOn(v, cbPct);
   const cant = !(v > 0) || !date || !d.accounts.some(a => a.id === acct);
   const tagHue = (x: string) => HUES[Math.max(0, d.tags.indexOf(x)) % HUES.length];
 
@@ -76,11 +81,11 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
     if (e) {
       setData(x => {
         // Undo the old charge, then apply the new one (handles account changes too).
-        const accounts = chargeAccount(chargeAccount(x.accounts, e.a, -e.amt), acct, val);
+        const accounts = chargeAccount(chargeAccount(x.accounts, e.a, -e.amt), acct, val - cb);
         // An Apple Pay purchase renamed by hand: remember the name for that store's next purchases.
         // The store's earlier purchases that still have the automatic name get the new name too.
         const settings = learnStoreName(x, e, note);
-        const edited = x.expenses.map(y => (y.id === e.id ? { ...y, amt: val, note: note.trim() || y.note, date, a: acct, p: pocket, cat, sub, tags, orig: val === roundAmt(y.amt) ? y.orig : undefined } : y));
+        const edited = x.expenses.map(y => (y.id === e.id ? { ...y, amt: val - cb, cb: cb || undefined, note: note.trim() || y.note, date, a: acct, p: pocket, cat, sub, tags, orig: val === roundAmt(y.amt + (y.cb || 0)) ? y.orig : undefined } : y));
         const before = e.store ? x.settings.quickAdd?.names?.[storeKey(e.store)] : undefined;
         return { accounts, expenses: settings ? renameStorePurchases(edited, e, note, before) : edited, ...(settings ? { settings } : {}) };
       });
@@ -132,6 +137,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
             </button>
           ))}
         </div>
+        {e && payA && (cbPct > 0 || !!e.cb) && <CashbackBox card={payA} ask on={cbOn} onChange={setCbOn} price={v} cb={cb} />}
 
         {e && <>
           {d.tags.length > 0 && <>
