@@ -396,7 +396,7 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
         )}
         <FieldLabel m="14px 4px 6px">Name of the transaction</FieldLabel>
         <input placeholder="e.g. Lunch at Crepes & Waffles" aria-label="Name of the transaction" value={note} onChange={e => { setNote(e.target.value); setChoice(null); }}
-          onFocus={() => setNameFocus(true)} onBlur={() => { setNameFocus(false); nameDone(); }} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} autoComplete="off" style={textInput} />
+          onFocus={() => setNameFocus(true)} onBlur={e => { const el = e.currentTarget; setTimeout(() => { if (document.activeElement !== el) { setNameFocus(false); nameDone(); } }, 250); }} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} autoComplete="off" style={textInput} />
         {nameFocus && !split && <NameSuggestions d={d} all={all} items={suggest(d, note).filter(l => !(filled?.key === l.key && nameKey(note) === l.key))}
           onPick={l => { setNote(l.name); (document.activeElement as HTMLElement | null)?.blur(); nameDone(l.name); }} />}
         {!nameFocus && lastAmt !== undefined && lastAmt > 0 && <button onClick={() => setAmt(String(lastAmt))} style={{ alignSelf: 'flex-start', margin: '8px 4px 0', padding: 0, border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>

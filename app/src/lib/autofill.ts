@@ -1,5 +1,5 @@
 // Autofill: typing an expense's name fills its pocket, category, account and tags from the expenses you already logged
-// with that name. Nothing is saved per name: your history is the memory. Only what you pin or ask to forget is kept
+// with that name, once the same name was saved the same way twice. Nothing is saved per name: your history is the memory. Only what you pin or ask to forget is kept
 // (settings.autofill), so the list never fills up with every word you type.
 import type { Data, Expense } from './types';
 import { storeKey } from './quickadd';
@@ -23,7 +23,7 @@ export function learnedNames(d: Data): Learned[] {
     if (!k || forgot.has(k)) continue;
     (by.get(k) ?? by.set(k, []).get(k)!).push(e);
   }
-  return [...by].map(([key, es]) => {
+  return [...by].flatMap(([key, es]) => {
     const opts = new Map<string, Option>();
     for (const e of es) {
       const f: Fill = { p: e.p, a: e.a, cat: e.cat, sub: e.sub || '', tags: e.tags ?? [] };
@@ -31,11 +31,14 @@ export function learnedNames(d: Data): Learned[] {
       if (o) o.count++; else opts.set(combo(f), { ...f, count: 1 });
     }
     const pin = st?.pinned?.[key];
-    const options = [...opts.values()].sort((x, y) => y.count - x.count);
+    // Only what you saved the exact same way (pocket, account, category, subcategory) at least twice is learned.
+    const options = [...opts.values()].filter(o => o.count >= 2).sort((x, y) => y.count - x.count);
+    if (!pin && !options.length) return [];
+    const count = pin ? es.length : options.reduce((n, o) => n + o.count, 0);
     // Shown in the spelling you use most ("Uber", not the one-off "uber"); a tie goes to the latest.
     const spell = new Map<string, number>(); es.forEach(e => spell.set(e.note.trim(), (spell.get(e.note.trim()) ?? 0) + 1));
     const name = [...spell].reduce((b, x) => (x[1] > b[1] ? x : b))[0];
-    return { key, name: st?.pinned?.[key]?.name ?? name, count: es.length, lastAmt: es[0].amt + (es[0].cb ?? 0), options: pin ? [{ ...pin, count: es.length }] : options, pinned: !!pin };
+    return [{ key, name: st?.pinned?.[key]?.name ?? name, count, lastAmt: es[0].amt + (es[0].cb ?? 0), options: pin ? [{ ...pin, count }] : options, pinned: !!pin }];
   }).concat(Object.entries(st?.pinned ?? {}).filter(([k]) => !by.has(k) && !forgot.has(k)).map(([key, pin]) => (
     // Made by hand in the autofill page, with no expense yet.
     { key, name: pin.name ?? key, count: 0, lastAmt: 0, options: [{ ...pin, count: 0 }], pinned: true }

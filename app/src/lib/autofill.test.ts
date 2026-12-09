@@ -11,7 +11,7 @@ const ex = (note: string, p = P, cat = C, extra: Partial<Expense> = {}): Expense
 const data = (expenses: Expense[], settings: Partial<Data['settings']> = {}): Data => ({ ...base, expenses, settings: { ...base.settings, ...settings } });
 
 describe('autofill', () => {
-  const d = data([ex('Uber'), ex('Uber'), ex('uber '), ex('UBER 123'), ex('Uber Eats', P2, C2), ex('Almuerzo'), ex('Almuerzo', P2, C2), ex('Netflix')]);
+  const d = data([ex('Uber'), ex('Uber'), ex('uber '), ex('UBER 123'), ex('Uber Eats', P2, C2), ex('Uber Eats', P2, C2), ex('Almuerzo'), ex('Almuerzo'), ex('Almuerzo', P2, C2), ex('Almuerzo', P2, C2), ex('Almuerzo', P2, C), ex('Netflix')]);
   it('treats spelling variants as one name and counts them', () => {
     const u = learnedNames(d).find(l => l.key === 'uber')!;
     expect(u.count).toBe(4);
@@ -26,7 +26,9 @@ describe('autofill', () => {
   it('fills alone only when a name was always filed the same way at least twice', () => {
     expect(matchName(d, 'Uber').sure?.options[0].p).toBe(P);
     expect(matchName(d, 'Almuerzo').choices?.options).toHaveLength(2);
-    expect(matchName(d, 'Netflix').choices).toBeTruthy();
+    // Saved once, or a way used only once, isn't learned.
+    expect(matchName(d, 'Netflix')).toEqual({});
+    expect(learnedNames(d).find(l => l.key === 'almuerzo')!.count).toBe(4);
     expect(matchName(d, 'Nada')).toEqual({});
   });
   it('a pinned name always fills its pin; a forgotten one suggests nothing', () => {

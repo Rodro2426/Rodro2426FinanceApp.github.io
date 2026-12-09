@@ -26,13 +26,14 @@ function Dot({ all, o }: { all: St[]; o: Option }) {
 const card: React.CSSProperties = { background: 'var(--surface)', borderRadius: 18, overflow: 'hidden', marginTop: 6, boxShadow: '0 8px 24px rgba(20,20,60,.10)' };
 const row: React.CSSProperties = { width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', border: 0, background: 'transparent', color: TEXT, cursor: 'pointer', textAlign: 'left', font: 'inherit' };
 
-/** Names you've used that start with what's typed. Pressing keeps the field focused so the tap lands. */
+/** Names you've used that start with what's typed. Mouse-down keeps the field focused on a computer; on iPhone a
+ * prevented pointer-down cancels the tap, so the form instead waits a moment before hiding this list on blur. */
 export function NameSuggestions({ d, all, items, onPick }: { d: Data; all: St[]; items: Learned[]; onPick: (l: Learned) => void }) {
   if (!items.length) return null;
   return (
     <div role="listbox" aria-label="Names you've used" style={card}>
       {items.map((l, i) => (
-        <button key={l.key} role="option" aria-selected={false} onPointerDown={e => e.preventDefault()} onClick={() => onPick(l)} className="hv-n100"
+        <button key={l.key} role="option" aria-selected={false} onMouseDown={e => e.preventDefault()} onClick={() => onPick(l)} className="hv-n100"
           style={{ ...row, borderTop: i ? '1px solid var(--color-neutral-200)' : 0 }}>
           <Dot all={all} o={l.options[0]} />
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
