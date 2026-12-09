@@ -51,7 +51,7 @@ async function openApp({ url = 'http://localhost:5199/', size = 'phone', theme =
  *   page:investments | page:social | page:<any ui.page value>
  *   sheet:<name>  e.g. sheet:add, sheet:settings, sheet:editPocket (id null), sheet:schedule (id null)
  *   sheet:<name>:<id>  e.g. sheet:pocket:groc, sheet:acct:<accountId>
- *   setup:<step>  the first-time setup at hello | currency | account | card | income | bills | pockets | split | done
+ *   setup:<step>  the first-time setup at hello | currency | account | card | income | pockets | bills | cats | split | done
  */
 async function go(page, where) {
   const [kind, name, id] = where.split(':');

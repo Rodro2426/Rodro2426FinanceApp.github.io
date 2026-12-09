@@ -10,7 +10,9 @@ import { pickPhoto } from '../lib/photo';
 import { findLogo, siteHost } from '../lib/logo';
 import { ctxOf, fmt, monthPlanOf, num, periodsInMonth, sliderStep } from '../lib/derive';
 import { daysInMonth, monthName } from '../lib/dates';
-import { BILLS, bankLogo, banksFor, makeAccount, makeCard, makeIncome, suggestPockets, weeklyOf, type BillGroup } from '../lib/setup';
+import { BILLS, CAT_IDEAS, TAG_IDEAS, bankLogo, banksFor, catInUse, makeAccount, makeCard, makeIncome, subInUse, suggestPockets, toggleCat, toggleSub, weeklyOf, type BillGroup } from '../lib/setup';
+import { cleanTag, tagUses } from '../lib/tags';
+import { catHue } from '../ui/CategoryPicker';
 import type { Pocket, ScheduleKind } from '../lib/types';
 import { SheetHost } from '../sheets/Sheet';
 import { EditPocketSheet } from '../sheets/PocketSheets';
@@ -23,8 +25,8 @@ import { glyph } from '../ui/PocketIcons';
 import { tr } from '../lib/i18n';
 import { Big, Btn, Kicker, Slide } from './MonthChange';
 
-type Step = 'hello' | 'currency' | 'account' | 'card' | 'income' | 'bills' | 'pockets' | 'split' | 'done';
-const STEPS: Step[] = ['hello', 'currency', 'account', 'card', 'income', 'pockets', 'bills', 'split', 'done'];
+type Step = 'hello' | 'currency' | 'account' | 'card' | 'income' | 'bills' | 'pockets' | 'cats' | 'split' | 'done';
+const STEPS: Step[] = ['hello', 'currency', 'account', 'card', 'income', 'pockets', 'bills', 'cats', 'split', 'done'];
 
 const INK = '#f2efea', SOFT = '#a9a49e', MINT = '#8ea6ff', DEEP = '#0b1440', RED = '#ef8a8a';
 const COBALT = 'radial-gradient(120% 80% at 20% 10%, #2f4fe0 0%, #0b1440 55%, #070b1a 100%)';
@@ -38,6 +40,7 @@ const SLIDE_BG: Record<Step, string> = {
   income: PURPLE,
   bills: 'radial-gradient(120% 70% at 70% 10%, #6b5a2a 0%, #2a2414 50%, #070b1a 100%)',
   pockets: 'radial-gradient(120% 80% at 20% 15%, #7a68b8 0%, #2a2346 55%, #070b1a 100%)',
+  cats: 'radial-gradient(120% 70% at 25% 10%, #1f6070 0%, #10303a 50%, #070b1a 100%)',
   split: 'radial-gradient(120% 70% at 85% 0%, #2f4fe0 0%, #0b1440 50%, #070b1a 100%)',
   done: COBALT
 };
@@ -90,6 +93,7 @@ export default function Setup() {
             {step === 'income' && <IncomeStep onDone={next} />}
             {step === 'bills' && <BillsStep onDone={next} onForm={setForm} />}
             {step === 'pockets' && <PocketsStep onDone={next} onForm={setForm} />}
+            {step === 'cats' && <CatsStep onDone={next} />}
             {step === 'split' && <SplitStep onDone={next} />}
             {step === 'done' && <Done name={name} onFinish={finish} />}
           </div>
@@ -498,6 +502,63 @@ function PocketsStep({ onDone, onForm }: { onDone: () => void; onForm: (open: bo
     {income > 0 && <div role="status" style={{ marginTop: 16, minHeight: 44, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px', textAlign: 'center', fontSize: 14, fontWeight: 700, background: free < 0 ? 'rgba(239,138,138,0.16)' : 'rgba(142,166,255,0.14)', color: free < 0 ? RED : MINT }}>
       {free < 0 ? `Over your income by ${fmt(-free)} a month` : `Left free each month: ${fmt(free)}`}
     </div>}
+    <Gap />
+    <Dock><Btn onClick={onDone}>Continue</Btn></Dock>
+  </>;
+}
+
+/** Categories and hashtags: tap a category to keep it (and see its subcategories), tap it again to drop it; then the
+ *  hashtags you'll use. Changes save as you go. Categories a fixed bill already uses (and Other) always stay. */
+function CatsStep({ onDone }: { onDone: () => void }) {
+  const { data: d } = useApp();
+  const [sel, setSel] = useState<string | null>(() => d.cats[0]?.name ?? null);
+  const [own, setOwn] = useState(false);
+  const has = (n: string) => d.cats.some(k => k.name === n);
+  const names = [...CAT_IDEAS.map(c => c.name), ...d.cats.map(k => k.name).filter(n => !CAT_IDEAS.some(c => c.name === n))];
+  const iconOf = (n: string) => { const i = CAT_IDEAS.find(c => c.name === n)?.icon; return i ? glyph(i) : (tr(n).trim()[0] || '?').toUpperCase(); };
+  const tap = (n: string) => {
+    if (has(n) && sel === n) {
+      if (catInUse(getData(), n)) { flash('Something already uses this category, so it stays'); return; }
+      setData(x => toggleCat(x, n)); setSel(null);
+    } else { if (!has(n)) setData(x => toggleCat(x, n)); setSel(n); }
+  };
+  const addCat = (raw: string) => { const n = raw.trim(); if (!n) return; const found = names.find(x => tr(x).toLowerCase() === n.toLowerCase()); if (found) { if (!has(found)) setData(x => toggleCat(x, found)); setSel(found); } else { setData(x => toggleCat(x, n)); setSel(n); } setOwn(false); };
+  const cat = sel ? d.cats.find(k => k.name === sel) : undefined;
+  const subNames = cat ? [...(CAT_IDEAS.find(c => c.name === cat.name)?.subs ?? []), ...cat.subs].filter((s, i, a) => a.indexOf(s) === i) : [];
+  const tags = [...TAG_IDEAS.map(t => cleanTag(tr(t))), ...d.tags].filter((t, i, a) => t && a.indexOf(t) === i);
+  const flipTag = (t: string) => setData(x => x.tags.includes(t) ? (tagUses(x, t) ? {} : { tags: x.tags.filter(y => y !== t) }) : { tags: [...x.tags, t] });
+  return <>
+    <Kicker>Organize your spending</Kicker>
+    <Big>Where does your money go?</Big>
+    <Sub>Keep only the categories you use, so picking one when you add an expense is quicker.</Sub>
+    <Label>Categories</Label>
+    <div style={ideaGrid}>
+      {names.map(n => {
+        const on = has(n), open = on && sel === n, h = catHue(n);
+        return <button key={n} onClick={() => tap(n)} aria-pressed={on} className="pr97" style={{ position: 'relative', minHeight: 92, padding: '12px 6px 10px', borderRadius: 18, border: 0, cursor: 'pointer', color: INK, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 7,
+          background: on ? 'rgba(142,166,255,0.2)' : 'rgba(255,255,255,0.07)', boxShadow: open ? `inset 0 0 0 2px ${MINT}` : on ? 'inset 0 0 0 1.5px rgba(142,166,255,0.55)' : 'none', transition: 'background .2s, box-shadow .2s' }}>
+          {on && <span aria-hidden="true" style={{ position: 'absolute', top: 6, right: 9, fontSize: 12, fontWeight: 800, color: MINT }}>✓</span>}
+          <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, fontWeight: 800, background: on ? tint(h) : 'rgba(255,255,255,0.08)', color: on ? ink(h) : SOFT, transition: 'background .2s, color .2s' }}>{iconOf(n)}</span>
+          <span style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.2, textAlign: 'center', hyphens: 'auto', color: on ? INK : 'rgba(255,255,255,0.75)' }}>{n}</span>
+        </button>;
+      })}
+      <IdeaTile own icon="+" name="New category" onClick={() => setOwn(o => !o)} />
+    </div>
+    {own && <OwnName placeholder="Name of the category" label="New category" onAdd={addCat} />}
+    {cat && <div style={{ marginTop: 12, padding: 14, borderRadius: 18, background: 'rgba(255,255,255,0.07)' }}>
+      <div style={{ fontSize: 14, fontWeight: 800 }}>{`Subcategories of ${tr(cat.name)}`}</div>
+      <div style={{ fontSize: 12.5, fontWeight: 600, color: SOFT, marginTop: 3 }}>{catInUse(d, cat.name) ? 'Your fixed bills or expenses use this one, so it stays.' : 'Tap the category again to remove it.'}</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+        {subNames.map(s => <Chip key={s} on={cat.subs.includes(s)} onClick={() => { if (cat.subs.includes(s) && (cat.subs.length === 1 || subInUse(getData(), cat.name, s))) { flash('This one stays'); return; } setData(x => toggleSub(x, cat.name, s)); }}>{s}</Chip>)}
+      </div>
+      <OwnName placeholder="Add a subcategory" label="New subcategory" onAdd={n => { if (!cat.subs.some(s => s.toLowerCase() === n.toLowerCase())) setData(x => toggleSub(x, cat.name, n)); }} />
+    </div>}
+    <Label>Hashtags</Label>
+    <span style={{ margin: '0 2px 10px', fontSize: 13.5, fontWeight: 600, lineHeight: 1.45, color: 'rgba(255,255,255,0.75)' }}>A category says what you bought; a hashtag says who with or what for, like everything from one trip. An expense can have several.</span>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+      {tags.map(t => <Chip key={t} on={d.tags.includes(t)} onClick={() => flipTag(t)}><span translate="no">{`#${t}`}</span></Chip>)}
+    </div>
+    <OwnName placeholder="#your-own" label="New hashtag" onAdd={n => { const t = cleanTag(n); if (t) setData(x => (x.tags.includes(t) ? {} : { tags: [...x.tags, t] })); }} />
     <Gap />
     <Dock><Btn onClick={onDone}>Continue</Btn></Dock>
   </>;

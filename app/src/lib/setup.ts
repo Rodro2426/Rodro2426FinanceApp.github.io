@@ -1,9 +1,9 @@
 // The first-time setup (screens/Setup.tsx): suggestions and the pieces of real data each step creates.
 // Everything here is plain data in, data out, so it can be tested without the screen.
 import type { Account, Bill, Data, Pocket } from './types';
-import { ACCT_KIND, HUES } from './constants';
+import { ACCT_KIND, CATS, HUES } from './constants';
 import { tr } from './i18n';
-import { isCOP, moneyScale, roundAmt, uid } from './derive';
+import { catOf, isCOP, moneyScale, roundAmt, uid } from './derive';
 import { addDays, todayISO } from './dates';
 
 /** The banks and money apps people use most in each country (lib/currency.ts COUNTRIES), as [name, website]. Their
@@ -141,4 +141,37 @@ export function makeBills(picks: BillPick[], acct: string, today = todayISO()): 
     id: uid('b'), name: tr(clean(b.name)), kind: b.kind, amt: roundAmt(b.amt), dueDay: Math.min(31, Math.max(1, Math.round(b.day) || 1)),
     hue: hueAt(i + 2), paidMonths: [], acct: acct || undefined, auto: false, start: today, cat: b.cat, sub: b.sub
   }));
+}
+
+/* ---------- Categories and hashtags step ---------- */
+/** Category ideas with our icons: the built-in list plus a few more people often want. */
+export const CAT_IDEAS: { name: string; icon: string; subs: string[] }[] = [
+  ...CATS.map(c => ({ ...c, icon: ({ Groceries: 'pk:cart', 'Food & dining': 'pk:plate', Transport: 'pk:bus', Entertainment: 'pk:ticket', 'Personal care': 'pk:bottle', Health: 'pk:pill', Home: 'pk:home', Shopping: 'pk:shirt', Education: 'pk:book', Financial: 'pk:bank', Other: 'pk:folder' } as Record<string, string>)[c.name] ?? 'pk:folder' })),
+  { name: 'Pets', icon: 'pk:paw', subs: ['Pet food', 'Vet'] },
+  { name: 'Travel', icon: 'pk:plane', subs: ['Flights', 'Hotels'] }
+];
+/** Hashtag ideas (English here; saved in the app's language). */
+export const TAG_IDEAS = ['#friends', '#partner', '#trip', '#work', '#home', '#gifts', '#treat'];
+
+const billCatOf = (b: Bill) => b.cat || (b.kind === 'Bill' ? 'Home' : 'Entertainment');
+const spends = (b: Bill) => b.kind !== 'Income' && b.kind !== 'CardPayment';
+/** A category something already uses (an expense or a fixed bill), or Other, which the app falls back to: it can't be removed here. */
+export const catInUse = (d: Pick<Data, 'expenses' | 'bills'>, name: string) =>
+  name === 'Other' || d.expenses.some(e => catOf(e)[0] === name) || d.bills.some(b => spends(b) && billCatOf(b) === name);
+export const subInUse = (d: Pick<Data, 'expenses' | 'bills'>, cat: string, sub: string) =>
+  d.expenses.some(e => { const [c, s] = catOf(e); return c === cat && s === sub; }) || d.bills.some(b => spends(b) && billCatOf(b) === cat && (b.sub ?? '') === sub);
+
+/** Turns a category on (with its idea's subcategories) or off (unless it's in use). */
+export function toggleCat(d: Pick<Data, 'cats' | 'expenses' | 'bills'>, name: string): Pick<Data, 'cats'> {
+  if (d.cats.some(k => k.name === name)) return { cats: catInUse(d, name) ? d.cats : d.cats.filter(k => k.name !== name) };
+  const idea = CAT_IDEAS.find(c => c.name === name);
+  return { cats: [...d.cats, { name, subs: idea ? [...idea.subs] : ['General'] }] };
+}
+/** Turns a subcategory on or off inside a category (one in use, or the last one, stays). */
+export function toggleSub(d: Pick<Data, 'cats' | 'expenses' | 'bills'>, cat: string, sub: string): Pick<Data, 'cats'> {
+  return { cats: d.cats.map(k => {
+    if (k.name !== cat) return k;
+    if (!k.subs.includes(sub)) return { ...k, subs: [...k.subs, sub] };
+    return k.subs.length > 1 && !subInUse(d, cat, sub) ? { ...k, subs: k.subs.filter(s => s !== sub) } : k;
+  }) };
 }

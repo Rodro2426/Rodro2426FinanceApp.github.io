@@ -1,6 +1,32 @@
 // Spanish for every English text in Pockets, one per line: English|Spanish.
 // Texts with changing parts ({0}, {1}…) are in ES_PATTERNS. Brand, bank and store names stay as they are.
 export const ES_WORDS = `
+Travel|Viajes
+Pet food|Comida de mascota
+Vet|Veterinario
+Hotels|Hoteles
+#friends|#amigos
+#partner|#pareja
+#trip|#viaje
+#work|#trabajo
+#home|#casa
+#gifts|#regalos
+#treat|#antojo
+Organize your spending|Organiza tus gastos
+Where does your money go?|¿En qué se te va la plata?
+Keep only the categories you use, so picking one when you add an expense is quicker.|Deja solo las categorías que usas. Así elegir una al anotar un gasto es más rápido.
+Hashtags|Hashtags
+A category says what you bought; a hashtag says who with or what for, like everything from one trip. An expense can have several.|La categoría dice qué compraste; el hashtag dice con quién o para qué, como todo lo de un viaje. Un gasto puede tener varios.
+Name of the category|Nombre de la categoría
+New category|Nueva categoría
+Add a subcategory|Agrega una subcategoría
+New subcategory|Nueva subcategoría
+#your-own|#el-tuyo
+New hashtag|Nuevo hashtag
+Your fixed bills or expenses use this one, so it stays.|Tus gastos fijos o gastos la usan, así que se queda.
+Tap the category again to remove it.|Toca la categoría otra vez para quitarla.
+Something already uses this category, so it stays|Algo ya usa esta categoría, así que se queda
+This one stays|Esta se queda
 To date|A la fecha
 This is all the money you have today|Esta es toda la plata que tienes hoy
 Change it|Cambiarla
@@ -2851,6 +2877,7 @@ Save it for {0}|Guardarlo para {0}
 Nothing open with {0}. Add a debt when one of you pays for the other.|No hay nada pendiente con {0}. Agrega una deuda cuando uno pague por el otro.
 {0} moves to {1}'s next month|{0} pasa al próximo mes de {1}
 {0} next month · only this once|{0} el próximo mes · solo esta vez
+Subcategories of {0}|Subcategorías de {0}
 {0} a month|{0} al mes
 {0} a week|{0} a la semana
 {0} every 15 days|{0} cada quincena
