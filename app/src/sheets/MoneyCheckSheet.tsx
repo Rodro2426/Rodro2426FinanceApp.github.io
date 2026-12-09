@@ -1,6 +1,6 @@
 // "Do your accounts cover your pockets?" in detail: the pockets' promise, each account, debts, and two what-ifs.
 import { useState } from 'react';
-import { useApp, openSheet } from '../lib/store';
+import { useApp, openSheet, setUI } from '../lib/store';
 import { LINE, RED } from '../lib/constants';
 import { allStats, ctxOf, fmt } from '../lib/derive';
 import { addDays, monthName } from '../lib/dates';
@@ -79,6 +79,7 @@ export function MoneyCheckSheet() {
         </div>
 
         {sum.real > 0.004 && allStats(d, c).some(p => p.left > 0.004) && <button onClick={() => openSheet({ name: 'cover' })} style={{ height: 48, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Cover it with this week's leftovers</button>}
+        <button onClick={() => setUI({ sheet: null, page: 'checkup' })} style={{ height: 48, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Something doesn't add up? Do a check-up</button>
         <span style={{ margin: '0 6px', fontSize: 12, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>The switches only change this screen, to see how it would look. Your plan keeps counting the money you have today.</span>
       </div>
     </SheetFrame>

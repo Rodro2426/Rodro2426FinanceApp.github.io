@@ -2749,9 +2749,149 @@ The payment is in Scheduled, with its reminders.|La cuota está en Programados, 
 Added to Scheduled: it reminds you before each payment|Agregada a Programados: te avisa antes de cada pago
 Paid off 🎉|Pagado 🎉
 Your home|Tu vivienda
+Insights period|Periodo del análisis
+Year|Año
+Your plan|Tu plan
+Spent this week|Gastado esta semana
+Money in and out|Entra y sale
+What came in, went out and is left this month|Lo que entró, salió y queda este mes
+Short|Falta
+No income saved this month yet.|Aún no has guardado ingresos este mes.
+More went out than came in this month.|Este mes salió más de lo que entró.
+Categories against last month|Categorías contra el mes pasado
+= same|= igual
+What we noticed|Lo que notamos
+Short notes with your own numbers|Notas cortas con tus propios números
+Nothing stands out yet. As you add expenses, notes about your habits show up here.|Nada se destaca todavía. A medida que agregues gastos, aquí aparecen notas sobre tus hábitos.
+See those expenses|Ver esos gastos
+Pockets this month|Bolsillos este mes
+Each pocket against the days gone|Cada bolsillo contra los días que van
+going fast|vas rápido
+on time|a tiempo
+room to spare|te sobra
+When you spend|Cuándo gastas
+Days of the month and of the week|Días del mes y de la semana
+Darker means more spent.|Más oscuro, más gasto.
+Where you spend most|Dónde más gastas
+Top places this month|Los lugares top del mes
+Name your expenses (Rappi, Éxito, Uber…) to see your top places here.|Ponle nombre a tus gastos (Rappi, Éxito, Uber…) para ver aquí dónde más gastas.
+Last 6 months|Últimos 6 meses
+In and out, month by month|Entra y sale, mes a mes
+Pockets this week|Bolsillos esta semana
+Month by month|Mes a mes
+Where it went this year|En qué se fue este año
+Nothing spent yet this year.|Aún no has gastado nada este año.
+Spending so far this month, against last month and your plan|Gasto del mes hasta hoy, contra el mes pasado y tu plan
+The same as last week at this point.|Igual que la semana pasada a esta altura.
+Account check-up|Cuadre de cuentas
+If your pockets don't add up, find and fix it|Si tus bolsillos no cuadran, encuentra el error y arréglalo
+Something doesn't add up? Do a check-up|¿Algo no cuadra? Haz un cuadre
+Check my accounts|Cuadrar mis cuentas
+What does your bank say?|¿Qué dice tu banco?
+Open your bank's app and compare each account. If one is different, type what the bank shows.|Abre la app de tu banco y compara cada cuenta. Si alguna es distinta, escribe lo que dice el banco.
+You have no accounts yet.|Aún no tienes cuentas.
+Same|Igual
+Different|Distinto
+What the bank says you owe|Lo que el banco dice que debes
+What the bank says|Lo que dice el banco
+An expense I didn't log|Un gasto que no anoté
+Income I didn't log|Un ingreso que no anoté
+It comes out of a pocket, like any expense|Sale de un bolsillo, como cualquier gasto
+It counts as income this month|Cuenta como ingreso de este mes
+I don't know, just fix the balance|No sé, solo corrige el saldo
+No expense or income, only the number changes|Sin gasto ni ingreso, solo cambia el número
+That's the same. All good.|Es igual. Todo bien.
+No expense saved twice|Ningún gasto guardado dos veces
+Every bill that was due is marked|Todos los recibos vencidos están marcados
+No expense dated in the future|Ningún gasto con fecha futura
+Every expense has a pocket that exists|Todos los gastos tienen un bolsillo que existe
+No amount far bigger than usual|Ningún monto mucho más grande de lo normal
+No income counted twice|Ningún ingreso contado dos veces
+Your accounts cover your pockets|Tus cuentas cubren tus bolsillos
+This expense may be saved twice|Puede que este gasto esté repetido
+Delete one|Borrar uno
+Both are real|Son dos
+I paid it|Ya lo pagué
+Not yet|Todavía no
+An expense has a date in the future|Un gasto tiene fecha en el futuro
+Fix the date|Corregir la fecha
+It's right|Está bien
+An expense is in a pocket that no longer exists|Un gasto está en un bolsillo que ya no existe
+Pick a pocket|Elegir bolsillo
+Leave it|Dejarlo así
+Much bigger than usual. An extra zero?|Mucho más grande de lo normal. ¿Un cero de más?
+Check it|Revisarlo
+Money may be counted twice|Puede haber plata contada dos veces
+Review|Revisar
+Your pockets promise more money than you have|Tus bolsillos prometen más plata de la que tienes
+We checked everything for you|Revisamos todo por ti
+1 thing needs a look. The rest is fine.|1 cosa necesita que la mires. Lo demás está bien.
+Nothing looks wrong.|Nada se ve mal.
+Your pockets add up|Tus bolsillos cuadran
+Finish|Terminar
+Your pockets promise more than your accounts hold. Pick one way to make them match.|Tus bolsillos prometen más de lo que tienen tus cuentas. Elige una forma de cuadrarlos.
+Use this week's leftovers|Usar lo que sobra esta semana
+Give up what's left in some pockets this week. You choose how much from each.|Suelta lo que queda en algunos bolsillos esta semana. Tú eliges cuánto de cada uno.
+Start clean from today|Empezar limpio desde hoy
+See the numbers in detail|Ver los números en detalle
+Everything adds up|Todo cuadra
+Almost there|Ya casi
+Your accounts, your pockets and your bills say the same thing.|Tus cuentas, tus bolsillos y tus recibos dicen lo mismo.
+A few things were left to look at. You can come back to them any time.|Quedaron algunas cosas por revisar. Puedes volver a ellas cuando quieras.
+Come back whenever something feels off: Profile › Account check-up. You don't need to do it every month.|Vuelve cuando sientas que algo no cuadra: Perfil › Cuadre de cuentas. No hace falta hacerlo cada mes.
+A bill|Un recibo
+Skip for now|Saltar por ahora
 `;
 
 export const ES_PATTERNS = `
+Even with every pocket at zero you'd still be {0} short. Check your accounts in step 1, a card balance, or a bill you haven't paid yet.|Aun con todos los bolsillos en cero te faltarían {0}. Revisa tus cuentas en el paso 1, el saldo de una tarjeta o un recibo que aún no has pagado.
+Spent so far in {0}|Gastado hasta hoy en {0}
+{0} less than this point in {1}|{0} menos que a esta altura de {1}
+{0} more than this point in {1}|{0} más que a esta altura de {1}
+You're {0} under your plan for these days.|Vas {0} por debajo de tu plan para estos días.
+You're {0} over your plan for these days.|Vas {0} por encima de tu plan para estos días.
+You're {0} under your plan for these days. At this pace the month ends near {1}.|Vas {0} por debajo de tu plan para estos días. A este ritmo el mes termina cerca de {1}.
+You're {0} over your plan for these days. At this pace the month ends near {1}.|Vas {0} por encima de tu plan para estos días. A este ritmo el mes termina cerca de {1}.
+of {0} · {1} left for {2}|de {0} · te quedan {1} para {2}
+of {0} · {1} over|de {0} · {1} por encima
+The yellow line is what you could spend a day: {0}.|La línea amarilla es lo que podías gastar por día: {0}.
+{0} less than last week at this point.|{0} menos que la semana pasada a esta altura.
+{0} more than last week at this point.|{0} más que la semana pasada a esta altura.
+Spent in {0}|Gastado en {0}
+{0} more came in than went out|Entró {0} más de lo que salió
+{0} more went out than came in|Salió {0} más de lo que entró
+{0}% of what came in is still yours.|El {0}% de lo que entró sigue siendo tuyo.
+Arrows: against {0} at this same point of the month.|Flechas: contra {0} a esta misma altura del mes.
+Your priciest day is {0}: {1} on average, the other days {2}.|Tu día más caro es el {0}: {1} en promedio, los demás días {2}.
+{0} is up {1}% on {2} at this point: {3} against {4}.|{0} subió {1}% frente a {2} a esta altura: {3} contra {4}.
+{0} has used {1}% of its month and {2}% of the month has gone.|{0} ya usó el {1}% de su mes y va el {2}% del mes.
+{0} is going slow: {1}% used with {2}% of the month gone.|{0} va despacio: usó el {1}% y va el {2}% del mes.
+The line is today: {0}% of the month has gone. A bar past it is spending faster than planned.|La raya es hoy: va el {0}% del mes. Si la barra pasa la raya, vas más rápido de lo planeado.
+On average a day, over the last {0}.|Promedio por día, en las últimas {0}.
+More came in than went out in {0} of the last {1}.|Entró más de lo que salió en {0} de los últimos {1}.
+{0} over|{0} por encima
+Step {0} of 3|Paso {0} de 3
+Pockets says you owe {0}|Pockets dice que debes {0}
+Pockets says {0}|Pockets dice {0}
+{0} went out that Pockets doesn't know about|Salieron {0} que Pockets no sabe
+{0} came in that Pockets doesn't know about|Entraron {0} que Pockets no sabe
+{0}: balance fixed to {1}|{0}: saldo corregido a {1}
+{0}: {1} expense added|{0}: gasto de {1} agregado
+{0}: {1} income added|{0}: ingreso de {1} agregado
+{0} · {1}, twice on the same day|{0} · {1}, dos veces el mismo día
+Deleted a repeated {0} ({1})|Borrado un {0} repetido ({1})
+{0} is overdue and not marked|{0} está vencido y sin marcar
+{0}. If you already paid it, mark it and it comes out of its account.|{0}. Si ya lo pagaste, márcalo y sale de su cuenta.
+{0} marked as paid|{0} marcado como pagado
+{0} put into pockets from income that's missing or already in your monthly income.|{0} metidos en bolsillos desde un ingreso que no existe o que ya está en tu ingreso mensual.
+{0} short. You fix this in the next step.|Faltan {0}. Esto lo arreglas en el siguiente paso.
+{0} things need a look. The rest is fine.|{0} cosas necesitan que las mires. Lo demás está bien.
+Your accounts hold enough for everything your pockets still promise this month, with {0} to spare.|Tus cuentas alcanzan para todo lo que tus bolsillos aún prometen este mes, y sobran {0}.
+{0} short. Where does it come from?|Faltan {0}. ¿De dónde salen?
+Every pocket gives up a fair part of what it has left until the end of the month, {0} in all. Next month is back to normal and nothing you spent is deleted.|Cada bolsillo suelta una parte justa de lo que le queda hasta fin de mes, {0} en total. El próximo mes vuelve a la normalidad y no se borra nada de lo que gastaste.
+Lower my pockets by {0}|Bajar mis bolsillos {0}
+Pockets lowered by {0} for the rest of the month|Bolsillos bajados {0} por el resto del mes
+Your pockets still promise {0} more than you have. You can come back to it any time.|Tus bolsillos aún prometen {0} más de lo que tienes. Puedes volver a esto cuando quieras.
 Their parts add up to {0} more than the total.|Sus partes suman {0} más que el total.
 The whole {0} is saved on the account, but only your part ({1}) counts in your pockets. They owe you {2} in Debts.|Se guarda todo el valor ({0}) en la cuenta, pero a tus bolsillos solo les cuenta tu parte ({1}). Te deben {2} en Deudas.
 {0} and {1} owe you {2}|{0} y {1} te deben {2}

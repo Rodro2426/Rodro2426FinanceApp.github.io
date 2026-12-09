@@ -116,3 +116,9 @@ Key choices, with the reason behind each one. Newest topics are near the end of 
 
 ## Home loans are a switch (2026-12-09)
 The Home loans section in Investments is off until the person turns it on (Settings.homeLoans), so people without a mortgage do not see it. Once a loan exists it stays visible.
+
+## Insights redesign and an optional account check-up (Dec 2026)
+- Insights has Week / Month / Year modes. Each opens with a big number plus a chart in the cobalt band (month: a pace curve vs last month and the plan). The Categories and Reports buttons stay first; the rest are layout blocks.
+- The account check-up (`screens/Checkup.tsx`, `lib/checkup.ts`) is optional, not monthly. Entry points: Profile settings, the "doesn't add up" sheet and the Home pill when short. Steps: accounts → checks → back on track → done.
+- "Start clean from today" only lowers what's left in pockets (via `applyRestOfMonth`), never deletes expenses or touches balances. If pockets can't cover the shortfall, it says so instead of going negative.
+- Not built yet: undo for a whole check-up, and covering a shortfall from savings or the next quincena.

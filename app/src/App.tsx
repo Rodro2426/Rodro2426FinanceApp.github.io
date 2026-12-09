@@ -45,6 +45,7 @@ import GuidedTour from './screens/GuidedTour';
 import Investments from './screens/Investments';
 import ReportPage, { ReportsIndex } from './screens/Reports';
 import CategoriesPage from './screens/Categories';
+import CheckupPage from './screens/Checkup';
 import { StreakShare, StreakStamp, TrophiesPage, startStreakWatch } from './ui/Streak';
 import SocialPage, { FriendAddSheet, PersonPage, TripPage, WhatHappenedSheet } from './screens/Social';
 // Any screen can show another screen's blocks (the block store); the catalog asks these for just one block.
@@ -389,6 +390,7 @@ export default function App() {
       {ui.page === 'investments' && <Investments />}
       {ui.page === 'reports' && <ReportsIndex />}
       {ui.page === 'categories' && <CategoriesPage />}
+      {ui.page === 'checkup' && <CheckupPage />}
       {ui.page === 'fixed' && <FixedPage />}
       {ui.page === 'autofill' && <AutofillPage />}
       {ui.page?.startsWith('blocks:') && <BlockStore key={ui.page} page={ui.page.slice(7) as Screen} />}

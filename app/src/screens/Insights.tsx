@@ -2,28 +2,41 @@ import { ScreenBand } from '../ui/ScreenBand';
 import { useState, type ReactNode } from 'react';
 import { Blocks, type Block } from '../ui/Blocks';
 import { useApp, openSheet, setUI } from '../lib/store';
-import { HUES, LINE, ink, mid, tint } from '../lib/constants';
-import { allStats, catOf, ctxOf, fmt, monthExpenses, pctOf, plural, myExpenses } from '../lib/derive';
-import { inRange, monthName } from '../lib/dates';
-import { expenseCats } from '../lib/reports';
+import { HUES, LINE, RED, ink, mid, tint } from '../lib/constants';
+import { DAY_LETTERS, allStats, catOf, ctxOf, fmt, livePockets, monthExpenses, pctOf, plural, myExpenses } from '../lib/derive';
+import { fmtDay, inRange, monthName, prevMonthKey } from '../lib/dates';
+import { cashflow, expenseCats } from '../lib/reports';
 import { goalRoom, spareSoFar } from '../lib/plan';
+import { catDeltas, monthPace, pocketPace, spendByDay, topStores, weekView, weekdayAverages } from '../lib/insights';
 import type { Data } from '../lib/types';
 import type { Ctx } from '../lib/dates';
 import { Bar } from '../ui/bits';
+import { Columns, Donut, VIZ, compactNum } from '../ui/charts';
 import * as I from '../ui/icons';
 import { REPORTS, ReportIcon } from './Reports';
 import { DaySummary } from '../ui/DaySummary';
 
+type Mode = 'week' | 'month' | 'year';
+const MODE_KEY = 'pockets-insights-mode';
+const readMode = (): Mode => { try { const v = localStorage.getItem(MODE_KEY); return v === 'week' || v === 'year' ? v : 'month'; } catch { return 'month'; } };
+
+const card = { background: 'var(--surface)', borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column' } as const;
+const head = (title: string, right?: ReactNode) => (
+  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
+    <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em' }}>{title}</span>{right}
+  </div>
+);
+const note = (s: string) => <span style={{ fontSize: 13, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{s}</span>;
+const linkBtn = { border: 0, background: 'transparent', padding: '4px 0', color: 'var(--brand)', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' } as const;
+const GOOD = 'var(--safe-g-label)', BAD = RED;
+
 export default function Insights({ only }: { only?: string }) {
   const { data: d } = useApp();
   const c = ctxOf(d);
+  const [mode, setModeRaw] = useState<Mode>(readMode);
+  const setMode = (m: Mode) => { setModeRaw(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* private mode */ } };
   const all = allStats(d, c);
   const monthExp = monthExpenses(d, c);
-  const spentMonth = monthExp.reduce((a, e) => a + e.amt, 0);
-
-  const byPocket = all.map(p => ({ ...p, month: monthExp.filter(e => e.p === p.id).reduce((a, e) => a + e.amt, 0) }));
-  const other = monthExp.filter(e => !all.some(p => p.id === e.p)).reduce((a, e) => a + e.amt, 0);
-  const split = spentMonth > 0 ? [...byPocket.filter(x => x.month > 0), ...(other > 0 ? [{ id: '_other', name: 'Bills and other', hue: -1, month: other }] : [])].sort((a, b) => b.month - a.month) : [];
 
   const known = new Set(d.pockets.map(p => p.id));
   const weekSpent = all.reduce((a, x) => a + x.spent, 0);
@@ -43,7 +56,6 @@ export default function Insights({ only }: { only?: string }) {
   }).filter(x => x.n > 0).sort((a, b) => b.sum - a.sum);
   const maxTag = Math.max(1, ...tagTotals.map(x => x.sum));
 
-  const card = { background: 'var(--surface)', borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column' } as const;
   const [allTags, setAllTags] = useState(false);
   const seeAll = { alignSelf: 'flex-start' as const, padding: '10px 0 4px', border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 15, fontWeight: 700, cursor: 'pointer' };
   const catSums = new Map<string, number>();
@@ -60,54 +72,31 @@ export default function Insights({ only }: { only?: string }) {
   );
 
   const blocks: Block[] = [
-        ...(best && goal0 ? [{ id: 'tip', name: 'Savings tip', desc: 'Move leftovers to a goal', node: (
-
-        <div style={{ background: 'var(--tip-bg)', borderRadius: 24, padding: 18, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-          <div style={{ width: 38, height: 38, borderRadius: 999, background: 'var(--tip-icon-bg)', color: 'var(--tip-icon)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I.Bulb size={18} /></div>
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <span style={{ fontSize: 15, lineHeight: 1.4, color: 'var(--tip-ink)', textWrap: 'pretty' }}>{`${best.name} is ${fmt(best.spare)} under plan this week. Save it in ${goal0.name}?`}</span>
-            <button onClick={() => openSheet({ name: 'move', id: best.id, to: goal0.id, amt: best.spare })} style={{ alignSelf: 'flex-start', height: 36, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--tip-btn)', color: 'var(--tip-btn-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Move to goal</button>
-          </div>
-        </div>
-        ) }] : []),
-        { id: 'month', name: 'Spent this month', desc: 'Month total by pocket', node: <>
-      <div style={{ ...card, gap: 12 }}>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>Spent in {monthName(c.month)} so far</span>
-          <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>{fmt(spentMonth)}</span>
-        </div>
-        <div style={{ display: 'flex', height: 14, borderRadius: 999, overflow: 'hidden', gap: 3, background: split.length ? 'transparent' : 'var(--color-neutral-200)' }}>
-          {split.map(s => <div key={s.id} style={{ height: 14, width: (s.month / spentMonth * 100).toFixed(1) + '%', background: s.hue < 0 ? 'var(--color-neutral-400)' : mid(s.hue), borderRadius: 999 }} />)}
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          {split.map(s => (
-            <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', fontSize: 15 }}>
-              <span style={{ width: 10, height: 10, borderRadius: 999, background: s.hue < 0 ? 'var(--color-neutral-400)' : mid(s.hue), flex: 'none' }} />
-              <span style={{ flex: 1 }}>{s.name}</span>
-              <span style={{ color: 'var(--color-neutral-700)' }}>{Math.round(s.month / spentMonth * 100)}%</span>
-              <span style={{ fontWeight: 700, width: 96, textAlign: 'right' }}>{fmt(s.month)}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-      </> },
-        // Where the month's money went, by category (moved here from Budget, 2026-12-03).
-        { id: 'where', name: 'Where it went', desc: 'This month by category', node: <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '10px 4px 0' }}>
-        <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Where it went</span>
-        <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{monthName(c.month)}</span>
-      </div>
-      <CatSpend d={d} c={c} />
-      </> },
-        { id: 'hubs', name: 'Categories and reports', desc: 'Open the categories hub or the charts', node: <>
+    { id: 'hubs', name: 'Categories and reports', desc: 'Open the categories hub or the charts', node: (
       <div className="hubs" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 12 }}>
         {hubCard('Categories', topCat ? `Top: ${topCat[0]}` : plural(d.cats.length, 'category', 'categories'), <ReportIcon icon="pie" tone="#e5484d" />, () => setUI({ page: 'categories' }))}
         {hubCard('Reports', `${REPORTS.length} charts`, <ReportIcon icon="bars" tone="#30a46c" />, () => setUI({ page: 'reports' }))}
       </div>
-      </> },
-        ...(d.pockets.length ? [{ id: 'weekcheck', name: 'How this week is going', desc: 'Pick any day to see how its week went', node: <DaySummary /> }] : []),
-        { id: 'tags', name: 'Spending by tag', desc: 'Totals for each tag', node: <>
-      <div style={{ ...card, gap: 6 }}>
+    ) },
+    ...(best && goal0 ? [{ id: 'tip', name: 'Savings tip', desc: 'Move leftovers to a goal', node: (
+      <div style={{ background: 'var(--tip-bg)', borderRadius: 24, padding: 18, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+        <div style={{ width: 38, height: 38, borderRadius: 999, background: 'var(--tip-icon-bg)', color: 'var(--tip-icon)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I.Bulb size={18} /></div>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <span style={{ fontSize: 15, lineHeight: 1.4, color: 'var(--tip-ink)', textWrap: 'pretty' }}>{`${best.name} is ${fmt(best.spare)} under plan this week. Save it in ${goal0.name}?`}</span>
+          <button onClick={() => openSheet({ name: 'move', id: best.id, to: goal0.id, amt: best.spare })} style={{ alignSelf: 'flex-start', height: 36, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--tip-btn)', color: 'var(--tip-btn-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Move to goal</button>
+        </div>
+      </div>
+    ) }] : []),
+    { id: 'flow', name: 'Money in and out', desc: 'What came in, went out and is left this month', node: <InOut d={d} c={c} /> },
+    { id: 'where', name: 'Where it went', desc: 'Categories against last month', node: <Where d={d} c={c} /> },
+    { id: 'notes', name: 'What we noticed', desc: 'Short notes with your own numbers', node: <Noticed d={d} c={c} /> },
+    ...(livePockets(d).length ? [{ id: 'month', name: 'Pockets this month', desc: 'Each pocket against the days gone', node: <PocketsMonth d={d} c={c} /> }] : []),
+    { id: 'when', name: 'When you spend', desc: 'Days of the month and of the week', node: <WhenYouSpend d={d} c={c} /> },
+    { id: 'stores', name: 'Where you spend most', desc: 'Top places this month', node: <Stores d={d} c={c} /> },
+    { id: 'months', name: 'Last 6 months', desc: 'In and out, month by month', node: <SixMonths d={d} c={c} /> },
+    ...(d.pockets.length ? [{ id: 'weekcheck', name: 'How this week is going', desc: 'Pick any day to see how its week went', node: <DaySummary /> }] : []),
+    { id: 'tags', name: 'Spending by tag', desc: 'Totals for each tag', node: (
+      <div style={{ ...card, padding: 20, gap: 6 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>Spending by tag</span>
           <span style={{ display: 'flex', gap: 14 }}>
@@ -128,9 +117,9 @@ export default function Insights({ only }: { only?: string }) {
         {tagTotals.length > 3 && <button onClick={() => setAllTags(v => !v)} style={seeAll}>{allTags ? 'Show less' : `See all ${tagTotals.length}`}</button>}
         {tagTotals.length === 0 && <span style={{ fontSize: 15, color: 'var(--color-neutral-700)', padding: '6px 0' }}>Add tags to your expenses to see them here.</span>}
       </div>
-      </> },
-        { id: 'week', name: 'This week vs last week', desc: 'Weekly comparison', node: <>
-      <div style={{ ...card, gap: 12 }}>
+    ) },
+    { id: 'week', name: 'This week vs last week', desc: 'Weekly comparison', node: (
+      <div style={{ ...card, padding: 20, gap: 12 }}>
         <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>This week vs last week</span>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}><span style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>This week</span><span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(weekSpent)}</span></div>
@@ -140,29 +129,369 @@ export default function Insights({ only }: { only?: string }) {
         </div>
         <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{weekSpent <= lastWeek ? `${fmt(lastWeek - weekSpent)} less than last week so far.` : `${fmt(weekSpent - lastWeek)} more than last week.`}</span>
       </div>
-      </> },
-      ];
+    ) },
+  ];
   // Another screen shows just this one block (added from the block store).
   if (only) return <>{blocks.find(b => b.id === only)?.node}</>;
 
+  const pick = (id: string) => blocks.find(b => b.id === id)?.node;
   return (
     <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <ScreenBand />
-      <div style={{ padding: '4px 4px 0', fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Insights</div>
-
-      <Blocks page="insights" title="Insights" blocks={blocks} />
+      <div style={{ padding: '4px 4px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Insights</span>
+        <span style={{ fontSize: 13 }}>{mode === 'week' ? `${fmtDay(c.weekStart, { day: 'numeric', month: 'short' })} – ${fmtDay(c.weekEnd, { day: 'numeric', month: 'short' })}` : mode === 'year' ? c.today.slice(0, 4) : monthName(c.month)}</span>
+      </div>
+      <Hero d={d} c={c} mode={mode} setMode={setMode} />
+      {mode === 'month' && <Blocks page="insights" title="Insights" blocks={blocks} />}
+      {mode === 'week' && <>
+        {pick('hubs')}
+        {livePockets(d).length > 0 && <WeekPockets d={d} c={c} />}
+        {pick('week')}
+        {pick('weekcheck')}
+      </>}
+      {mode === 'year' && <>
+        {pick('hubs')}
+        <YearMonths d={d} c={c} />
+        <YearCats d={d} c={c} />
+      </>}
     </div>
   );
 }
 
-/** This month's spending by category, biggest first, each with a bar against the biggest. */
-function CatSpend({ d, c }: { d: Data; c: Ctx }) {
-  const rows = expenseCats(d, c, 'month'), top = rows[0]?.sum ?? 0;
-  if (!rows.length) return <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, fontSize: 15, color: 'var(--color-neutral-700)' }}>Nothing spent yet this month.</div>;
+/* ---------------- The hero on the band: the number and its chart ---------------- */
+function Hero({ d, c, mode, setMode }: { d: Data; c: Ctx; mode: Mode; setMode: (m: Mode) => void }) {
   return (
-    <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '6px 16px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, color: '#fff' }}>
+      <div className="hero-seg" role="tablist" aria-label="Insights period" style={{ alignSelf: 'flex-start' }}>
+        {(['week', 'month', 'year'] as const).map((k, i) => <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{['Week', 'Month', 'Year'][i]}</button>)}
+      </div>
+      <div className="band-glass" style={{ cursor: 'default', padding: '16px 16px 12px', gap: 6 }}>
+        {mode === 'month' ? <MonthHero d={d} c={c} /> : mode === 'week' ? <WeekHero d={d} c={c} /> : <YearHero d={d} c={c} />}
+      </div>
+    </div>
+  );
+}
+const big = (n: number) => <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.05 }}>{fmt(n)}</span>;
+const chip = (text: string, good: boolean) => <span style={{ alignSelf: 'flex-start', marginTop: 4, fontSize: 13, fontWeight: 700, background: '#fff', color: good ? 'oklch(0.45 0.11 155)' : 'oklch(0.5 0.17 27)', borderRadius: 999, padding: '5px 11px' }}>{text}</span>;
+const dim = { fontSize: 14, color: 'rgba(255,255,255,0.86)' } as const;
+
+function MonthHero({ d, c }: { d: Data; c: Ctx }) {
+  const p = monthPace(d, c), last = monthName(prevMonthKey(c.month));
+  const W = 320, H = 150, padB = 18, top = 8;
+  const max = Math.max(p.plan, p.hasLast ? p.last[p.last.length - 1] : 0, p.spent, 1) * 1.05;
+  const x = (day: number) => 4 + (day - 1) / Math.max(1, p.days - 1) * (W - 8), y = (v: number) => top + (H - padB - top) * (1 - v / max);
+  const pts = (xs: number[]) => xs.map((v, i) => `${x(i + 1).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const lastPts = p.hasLast ? pts(p.last.slice(0, p.days)) : '';
+  const cur = pts(p.cum), endX = x(p.today), endY = y(p.spent);
+  const diff = p.spent - p.lastSame, vsPlan = p.spent - p.planToday;
+  return <>
+    <span style={dim}>{`Spent so far in ${monthName(c.month)}`}</span>
+    {big(p.spent)}
+    {p.hasLast && chip(diff <= 0 ? `${fmt(-diff)} less than this point in ${last}` : `${fmt(diff)} more than this point in ${last}`, diff <= 0)}
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Spending so far this month, against last month and your plan" style={{ marginTop: 8, overflow: 'visible' }}>
+      <line x1="4" x2={W - 4} y1={H - padB} y2={H - padB} stroke="rgba(255,255,255,.3)" />
+      {p.plan > 0 && <line x1={x(1)} y1={y(0)} x2={x(p.days)} y2={y(p.plan)} stroke="#FCD116" strokeWidth="2" strokeDasharray="2 5" strokeLinecap="round" />}
+      {lastPts && <polyline points={lastPts} fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="2.5" strokeDasharray="6 5" strokeLinecap="round" strokeLinejoin="round" />}
+      {p.cum.length > 0 && <path d={`M${x(1)},${y(0)} L${cur.split(' ').join(' L')} L${endX},${y(0)} Z`} fill="rgba(255,255,255,.18)" />}
+      {p.cum.length > 0 && <polyline points={cur} fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />}
+      <circle cx={endX} cy={endY} r="10" fill="rgba(255,255,255,.25)" /><circle cx={endX} cy={endY} r="5.5" fill="#fff" />
+      <text x="4" y={H - 3} fontSize="11" fill="rgba(255,255,255,.75)">1</text>
+      <text x={Math.min(Math.max(endX - 10, 18), W - 60)} y={H - 3} fontSize="11" fontWeight="700" fill="#fff">today</text>
+      <text x={W - 4} y={H - 3} fontSize="11" fill="rgba(255,255,255,.75)" textAnchor="end">{p.days}</text>
+      <text x={W - 4} y="10" fontSize="10" fill="rgba(255,255,255,.75)" textAnchor="end">{compactNum(max)}</text>
+    </svg>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', fontSize: 12, color: 'rgba(255,255,255,0.86)' }}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 14, height: 3, borderRadius: 2, background: '#fff' }} />{monthName(c.month)}</span>
+      {p.hasLast && <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 14, borderTop: '2px dashed rgba(255,255,255,.7)' }} />{last}</span>}
+      {p.plan > 0 && <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 14, borderTop: '2px dotted #FCD116' }} />Your plan</span>}
+    </div>
+    {p.plan > 0 && <span style={{ fontSize: 14, lineHeight: 1.45, marginTop: 4 }}>
+      {(vsPlan <= 0 ? `You're ${fmt(-vsPlan)} under your plan for these days.` : `You're ${fmt(vsPlan)} over your plan for these days.`) + (p.projected != null ? ` At this pace the month ends near ${fmt(p.projected)}.` : '')}
+    </span>}
+  </>;
+}
+
+function WeekHero({ d, c }: { d: Data; c: Ctx }) {
+  const w = weekView(d, c), left = w.budget - w.total, daysLeft = w.daysLeft;
+  const max = Math.max(w.perDay, ...w.spent, 1) * 1.15, H = 120;
+  return <>
+    <span style={dim}>Spent this week</span>
+    {big(w.total)}
+    {w.budget > 0 && <span style={{ fontSize: 14 }}>{left >= 0 ? `of ${fmt(w.budget)} · ${fmt(left)} left for ${plural(daysLeft, 'day')}` : `of ${fmt(w.budget)} · ${fmt(-left)} over`}</span>}
+    <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0,1fr))', gap: 8, alignItems: 'end', height: H + 22, marginTop: 10 }}>
+      {w.perDay > 0 && <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 22 + H * w.perDay / max, borderTop: '2px dashed rgba(252,209,22,.9)' }} />}
+      {w.days.map((day, i) => {
+        const v = w.spent[i], future = i > w.todayIdx;
+        return (
+          <div key={day} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+            <div title={fmt(v)} style={{ width: '100%', height: future ? 4 : Math.max(4, H * v / max), borderRadius: 7, background: future ? 'rgba(255,255,255,.2)' : i === w.todayIdx ? '#fff' : v > w.perDay ? '#ffb4a2' : 'rgba(255,255,255,.6)' }} />
+            <span style={{ fontSize: 11, fontWeight: i === w.todayIdx ? 800 : 500, opacity: future ? 0.6 : 1 }}>{i === w.todayIdx ? 'Today' : DAY_LETTERS[i]}</span>
+          </div>
+        );
+      })}
+    </div>
+    {w.perDay > 0 && <span style={{ fontSize: 12, color: 'rgba(255,255,255,.8)' }}>{`The yellow line is what you could spend a day: ${fmt(w.perDay)}.`}</span>}
+    <span style={{ fontSize: 14, lineHeight: 1.45 }}>{w.lastSame === w.total ? 'The same as last week at this point.' : w.total < w.lastSame ? `${fmt(w.lastSame - w.total)} less than last week at this point.` : `${fmt(w.total - w.lastSame)} more than last week at this point.`}</span>
+  </>;
+}
+
+function YearHero({ d, c }: { d: Data; c: Ctx }) {
+  const y = c.today.slice(0, 4), months = Array.from({ length: Number(c.month.slice(5)) }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`);
+  const flow = cashflow(d, months), spent = flow.reduce((a, m) => a + m.expenses, 0), inc = flow.reduce((a, m) => a + m.income, 0);
+  const max = Math.max(1, ...flow.map(m => m.expenses)), H = 110;
+  return <>
+    <span style={dim}>{`Spent in ${y}`}</span>
+    {big(spent)}
+    {inc > 0 && chip(inc >= spent ? `${fmt(inc - spent)} more came in than went out` : `${fmt(spent - inc)} more went out than came in`, inc >= spent)}
+    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.max(6, months.length)}, minmax(0,1fr))`, gap: 6, alignItems: 'end', height: H + 20, marginTop: 10 }}>
+      {flow.map((m, i) => (
+        <div key={m.month} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+          <div title={fmt(m.expenses)} style={{ width: '100%', height: Math.max(3, H * m.expenses / max), borderRadius: 6, background: i === flow.length - 1 ? '#fff' : m.expenses > m.income && m.income > 0 ? '#ffb4a2' : 'rgba(255,255,255,.6)' }} />
+          <span style={{ fontSize: 10 }}>{fmtDay(m.month + '-15', { month: 'narrow' })}</span>
+        </div>
+      ))}
+    </div>
+  </>;
+}
+
+/* ---------------- Month blocks ---------------- */
+function InOut({ d, c }: { d: Data; c: Ctx }) {
+  const f = cashflow(d, [c.month])[0], left = f.income - f.expenses;
+  const parts = f.income > 0 ? [{ v: Math.min(f.expenses, f.income), color: VIZ.series[0] }, { v: Math.max(0, left), color: VIZ.series[2] }] : [];
+  return (
+    <div style={{ ...card, gap: 12 }}>
+      {head('Money in and out', <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{monthName(c.month)}</span>)}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
+        {([['Came in', f.income, GOOD], ['Went out', f.expenses, undefined], ...(f.income > 0 ? [[left >= 0 ? 'Left' : 'Short', Math.abs(left), left >= 0 ? 'var(--brand)' : BAD]] : [])] as [string, number, string | undefined][]).map(([k, v, col]) => (
+          <div key={k as string} style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+            <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{k as string}</span>
+            <span style={{ fontSize: 16, fontWeight: 800, color: col as string | undefined, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{fmt(v as number)}</span>
+          </div>
+        ))}
+      </div>
+      {parts.length > 0 && <div style={{ display: 'flex', height: 14, borderRadius: 999, overflow: 'hidden', gap: 3, background: 'var(--color-neutral-200)' }}>
+        {parts.filter(x => x.v > 0).map((x, i) => <div key={i} style={{ flex: x.v, background: x.color }} />)}
+      </div>}
+      {note(f.income === 0 ? 'No income saved this month yet.' : left >= 0 ? `${Math.round(left / f.income * 100)}% of what came in is still yours.` : 'More went out than came in this month.')}
+    </div>
+  );
+}
+
+function Where({ d, c }: { d: Data; c: Ctx }) {
+  const rows = catDeltas(d, c), total = rows.reduce((a, r) => a + r.sum, 0), last = monthName(prevMonthKey(c.month));
+  if (!rows.length) return <div style={{ ...card, gap: 6 }}>{head('Where it went')}{note('Nothing spent yet this month.')}</div>;
+  const top = rows.slice(0, 4), rest = rows.slice(4).reduce((a, r) => a + r.sum, 0);
+  const slices = [...top.map((r, i) => ({ key: r.name, value: r.sum, color: VIZ.series[i] })), ...(rest > 0 ? [{ key: 'Other', value: rest, color: 'var(--color-neutral-400)' }] : [])];
+  const badge = (pct: number | null) => {
+    if (pct == null) return <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-neutral-700)', background: 'var(--color-neutral-100)', borderRadius: 999, padding: '3px 8px' }}>new</span>;
+    const r = Math.round(pct * 100), same = Math.abs(r) < 5;
+    return <span style={{ fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', borderRadius: 999, padding: '3px 8px', color: same ? 'var(--color-neutral-700)' : r < 0 ? GOOD : BAD, background: same ? 'var(--color-neutral-100)' : r < 0 ? 'var(--safe-g-bg)' : 'var(--color-accent-100)' }}>{same ? '= same' : `${r < 0 ? '↓' : '↑'} ${Math.abs(r)}%`}</span>;
+  };
+  return (
+    <div style={{ ...card, gap: 14 }}>
+      {head('Where it went', <button onClick={() => setUI({ page: 'categories' })} style={linkBtn}>See all</button>)}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+        <Donut slices={slices} size={124} width={18}>
+          <span style={{ fontSize: 11, color: 'var(--color-neutral-700)' }}>{plural(rows.length, 'category', 'categories')}</span>
+          <span style={{ fontSize: 14, fontWeight: 800 }}>{compactNum(total)}</span>
+        </Donut>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 14 }}>
+          {slices.map(s => (
+            <div key={s.key} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+              <span style={{ width: 9, height: 9, borderRadius: 99, background: s.color, flex: 'none' }} />
+              <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.key}</span>
+              <b>{`${Math.round(s.value / total * 100)}%`}</b>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        {rows.slice(0, 3).map(r => (
+          <div key={r.name} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderTop: `1px solid ${LINE}` }}>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
+            {badge(r.pct)}
+            <span style={{ minWidth: 90, textAlign: 'right', fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(r.sum)}</span>
+          </div>
+        ))}
+      </div>
+      <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{`Arrows: against ${last} at this same point of the month.`}</span>
+    </div>
+  );
+}
+
+/** Up to three short notes, each from your own numbers. */
+function Noticed({ d, c }: { d: Data; c: Ctx }) {
+  const out: { text: string; tone: 'warn' | 'good' | 'info'; go?: () => void; btn?: string }[] = [];
+  const wd = weekdayAverages(d, c);
+  if (wd.weeks >= 3) {
+    const i = wd.avg.indexOf(Math.max(...wd.avg)), others = wd.avg.filter((_, k) => k !== i), mean = others.reduce((a, x) => a + x, 0) / others.length;
+    if (wd.avg[i] > 0 && wd.avg[i] >= mean * 1.4) {
+      const dayName = fmtDay(addDaysLocal(c.weekStart, i), { weekday: 'long' });
+      out.push({ text: `Your priciest day is ${dayName}: ${fmt(Math.round(wd.avg[i]))} on average, the other days ${fmt(Math.round(mean))}.`, tone: 'info' });
+    }
+  }
+  const up = catDeltas(d, c).find(r => r.pct != null && r.pct >= 0.25 && r.sum - r.prev >= 20000);
+  if (up) out.push({ text: `${up.name} is up ${Math.round(up.pct! * 100)}% on ${monthName(prevMonthKey(c.month))} at this point: ${fmt(up.sum)} against ${fmt(up.prev)}.`, tone: 'warn', btn: 'See those expenses', go: () => setUI({ page: 'categories' }) });
+  const pp = pocketPace(d, c), fast = pp.rows.filter(r => r.state === 'fast').sort((a, b) => b.used - a.used)[0], slow = pp.rows.filter(r => r.state === 'slow' && r.used > 0.05).sort((a, b) => a.used - b.used)[0];
+  if (fast) out.push({ text: `${fast.name} has used ${Math.round(fast.used * 100)}% of its month and ${Math.round(pp.time * 100)}% of the month has gone.`, tone: 'warn' });
+  if (slow && out.length < 3) out.push({ text: `${slow.name} is going slow: ${Math.round(slow.used * 100)}% used with ${Math.round(pp.time * 100)}% of the month gone.`, tone: 'good' });
+  const bg = { warn: 'var(--tip-bg)', good: 'var(--safe-g-bg)', info: 'var(--color-neutral-100)' }, fg = { warn: 'var(--tip-ink)', good: 'var(--safe-g-label)', info: 'var(--color-text)' };
+  return (
+    <div style={{ ...card, gap: 10 }}>
+      {head('What we noticed')}
+      {out.length === 0 && note('Nothing stands out yet. As you add expenses, notes about your habits show up here.')}
+      {out.slice(0, 3).map((n, i) => (
+        <div key={i} style={{ background: bg[n.tone], color: fg[n.tone], borderRadius: 18, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <span style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.4 }}>{n.text}</span>
+          {n.go && <button onClick={n.go} style={{ alignSelf: 'flex-start', height: 34, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-text)', color: 'var(--surface)', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>{n.btn}</button>}
+        </div>
+      ))}
+    </div>
+  );
+}
+const addDaysLocal = (iso: string, n: number) => { const [y, m, dd] = iso.split('-').map(Number); const t = new Date(y, m - 1, dd + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
+
+function PocketsMonth({ d, c }: { d: Data; c: Ctx }) {
+  const { time, rows } = pocketPace(d, c);
+  const word = { fast: 'going fast', ok: 'on time', slow: 'room to spare' } as const;
+  const col = { fast: BAD, ok: 'var(--color-neutral-700)', slow: GOOD } as const;
+  return (
+    <div style={{ ...card, gap: 14 }}>
+      {head('Pockets this month')}
+      {note(`The line is today: ${Math.round(time * 100)}% of the month has gone. A bar past it is spending faster than planned.`)}
+      {rows.map(r => (
+        <div key={r.id} onClick={() => openSheet({ name: 'pocket', id: r.id })} style={{ display: 'flex', flexDirection: 'column', gap: 6, cursor: 'pointer' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 15 }}>
+            <b style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</b>
+            <span style={{ color: col[r.state], fontWeight: r.state === 'ok' ? 500 : 700, whiteSpace: 'nowrap' }}>{`${Math.round(r.used * 100)}% · ${word[r.state]}`}</span>
+          </div>
+          <div style={{ position: 'relative', height: 10, borderRadius: 99, background: 'var(--color-neutral-200)' }}>
+            <div style={{ width: `${Math.min(100, r.used * 100)}%`, height: 10, borderRadius: 99, background: mid(r.hue) }} />
+            <div aria-hidden="true" style={{ position: 'absolute', left: `${time * 100}%`, top: -4, width: 2, height: 18, borderRadius: 2, background: 'var(--color-text)' }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function WhenYouSpend({ d, c }: { d: Data; c: Ctx }) {
+  const days = spendByDay(d, c.month), today = Number(c.today.slice(8)), max = Math.max(1, ...days);
+  const lead = (new Date(Number(c.month.slice(0, 4)), Number(c.month.slice(5)) - 1, 1).getDay() + 6) % 7;
+  const wd = weekdayAverages(d, c), wmax = Math.max(1, ...wd.avg), top = wd.avg.indexOf(Math.max(...wd.avg));
+  const shade = (v: number) => (v <= 0 ? 'var(--color-neutral-100)' : VIZ.seq[Math.min(8, 1 + Math.floor(v / max * 7.99))]);
+  const letters = DAY_LETTERS;
+  return (
+    <div style={{ ...card, gap: 12 }}>
+      {head('When you spend', <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{monthName(c.month)}</span>)}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0,1fr))', gap: 5, textAlign: 'center' }}>
+        {letters.map((l, i) => <span key={i} style={{ fontSize: 11, color: 'var(--color-neutral-700)' }}>{l}</span>)}
+        {Array.from({ length: lead }, (_, i) => <span key={'b' + i} />)}
+        {days.map((v, i) => {
+          const day = i + 1, future = day > today, strong = v / max > 0.55;
+          return (
+            <button key={day} disabled={future} onClick={() => openSheet({ name: 'search' })} aria-label={`${day}: ${fmt(v)}`} title={fmt(v)}
+              style={{ aspectRatio: '1', border: 0, borderRadius: 9, padding: 0, fontFamily: 'inherit', fontSize: 12, fontWeight: day === today ? 800 : 500, cursor: future ? 'default' : 'pointer',
+                background: future ? 'transparent' : shade(v), color: future ? 'var(--color-neutral-500)' : strong ? '#fff' : 'var(--color-text)', boxShadow: day === today ? 'inset 0 0 0 2px var(--color-text)' : 'none' }}>{day}</button>
+          );
+        })}
+      </div>
+      {note('Darker means more spent.')}
+      {wd.weeks >= 2 && <>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0,1fr))', gap: 8, alignItems: 'end', height: 92, paddingTop: 10, borderTop: `1px solid ${LINE}` }}>
+          {wd.avg.map((v, i) => (
+            <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+              <div title={fmt(v)} style={{ width: '100%', height: Math.max(3, 62 * v / wmax), borderRadius: 6, background: i === top ? 'var(--brand)' : VIZ.seq[1] }} />
+              <span style={{ fontSize: 11, fontWeight: i === top ? 700 : 500, color: i === top ? 'var(--color-text)' : 'var(--color-neutral-700)' }}>{letters[i]}</span>
+            </div>
+          ))}
+        </div>
+        {note(`On average a day, over the last ${plural(Math.min(12, wd.weeks), 'week')}.`)}
+      </>}
+    </div>
+  );
+}
+
+function Stores({ d, c }: { d: Data; c: Ctx }) {
+  const rows = topStores(d, c, 5);
+  return (
+    <div style={{ ...card, gap: 4 }}>
+      {head('Where you spend most')}
+      {rows.length === 0 && note('Name your expenses (Rappi, Éxito, Uber…) to see your top places here.')}
       {rows.map((r, i) => (
-        <div key={r.name} style={{ padding: '10px 0', borderBottom: i === rows.length - 1 ? 0 : `1px solid ${LINE}`, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <button key={r.name} onClick={() => openSheet({ name: 'search' })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', border: 0, borderTop: i ? `1px solid ${LINE}` : 0, background: 'transparent', color: 'var(--color-text)', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit' }}>
+          <span style={{ width: 36, height: 36, borderRadius: 12, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, background: tint(HUES[i % HUES.length]), color: ink(HUES[i % HUES.length]) }}>{r.name.charAt(0).toUpperCase()}</span>
+          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+            <b style={{ fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</b>
+            <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{plural(r.n, 'purchase')}</span>
+          </span>
+          <b style={{ fontSize: 15, whiteSpace: 'nowrap' }}>{fmt(r.sum)}</b>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function monthsBack(c: Ctx, n: number) { const out = [c.month]; while (out.length < n) out.unshift(prevMonthKey(out[0])); return out; }
+function SixMonths({ d, c }: { d: Data; c: Ctx }) {
+  const months = monthsBack(c, 6), flow = cashflow(d, months);
+  const saved = flow.slice(0, -1).filter(m => m.income > 0 && m.net > 0).length, done = flow.slice(0, -1).filter(m => m.income > 0 || m.expenses > 0).length;
+  return (
+    <div style={{ ...card, gap: 10 }}>
+      {head('Last 6 months')}
+      <Columns labels={months.map(m => fmtDay(m + '-15', { month: 'short' }))} series={[{ name: 'Came in', values: flow.map(m => m.income), color: VIZ.series[2] }, { name: 'Went out', values: flow.map(m => m.expenses), color: VIZ.series[0] }]} fmt={fmt} />
+      {done > 0 && flow.some(m => m.income > 0) && note(`More came in than went out in ${saved} of the last ${plural(done, 'month')}.`)}
+    </div>
+  );
+}
+
+/* ---------------- Week and year ---------------- */
+function WeekPockets({ d, c }: { d: Data; c: Ctx }) {
+  const rows = livePockets(d).map(p => allStats(d, c).find(s => s.id === p.id)!).filter(s => s && s.budget > 0);
+  const R = 19, C = 2 * Math.PI * R;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <span style={{ padding: '6px 4px 0', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Pockets this week</span>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 10 }}>
+        {rows.map(s => {
+          const used = Math.max(0, Math.min(1, s.spent / s.budget));
+          return (
+            <button key={s.id} onClick={() => openSheet({ name: 'pocket', id: s.id })} className="hv-n100" style={{ background: 'var(--surface)', borderRadius: 20, padding: 14, border: 0, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', cursor: 'pointer', color: 'var(--color-text)', fontFamily: 'inherit', minWidth: 0 }}>
+              <svg width="46" height="46" viewBox="0 0 46 46" style={{ flex: 'none' }} aria-hidden="true">
+                <circle cx="23" cy="23" r={R} fill="none" stroke="var(--color-neutral-200)" strokeWidth="6" />
+                <circle cx="23" cy="23" r={R} fill="none" stroke={s.left < 0 ? BAD : mid(s.hue)} strokeWidth="6" strokeLinecap="round" strokeDasharray={`${Math.max(0.01, used * C)} ${C}`} transform="rotate(-90 23 23)" />
+              </svg>
+              <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                <b style={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.name}</b>
+                <span style={{ fontSize: 12, color: s.left < 0 ? BAD : 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{s.left < 0 ? `${fmt(-s.left)} over` : `${fmt(s.left)} left`}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function YearMonths({ d, c }: { d: Data; c: Ctx }) {
+  const y = c.today.slice(0, 4), months = Array.from({ length: Number(c.month.slice(5)) }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`);
+  const flow = cashflow(d, months);
+  return (
+    <div style={{ ...card, gap: 10 }}>
+      {head('Month by month')}
+      <Columns labels={months.map(m => fmtDay(m + '-15', { month: 'short' }))} series={[{ name: 'Came in', values: flow.map(m => m.income), color: VIZ.series[2] }, { name: 'Went out', values: flow.map(m => m.expenses), color: VIZ.series[0] }]} fmt={fmt} />
+    </div>
+  );
+}
+function YearCats({ d, c }: { d: Data; c: Ctx }) {
+  const rows = expenseCats(d, c, 'year'), top = rows[0]?.sum ?? 0;
+  return (
+    <div style={{ ...card, gap: 4 }}>
+      {head('Where it went this year', <button onClick={() => setUI({ page: 'categories' })} style={linkBtn}>See all</button>)}
+      {rows.length === 0 && note('Nothing spent yet this year.')}
+      {rows.slice(0, 6).map((r, i) => (
+        <div key={r.name} style={{ padding: '10px 0', borderTop: i ? `1px solid ${LINE}` : 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 15 }}><span style={{ fontWeight: 600 }}>{r.name}</span><b>{fmt(r.sum)}</b></div>
           <Bar pct={pctOf(r.sum, top)} h={6} track="var(--color-neutral-100)" fill="var(--brand)" />
         </div>
@@ -170,3 +499,4 @@ function CatSpend({ d, c }: { d: Data; c: Ctx }) {
     </div>
   );
 }
+

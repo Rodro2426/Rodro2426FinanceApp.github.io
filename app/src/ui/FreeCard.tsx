@@ -4,7 +4,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { coverView, onByDefault, resetFreeParts, toggleFreePart, type FreePart, type FreeView } from '../lib/free';
 import { findMismatches } from '../lib/plan';
-import { openSheet, setData, useApp } from '../lib/store';
+import { openSheet, setData, setUI, useApp } from '../lib/store';
 import { ctxOf, fmt, liveStats, plural, pocketStats } from '../lib/derive';
 import { monthName, shortDate, todayISO } from '../lib/dates';
 import { LINE, RED, ink, tint } from '../lib/constants';
@@ -196,6 +196,7 @@ export function CoverBreakdown() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {short && liveStats(d, c).some(p => p.left > 0.004) && <button onClick={() => openSheet({ name: 'cover' })} className="hv-acc600" style={{ ...pill, background: 'var(--action)', color: 'var(--action-ink)' }}>Cover the shortfall</button>}
+          {short && <button onClick={() => setUI({ sheet: null, page: 'checkup' })} className="hv-n200" style={pill}>Check my accounts</button>}
           {anyOff && <ResetButton />}
           {issues > 0 && <button onClick={() => openSheet({ name: 'reconcile' })} className="hv-n200" style={{ ...pill, background: 'oklch(0.96 0.055 92)', color: 'oklch(0.36 0.08 75)' }}>{`Money counted twice? (${issues})`}</button>}
         </div>
