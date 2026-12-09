@@ -64,9 +64,8 @@ export default function Setup() {
   const name = d.settings.name && d.settings.name !== 'there' ? d.settings.name : '';
   // The bars count the questions, not the welcome or the end.
   const qs = STEPS.slice(1, -1), at = qs.indexOf(step as Step);
-  // Back only to a step this visit has seen (after the app was reopened, the earlier answers aren't on screen anymore).
-  const canBack = !!prev && kept.has(`seen:${prev}`);
-  useEffect(() => { keep(`seen:${step}`, true); }, [step]);
+  // Every step shows what it saved (kept answers or the data itself), so Back always works, even after a reload.
+  const canBack = !!prev;
   const asking = step !== 'hello' && step !== 'done';
   return (
     <div ref={scroller} className="noscroll setup story story-skin" role="dialog" aria-label="Set up Pockets" style={{ position: 'absolute', inset: 0, zIndex: 85, overflowY: 'auto', overflowX: 'hidden', background: '#070b1a', color: INK }}>
