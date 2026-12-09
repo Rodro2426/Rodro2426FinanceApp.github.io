@@ -2666,6 +2666,8 @@ Save and add another|Guardar y agregar otra
 New friend request|Nueva solicitud de amistad
 You are friends now: share trips, debts and messages.|Ya son amigos: compartan viajes, deudas y mensajes.
 Home loans|Créditos de vivienda
+Turn off|Apagar
+Paying a mortgage or leasing? Turn this on to follow it here.|¿Pagas un crédito hipotecario o leasing? Prende esto para seguirlo aquí.
 Mortgage or leasing|Hipoteca o leasing
 Add home loan|Agregar crédito de vivienda
 Paying a home? Add your mortgage or housing leasing, in pesos or UVR, to see what part of the home is already yours, where each payment goes and what an extra payment would save.|¿Estás pagando vivienda? Agrega tu crédito hipotecario o leasing habitacional, en pesos o UVR, para ver qué parte de la casa ya es tuya, a dónde va cada cuota y cuánto te ahorraría un abono.

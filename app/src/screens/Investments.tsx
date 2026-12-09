@@ -16,7 +16,7 @@ import { mortgagesOf } from '../lib/mortgage';
 import { STARS, moneyHidden } from '../lib/privacy';
 import { KIND_LABEL, RISK_LABEL, fundView, fundsOf, localValue, type FundView } from '../lib/funds';
 import { fmtDay } from '../lib/dates';
-import { AcctBadge, ListCard, Segmented } from '../ui/bits';
+import { AcctBadge, ListCard, Segmented, Toggle } from '../ui/bits';
 import { SwipeRow } from '../ui/SwipeRow';
 import { fitFont } from '../ui/charts';
 import * as I from '../ui/icons';
@@ -240,10 +240,23 @@ function HomeLoans() {
   const { data: d } = useApp();
   const list = mortgagesOf(d).map(m => ({ m, ...mortgageLine(m) }));
   const equity = list.reduce((a, x) => a + x.v.equity, 0), owed = list.reduce((a, x) => a + x.v.balance, 0);
+  const on = list.length > 0 || !!d.settings.homeLoans;
+  const turn = (v: boolean) => setData(x => ({ ...x, settings: { ...x.settings, homeLoans: v } }));
+  if (!on) return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderRadius: 20, background: 'var(--surface)' }}>
+      <HomeBadge hue={210} />
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+        <span style={{ fontSize: 15, fontWeight: 700 }}>Home loans</span>
+        <span style={{ fontSize: 12, lineHeight: 1.35, color: 'var(--color-neutral-700)' }}>Paying a mortgage or leasing? Turn this on to follow it here.</span>
+      </div>
+      <Toggle on={false} onChange={turn} label="Home loans" />
+    </div>
+  );
   return <>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, padding: '6px 4px 0' }}>
       <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Home loans</span>
-      <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{list.length ? `You owe ${fmt(Math.round(owed))}` : 'Mortgage or leasing'}</span>
+      {list.length ? <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{`You owe ${fmt(Math.round(owed))}`}</span>
+        : <button onClick={() => turn(false)} style={{ border: 0, background: 'none', padding: '6px 0', fontSize: 13, fontWeight: 700, color: 'var(--color-neutral-700)', cursor: 'pointer', fontFamily: 'inherit' }}>Turn off</button>}
     </div>
     <ListCard>
       {list.map(({ m, v, sub }, i) => (
