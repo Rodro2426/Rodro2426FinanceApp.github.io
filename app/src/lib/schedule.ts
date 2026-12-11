@@ -16,6 +16,17 @@ import { getData } from './store';
  * Local amount for one occurrence. Dollar items use the TRM of `date`; if that
  * lookup failed, the newest known rate. Returns null while the TRM is still loading.
  */
+/**
+ * Whether the monthly backup reminder may ring on `day`: it's on, there's something to back up, and someone who never
+ * backed up has used Pockets for a week first (on day one it only nagged a person who had just finished the setup).
+ */
+export function backupDue(d: Data, day: string): boolean {
+  if (d.settings.backupReminder === false || !(d.expenses.length || d.accounts.length)) return false;
+  if (d.settings.lastBackup) return true;
+  const first = d.expenses.reduce((m, e) => (e.date < m ? e.date : m), '9999');
+  return first !== '9999' && addDays(first, 7) <= day;
+}
+
 export function localAmount(d: Data, b: Bill, date: string): { amt: number; orig?: FxOrig } | null {
   if (isCardPay(b)) return { amt: roundAmt(cardPayAmount(d, b, date)) };
   if (b.salary) return { amt: salaryShare(d, b, monthKey(date)) };
@@ -173,7 +184,7 @@ export function runSchedule(d0: Data, today = todayISO()): Partial<Data> | null 
   // 5. Monthly backup reminder on the chosen day, unless a backup was made since that day.
   const last = d.settings.lastBackup, bday = Math.min(28, Math.max(1, d.settings.backupDay || 1));
   const due = `${monthKey(today)}-${pad(bday)}`;
-  if (d.settings.backupReminder !== false && (d.expenses.length || d.accounts.length) && today >= due && (!last || last < due)) {
+  if (backupDue(d, due) && today >= due && (!last || last < due)) {
     notify(`backup:${monthKey(today)}`, today, 'backup', 'Time for your monthly backup', `${last ? `Last backup: ${shortDate(last)}.` : "You haven't made a backup yet."} Tap Back up now and save it to your folder in Files.`);
   }
 

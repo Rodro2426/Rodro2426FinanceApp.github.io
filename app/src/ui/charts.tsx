@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 // Small SVG charts for the reports. Light surface only (the app has no dark mode).
 // Specs: bars <= 24px with a 4px rounded data end, 2px lines, >= 8px end dots with a 2px surface ring,
 // hairline grid, text in ink colors (never the series color), a legend for 2+ series, and tap/drag readouts.
@@ -124,7 +125,7 @@ export function Columns({ labels, series, fmt, initial }: { labels: string[]; se
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <Readout title={labels[i] ?? ''} rows={series.map(s => ({ name: s.name, color: s.color, value: s.values[i] ?? 0 }))} fmt={fmt} />
       <div ref={ref} style={{ width: '100%' }}>
-        <svg width={W} height={H} role="img" aria-label={series.map(s => s.name).join(', ')} style={{ display: 'block', touchAction: 'pan-y' }}
+        <svg width={W} height={H} role="img" aria-label={series.map(s => tr(s.name)).join(', ')} style={{ display: 'block', touchAction: 'pan-y' }}
           onPointerMove={e => { const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect(); setSel(Math.max(0, Math.min(labels.length - 1, Math.floor((e.clientX - r.left - padL) / band)))); }}>
           {ticks.map(t => <g key={t}><line x1={padL} x2={W - 4} y1={y(t)} y2={y(t)} stroke={t === 0 ? VIZ.axis : VIZ.grid} strokeWidth={1} /><text x={padL - 6} y={y(t) + 4} textAnchor="end" fontSize={11} fill={VIZ.muted} style={{ fontVariantNumeric: 'tabular-nums' }}>{compactNum(t)}</text></g>)}
           {labels.map((l, j) => {
@@ -168,7 +169,7 @@ export function Lines({ labels, series, fmt }: { labels: string[]; series: Serie
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <Readout title={labels[i] ?? ''} rows={series.map(s => ({ name: s.name, color: s.color, value: s.values[i] ?? 0 }))} fmt={fmt} />
       <div ref={ref} style={{ width: '100%' }}>
-        <svg width={W} height={H} role="img" aria-label={series.map(s => s.name).join(', ')} style={{ display: 'block', touchAction: 'pan-y' }}
+        <svg width={W} height={H} role="img" aria-label={series.map(s => tr(s.name)).join(', ')} style={{ display: 'block', touchAction: 'pan-y' }}
           onPointerDown={e => pick(e.clientX, e.currentTarget)} onPointerMove={e => pick(e.clientX, e.currentTarget)}>
           {ticks.map(t => <g key={t}><line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke={t === 0 ? VIZ.axis : VIZ.grid} strokeWidth={1} /><text x={padL - 6} y={y(t) + 4} textAnchor="end" fontSize={11} fill={VIZ.muted} style={{ fontVariantNumeric: 'tabular-nums' }}>{compactNum(t)}</text></g>)}
           {labels.map((l, j) => j % every === 0 && <text key={l + j} x={x(j)} y={H - 6} textAnchor={j === 0 ? 'start' : 'middle'} fontSize={11} fill={VIZ.muted}>{l}</text>)}

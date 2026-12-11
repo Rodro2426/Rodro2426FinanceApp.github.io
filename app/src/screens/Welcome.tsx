@@ -35,14 +35,14 @@ export default function Welcome() {
 
   const scratch = (n = who) => {
     const d = emptyData(sampleData());
-    finishWelcome({ ...d, settings: { ...d.settings, name: n || 'there', lastBackup: undefined, tourSeen: true } });
+    finishWelcome({ ...d, settings: { ...d.settings, name: n, lastBackup: undefined, tourSeen: true } });
     setUI({ setup: true });
   };
   const sample = () => { const d = sampleData(); finishWelcome(who ? { ...d, settings: { ...d.settings, name: who } } : d); };
   const restore = async () => {
     const f = await pickBackupFile(); if (!f) return;
     setBusy('Restoring your backup…');
-    try { const r = await readBackup(f); finishWelcome(r.data); flash(`Welcome back, ${r.data.settings.name}`); }
+    try { const r = await readBackup(f); finishWelcome(r.data); flash(r.data.settings.name ? `Welcome back, ${r.data.settings.name}` : 'Welcome back'); }
     catch (e) { flash((e as Error).message); }
     setBusy(null);
   };
@@ -51,7 +51,7 @@ export default function Welcome() {
     setBusy('Bringing back your data…');
     try {
       const d = await pullForWelcome();
-      if (d) { withoutMarking(() => finishWelcome(normalize(d))); flash(`Welcome back, ${d.settings.name}`); }
+      if (d) { withoutMarking(() => finishWelcome(normalize(d))); flash(d.settings.name ? `Welcome back, ${d.settings.name}` : 'Welcome back'); }
       else { scratch(n); flash(created ? 'Account created · it backs up as you go' : 'Signed in · let\'s set things up'); }
     } catch (e) { flash((e as Error).message); setArriving(false); dropVeil(); }
     setBusy(null);

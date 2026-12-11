@@ -2841,6 +2841,8 @@ A few things were left to look at. You can come back to them any time.|Quedaron 
 Come back whenever something feels off: Profile › Account check-up. You don't need to do it every month.|Vuelve cuando sientas que algo no cuadra: Perfil › Cuadre de cuentas. No hace falta hacerlo cada mes.
 A bill|Un recibo
 Skip for now|Saltar por ahora
+Hi|Hola
+Welcome back|Qué bueno verte de nuevo
 `;
 
 export const ES_PATTERNS = `

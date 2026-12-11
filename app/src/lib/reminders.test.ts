@@ -68,3 +68,18 @@ describe('reminders for lock-screen notifications', () => {
     expect(upcomingReminders(d, '2026-11-06').some(x => x.tag === 'day:t2:2026-11-06')).toBe(false);
   });
 });
+
+describe('backup reminder waits for a first week', () => {
+  const withExp = (date: string, lastBackup?: string): Data => {
+    const e = emptyData(sampleData());
+    return { ...e, settings: { ...e.settings, lastBackup }, accounts: [{ id: 'bank', name: 'Bancolombia', kind: 'Checking', type: 'bank', bal: 1, hue: 85 }],
+      expenses: [{ id: 'x', ts: 1, p: '', a: 'bank', amt: 1000, note: 'Café', date, tags: [], cat: 'Food', sub: '' }] as Data['expenses'] };
+  };
+  it('not on day one, yes after a week, always once backed up before', async () => {
+    const { backupDue } = await import('./schedule');
+    expect(backupDue(withExp('2026-12-11'), '2026-12-11')).toBe(false);
+    expect(backupDue(withExp('2026-12-11'), '2026-12-18')).toBe(true);
+    expect(backupDue({ ...withExp('2026-12-11'), expenses: [] }, '2027-01-01')).toBe(false);
+    expect(backupDue(withExp('2026-12-11', '2026-11-01'), '2026-12-11')).toBe(true);
+  });
+});

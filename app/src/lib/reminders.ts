@@ -4,7 +4,7 @@ import { cardCycle } from './cards';
 import { tr } from './i18n';
 import type { Bill, Data } from './types';
 import { addDays, monthKey, todayISO } from './dates';
-import { billAmount, dueDate, isAuto, isCardPay, isIncome, notMine } from './schedule';
+import { backupDue, billAmount, dueDate, isAuto, isCardPay, isIncome, notMine } from './schedule';
 import { fmt } from './derive';
 import { customLockReminders } from './customReminders';
 
@@ -67,12 +67,12 @@ export function upcomingReminders(d: Data, today = todayISO(), days = 35): Remin
     }
   }
   // Monthly backup reminder on the chosen day, at 9:00 (only when there's something to back up).
-  if (d.settings.backupReminder !== false && (d.expenses.length || d.accounts.length)) {
+  {
     const day = Math.min(28, Math.max(1, d.settings.backupDay || 1));
     for (let k = 0; k < 2; k++) {
       const base = new Date(); base.setDate(1); base.setMonth(base.getMonth() + k);
       const iso = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-      if (nineAm(iso) > now && (!d.settings.lastBackup || d.settings.lastBackup < iso)) { out.push({ at: nineAm(iso), title: 'Time for your monthly backup', body: 'Open Pockets and tap Back up now.', url: '#backup', tag: `backup:${iso.slice(0, 7)}` }); break; }
+      if (nineAm(iso) > now && backupDue(d, iso) && (!d.settings.lastBackup || d.settings.lastBackup < iso)) { out.push({ at: nineAm(iso), title: 'Time for your monthly backup', body: 'Open Pockets and tap Back up now.', url: '#backup', tag: `backup:${iso.slice(0, 7)}` }); break; }
     }
   }
   // Your own reminders ("Add today's expenses" and so on), two weeks ahead.

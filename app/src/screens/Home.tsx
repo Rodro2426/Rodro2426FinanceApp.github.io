@@ -292,7 +292,7 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
       <div ref={head} className="on-band" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 4px 0', color: '#fff' }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: 13, color: 'rgba(255,255,255,.8)' }}>{fmtDay(c.today, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
-          <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em' }}>Hi, {d.settings.name}</span>
+          <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em' }}>{d.settings.name.trim() ? `Hi, ${d.settings.name.trim()}` : 'Hi'}</span>
         </div>
         <div className="desk-hide" style={{ display: 'flex', gap: 8 }}>
           <button data-tour="bell" onClick={() => openSheet({ name: 'notifications' })} aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'} style={{ position: 'relative', width: 44, height: 44, borderRadius: 999, background: 'rgba(255,255,255,.16)', border: 0, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
@@ -303,7 +303,7 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
             <I.Search size={19} />
           </button>
           <button data-tour="profile" onClick={() => openSheet({ name: 'settings' })} aria-label="Profile and settings" style={{ width: 44, height: 44, borderRadius: 999, background: 'var(--color-accent-200)', color: 'var(--color-accent-800)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 17, border: 0, padding: 0, cursor: 'pointer', overflow: 'hidden' }}>
-            {photo ? <span style={{ position: 'relative', width: '100%', height: '100%', display: 'block' }}><Fill src={photo} /></span> : <span>{d.settings.name.trim().charAt(0).toUpperCase() || 'S'}</span>}
+            {photo ? <span style={{ position: 'relative', width: '100%', height: '100%', display: 'block' }}><Fill src={photo} /></span> : <span>{d.settings.name.trim().charAt(0).toUpperCase() || 'P'}</span>}
           </button>
         </div>
       </div>

@@ -265,7 +265,7 @@ function AccountStep({ onDone }: { onDone: () => void }) {
         const on = has(n);
         return <button key={n} onClick={() => toggle(n)} aria-pressed={on} className="pr97" style={{ position: 'relative', minHeight: 96, padding: '12px 6px 10px', borderRadius: 18, border: 0, background: on ? 'rgba(142,166,255,0.24)' : 'rgba(255,255,255,0.07)', boxShadow: on ? `inset 0 0 0 2px ${MINT}` : 'none', color: INK, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, transition: 'background .2s, box-shadow .2s' }}>
           <Logo src={logoOf(n)} name={n === 'Cash' ? '$' : n} size={40} />
-          <span style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.2, textAlign: 'center', overflowWrap: 'anywhere' }}>{n}</span>
+          <span style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.2, textAlign: 'center', overflowWrap: 'break-word', hyphens: 'auto', WebkitHyphens: 'auto' }}>{n}</span>
           {on && <span aria-hidden="true" style={{ position: 'absolute', top: 6, right: 6, width: 20, height: 20, borderRadius: 10, background: MINT, color: DEEP, fontSize: 12, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✓</span>}
         </button>;
       })}
@@ -437,7 +437,7 @@ function ReadyRow({ icon, hue, name, sub, onClick }: { icon: ReactNode; hue: num
 function IdeaTile({ icon, name, sub, onClick, own }: { icon: ReactNode; name: string; sub?: string; onClick: () => void; own?: boolean }) {
   return <button onClick={onClick} className="pr97" style={{ minHeight: 96, padding: '12px 6px 10px', borderRadius: 18, border: own ? '1.5px dashed rgba(255,255,255,0.3)' : 0, background: own ? 'transparent' : 'rgba(255,255,255,0.07)', color: INK, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
     <span aria-hidden="true" style={{ fontSize: 26, lineHeight: 1, color: MINT, display: 'flex', fontWeight: 800 }}>{icon}</span>
-    <span style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.2, textAlign: 'center', overflowWrap: 'anywhere' }}>{name}</span>
+    <span style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.2, textAlign: 'center', overflowWrap: 'break-word', hyphens: 'auto', WebkitHyphens: 'auto' }}>{name}</span>
     {sub && <span style={{ fontSize: 12, fontWeight: 600, color: SOFT }}>{sub}</span>}
   </button>;
 }
