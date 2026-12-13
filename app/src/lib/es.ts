@@ -2900,6 +2900,8 @@ The whole {0} is saved on the account, but only your part ({1}) counts in your p
 {0} and {1} paid you back|{0} y {1} te pagaron
 {0} friends owe you {1}|{0} amigos te deben {1}
 {0} friends paid you back|{0} amigos te pagaron
+1 friend owes you {0}|1 amigo te debe {0}
+1 friend paid you back|1 amigo te pagó
 Split with {0}: the amount here is your part. What they owe you is in Debts. Deleting this expense deletes those debts too.|Dividido con {0}: el valor aquí es tu parte. Lo que te deben está en Deudas. Si borras este gasto, también se borran esas deudas.
 {0} gives {1}% back on every purchase|{0} te devuelve {1}% en todas las compras
 {0} gives {1}% back on some purchases|{0} te devuelve {1}% en algunas compras
