@@ -431,6 +431,22 @@ const DEBT_SYNC_KEY = 'pockets-debt-sync';
  * `maxAge`: skip if the last full sync is newer than this (app opened again, came back to the app). Without it
  * (you changed a shared debt, opened Friends & trips), it always runs.
  */
+/**
+ * Lock-screen news about a shared debt, for the other person: a new one, a payment, or that they accepted it.
+ * Thread `debt:<id>`: the Worker reads debts/<id> as the sender and only pushes to its two people.
+ */
+function debtPush(o: { id: string; owedBy: string; owedTo: string }, kind: 'new' | 'paid' | 'accepted', amt: number) {
+  const u = me(); if (!u) return;
+  const n = myName(), a = fmtPlain(amt), iOwe = o.owedBy === u.uid, es = getLang() === 'es';
+  const body = kind === 'new'
+    ? (es ? (iOwe ? `${n} dice que te debe ${a}. Toca para aceptar.` : `${n} dice que le debes ${a}. Toca para aceptar.`) : (iOwe ? `${n} says they owe you ${a}. Tap to accept.` : `${n} says you owe them ${a}. Tap to accept.`))
+    : kind === 'paid'
+      ? (es ? (iOwe ? `${n} te pagó ${a}.` : `${n} anotó que le pagaste ${a}.`) : (iOwe ? `${n} paid you ${a}.` : `${n} marked ${a} as paid to them.`))
+      : (es ? `${n} aceptó la deuda de ${a}.` : `${n} accepted the debt of ${a}.`);
+  const title = kind === 'new' ? (es ? 'Nueva deuda' : 'New debt') : kind === 'paid' ? (es ? 'Pago de una deuda' : 'Debt payment') : (es ? 'Deuda aceptada' : 'Debt accepted');
+  notifyThread(`debt:${o.id}`, { title, body, url: '#friends', tag: `debt:${o.id}` });
+}
+
 export async function syncDebts(opts: { maxAge?: number } = {}): Promise<void> {
   const u = me();
   if (!u || debtSyncing) return;
@@ -449,8 +465,14 @@ export async function syncDebts(opts: { maxAge?: number } = {}): Promise<void> {
     const plan = planDebtSync(debtsOf(getData()), docs, u.uid, myName(), friends, now);
     const failed = new Set<string>();
     const run = async (id: string, job: () => Promise<unknown>) => { try { await job(); } catch (e) { failed.add(id); fail(e); } };
-    for (const o of plan.creates) { const { id, ...body } = o; await run(id, () => setDoc(doc(db, 'debts', id), body)); }
-    for (const up of plan.updates) await run(up.id, () => updateDoc(doc(db, 'debts', up.id), { ...up.fields, updatedAt: now }));
+    for (const o of plan.creates) { const { id, ...body } = o; await run(id, () => setDoc(doc(db, 'debts', id), body)); if (!failed.has(id)) debtPush(o, 'new', o.amt); }
+    for (const up of plan.updates) {
+      await run(up.id, () => updateDoc(doc(db, 'debts', up.id), { ...up.fields, updatedAt: now }));
+      // A payment this phone added (not one that came from the friend) tells the friend.
+      const before = docs.find(x => x.id === up.id), had = new Set((before?.pays ?? []).map(p => p.id));
+      const paid = up.fields.pays.filter(p => !had.has(p.id)).reduce((s, p) => s + p.amt, 0);
+      if (!failed.has(up.id) && paid > 0 && before?.status === 'accepted') debtPush({ id: up.id, owedBy: up.fields.owedBy, owedTo: up.fields.owedTo }, 'paid', paid);
+    }
     // Only mark as shared what Firestore really saved, so a failed send is tried again next time.
     const local = plan.local.filter(x => !failed.has(x.id));
     // Replaced as they are: a friend's change never moves your account balances (see lib/debtShare.ts).
@@ -466,6 +488,7 @@ export async function acceptDebt(o: DebtDoc): Promise<string | null> {
   const now = Date.now();
   try {
     await updateDoc(doc(db, 'debts', o.id), { status: 'accepted', updatedAt: now });
+    debtPush(o, 'accepted', o.amt);
     setData(x => saveDebt(x, debtFromDoc({ ...o, status: 'accepted', updatedAt: now }, u.uid, now)));
     setS({ debtRequests: state.debtRequests.filter(r => r.id !== o.id) });
     return null;

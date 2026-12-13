@@ -64,6 +64,10 @@ async function notify(env, token, uid, body) {
     // A friend request (or its acceptance): the two people in that friendship. Firestore only lets them read it.
     const d = await firestoreGet(env, token, `friendships/${thread.slice(3)}`);
     people = d ? arr(d.fields.users) : [];
+  } else if (thread.startsWith('debt:')) {
+    // A shared debt (new, paid or accepted): its two people. Firestore only lets them read it.
+    const d = await firestoreGet(env, token, `debts/${thread.slice(5).replace(/[^\w-]/g, '')}`);
+    people = d ? arr(d.fields.users) : [];
   } else if (thread) {
     const d = await firestoreGet(env, token, `trips/${thread}`);
     people = d ? arr(d.fields.members) : [];

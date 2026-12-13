@@ -159,7 +159,7 @@ Last updated: 2026-11-08. Everything in "Done" is deployed to GitHub Pages.
 
 ## Waiting on the owner (not confirmed yet)
 
-Nothing right now. Scheduled reminders and the Face ID lock were confirmed on the phone, and the Firestore rules are saved in `docs/firestore.rules` (Nov 2026).
+Console and computer steps are listed in `docs/pc-todo.md` (Worker redeploy for friend-request and debt notifications, new Firestore rules, App Store setup).
 
 ## Next / ideas (not started)
 
