@@ -33,6 +33,8 @@ import { addTransfer, deleteTransfer, isTransfer } from '../lib/transfer';
 import { AcctBadge, Fill, Bar, BigAmount, FieldLabel, GhostDanger, PrimaryBtn, Segmented, SmallAmount, Toggle, textInput } from '../ui/bits';
 import { SheetFrame } from './Sheet';
 import { SwipeRow } from '../ui/SwipeRow';
+import { BoxActions, BoxesSection } from './BoxSheets';
+import { canHoldBoxes } from '../lib/boxes';
 import * as I from '../ui/icons';
 import { MoneyInput } from '../ui/MoneyInput';
 
@@ -185,7 +187,9 @@ export function AcctSheet({ id }: { id: string }) {
         </div>
         <button onClick={() => openSheet({ name: 'adjust', id })} className="hv-n200" style={{ marginTop: 8, height: 50, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><I.Swap size={16} />Adjust balance</button>
         {card && <PrimaryBtn onClick={() => openSheet({ name: 'pay', id })} mt={8} h={50} fs={15}>Pay card</PrimaryBtn>}
-        {d.accounts.length > 1 && <button onClick={() => openSheet({ name: 'transfer', from: id })} className="hv-n200" style={{ marginTop: 8, height: 50, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Move money</button>}
+        {a.box && <BoxActions box={a} />}
+        {canHoldBoxes(a) && <BoxesSection a={a} />}
+        {!a.box && d.accounts.length > 1 && <button onClick={() => openSheet({ name: 'transfer', from: id })} className="hv-n200" style={{ marginTop: 8, height: 50, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Move money</button>}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', margin: '18px 4px 8px' }}>
           <span style={{ fontSize: 17, fontWeight: 700 }}>History</span>
           <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{plural(list.length, 'transaction')}</span>
@@ -255,7 +259,7 @@ const cashbackFields = (f: { cashback?: { pct: string; all: boolean } }) =>
 
 function AcctForm({ title, initial, isNew, onSave, onDelete }: {
   title: string;
-  initial: { name: string; type: AcctType; bal: string; limit: string; due: string; cutDay?: string; payDay?: string; photo: string | null; hue: number; rate: string; cardImg?: string | null; cardText?: 'light' | 'dark'; notMine?: boolean; cashback?: { pct: string; all: boolean } };
+  initial: { box?: string; name: string; type: AcctType; bal: string; limit: string; due: string; cutDay?: string; payDay?: string; photo: string | null; hue: number; rate: string; cardImg?: string | null; cardText?: 'light' | 'dark'; notMine?: boolean; cashback?: { pct: string; all: boolean } };
   isNew: boolean; onSave: (v: typeof initial) => void; onDelete?: () => void;
 }) {
   const [f, setF] = useState(initial);
@@ -330,7 +334,8 @@ function AcctForm({ title, initial, isNew, onSave, onDelete }: {
           </> : <span style={{ margin: '8px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Take a photo of the front of your card (or use a picture of its design) and it becomes the card's background. Without one, the card uses its color.</span>}
         </>
       )}
-      {(f.type === 'bank' || f.type === 'savings') && (
+      {/* Interest lives in boxes now; a box, or an account that already earned before, keeps the field. */}
+      {(f.type === 'bank' || f.type === 'savings') && (initial.box || num(initial.rate) > 0) && (
         <>
           <FieldLabel m="14px 4px 6px">Annual return (% E.A.)</FieldLabel>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 18px' }}>
@@ -385,7 +390,7 @@ export function EditAcctSheet({ id }: { id: string }) {
   return (
     <>
       <AcctForm title="Edit account" isNew={false}
-        initial={{ name: a.name, type: a.type, bal: String(roundAmt(a.bal)), limit: String(a.limit || ''), due: a.due || '', cutDay: a.cutDay ? String(a.cutDay) : '', payDay: payDayOf(a) ? String(payDayOf(a)) : '', photo: a.photo || null, hue: a.hue, rate: a.rate ? String(a.rate) : '', cardImg: a.cardImg ?? null, cardText: a.cardText, notMine: a.notMine, cashback: a.cashback?.pct ? { pct: String(a.cashback.pct), all: a.cashback.all } : undefined }}
+        initial={{ box: a.box, name: a.name, type: a.type, bal: String(roundAmt(a.bal)), limit: String(a.limit || ''), due: a.due || '', cutDay: a.cutDay ? String(a.cutDay) : '', payDay: payDayOf(a) ? String(payDayOf(a)) : '', photo: a.photo || null, hue: a.hue, rate: a.rate ? String(a.rate) : '', cardImg: a.cardImg ?? null, cardText: a.cardText, notMine: a.notMine, cashback: a.cashback?.pct ? { pct: String(a.cashback.pct), all: a.cashback.all } : undefined }}
         onSave={f => {
           const card = f.type === 'card';
           setData(x => ({ accounts: x.accounts.map(y => (y.id === id ? { ...y, name: f.name.trim(), type: f.type, kind: ACCT_KIND[f.type], bal: editedBalance(num(f.bal), y.bal), limit: card ? num(f.limit) : undefined, ...(card ? cycleFields(f) : { cutDay: undefined, payDay: undefined, minPay: undefined, due: undefined }), photo: f.photo, hue: f.hue, cardImg: card ? f.cardImg : undefined, cardText: card && f.cardImg ? f.cardText : undefined, notMine: f.notMine || undefined, ...(card ? cashbackFields(f) : { cashback: undefined }), ...rateFields(y, f) } : y)) }));
@@ -711,12 +716,12 @@ export function NewGoalSheet() {
 
 /* ---------------- Move money between accounts ---------------- */
 /** New move (`from` picked) or an existing one (`id`): shows it and lets you undo it. */
-export function TransferSheet({ from: from0, id }: { from?: string; id?: string }) {
+export function TransferSheet({ from: from0, to: to0, id }: { from?: string; to?: string; id?: string }) {
   const { data: d } = useApp();
   const old = id ? d.payments.find(p => p.id === id) : undefined;
   const accts = d.accounts;
   const [from, setFrom] = useState(old?.from ?? from0 ?? accts.find(a => a.type !== 'card')?.id ?? '');
-  const [to, setTo] = useState(old?.to ?? accts.find(a => a.id !== (old?.from ?? from0) && a.type !== 'card')?.id ?? accts.find(a => a.id !== (old?.from ?? from0))?.id ?? '');
+  const [to, setTo] = useState(old?.to ?? to0 ?? accts.find(a => a.id !== (old?.from ?? from0) && a.type !== 'card')?.id ?? accts.find(a => a.id !== (old?.from ?? from0))?.id ?? '');
   const [amt, setAmt] = useState(old ? String(old.amt) : '');
   const [sure, setSure] = useState(false);
   // Bring the picked accounts into view in their rows (a card is often off to the right).

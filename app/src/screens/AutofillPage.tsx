@@ -7,6 +7,7 @@ import { allStats, ctxOf, plural } from '../lib/derive';
 import { learnedNames, nameKey, saveOwn, setForgot, setPinned, type Fill, type Learned } from '../lib/autofill';
 import { TEXT, ink, tint } from '../lib/constants';
 import { fillLine } from '../ui/Autofill';
+import { isInnerBox } from '../lib/boxes';
 import { CategoryPicker } from '../ui/CategoryPicker';
 import { FieldLabel, PickChip, PrimaryBtn, textInput } from '../ui/bits';
 import { SubPage } from './Reports';
@@ -97,7 +98,7 @@ function Editor({ start, taken, onClose }: { start: { key: string | null; name: 
       </div>
       <FieldLabel>Paid with</FieldLabel>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        {d.accounts.map(x => (
+        {d.accounts.filter(x => !isInnerBox(d, x) || x.id === f.a).map(x => (
           <button key={x.id} onClick={() => setF(y => ({ ...y, a: x.id }))} aria-pressed={x.id === f.a} style={{ height: 44, padding: '0 14px', borderRadius: 14, border: `2px solid ${x.id === f.a ? ink(x.hue) : 'var(--color-neutral-200)'}`, background: x.id === f.a ? tint(x.hue) : 'transparent', color: x.id === f.a ? ink(x.hue) : TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>{x.name}</button>
         ))}
       </div>

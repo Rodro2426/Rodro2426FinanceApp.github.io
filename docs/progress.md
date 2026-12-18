@@ -157,6 +157,8 @@ Last updated: 2026-11-08. Everything in "Done" is deployed to GitHub Pages.
 
 - Autofill (`lib/autofill.ts`, `ui/Autofill.tsx`, `screens/AutofillPage.tsx`): typing an expense name suggests names used before and fills pocket, category, subcategory, account and tags. It fills on its own only when a name was always filed the same way (2+ times) or is pinned/made by hand; otherwise it asks "Which one was it?". The amount is only offered ("Last time: $X"). Settings → Autofill is a full page to make, edit, pin, forget and restore them. Only pins/hand-made ones and forgotten names are saved (`settings.autofill`). No monthly/recurring detection, on purpose: the owner wants recurring items in the calendar.
 
+- Savings boxes ("cajitas", `lib/boxes.ts`, `sheets/BoxSheets.tsx`): a box is an account with `box: <parent id>`, its own balance and % E.A. It shows only inside its bank/savings account's page (Boxes section, "New box", Add money / Take out as transfers), as "+$X in boxes" under the account in Accounts, and in Investments ("Boxes and accounts that earn"). Interest, net worth and Excel treat it as an account. New/edited normal accounts no longer show the rate field (only boxes, or accounts that already had a rate). Boxes are hidden from "Paid with" in the expense form, Edit and Autofill, but other account pickers (income, schedule, Apple Pay, trips, CDT/fund sources) still list them. A deleted account leaves its boxes standing on their own.
+
 ## Waiting on the owner (not confirmed yet)
 
 Console and computer steps are listed in `docs/pc-todo.md` (Worker redeploy for friend-request and debt notifications, new Firestore rules, App Store setup).

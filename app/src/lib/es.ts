@@ -1456,6 +1456,16 @@ Erase and start the setup|Borrar y empezar la configuración
 Start over with the setup|Empezar de nuevo con la configuración
 Start over|Empezar de nuevo
 Autofill|Autocompletar
+Boxes|Cajitas
+Box|Cajita
+New box|Nueva cajita
+Create box|Crear cajita
+Take out|Sacar
+No interest|Sin rentabilidad
+Move into it now|Pasar plata ahora
+e.g. Trip, Emergencies|ej. Viaje, Emergencias
+Boxes and accounts that earn|Cajitas y cuentas que rentan
+Like Nu's cajitas: set money apart inside this account, each box with its own interest. They also show in Investments.|Como las cajitas de Nu: separa plata dentro de esta cuenta, cada cajita con su propia rentabilidad. También salen en Inversiones.
 Type a name when you add an expense and Pockets fills the pocket, category and account. It learns from your expenses, and you can make your own here.|Escribe un nombre al agregar un gasto y POCKETS llena el bolsillo, la categoría y la cuenta. Aprende de tus gastos, y aquí puedes crear los tuyos.
 New autofill|Nuevo autocompletado
 Edit autofill|Editar autocompletado
@@ -3581,6 +3591,17 @@ Remove {0}|Quitar {0}
 {0} blocks|{0} bloques
 Autofilled from “{0}”|Autocompletado de “{0}”
 “{0}” will fill in on its own|“{0}” se llenará solo
+{0} box|{0} cajita
+{0} boxes|{0} cajitas
+{0} · {1} box|{0} · {1} cajita
+{0} · {1} boxes|{0} · {1} cajitas
+{0} · +{1} a day|{0} · +{1} al día
++{0} in boxes|+{0} en cajitas
+Box in {0}|Cajita en {0}
+A box inside {0}, with its own interest. The money is still yours and counts in your net worth once.|Una cajita dentro de {0}, con su propia rentabilidad. La plata sigue siendo tuya y cuenta una sola vez en tu patrimonio.
+{0} has {1}.|{0} tiene {1}.
+About {0} a day. It comes out of {1}.|Unos {0} al día. Sale de {1}.
+It comes out of {0}. You can leave it at 0 and add money later.|Sale de {0}. Puedes dejarlo en 0 y meter plata después.
 {0} ways|{0} opciones
 {0} · {1} time|{0} · {1} vez
 {0} · {1} times|{0} · {1} veces
@@ -3607,6 +3628,7 @@ in {0} days|en {0} días
 Color {0}|Color {0}
 {0} removed|{0} quitado
 {0} transactions|{0} movimientos
+{0} transaction|{0} movimiento
 +{0} to {1}{2}{3}|+{0} a {1}{2}{3}
 +{0}/week|+{0}/semana
 {0} share|Parte de {0}

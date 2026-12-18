@@ -29,6 +29,7 @@ import { SwipeRow } from '../ui/SwipeRow';
 import * as I from '../ui/icons';
 import { matchName, nameKey, suggest, usable, type Fill as AutoFill, type Learned } from '../lib/autofill';
 import { FillChoices, FilledPill, NameSuggestions } from '../ui/Autofill';
+import { isInnerBox } from '../lib/boxes';
 
 const pill = (k: string, h: number) => ({ fontSize: 12, fontWeight: 600, color: k, background: glassOn(h), padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }) as const;
 
@@ -436,7 +437,7 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
         </div>
         <FieldLabel>Paid with</FieldLabel>
         <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
-          {d.accounts.map(x => (
+          {d.accounts.filter(x => !isInnerBox(d, x) || x.id === a).map(x => (
             <button key={x.id} onClick={() => setA(x.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${x.id === a ? ink(x.hue) : 'var(--surface)'}`, background: x.id === a ? tint(x.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: x.id === a ? ink(x.hue) : TEXT }}>
               <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{x.name}</span>
               <span style={{ fontSize: 12, color: x.id === a ? 'inherit' : 'var(--color-neutral-700)', opacity: x.id === a ? 0.8 : 1, whiteSpace: 'nowrap' }}>{x.type === 'card' ? `${fmt((x.limit || 0) - x.bal)} available` : fmt(x.bal)}</span>

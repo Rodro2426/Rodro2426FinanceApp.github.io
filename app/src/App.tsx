@@ -64,6 +64,7 @@ import { CropperHost } from './ui/Cropper';
 import { tookSwipe, useSwipeNav, type Peek } from './ui/swipe';
 import { CardLinkSheet, QuickAddSheet } from './sheets/QuickAddSheet';
 import AutofillPage from './screens/AutofillPage';
+import { NewBoxSheet } from './sheets/BoxSheets';
 import { pullQuickInbox, pushQuickMenu } from './lib/quickaddSync';
 import { quickMenu } from './lib/quickadd';
 import { EditTxnSheet } from './sheets/EditTxn';
@@ -129,7 +130,8 @@ function SheetRouter({ sheet }: { sheet: Sheet }) {
     case 'friendAdd': return <FriendAddSheet />;
     case 'debtPay': return <DebtPaySheet id={sheet.id} />;
     case 'pay': return <PaySheet id={sheet.id} />;
-    case 'transfer': return <TransferSheet from={sheet.from} id={sheet.id} />;
+    case 'transfer': return <TransferSheet from={sheet.from} to={sheet.to} id={sheet.id} />;
+    case 'newBox': return <NewBoxSheet acct={sheet.acct} />;
     case 'acctActions': return <AcctActionsSheet id={sheet.id} />;
     case 'adjust': return <AdjustSheet id={sheet.id} />;
     case 'goal': return <GoalSheet id={sheet.id} />;

@@ -192,7 +192,7 @@ function Portfolio() {
 
       {accts.length > 0 && <>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, padding: '6px 4px 0' }}>
-          <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Accounts that earn interest</span>
+          <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Boxes and accounts that earn</span>
           <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{fmt(acctValue)}</span>
         </div>
         <span style={{ margin: '-6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>They're also in Accounts. Your net worth counts them once.</span>
@@ -203,6 +203,7 @@ function Portfolio() {
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}</span>
                 <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{`${String(a.rate).replace('.', ',')}% E.A. · ${fmt(acctPerDay(a))} a day`}</span>
+                {a.box && <span style={{ fontSize: 12, color: 'var(--color-neutral-600)' }}>{`Box in ${d.accounts.find(x => x.id === a.box)?.name ?? 'an account'}`}</span>}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
                 <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(a.bal)}</span>

@@ -1,3 +1,4 @@
+import { isInnerBox } from '../lib/boxes';
 import { useState } from 'react';
 import { haptic } from '../ui/haptic';
 import { learnStoreName, renameStorePurchases, storeKey } from '../lib/quickadd';
@@ -71,7 +72,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
     );
   }
 
-  const accounts = kind === 'income' ? d.accounts.filter(a => a.type !== 'card' || a.id === t.a) : d.accounts;
+  const accounts = (kind === 'income' ? d.accounts.filter(a => a.type !== 'card' || a.id === t.a) : d.accounts).filter(a => !isInnerBox(d, a) || a.id === t.a);
   const linked = inc ? incomeMoves(d.moves, inc) : [];
   const splitTotal = linked.reduce((a, m) => a + m.amt, 0);
   const splitNames = linked.map(m => d.pockets.find(p => p.id === m.to)?.name).filter(Boolean).join(', ');

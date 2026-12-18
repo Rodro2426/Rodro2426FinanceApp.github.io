@@ -1,3 +1,4 @@
+import { boxesOf, isInnerBox } from '../lib/boxes';
 import { ScreenBand } from '../ui/ScreenBand';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useLongPress } from '../ui/longPress';
@@ -35,7 +36,9 @@ export default function Accounts({ only }: { only?: string }) {
     ...(nw.cards ? [{ label: 'Cards', value: -nw.cards }] : []),
     ...(nw.iOwe ? [{ label: 'Debts', value: -nw.iOwe }] : [])
   ];
-  const cash = d.accounts.filter(a => a.type !== 'card');
+  // Boxes show inside their account (its page), not here; their money still counts in the totals.
+  const cash = d.accounts.filter(a => a.type !== 'card' && !isInnerBox(d, a));
+  const boxTotal = (id: string) => boxesOf(d, id).reduce((t, b) => t + b.bal, 0);
   const cards = d.accounts.filter(a => a.type === 'card');
   const { isFolded, toggle } = useFolded();
   // The "what counts" switches stay folded away until you tap the net worth box.
@@ -86,7 +89,7 @@ export default function Accounts({ only }: { only?: string }) {
       </div>
       </> },
         { id: 'cash', name: 'Debit and Cash', desc: 'Bank, savings and cash accounts', node: <>
-      <FoldHead title="Debit and Cash" open={!isFolded('cash')} onToggle={() => toggle('cash')} summary={`${plural(cash.length, 'account')} · ${fmt(cash.filter(x => !x.notMine).reduce((a, x) => a + x.bal, 0))}`} />
+      <FoldHead title="Debit and Cash" open={!isFolded('cash')} onToggle={() => toggle('cash')} summary={`${plural(cash.length, 'account')} · ${fmt(cash.filter(x => !x.notMine).reduce((a, x) => a + x.bal + boxTotal(x.id), 0))}`} />
       {!isFolded('cash') && <ListCard>
         {cash.map((a, i) => (
           <HoldRow key={a.id} id={a.id} onClick={() => openSheet({ name: 'acct', id: a.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 0', borderBottom: `1px solid ${i === cash.length - 1 ? 'transparent' : LINE}`, cursor: 'pointer' }}>
@@ -101,6 +104,7 @@ export default function Accounts({ only }: { only?: string }) {
                 <span style={{ minWidth: 0, fontSize: 12, color: 'var(--color-neutral-700)' }}>{`${a.notMine ? 'Not yours' : a.kind} · ${plural(acctTxns(d, a.id).list.length, 'transaction')}`}</span>
                 {earnsInterest(a) && <span style={{ fontSize: 11, fontWeight: 700, color: GREEN_TEXT, whiteSpace: 'nowrap' }}>{`+${fmt(a.earned || 0)} · ${String(a.rate).replace('.', ',')}%`}</span>}
               </span>
+              {boxesOf(d, a.id).length > 0 && <span style={{ fontSize: 12, fontWeight: 700, color: GREEN_TEXT }}>{`+${fmt(boxTotal(a.id))} in boxes`}</span>}
             </div>
             <I.Chevron size={16} color="var(--color-neutral-400)" />
           </HoldRow>
