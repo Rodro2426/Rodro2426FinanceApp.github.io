@@ -1456,6 +1456,7 @@ Erase and start the setup|Borrar y empezar la configuración
 Start over with the setup|Empezar de nuevo con la configuración
 Start over|Empezar de nuevo
 Autofill|Autocompletar
+Available|Disponible
 Boxes|Cajitas
 Box|Cajita
 New box|Nueva cajita
@@ -3602,6 +3603,8 @@ A box inside {0}, with its own interest. The money is still yours and counts in 
 {0} has {1}.|{0} tiene {1}.
 About {0} a day. It comes out of {1}.|Unos {0} al día. Sale de {1}.
 It comes out of {0}. You can leave it at 0 and add money later.|Sale de {0}. Puedes dejarlo en 0 y meter plata después.
+{0} in {1} boxes|{0} en {1} cajitas
+{0} in {1} box|{0} en {1} cajita
 {0} ways|{0} opciones
 {0} · {1} time|{0} · {1} vez
 {0} · {1} times|{0} · {1} veces

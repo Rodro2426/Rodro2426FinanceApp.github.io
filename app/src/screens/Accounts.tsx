@@ -43,6 +43,7 @@ export default function Accounts({ only }: { only?: string }) {
   const { isFolded, toggle } = useFolded();
   // The "what counts" switches stay folded away until you tap the net worth box.
   const [nwOpen, setNwOpen] = useState(false);
+  const [unfolded, setUnfolded] = useState<string | null>(null);
   const hasOpts = inv.total > 0 || inv.stocksCount > 0 || inv.cdtCount > 0 || inv.fundCount > 0 || nw.owedToMe > 0.004 || nw.includeOwed;
   const pos = 'oklch(0.62 0.12 160)', neg = 'oklch(0.9 0.05 25)';
 
@@ -91,24 +92,57 @@ export default function Accounts({ only }: { only?: string }) {
         { id: 'cash', name: 'Debit and Cash', desc: 'Bank, savings and cash accounts', node: <>
       <FoldHead title="Debit and Cash" open={!isFolded('cash')} onToggle={() => toggle('cash')} summary={`${plural(cash.length, 'account')} · ${fmt(cash.filter(x => !x.notMine).reduce((a, x) => a + x.bal + boxTotal(x.id), 0))}`} />
       {!isFolded('cash') && <ListCard>
-        {cash.map((a, i) => (
-          <HoldRow key={a.id} id={a.id} onClick={() => openSheet({ name: 'acct', id: a.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 0', borderBottom: `1px solid ${i === cash.length - 1 ? 'transparent' : LINE}`, cursor: 'pointer' }}>
+        {cash.map((a, i) => {
+          // An account with boxes unfolds them under it on tap, and its big number is the account plus its boxes.
+          const boxes = boxesOf(d, a.id), open = unfolded === a.id;
+          const sub: CSSProperties = { width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', border: 0, background: 'transparent', color: 'var(--color-text)', cursor: 'pointer', textAlign: 'left', font: 'inherit' };
+          return (
+          <div key={a.id} style={{ borderBottom: `1px solid ${i === cash.length - 1 ? 'transparent' : LINE}` }}>
+          <HoldRow id={a.id} onClick={() => (boxes.length ? setUnfolded(open ? null : a.id) : openSheet({ name: 'acct', id: a.id }))} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 0', cursor: 'pointer' }}>
             <AcctBadge bank={a.name} photo={a.photo} initial={initialOf(a.name)} size={42} radius={14} bg={tint(a.hue)} color={ink(a.hue)} fs={16} />
             {/* Name and balance on the first line; the second line runs under both, so "Checking · 22 transactions" fits on one line. */}
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
               <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                 <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600 }}>{a.name}</span>
-                <span style={{ fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(a.bal)}</span>
+                <span style={{ fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(a.bal + boxTotal(a.id))}</span>
               </span>
               <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
                 <span style={{ minWidth: 0, fontSize: 12, color: 'var(--color-neutral-700)' }}>{`${a.notMine ? 'Not yours' : a.kind} · ${plural(acctTxns(d, a.id).list.length, 'transaction')}`}</span>
                 {earnsInterest(a) && <span style={{ fontSize: 11, fontWeight: 700, color: GREEN_TEXT, whiteSpace: 'nowrap' }}>{`+${fmt(a.earned || 0)} · ${String(a.rate).replace('.', ',')}%`}</span>}
               </span>
-              {boxesOf(d, a.id).length > 0 && <span style={{ fontSize: 12, fontWeight: 700, color: GREEN_TEXT }}>{`+${fmt(boxTotal(a.id))} in boxes`}</span>}
+              {boxes.length > 0 && <span style={{ fontSize: 12, fontWeight: 700, color: GREEN_TEXT }}>{`${fmt(boxTotal(a.id))} in ${plural(boxes.length, 'box', 'boxes')}`}</span>}
             </div>
-            <I.Chevron size={16} color="var(--color-neutral-400)" />
+            <span style={{ display: 'flex', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .25s cubic-bezier(.2,.8,.2,1)' }}><I.Chevron size={16} color="var(--color-neutral-400)" /></span>
           </HoldRow>
-        ))}
+          {boxes.length > 0 && <div className={open ? 'fold open' : 'fold'}><div>
+            <div style={{ margin: '0 0 12px 20px', paddingLeft: 12, borderLeft: `2px solid ${tint(a.hue)}`, display: 'flex', flexDirection: 'column' }}>
+              <button onClick={() => openSheet({ name: 'acct', id: a.id })} style={sub}>
+                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Available</span>
+                </span>
+                <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(a.bal)}</span>
+                <I.Chevron size={14} color="var(--color-neutral-400)" />
+              </button>
+              {boxes.map(b => (
+                <button key={b.id} onClick={() => openSheet({ name: 'acct', id: b.id })} style={{ ...sub, borderTop: `1px solid ${LINE}` }}>
+                  <AcctBadge photo={b.photo} initial={initialOf(b.name)} size={30} radius={10} bg={tint(b.hue)} color={ink(b.hue)} fs={13} />
+                  <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                    <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</span>
+                    <span style={{ fontSize: 12, color: b.rate ? GREEN_TEXT : 'var(--color-neutral-700)', fontWeight: b.rate ? 700 : 400 }}>{b.rate ? ((b.earned ?? 0) > 0.5 ? `${String(b.rate).replace('.', ',')}% E.A. · +${fmt(b.earned!)}` : `${String(b.rate).replace('.', ',')}% E.A.`) : 'No interest'}</span>
+                  </span>
+                  <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(b.bal)}</span>
+                  <I.Chevron size={14} color="var(--color-neutral-400)" />
+                </button>
+              ))}
+              <button onClick={() => openSheet({ name: 'newBox', acct: a.id })} style={{ ...sub, borderTop: `1px solid ${LINE}`, color: 'var(--brand)', fontSize: 14, fontWeight: 700 }}>
+                <span style={{ width: 30, height: 30, borderRadius: 10, border: '2px dashed var(--color-neutral-300)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I.Plus size={14} /></span>
+                New box
+              </button>
+            </div>
+          </div></div>}
+          </div>
+          );
+        })}
         {cash.length === 0 && <div style={{ padding: '14px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>No bank, savings or cash accounts yet.</div>}
       </ListCard>}
       </> },
