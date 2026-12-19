@@ -1,7 +1,7 @@
 import type { Data } from './types';
 import { daysBetween, lastOfMonth, weekPart, type Ctx } from './dates';
 
-const nextMonthKey = (m: string) => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`; };
+export const nextMonthKey = (m: string) => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`; };
 import { livePockets, myAccounts, myExpenses } from './derive';
 import { approxLocal, dueDate, notMine } from './schedule';
 import { debtsOf, isOpen, leftOf } from './debts';
@@ -91,6 +91,15 @@ export function freeView(d: Data, c: Ctx): FreeView {
   return { kind: v ? 'trip' : 'month', from, to, income, cash, cards, parts, bills, billsLeft, budget, spent, left, daysLeft,
     today: { budget: todayBudget, spent: spentToday, left: todayBudget - spentToday },
     week: { budget: weekBudget, spent: spentWeek, left: weekBudget - spentWeek, from: wFrom, to: wTo, daysLeft: daysBetween(c.today, wTo) + 1 } };
+}
+
+/**
+ * With next month's pay switched on: how much this month went over without it, so the number is really what's left for
+ * next month. 0 when no next pay is counted or this month alone still isn't negative.
+ */
+export function overWithoutNext(v: FreeView) {
+  const next = v.parts.filter(p => p.kind === 'next' && p.on).reduce((a, p) => a + p.amt, 0);
+  return next > 0.004 && v.left - next < -0.5 ? next - v.left : 0;
 }
 
 /** Switches one line of the summary on or off (a `next` line is kept in freeOn, every other one in freeOff). */

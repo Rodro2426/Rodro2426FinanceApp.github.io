@@ -2,7 +2,7 @@
 // a heavy rule, and the result. In "Just the month" both groups start folded (a big total with an arrow); open one to
 // see every account, person, card, bill and debt on its own line, and tap a line to leave it out and try a scenario.
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { coverView, onByDefault, resetFreeParts, toggleFreePart, type FreePart, type FreeView } from '../lib/free';
+import { coverView, nextMonthKey, onByDefault, overWithoutNext, resetFreeParts, toggleFreePart, type FreePart, type FreeView } from '../lib/free';
 import { findMismatches } from '../lib/plan';
 import { openSheet, setData, setUI, useApp } from '../lib/store';
 import { ctxOf, fmt, liveStats, plural, pocketStats } from '../lib/derive';
@@ -132,11 +132,12 @@ function Group({ title, parts, counts, today, line }: { title: string; parts: Fr
 }
 
 /** The result: a solid cobalt block (red when short) with what it all adds up to, big and white. */
-const Result = ({ label, sub, amt }: { label: string; sub?: string; amt: number }) => (
+const Result = ({ label, sub, amt, note }: { label: string; sub?: string; amt: number; note?: string }) => (
   <div style={{ marginTop: 14, borderRadius: 18, padding: '14px 16px', background: amt < 0 ? RED : 'var(--band)', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
     <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
       <span style={{ fontSize: 15, fontWeight: 700 }}>{label}</span>
       {sub && <span style={{ fontSize: 12.5, color: 'rgba(255,255,255,.85)' }}>{sub}</span>}
+      {note && <span style={{ fontSize: 12.5, fontWeight: 700, color: '#fff' }}>{note}</span>}
     </span>
     <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{fmt(amt)}</span>
   </div>
@@ -169,12 +170,12 @@ export function FreeBreakdown({ v }: { v: FreeView }) {
   }
   const of = (k: FreePart['kind']) => v.parts.filter(p => p.kind === k);
   const have = [...of('acct'), ...of('income'), ...of('next'), ...of('owed')], out = [...of('card'), ...of('bill'), ...of('iowe'), ...of('goal')];
-  const anyOff = changed(v.parts);
+  const anyOff = changed(v.parts), month = v.from.slice(0, 7), over = overWithoutNext(v);
   return (
     <div style={card}>
       <Group title="What you have" parts={have} today={today} line counts={haveCounts(of)} />
       <Group title="What still goes out" parts={out} today={today} counts={outCounts(of)} />
-      <Result label={`Free in ${monthName(v.from.slice(0, 7))}`} sub={freeSub(v)} amt={v.left} />
+      <Result label={over ? `Left for ${monthName(nextMonthKey(month))}` : `Free in ${monthName(month)}`} sub={freeSub(v)} amt={v.left} note={over ? `${fmt(over)} over in ${monthName(month)}` : undefined} />
       {anyOff && <div style={{ marginTop: 10 }}><ResetButton /></div>}
     </div>
   );

@@ -2950,6 +2950,8 @@ This deletes your account, your cloud copy, your friends list, your messages and
 `;
 
 export const ES_PATTERNS = `
+Left for {0}|Queda para {0}
+{0} over in {1}|{0} de más en {1}
 Did you pay {0}?|¿Pagaste {0}?
 Did {0} arrive?|¿Llegó {0}?
 {0}. Tap to answer. You can change the amount.|{0}. Toca para responder. Puedes cambiar el monto.
