@@ -478,7 +478,7 @@ function BillsStep({ onDone, onForm }: { onDone: () => void; onForm: (open: bool
         <div style={ideaGrid}>{list.map(b => <IdeaTile key={b.key} icon={glyph(b.icon)} name={b.name} onClick={() => setOpen({ id: null, kind: b.kind, seed: { name: tr(b.name), cat: b.cat, sub: b.sub } })} />)}</div>
       </div>;
     })}
-    <button onClick={() => setOpen({ id: null, kind: 'Bill' })} className="pr97" style={{ marginTop: 16, minHeight: 52, borderRadius: 18, border: '1.5px dashed rgba(255,255,255,0.3)', background: 'transparent', color: INK, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>+ Add my own fixed bill</button>
+    <button onClick={() => setOpen({ id: null })} className="pr97" style={{ marginTop: 16, minHeight: 52, borderRadius: 18, border: '1.5px dashed rgba(255,255,255,0.3)', background: 'transparent', color: INK, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>+ Add my own fixed bill</button>
     <Gap />
     <Dock><Btn onClick={onDone}>{made.length ? 'Continue' : 'No fixed bills'}</Btn></Dock>
   </>;

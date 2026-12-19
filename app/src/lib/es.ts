@@ -2312,6 +2312,14 @@ Spent this year|Gastado este año
 Uncategorized|Sin categoría
 You have 1 expense without a category|Tienes 1 gasto sin categoría
 Tap to sort them|Toca para ordenarlos
+What do you want to add?|¿Qué quieres agregar?
+Money that comes in every month, like your pay|Plata que te llega cada mes, como tu sueldo
+Rent, utilities, anything you pay each month|Arriendo, servicios, lo que pagas cada mes
+Streaming, apps and other plans|Plataformas, apps y otros planes
+Paying off a credit card each month|El pago de una tarjeta de crédito cada mes
+New bill|Nuevo servicio
+New subscription|Nueva suscripción
+New card payment|Nuevo pago de tarjeta
 Asks me on the day|Me pregunta ese día
 Ask me if I paid|Preguntarme si lo pagué
 Ask me if it arrived|Preguntarme si llegó
