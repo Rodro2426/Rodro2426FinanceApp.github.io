@@ -33,7 +33,7 @@ export function CardFace({ a, onClick, action }: { a: CardLook; onClick?: () => 
     : 'linear-gradient(180deg, rgba(255,255,255,.45) 0%, rgba(255,255,255,.1) 38%, rgba(255,255,255,.15) 60%, rgba(255,255,255,.6) 100%)';
   return (
     <div onClick={onClick} className={onClick ? 'pr98' : undefined}
-      style={{ background: a.cardImg ? `${scrim}, url(${a.cardImg}) center / cover no-repeat` : tint(a.hue), borderRadius: 18, padding: 20, display: 'flex', flexDirection: 'column', gap: 4, cursor: onClick ? 'pointer' : 'default', transition: 'transform .15s', textShadow: shadow, ...(a.cardImg ? { aspectRatio: String(CARD_RATIO), justifyContent: 'space-between', boxShadow: '0 10px 26px rgba(0,0,0,.18)' } : {}) }}>
+      style={{ background: a.cardImg ? `${scrim}, url(${a.cardImg}) center / cover no-repeat` : tint(a.hue), borderRadius: 18, boxShadow: 'inset 0 0 0 1px rgba(128,128,128,.34)', padding: 20, display: 'flex', flexDirection: 'column', gap: 4, cursor: onClick ? 'pointer' : 'default', transition: 'transform .15s', textShadow: shadow, ...(a.cardImg ? { aspectRatio: String(CARD_RATIO), justifyContent: 'space-between', boxShadow: '0 10px 26px rgba(0,0,0,.18)' } : {}) }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, fontSize: 15, fontWeight: 700, color: k }}>
           {!a.cardImg && <AcctBadge photo={a.photo} initial={initialOf(a.name)} size={34} radius={12} bg={glass} color={k} fs={14} />}

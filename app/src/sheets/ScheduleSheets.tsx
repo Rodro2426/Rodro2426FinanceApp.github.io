@@ -19,6 +19,8 @@ import * as I from '../ui/icons';
 import { tr } from '../lib/i18n';
 
 const KIND_ITEMS: [ScheduleKind, string][] = [['Income', 'Income'], ['Bill', 'Bill'], ['Subscription', 'Subscription'], ['CardPayment', 'Card payment']];
+const KIND_HINT: Record<ScheduleKind, string> = { Income: 'Money that comes in every month, like your pay', Bill: 'Rent, utilities, anything you pay each month', Subscription: 'Streaming, apps and other plans', CardPayment: 'Paying off a credit card each month' };
+const NEW_TITLE: Record<ScheduleKind, string> = { Income: 'New income', Bill: 'New bill', Subscription: 'New subscription', CardPayment: 'New card payment' };
 const PLACEHOLDER: Record<ScheduleKind, string> = { Income: 'Salary', Bill: 'Rent', Subscription: 'Netflix', CardPayment: 'Card payment' };
 const DEFAULT_CAT: Record<ScheduleKind, string> = { Income: '', Bill: 'Utilities', Subscription: 'Subscriptions', CardPayment: '' };
 /** "Nov 15" → 15 */
@@ -32,6 +34,8 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
   // In the setup the pay comes from the income step, so a new item there is never income.
   const kinds = hosted && base?.kind !== 'Income' ? KIND_ITEMS.filter(([k]) => k !== 'Income') : KIND_ITEMS;
   const [kind, setKind] = useState<ScheduleKind>(base?.kind ?? kind0 ?? 'Bill');
+  // The kind is fixed by where you came from; a new item opened without one asks it first, then shows only that kind.
+  const [chosen, setChosen] = useState(!!base || !!kind0);
   const [name, setName] = useState(base?.name ?? seed?.name ?? '');
   const [amt, setAmt] = useState(base ? String(base.amt) : '');
   const [currency, setCurrency] = useState<'USD' | 'COP'>(base?.currency ?? 'COP');
@@ -162,7 +166,21 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
   </>;
 
   return (
-    <SheetFrame title={base ? `Edit ${KIND_LABEL[base.kind].toLowerCase()}` : 'New scheduled item'} action={{ label: base ? 'Save' : 'Add', onClick: save, disabled: cant }}>
+    !chosen ? <SheetFrame title="What do you want to add?">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 6 }}>
+        {kinds.map(([k, label]) => (
+          <button key={k} onClick={() => { pickKind(k); setChosen(true); }} className="hv-n200" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', borderRadius: 20, border: 0, background: 'var(--surface)', color: TEXT, textAlign: 'left', cursor: 'pointer' }}>
+            <BillBadge b={{ name: label, hue: k === 'Income' ? 150 : HUES[KIND_ITEMS.findIndex(x => x[0] === k) % HUES.length], kind: k, photo: null }} size={42} radius={14} />
+            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <span style={{ fontSize: 16, fontWeight: 700 }}>{label}</span>
+              <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{KIND_HINT[k]}</span>
+            </span>
+            <I.Chevron size={14} color="var(--color-neutral-600)" />
+          </button>
+        ))}
+      </div>
+    </SheetFrame> :
+    <SheetFrame title={base ? `Edit ${KIND_LABEL[base.kind].toLowerCase()}` : NEW_TITLE[kind]} action={{ label: base ? 'Save' : 'Add', onClick: save, disabled: cant }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         {/* How it will look. */}
         <div style={{ marginTop: 6, padding: 18, borderRadius: 26, background: tint(cardPay && card ? card.hue : hue), color: ink(cardPay && card ? card.hue : hue), display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -179,11 +197,6 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
           <span style={{ fontSize: 13, fontWeight: 600, opacity: 0.85 }}>{howText}</span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${kinds.length === 3 ? 3 : 2},minmax(0,1fr))`, gap: 4, marginTop: 12, background: 'var(--color-neutral-200)', borderRadius: 24, padding: 4 }}>
-          {kinds.map(([k, label]) => (
-            <button key={k} onClick={() => pickKind(k)} style={{ height: 38, borderRadius: 14, border: 0, background: kind === k ? 'var(--surface)' : 'transparent', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', boxShadow: kind === k ? 'var(--shadow-sm)' : 'none', transition: 'background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease' }}>{label}</button>
-          ))}
-        </div>
 
         {cardPay ? <>
           <FieldLabel m="14px 4px 6px">Card to pay</FieldLabel>
