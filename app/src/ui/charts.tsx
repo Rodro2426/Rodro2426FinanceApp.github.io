@@ -35,7 +35,7 @@ export function compactNum(n: number) {
   return s + Math.round(a).toLocaleString('es-CO');
 }
 /** 3–5 round ticks covering [min, max] (always including 0). */
-function niceTicks(min: number, max: number) {
+export function niceTicks(min: number, max: number) {
   const lo = Math.min(0, min), hi = Math.max(0, max), span = hi - lo || 1;
   const raw = span / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(x => x * mag).find(x => span / x <= 5) ?? 10 * mag;
   const start = Math.floor(lo / step) * step, end = Math.ceil(hi / step) * step;
@@ -43,7 +43,7 @@ function niceTicks(min: number, max: number) {
   for (let v = start; v <= end + step / 2; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
   return ticks;
 }
-function useWidth<T extends HTMLElement>() {
+export function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [w, setW] = useState(320);
   useLayoutEffect(() => {

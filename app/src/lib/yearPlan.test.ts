@@ -8,7 +8,7 @@ import { freeView } from './free';
 import { billRows } from './bills';
 import { amtOf, applyOccurrence, handledIn, offIn, runSchedule, undoOccurrence, whenText, yearAmt } from './schedule';
 import { lumpy, monthlyFor, runSetAside, startSaving, stopSaving } from './setAside';
-import { comingUp, leftForYear, planOut, yearMonths, yearTable } from './yearPlan';
+import { comingUp, leftForYear, planOut, planVsReal, yearMonths, yearTable } from './yearPlan';
 
 const apply = (d: Data, p: Partial<Data> | null): Data => ({ ...d, ...(p ?? {}) });
 const predial: Bill = { id: 'pred', name: 'Predial', kind: 'Bill', amt: 1200000, dueDay: 10, hue: 30, paidMonths: [], months: [2], acct: 'bank', auto: true, cat: 'Taxes', start: '2026-01-01' };
@@ -143,5 +143,18 @@ describe('dollar items and the goal', () => {
     const b: Bill = { ...predial, months: undefined, amts: [0, 100000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 200000] };
     expect(yearAmt(b)).toBe(300000);
     expect(monthlyFor(base(5000000, [b]), b)).toBe(25000);
+  });
+});
+
+describe('plan against real for the year', () => {
+  const m = (month: string, past: boolean, now: boolean, outReal: number, outPlan: number, inReal = 0, inPlan = 0) => ({ month, past, now, outReal, outPlan, inReal, inPlan });
+  const ms = [m('2026-01', true, false, 900, 1000, 2000, 2000), m('2026-02', true, false, 1200, 1000, 2000, 2000), m('2026-03', false, true, 300, 1000, 0, 2000), m('2026-04', false, false, 0, 1000, 0, 2500)];
+  it('counts past months whole and only the part of this month gone by', () => {
+    const r = planVsReal(ms, 'out', 0.5);
+    expect(r).toEqual({ realToDate: 2400, planToDate: 2500, diff: -100, yearPlan: 4000, expected: 900 + 1200 + 1000 + 1000 });
+  });
+  it('works for income too', () => {
+    const r = planVsReal(ms, 'in', 1);
+    expect([r.realToDate, r.planToDate, r.diff, r.yearPlan, r.expected]).toEqual([4000, 6000, -2000, 8500, 2000 + 2000 + 2000 + 2500]);
   });
 });

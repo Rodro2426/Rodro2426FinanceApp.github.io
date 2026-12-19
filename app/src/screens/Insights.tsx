@@ -11,12 +11,12 @@ import { catDeltas, monthPace, pocketPace, spendByDay, topStores, weekView, week
 import type { Data } from '../lib/types';
 import type { Ctx } from '../lib/dates';
 import { Bar } from '../ui/bits';
-import { Columns, Donut, VIZ, compactNum } from '../ui/charts';
+import { Columns, Donut, VIZ, compactNum, niceTicks, useWidth } from '../ui/charts';
 import * as I from '../ui/icons';
 import { REPORTS, ReportIcon } from './Reports';
 import { DaySummary } from '../ui/DaySummary';
 import { useDesk } from '../ui/Desk';
-import { comingUp, leftForYear, yearMonths, yearTable, type Group } from '../lib/yearPlan';
+import { comingUp, leftForYear, planVsReal, yearMonths, yearTable, type Group } from '../lib/yearPlan';
 
 type Mode = 'week' | 'month' | 'year';
 const MODE_KEY = 'pockets-insights-mode';
@@ -156,6 +156,7 @@ export default function Insights({ only }: { only?: string }) {
       </>}
       {mode === 'year' && <>
         {pick('hubs')}
+        <YearVsPlan d={d} c={c} />
         {desk ? <YearTable d={d} c={c} /> : <YearMonth d={d} c={c} month={sel} />}
         <ComingUp d={d} c={c} />
         <YearCats d={d} c={c} />
@@ -262,6 +263,76 @@ function YearHero({ d, c, sel, setSel }: { d: Data; c: Ctx; sel: string; setSel:
       })}
     </div>
   </>;
+}
+
+/* ---------------- Year: the plan against what really happened ---------------- */
+function YearVsPlan({ d, c }: { d: Data; c: Ctx }) {
+  const [kind, setKind] = useState<'out' | 'in'>('out');
+  const y = c.today.slice(0, 4), ms = yearMonths(d, y, c.today);
+  const day = Number(c.today.slice(8, 10)), dim0 = new Date(Number(y), Number(c.month.slice(5, 7)), 0).getDate();
+  const r = planVsReal(ms, kind, day / dim0), out = kind === 'out';
+  const nowIdx = Math.max(0, ms.findIndex(m => m.now));
+  const [sel, setSel] = useState(nowIdx);
+  const [ref, W] = useWidth<HTMLDivElement>();
+  const real = (m: typeof ms[number]) => (out ? m.outReal : m.inReal), plan = (m: typeof ms[number]) => (out ? m.outPlan : m.inPlan);
+  const H = 190, padL = 40, padR = 4, padB = 22, padT = 8, iw = Math.max(1, W - padL - padR), ih = H - padB - padT;
+  const [acc, setAcc] = useState(false);
+  const top = acc ? Math.max(ms.reduce((t, x) => t + real(x), 0), ms.reduce((t, x) => t + plan(x), 0)) : Math.max(...ms.map(x => Math.max(real(x), plan(x))));
+  const ticks = niceTicks(0, Math.max(1, top)), hi = ticks[ticks.length - 1] || 1;
+  const yv = (v: number) => padT + ih - (v / hi) * ih, sw = (iw - 16) / 11, xc = (j: number) => padL + 8 + sw * j;
+  const good = out ? r.diff <= 0 : r.diff >= 0;
+  const headline = out ? (r.diff <= 0 ? `${fmt(-r.diff)} under plan so far` : `${fmt(r.diff)} over plan so far`) : (r.diff >= 0 ? `${fmt(r.diff)} more than planned so far` : `${fmt(-r.diff)} less than planned so far`);
+  const realCol = out ? VIZ.series[0] : VIZ.series[2];
+  const m = ms[Math.min(sel, 11)], mFut = !m.past && !m.now;
+  const done = ms.filter(x => x.past || x.now).length;
+  /** Each month's value, or the year adding up month after month. */
+  const cum = (f: (x: typeof ms[number]) => number) => { let t = 0; return ms.map(x => (acc ? (t += f(x)) : f(x))); };
+  const realPts = cum(real).slice(0, done);
+  // A month just started would drop the line to the floor: it hangs off a dotted line instead.
+  const solid = !acc && ms[done - 1]?.now ? done - 1 : done;
+  const pick = (clientX: number, el: SVGSVGElement) => { const b = el.getBoundingClientRect(); setSel(Math.max(0, Math.min(11, Math.round((clientX - b.left - xc(0)) / sw)))); };
+  const segBtn = (k: 'out' | 'in', label: string) => <button key={k} onClick={() => setKind(k)} aria-pressed={kind === k} style={{ height: 30, padding: '0 12px', borderRadius: 999, border: 0, background: kind === k ? 'var(--surface)' : 'transparent', boxShadow: kind === k ? 'var(--shadow-sm)' : 'none', color: 'var(--color-text)', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' }}>{label}</button>;
+  return (
+    <div style={{ ...card, gap: 10 }}>
+      {head('Plan vs real', <div role="group" aria-label="Spending or income" style={{ display: 'flex', gap: 2, background: 'var(--color-neutral-100)', borderRadius: 999, padding: 3 }}>{segBtn('out', 'Spending')}{segBtn('in', 'Money in')}</div>)}
+      <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.2, color: good ? GOOD : BAD }}>{headline}</span>
+      {note(out ? `You've spent ${fmt(r.realToDate)}; the plan up to today was ${fmt(r.planToDate)}.` : `${fmt(r.realToDate)} came in; the plan up to today was ${fmt(r.planToDate)}.`)}
+      <div role="group" aria-label="How to see it" style={{ alignSelf: 'flex-start', display: 'flex', gap: 2, background: 'var(--color-neutral-100)', borderRadius: 999, padding: 3, marginTop: 4 }}>
+        {([[false, 'Each month'], [true, 'Adding up']] as const).map(([v, l]) => <button key={l} onClick={() => setAcc(v)} aria-pressed={acc === v} style={{ height: 28, padding: '0 12px', borderRadius: 999, border: 0, background: acc === v ? 'var(--surface)' : 'transparent', boxShadow: acc === v ? 'var(--shadow-sm)' : 'none', color: 'var(--color-text)', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{l}</button>)}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, marginTop: 6, fontSize: 13 }}>
+        <span style={{ fontWeight: 800 }}>{monthName(m.month)}</span>
+        <span style={{ color: 'var(--color-neutral-700)' }}>{acc ? (mFut ? `Plan ${fmt(cum(plan)[sel])} by then` : `${fmt(cum(real)[sel])} of ${fmt(cum(plan)[sel])} by then`) : mFut ? `Plan ${fmt(plan(m))}` : `${fmt(real(m))} of ${fmt(plan(m))} planned`}</span>
+      </div>
+      <div ref={ref} style={{ width: '100%' }}>
+        <svg width={W} height={H} role="img" aria-label={headline} style={{ display: 'block', touchAction: 'pan-y', cursor: 'pointer' }} onPointerDown={e => pick(e.clientX, e.currentTarget)} onPointerMove={e => e.buttons && pick(e.clientX, e.currentTarget)}>
+          <defs><linearGradient id="pvr-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={realCol} stopOpacity={0.22} /><stop offset="1" stopColor={realCol} stopOpacity={0} /></linearGradient></defs>
+          {ticks.map(t => <g key={t}><line x1={padL} x2={W - padR} y1={yv(t)} y2={yv(t)} stroke={t === 0 ? VIZ.axis : VIZ.grid} strokeWidth={1} /><text x={padL - 6} y={yv(t) + 4} textAnchor="end" fontSize={11} fill={VIZ.muted} style={{ fontVariantNumeric: 'tabular-nums' }}>{compactNum(t)}</text></g>)}
+          {ms.map((x, j) => <text key={x.month} x={xc(j)} y={H - 6} textAnchor="middle" fontSize={11} fontWeight={j === sel ? 800 : 500} fill={j === sel ? VIZ.ink : VIZ.muted}>{fmtDay(x.month + '-15', { month: 'narrow' })}</text>)}
+          <line x1={xc(sel)} x2={xc(sel)} y1={padT} y2={padT + ih} stroke={VIZ.axis} strokeWidth={1} />
+          <path d={ms.map((x, j) => `${j ? 'L' : 'M'}${xc(j)},${yv(cum(plan)[j])}`).join(' ')} fill="none" stroke={VIZ.ink2} strokeWidth={2} strokeDasharray="5 5" strokeLinecap="round" />
+          {ms.map((x, j) => <circle key={'p' + x.month} cx={xc(j)} cy={yv(cum(plan)[j])} r={j === sel ? 4 : 2.5} fill={VIZ.surface} stroke={VIZ.ink2} strokeWidth={1.5} />)}
+          {solid > 1 && <path d={`M${xc(0)},${yv(0)} ${realPts.slice(0, solid).map((v, j) => `L${xc(j)},${yv(v)}`).join(' ')} L${xc(solid - 1)},${yv(0)} Z`} fill="url(#pvr-fill)" />}
+          {solid > 0 && <path d={realPts.slice(0, solid).map((v, j) => `${j ? 'L' : 'M'}${xc(j)},${yv(v)}`).join(' ')} fill="none" stroke={realCol} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />}
+          {solid > 0 && solid < done && <line x1={xc(solid - 1)} y1={yv(realPts[solid - 1])} x2={xc(done - 1)} y2={yv(realPts[done - 1])} stroke={realCol} strokeWidth={2} strokeDasharray="2 5" strokeLinecap="round" opacity={0.6} />}
+          {realPts.map((v, j) => {
+            const x = ms[j], over = !x.now && plan(x) > 0 && (out ? real(x) > plan(x) * 1.05 : real(x) < plan(x) * 0.95);
+            return <circle key={'r' + x.month} cx={xc(j)} cy={yv(v)} r={j === sel ? 6.5 : 5} fill={x.now ? VIZ.surface : over ? VIZ.neg : realCol} stroke={x.now ? realCol : VIZ.surface} strokeWidth={x.now ? 2.5 : 2} />;
+          })}
+        </svg>
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: 12, color: 'var(--color-neutral-700)' }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 16, height: 3, borderRadius: 2, background: realCol }} />Real</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 16, borderTop: `2px dashed ${VIZ.ink2}` }} />Your plan</span>
+        {out && <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 9, height: 9, borderRadius: 999, background: VIZ.neg }} />{acc ? 'Month over plan' : 'Over plan'}</span>}
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 9, height: 9, borderRadius: 999, border: `2px solid ${realCol}` }} />This month, so far</span>
+      </div>
+      <div style={{ borderTop: `1px solid ${LINE}`, paddingTop: 10, display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13 }}>
+        <span style={{ color: 'var(--color-neutral-700)' }}>{out ? `The year, if the rest goes by plan` : `Income for the year, if the rest goes by plan`}</span>
+        <span style={{ fontWeight: 800, whiteSpace: 'nowrap', color: out && r.expected > r.yearPlan ? BAD : undefined }}>{`${fmt(r.expected)} of ${fmt(r.yearPlan)}`}</span>
+      </div>
+    </div>
+  );
 }
 
 /* ---------------- Month blocks ---------------- */

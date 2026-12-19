@@ -3009,9 +3009,31 @@ Each expense goes in a folder, like Groceries › Supermarket. Pockets say where
 1 folder|1 carpeta
 1 expense|1 gasto
 1 part|1 parte
+Plan vs real|Plan vs. real
+Month over plan|Mes pasado del plan
+This month, so far|Este mes, hasta hoy
+Adding up|Acumulado
+How to see it|Cómo verlo
+Money in|Ingresos
+Real|Real
+Plan ahead|Plan por venir
+Over plan|Pasado del plan
+The year, if the rest goes by plan|El año, si lo que falta va según el plan
+Income for the year, if the rest goes by plan|Ingresos del año, si lo que falta va según el plan
+Spending or income|Gastos o ingresos
 `;
 
 export const ES_PATTERNS = `
+{0} under plan so far|{0} por debajo del plan hasta hoy
+{0} over plan so far|{0} por encima del plan hasta hoy
+{0} more than planned so far|{0} más de lo planeado hasta hoy
+{0} less than planned so far|{0} menos de lo planeado hasta hoy
+You've spent {0}; the plan up to today was {1}.|Llevas {0} gastados; el plan hasta hoy era {1}.
+{0} came in; the plan up to today was {1}.|Han entrado {0}; el plan hasta hoy era {1}.
+{0} of {1} by then|{0} de {1} a esa fecha
+Plan {0} by then|Plan {0} a esa fecha
+{0} of {1} planned|{0} de {1} planeados
+Plan {0}|Plan {0}
 Left for {0}|Queda para {0}
 Only in {0}|Solo en {0}
 {0} spent so far · the months ahead go by your plan|{0} gastados hasta ahora · los meses que vienen van según tu plan

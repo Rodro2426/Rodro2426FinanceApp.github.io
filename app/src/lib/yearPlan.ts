@@ -114,3 +114,18 @@ export function comingUp(d: Data, today: string) {
   }
   return out;
 }
+
+/**
+ * The plan against what really happened, up to today: the months that passed count whole, this month's plan only up to
+ * `frac` (the share of the month gone by), so a month just started isn't "under plan". `expected` is the year if the
+ * months ahead go by the plan (this month: whichever is bigger, real or plan).
+ */
+export function planVsReal(ms: YearMonth[], kind: 'out' | 'in', frac: number) {
+  const real = (m: YearMonth) => (kind === 'out' ? m.outReal : m.inReal), plan = (m: YearMonth) => (kind === 'out' ? m.outPlan : m.inPlan);
+  const done = ms.filter(m => m.past || m.now);
+  const realToDate = done.reduce((a, m) => a + real(m), 0);
+  const planToDate = done.reduce((a, m) => a + (m.now ? plan(m) * Math.max(0, Math.min(1, frac)) : plan(m)), 0);
+  const yearPlan = ms.reduce((a, m) => a + plan(m), 0);
+  const expected = ms.reduce((a, m) => a + (m.past ? real(m) : m.now ? Math.max(real(m), plan(m)) : plan(m)), 0);
+  return { realToDate, planToDate, diff: realToDate - planToDate, yearPlan, expected };
+}
