@@ -4,34 +4,55 @@ Things only the owner can do, from a computer (Cloudflare, Firebase console, App
 "¿qué falta desde mi pc?", read this list back in plain Spanish, newest first, with the click-by-click steps.
 Remove an item once the owner confirms it's done (and note it in `progress.md`).
 
-## 1. Publish the Worker again (Cloudflare) — added 2026-12-09, updated 2026-12-13
+## 1. Security update: Worker, then rules, then console checks — added 2026-12-19
 
-**Why:** lock-screen notifications for **friend requests** (and when one is accepted) and for **debts** (a new one,
-a payment, and when it's accepted). The app already asks for them (`notifyThread` with `fr:` and `debt:` threads in
-`lib/social.ts`); the Worker that's live doesn't know those threads yet, so nothing arrives on the lock screen.
-In-app, everything already shows when the app opens.
+The app already shipped its half (it works with the old and the new Worker and rules). Do the steps **in this order**.
 
-**Steps:**
+### 1a. Publish the new Worker (Cloudflare)
+**Why:** today anyone with an account can send a notification with any text to anyone, and notification addresses
+sit in public profiles. The new Worker builds every notification itself, checks the sender is really in that chat,
+keeps device addresses private, limits how often each account can call it, and deletes everything on account deletion.
+It also brings friend-request and debt notifications (the old item 1).
 1. dash.cloudflare.com → Workers & Pages → `pockets-push` → **Edit code**.
-2. Select all in `worker.js`, delete, and paste the whole `cloudflare/pockets-push.js` from the repo (Claude gives
-   the file to copy).
-3. **Deploy**. Nothing else changes: the secret `VAPID_JWK`, the KV binding `SCHED` and the cron stay as they are.
-4. Test with two phones: send a friend request, a debt, and a payment on that debt. Each should ring on the other phone.
+2. Select all in `worker.js`, delete, paste the whole `cloudflare/pockets-push.js` from the repo → **Deploy**.
+3. **Rate limit:** `pockets-push` → Settings → Bindings → **Add** → *Rate limiting* → name `LIMIT`, limit `60`,
+   period `60` seconds → Save. (Without it the Worker still limits, but less exactly.)
+4. **Variables:** Settings → Variables and secrets → check `ALLOWED_ORIGIN` is
+   `https://rodro2426.github.io` (or delete it: that's the default). Don't add `ALLOW_LOCALHOST`.
+5. **Logs:** Settings → Observability → Workers Logs → set sampling to 10% or off (logs can hold account ids).
+6. Test: in POCKETS on the phone, Profile → Notifications → *Send a test*. Then a message between two phones.
 
-No Firebase change is needed for this: the Worker reads `friendships/{id}` and `debts/{id}` as the sender, and the
-current rules already let the two people read them.
+### 1b. Publish the new Firestore rules (Firebase console)
+**Why:** fake or hijacked trips, unlimited sizes, emails in public profiles, strangers' requests, block and report.
+1. console.firebase.google.com → `pockets-rodar` → Firestore Database → **Rules**.
+2. Select all, delete, paste the whole `docs/firestore.rules` (from `rules_version` to the end).
+3. Before publishing: **Rules Playground** (button above the editor). Run the cases in
+   `docs/security-review.md` → "Rules Playground tests" (Authenticated, add `email_verified: true` to the token).
+   Plus: A → create `blocks/A_C` `{by:A, who:C, at:<now ms>}` → allow; then C → create `friendships/<sorted A,C>`
+   → deny; A → create `reports/x` `{by:A, about:C, path:"profiles/C", reason:"spam", at:<now ms>}` → allow;
+   A → get `reports/x` → deny.
+   If a photo case errors on `matches` (very long text), tell Claude: it swaps the photo check for a size-only check.
+4. **Publish**. Then open POCKETS: send a message, a GIF, a photo, add an expense to a trip, and sync. Tell Claude if
+   anything says it couldn't save.
+5. Reports arrive in Firestore Database → Data → `reports`. Look at them at least weekly (Apple asks for 24 h).
 
-## 2. Security before strangers and the App Store (Firebase + Cloudflare)
+### 1c. Firebase console checks (AU-2)
+1. Authentication → Settings → **Authorized domains**: keep only `rodro2426.github.io`, `pockets-rodar.firebaseapp.com`,
+   `pockets-rodar.web.app`. Remove `localhost` once you're not testing.
+2. Authentication → Settings → **User account management → Email enumeration protection**: On.
+3. Authentication → Settings → **Password policy**: Require, minimum length 8 (the app now asks for 8).
+4. console.cloud.google.com → project `pockets-rodar` → APIs & Services → Credentials → the "Browser key" →
+   **Application restrictions: Websites** → add `https://rodro2426.github.io/*` and
+   `https://pockets-rodar.firebaseapp.com/*` → Save.
+5. **App Check (AU-1)**, optional for now: App Check → Register the web app with reCAPTCHA Enterprise, give Claude
+   the site key, and Claude turns it on in the app. Don't press *Enforce* until Claude says the app sends the tokens.
 
-From `docs/security-review.md` (full review, 2026-12-11). Claude writes the code and rules; the owner pastes and publishes.
-- **New Firestore rules** (section 4 of the review): test them in the Rules Playground with the cases in that section,
-  then publish. Fixes FR-1 (fake or hijacked trips), FR-2 (size limits), and part of FR-3 to FR-6.
-  Keep `docs/firestore.rules` in sync after publishing.
-- **Worker fixes** WK-1 and WK-2 (anyone can push text to anyone; rate limits): Claude changes the Worker code first,
-  then it's published the same way as item 1.
-- **Firebase console checks** (AU-2): Auth settings, the API key's allowed websites, and App Check (AU-1).
+### 1d. Privacy policy (lawyer)
+`app/public/site/privacidad.html` is a draft. Fill the yellow parts (your name or company, ID, address, support email,
+phone) — tell Claude the values — and have a lawyer read it once (Ley 1581 de 2012). Also register the database with
+the SIC (RNBD) only if you become a company with more than 100,000 UVT in assets; a person doesn't need to.
 
-## 3. App Store (needs a Mac)
+## 2. App Store (needs a Mac)
 
 - Apple Developer account (about 99 USD a year).
 - Sign in with Apple: set up in Apple Developer and in Firebase Auth (AS-2).

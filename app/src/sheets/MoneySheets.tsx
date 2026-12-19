@@ -17,7 +17,7 @@ import { CardFace } from '../ui/CardFace';
 import { requestCrop } from '../ui/Cropper';
 import { HuePicker } from '../ui/HuePicker';
 import { useApp, setData, openSheet, closeSheet, flash, setUI } from '../lib/store';
-import { syncLabel, useSync } from './CloudSheet';
+import { POLICY_URL, syncLabel, useSync } from './CloudSheet';
 import { ACCT_KIND, ACCT_TYPE_LABEL, HUES, LINE, RED, TEXT, glassOn, ink, tint } from '../lib/constants';
 import { goalCut, saveToGoal } from '../lib/goals';
 import { acctTxns, ctxOf, editedBalance, fmt, livePockets, initialOf, isCOP, num, pctOf, plural, roundAmt, uid } from '../lib/derive';
@@ -544,7 +544,7 @@ function DeleteAccountBlock() {
   if (!open) return <button onClick={() => setOpen(true)} className="hv-n200" style={{ marginTop: 12, height: 46, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-accent-700)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Delete account</button>;
   return (
     <div role="alertdialog" aria-label="Delete account" style={{ marginTop: 12, background: 'var(--color-accent-100)', borderRadius: 24, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <span style={{ fontSize: 15, lineHeight: 1.45, color: 'var(--color-accent-900)' }}>This deletes your account, your cloud copy and your friends list, and clears this phone. It can't be undone. Your email can then be used for a new account. Trips, shared debts and messages stay with your friends.</span>
+      <span style={{ fontSize: 15, lineHeight: 1.45, color: 'var(--color-accent-900)' }}>This deletes your account, your cloud copy, your friends list, your messages and photos, your shared debts and your notifications, and clears this phone. It can't be undone. Your email can then be used for a new account. In shared trips, your expenses stay as "Deleted user" so your friends' balances still add up.</span>
       {google
         ? <span style={{ fontSize: 13, lineHeight: 1.4, color: 'var(--color-accent-900)' }}>To be sure it's you, Google will ask you to sign in once more.</span>
         : <input type="password" autoComplete="current-password" placeholder="Your Pockets password" aria-label="Your Pockets password" value={pw} onChange={e => setPw(e.target.value)} style={{ ...textInput, background: 'var(--surface)' }} />}
@@ -602,6 +602,7 @@ export function SettingsSheet() {
         <FieldLabel m="18px 4px 0">Appearance</FieldLabel>
         <Segmented items={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} value={st.theme ?? 'system'} onPick={v => setS({ theme: v as 'system' | 'light' | 'dark' })} mt={8} />
         <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>System follows your iPhone's light or dark mode.</span>
+        <a href={POLICY_URL} target="_blank" rel="noreferrer" style={{ marginTop: 14, textAlign: 'center', fontSize: 13, fontWeight: 700, color: 'var(--color-neutral-700)' }}>Privacy policy</a>
         <button onClick={() => setUI({ sheet: null, guide: true })} className="hv-n200" style={{ marginTop: 22, height: 46, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>App tutorial</button>
         {sync.uid && <LogOutBlock email={sync.email ?? ''} />}
       </div>
@@ -614,6 +615,7 @@ export function AppSettingsSheet() {
   const { data: d } = useApp();
   const st = d.settings;
   const [restore, setRestore] = useState<Awaited<ReturnType<typeof readBackup>> | null>(null);
+  const [lockBk, setLockBk] = useState(false), [bkPass, setBkPass] = useState('');
   const sync = useSync();
   const setS = (patch: Partial<typeof st>) => setData(x => ({ settings: { ...x.settings, ...patch } }));
   return (
@@ -646,12 +648,20 @@ export function AppSettingsSheet() {
             {st.lastBackup ? <> Last backup: <b style={{ color: TEXT }}>{shortDate(st.lastBackup)}</b>.</> : <> <b style={{ color: 'var(--color-accent-700)' }}>No backup yet.</b></>}
           </span>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>
-            <button onClick={async () => { const r = await makeBackup(); if (r === 'shared') flash('Backup saved'); else if (r === 'downloaded') flash('Backup downloaded to Files'); }} className="hv-acc600" style={{ height: 48, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><I.Download size={16} />Back up</button>
+            <button onClick={async () => { if (lockBk && bkPass.length < 6) { flash('Use at least 6 characters for the backup password.'); return; } const r = await makeBackup(lockBk ? bkPass : ''); if (r === 'shared') flash('Backup saved'); else if (r === 'downloaded') flash('Backup downloaded to Files'); }} className="hv-acc600" style={{ height: 48, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><I.Download size={16} />Back up</button>
             <button onClick={async () => {
               const f = await pickBackupFile(); if (!f) return;
               try { const r = await readBackup(f); setRestore(r); } catch (e) { flash((e as Error).message); }
             }} className="hv-n200" style={{ height: 48, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Restore</button>
           </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>Protect with a password</span>
+            <Toggle on={lockBk} onChange={setLockBk} label="Protect with a password" />
+          </div>
+          {lockBk && <>
+            <input type="password" autoComplete="new-password" value={bkPass} onChange={e => setBkPass(e.target.value)} placeholder="Backup password" aria-label="Backup password" style={textInput} />
+            <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Anyone with the file and this password can see all your money data. Pockets can't recover a forgotten password.</span>
+          </>}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 10, borderTop: '1px solid var(--color-neutral-200)' }}>
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: 15, fontWeight: 600 }}>Monthly reminder</span>

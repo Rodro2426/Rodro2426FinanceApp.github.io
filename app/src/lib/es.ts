@@ -2861,9 +2861,40 @@ A bill|Un recibo
 Skip for now|Saltar por ahora
 Hi|Hola
 Welcome back|Qué bueno verte de nuevo
+Block|Bloquear
+Report this person|Reportar a esta persona
+Unblock|Desbloquear
+Thanks. We review reports within 24 hours.|Gracias. Revisamos los reportes en menos de 24 horas.
+I accept the|Acepto la
+privacy policy|política de privacidad
+and the processing of my personal data.|y el tratamiento de mis datos personales.
+Signing in means you accept the|Al entrar aceptas la
+Tick the box to accept the privacy policy first.|Primero marca la casilla para aceptar la política de privacidad.
+At least 8 characters|Mínimo 8 caracteres
+Use at least 8 characters for the password.|Usa mínimo 8 caracteres para la contraseña.
+Privacy policy|Política de privacidad
+Protect with a password|Proteger con contraseña
+Backup password|Contraseña de la copia
+Anyone with the file and this password can see all your money data. Pockets can't recover a forgotten password.|Cualquiera que tenga el archivo y esta contraseña puede ver todos tus datos de plata. Pockets no puede recuperar una contraseña olvidada.
+Use at least 6 characters for the backup password.|Usa mínimo 6 caracteres para la contraseña de la copia.
+This backup has a password. Type it to open it:|Esta copia tiene contraseña. Escríbela para abrirla:
+This backup needs its password.|Esta copia necesita su contraseña.
+Wrong password for this backup.|Contraseña incorrecta para esta copia.
+The lock hides Pockets on this device. It doesn't encrypt your data.|El bloqueo oculta Pockets en este dispositivo. No cifra tus datos.
+This screen couldn't open. Your data is safe.|No se pudo abrir esta pantalla. Tus datos están a salvo.
+Go back|Volver
+That file isn't a GIF.|Ese archivo no es un GIF.
+That file isn't a Pockets backup.|Ese archivo no es una copia de Pockets.
+This deletes your account, your cloud copy, your friends list, your messages and photos, your shared debts and your notifications, and clears this phone. It can't be undone. Your email can then be used for a new account. In shared trips, your expenses stay as "Deleted user" so your friends' balances still add up.|Esto borra tu cuenta, tu copia en la nube, tu lista de amigos, tus mensajes y fotos, tus deudas compartidas y tus notificaciones, y limpia este celular. No se puede deshacer. Después podrás usar tu correo para una cuenta nueva. En los viajes compartidos, tus gastos quedan como "Deleted user" para que los saldos de tus amigos sigan cuadrando.
 `;
 
 export const ES_PATTERNS = `
+Block {0}? You stop being friends, and they can't send you requests or messages again.|¿Bloquear a {0}? Dejan de ser amigos y no podrá volver a enviarte solicitudes ni mensajes.
+Block {0}? They can't send you requests or messages again.|¿Bloquear a {0}? No podrá volver a enviarte solicitudes ni mensajes.
+What's wrong? Your report goes to the Pockets team, not to {0}.|¿Qué pasa? Tu reporte le llega al equipo de Pockets, no a {0}.
+{0} is blocked|{0} está bloqueado
+{0} is unblocked|{0} está desbloqueado
+You blocked {0}. Unblock them in Friends & trips first.|Bloqueaste a {0}. Primero desbloquéalo en Amigos y viajes.
 Your pockets give up {0} for the rest of the month, so you don't spend it.|Tus bolsillos ceden {0} por el resto del mes, para que no te la gastes.
 Even with every pocket at zero you'd still be {0} short. Check your accounts in step 1, a card balance, or a bill you haven't paid yet.|Aun con todos los bolsillos en cero te faltarían {0}. Revisa tus cuentas en el paso 1, el saldo de una tarjeta o un recibo que aún no has pagado.
 Spent so far in {0}|Gastado hasta hoy en {0}

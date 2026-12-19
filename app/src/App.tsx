@@ -8,10 +8,10 @@ import { useApp, setUI, openSheet, setData, getData, getState, replaceData, isPe
 import { markDirty, startCloud, syncNow } from './lib/cloud';
 import { People, TopBar, useDesk } from './ui/Desk';
 import { applyBg } from './lib/bg';
-import { registerSW, syncReminders } from './lib/push';
+import { movePushAddress, registerSW, syncReminders } from './lib/push';
 import { LockGate } from './ui/LockScreen';
 import { openTripLink, pollTrips } from './lib/tripNotify';
-import { publishPhoto, refreshSocial, syncDebts } from './lib/social';
+import { publishPhoto, pushLegacy, refreshSocial, syncDebts } from './lib/social';
 import { haptic } from './ui/haptic';
 import { ReminderSheet } from './sheets/ReminderSheet';
 import { useSync } from './sheets/CloudSheet';
@@ -102,6 +102,21 @@ class SheetSafety extends Component<{ children: ReactNode }, { broke: boolean }>
   render() {
     if (!this.state.broke) return this.props.children;
     return <SheetFrame title="Something went wrong"><span style={{ fontSize: 15, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>This screen couldn't open. Your data is safe. Close it and try again; if it keeps happening, tell us what you tapped.</span></SheetFrame>;
+  }
+}
+
+/** The same for a page, mainly the ones showing what friends wrote: a broken one shows a message and a way back. */
+class PageSafety extends Component<{ children: ReactNode }, { broke: boolean }> {
+  state = { broke: false };
+  static getDerivedStateFromError() { return { broke: true }; }
+  componentDidCatch(e: unknown) { console.error('Page failed', e); }
+  render() {
+    if (!this.state.broke) return this.props.children;
+    return <div role="alert" style={{ position: 'absolute', inset: 0, zIndex: 40, background: 'var(--bg, var(--color-neutral-100))', padding: 'calc(var(--top) + 20px) 22px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <span style={{ fontSize: 20, fontWeight: 800 }}>Something went wrong</span>
+      <span style={{ fontSize: 15, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>This screen couldn't open. Your data is safe.</span>
+      <button onClick={() => { setUI({ page: null }); this.setState({ broke: false }); }} style={{ alignSelf: 'flex-start', height: 44, padding: '0 18px', borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Go back</button>
+    </div>;
   }
 }
 
@@ -225,7 +240,8 @@ export default function App() {
     return () => { navigator.serviceWorker?.removeEventListener('message', onMsg); window.removeEventListener('hashchange', onHash); };
   }, []);
   useEffect(() => {
-    const t = setTimeout(() => { syncReminders(getData()).catch(() => {}); }, 5000);
+    // A phone from an older version first moves its notification address off the public profile.
+    const t = setTimeout(() => { movePushAddress(pushLegacy).then(() => syncReminders(getData())).catch(() => {}); }, 5000);
     return () => clearTimeout(t);
   }, [data]);
 
@@ -401,11 +417,11 @@ export default function App() {
       {ui.page?.startsWith('report:') && <ReportPage id={ui.page.slice(7)} />}
       {/* A trip stays drawn under its chat and its spending, so going back (button or swipe) lands on it at once
           instead of showing Friends & trips for a moment while it comes back. */}
-      {tripUnder && <TripPage key={tripUnder} id={tripUnder} />}
-      {ui.page?.startsWith('tripstats:') && <TripStatsPage id={ui.page.slice(10)} />}
-      {ui.page?.startsWith('tripchat:') && <TripChatPage id={ui.page.slice(9)} />}
-      {ui.page?.startsWith('dm:') && <DmPage uid={ui.page.slice(3)} />}
-      {ui.page?.startsWith('person:') && <PersonPage k={ui.page.slice(7)} />}
+      {tripUnder && <PageSafety key={tripUnder}><TripPage key={tripUnder} id={tripUnder} /></PageSafety>}
+      {ui.page?.startsWith('tripstats:') && <PageSafety key={ui.page}><TripStatsPage id={ui.page.slice(10)} /></PageSafety>}
+      {ui.page?.startsWith('tripchat:') && <PageSafety key={ui.page}><TripChatPage id={ui.page.slice(9)} /></PageSafety>}
+      {ui.page?.startsWith('dm:') && <PageSafety key={ui.page}><DmPage uid={ui.page.slice(3)} /></PageSafety>}
+      {ui.page?.startsWith('person:') && <PageSafety key={ui.page}><PersonPage k={ui.page.slice(7)} /></PageSafety>}
       </div>
 
       {!ui.sheet && <div className="conflict-slot" style={{ position: 'absolute', left: 14, right: 14, top: 'calc(var(--top) - 6px)', zIndex: 32 }}><ConflictChoice /></div>}

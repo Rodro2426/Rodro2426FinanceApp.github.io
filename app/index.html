@@ -7,6 +7,10 @@
   <!-- iOS colours the status bar (time, battery) from this hint. It stays "dark" so the bar is always the cobalt band
        with white text, in light and dark mode; the page's own light/dark comes from the CSS color-scheme on :root. -->
   <meta name="color-scheme" content="dark">
+  <!-- What this page may load and talk to: our own files, Firebase/Google sign-in, the notification server and the price,
+       dollar and GIF services. A script slipped into a message or a name can't run or send your data elsewhere.
+       The two inline scripts below are allowed by their hash (vite.config.ts fills it in at build). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' __INLINE__ https://apis.google.com https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: https://*.googleapis.com https://pockets-rodar.firebaseapp.com https://pockets-push.santi-health.workers.dev https://finnhub.io https://open.er-api.com https://www.datos.gov.co https://api.giphy.com https://www.google.com; frame-src https://pockets-rodar.firebaseapp.com https://accounts.google.com https://www.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <script>
     // Apply light/dark before anything paints, so a dark-mode app never flashes white and the status bar matches.
     try {

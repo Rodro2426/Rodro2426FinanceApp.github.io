@@ -1,6 +1,6 @@
 # Pockets security review
 
-Full review written 2026-12-11, for the App Store release to strangers. It covers the Firestore rules, Firebase Auth,
+Full review written 2026-12-11, re-audited 2026-12-18 (section 2b), for the App Store release to strangers. It covers the Firestore rules, Firebase Auth,
 the push Worker, the web app, device data, privacy law, App Store rules and dependencies. The older focused reviews,
 **Shared debts** (2026-11-12) and **Quick add** (2026-11-09), are kept at the end of the file without changes.
 
@@ -44,30 +44,208 @@ with Apple, full deletion) plus about an hour of console clicks for you, and a l
 
 Ordered by real-world impact. **Blocker** means it must be fixed before strangers can sign up.
 
+| ID | Severity | Area | Status (re-audit 2026-12-18) | Title |
+|---|---|---|---|---|
+| FR-1 | High (blocker) | Firestore rules | Fixed in code (rules file); waiting on owner: publish rules | Anyone can put any user in a trip; any member can make themselves owner, remove people or delete the trip |
+| WK-1 | High (blocker) | Worker + rules | Fixed in code (Worker); waiting on owner: deploy Worker. Residual: RA-2, RA-4 | Anyone signed in can send lock-screen notifications with any text to any user |
+| FR-2 | High (blocker) | Firestore rules | Fixed in code (rules file); waiting on owner: publish rules | No size or shape checks on messages, photos, trips, expenses, profiles or your own cloud copy |
+| AU-1 | High (blocker) | Quotas | Open: Worker rate limits added (RA-3 weakens them); App Check and budget alerts waiting on owner | One account can use up the free Firestore or KV quota and stop the app for everyone (no App Check, no rate limits) |
+| AS-1 | High (blocker) | App Store 1.2 | Fixed in code (block, report); residual RA-2; owner must read `reports` daily | Chats with strangers have no block, report or filter |
+| AS-2 | High (blocker) | App Store 4.8 | Open | Google sign-in without Sign in with Apple |
+| PR-1 | High (blocker) | Law / App Store 5.1.1 | Fixed in code (policy draft, consent checkbox); waiting on owner + lawyer to fill and review the policy | No privacy policy, no recorded consent, no "see my data" |
+| PR-2 | High (blocker) | Deletion | Fixed in code (`wipeCloud`), works only once the new rules are published; residual RA-6, RA-7 | Delete account leaves messages, photos, trip membership, DMs, debts, a profile stub and Worker data behind |
+| FR-3 | Medium | Privacy | Partly fixed: email leaves profiles on next open; push addresses moving to KV (RA-4); email lookup still by design | Any signed-in user can read any profile's email and notification addresses by id; the email lookup reveals who uses Pockets |
+| AP-1 | Medium | Web app | Fixed in code (`safeImg`, `cleanMsg`) | Photos and GIFs from other people aren't checked: a friend can plant a tracking image that records your IP |
+| FR-4 | Medium | Rules / app | Fixed in code (rules: DMs need an accepted friendship, names ≤ 60; block stops re-requests) | Unfriending doesn't stop DMs; declined requests can be resent forever; request names are unlimited |
+| FR-5 | Medium | Rules | Fixed in code (rules: `verified()` on emails, requests, DMs, new trips; Worker /notify) | Accounts with an unconfirmed email can use every social feature |
+| AS-3 | Medium (blocker for native) | Native shell | Open | Push, Google sign-in, Face ID lock, CORS and API key limits all change inside Capacitor |
+| AU-2 | Medium | Firebase Auth | Waiting on owner (docs/pc-todo.md 1c); app asks for 8 characters | Email enumeration protection, 6-character passwords, authorized domains, API key restrictions |
+| DV-1 | Medium | Backup | Fixed in code (optional AES-GCM password, quick-add key left out); small bug RA-8 | The backup file is plain JSON with everything, including the quick-add key |
+| SC-1 | Medium | Bundled keys | Open | The shared Finnhub and GIPHY keys won't hold up at App Store scale (rate limits, terms of use) |
+| FR-6 | Low | Rules | Partly fixed: friendship existence hidden; debt squat ignored but still blocks the real debt (RA-9); any member edits any expense (by design) | Others can learn whether two users are friends; any trip member can edit anyone's expense; debt ids can be squatted |
+| WK-2 | Low | Worker | Fixed in code (auth_time, ALLOW_LOCALHOST gate, no error echo, push-host allowlist); waiting on deploy | Token check details, CORS allows any localhost, error text echoed, no push-host allowlist |
+| AP-2 | Low | Web app | Fixed in code (CSP meta with hashes), but RA-1 breaks profile photos; framing still open (GitHub Pages limit) | No Content Security Policy; framing can't be blocked on GitHub Pages |
+| DV-2 | Low | Device | Open by design (lock only hides the screen); logout clearing verified | Data on the phone isn't encrypted (the lock only hides the screen); small logout leftovers |
+| AP-3 | Low | Photos | Partly fixed: GIF header checked, still sent as the original file (GIF carries no GPS) | A GIF picked from the phone is sent as the original file (not re-encoded) |
+| SC-2 | Low | Supply chain | Fixed in code (`.github/dependabot.yml`); `npm audit` not re-run in this pass | No High or Critical advisory reaches the shipped app; dev-only Critical in vitest; no Dependabot |
+
+## 2b. Re-audit of the security change (2026-12-18, uncommitted work)
+
+**Summary for the owner.** The big holes from the 2026-12-11 review are closed in the code: new rules for trips,
+sizes, friends and blocks; a Worker that writes notifications itself and keeps phone addresses private; full account
+deletion; safe images; a password for backups; a privacy policy draft. Almost all of it only takes effect after you
+publish the new Worker and the new rules (docs/pc-todo.md item 1). I checked every write the app makes against the new
+rules and they pass, apart from the cases below. Nine new problems came from the change. Two would show up right away:
+friends would stop seeing your new profile photo (RA-1), and bill reminders would stop updating if the app goes live
+before the Worker (RA-5). One weakens the new block button: a blocked person can still make your phone ring (RA-2).
+
 | ID | Severity | Area | Status | Title |
 |---|---|---|---|---|
-| FR-1 | High (blocker) | Firestore rules | Confirmed | Anyone can put any user in a trip; any member can make themselves owner, remove people or delete the trip |
-| WK-1 | High (blocker) | Worker + rules | Confirmed | Anyone signed in can send lock-screen notifications with any text to any user |
-| FR-2 | High (blocker) | Firestore rules | Confirmed | No size or shape checks on messages, photos, trips, expenses, profiles or your own cloud copy |
-| AU-1 | High (blocker) | Quotas | Confirmed + Needs owner check | One account can use up the free Firestore or KV quota and stop the app for everyone (no App Check, no rate limits) |
-| AS-1 | High (blocker) | App Store 1.2 | Confirmed | Chats with strangers have no block, report or filter |
-| AS-2 | High (blocker) | App Store 4.8 | Confirmed | Google sign-in without Sign in with Apple |
-| PR-1 | High (blocker) | Law / App Store 5.1.1 | Confirmed | No privacy policy, no recorded consent, no "see my data" |
-| PR-2 | High (blocker) | Deletion | Confirmed | Delete account leaves messages, photos, trip membership, DMs, debts, a profile stub and Worker data behind |
-| FR-3 | Medium | Privacy | Confirmed | Any signed-in user can read any profile's email and notification addresses by id; the email lookup reveals who uses Pockets |
-| AP-1 | Medium | Web app | Confirmed | Photos and GIFs from other people aren't checked: a friend can plant a tracking image that records your IP |
-| FR-4 | Medium | Rules / app | Confirmed | Unfriending doesn't stop DMs; declined requests can be resent forever; request names are unlimited |
-| FR-5 | Medium | Rules | Confirmed | Accounts with an unconfirmed email can use every social feature |
-| AS-3 | Medium (blocker for native) | Native shell | Confirmed | Push, Google sign-in, Face ID lock, CORS and API key limits all change inside Capacitor |
-| AU-2 | Medium | Firebase Auth | Needs owner check | Email enumeration protection, 6-character passwords, authorized domains, API key restrictions |
-| DV-1 | Medium | Backup | Confirmed | The backup file is plain JSON with everything, including the quick-add key |
-| SC-1 | Medium | Bundled keys | Confirmed | The shared Finnhub and GIPHY keys won't hold up at App Store scale (rate limits, terms of use) |
-| FR-6 | Low | Rules | Confirmed | Others can learn whether two users are friends; any trip member can edit anyone's expense; debt ids can be squatted |
-| WK-2 | Low | Worker | Confirmed | Token check details, CORS allows any localhost, error text echoed, no push-host allowlist |
-| AP-2 | Low | Web app | Confirmed | No Content Security Policy; framing can't be blocked on GitHub Pages |
-| DV-2 | Low | Device | Confirmed | Data on the phone isn't encrypted (the lock only hides the screen); small logout leftovers |
-| AP-3 | Low | Photos | Confirmed | A GIF picked from the phone is sent as the original file (not re-encoded) |
-| SC-2 | Low | Supply chain | Confirmed | No High or Critical advisory reaches the shipped app; dev-only Critical in vitest; no Dependabot |
+| RA-1 | Medium | CSP | Confirmed | The new security policy blocks publishing your profile photo |
+| RA-2 | Medium | Worker | Confirmed | Blocking or unfriending someone doesn't stop their lock-screen notifications |
+| RA-3 | Medium | Worker / quota | Confirmed + Needs owner check | One account can still use up the free KV writes, and the suggested `LIMIT` binding makes it easier |
+| RA-4 | Medium | Privacy | Confirmed | Addresses of old phones stay in public profiles forever |
+| RA-5 | Medium | Push | Confirmed | With the old Worker, the new app stops updating reminders (and the other way round) |
+| RA-6 | Low | Rules / legacy data | Confirmed | Old trips or expenses with long text get frozen by the new size checks |
+| RA-7 | Low | Deletion | Confirmed | Account deletion orphans the friend's own DM messages and leaves `blocks` behind |
+| RA-8 | Low | Backup | Confirmed | Restoring a backup shows Apple Pay purchases "on" with an empty key |
+| RA-9 | Low | Debts | Confirmed | A squatted debt id is now ignored, but the real debt can never be shared and shows an error at every sync |
+| RA-10 | Low | Rules | Confirmed | Blocking someone twice fails (no `update` rule on `blocks`) |
+
+### RA-1: The CSP blocks your profile photo (Medium, Confirmed)
+- **Risk.** `publishPhoto` turns the photo into a blob with `fetch(photo)`, and the photo is a `data:` URL. The new
+  policy's `connect-src` doesn't list `data:`, so in the live app the fetch is refused. The error is swallowed, so your
+  friends never see a new or changed profile photo, and the app retries at every open. (The dev server has no CSP, so
+  it only shows on the live site.)
+- **Where.** `app/src/lib/social.ts:103`, `app/index.html:13`.
+- **Fix (Claude).** Add `data:` to `connect-src` in `app/index.html`. It lets the page read data it already holds and
+  can't send anything out. The other option is to decode the data URL without `fetch`.
+
+### RA-2: Block doesn't stop lock-screen notifications (Medium, Confirmed)
+- **Attack story.** You block someone who was bothering you. Their friendship is deleted, but `dms/{pair}` still lists
+  you both. They post `/notify` with `thread: dm:<pair>` and any 140-character text, up to 20 times a minute. The
+  Worker reads `dms/{pair}` (the rules allow it, because they're in `users`) and your phone rings. In a trip you both
+  belong to, the same works with `#trip` notifications. The app's "hide their messages" filter can't help, because
+  `sw.js` shows whatever the Worker sends. Apple's rule 1.2 expects blocking to stop this.
+- **Where.** `cloudflare/pockets-push.js:133-153` (`notify`); `app/public/sw.js:6-9`.
+- **Fix (Claude).**
+  1. For `dm` threads, the Worker also reads `friendships/<pair>` with the sender's token and stops unless
+     `status == 'accepted'` (one more read).
+  2. For trips, `/subscribe` sends the person's `blocked` list (from `settings.blocked`) and the Worker stores it in
+     `p:{uid}`. In `notify`, skip any recipient whose list includes the sender. `blockUser` and `unblockUser` call
+     `/subscribe` again.
+
+### RA-3: KV writes can still run out (Medium, Confirmed + Needs owner check)
+- **Risk.** On the free plan you get 1,000 KV writes a day. `/subscribe` and `/schedule` write every time they're
+  called, even when nothing changed, at 6 a minute each. One account looping both uses up the day's writes in about
+  80 minutes. After that, reminders and quick add stop for everyone until the next day.
+- **The suggested binding makes it worse.** `pc-todo.md` 1a step 3 sets `LIMIT` to 60 a minute. When the binding
+  exists, `limited()` uses only that binding and ignores `PER_MIN`, so `/subscribe`, `/schedule`, `/test` and
+  `/forget` each get 60 a minute.
+- **Second cost.** For each recipient with no KV entry, `/notify` also reads their profile in Firestore. At 20 calls a
+  minute to a 30-person trip, that is about 600 reads a minute.
+- **Where.** `cloudflare/pockets-push.js:64-73`, `:191-207`, `:228-241`, `:160-168`.
+- **Fix (Claude).**
+  1. Always apply `PER_MIN` in memory, and use `LIMIT` only as an extra check:
+     `if (env.LIMIT && !(await env.LIMIT.limit({key:\`${uid}:${path}\`})).success) return true;` and then the local
+     counter.
+  2. In `subscribe` and `schedule`, compare with the stored value and skip `put` when it's the same.
+  3. Remove the profile fallback once RA-4 is done.
+- **Owner check.** Cloudflare dashboard > Workers & Pages > Plans: confirm it says Free, so running out stops the
+  service instead of adding to a bill.
+
+### RA-4: Old phones' addresses stay public (Medium, Confirmed)
+- **Risk.** `register()` removes only this device's entry from `profiles/{uid}.push`. Entries from phones that never
+  open the new version (an old phone, a deleted home-screen icon) stay there forever. The rules still allow `push`,
+  and any signed-in user can `get` a profile. So those addresses stay readable, and anyone who reads them can send
+  notifications straight to those phones, without going through the Worker.
+- **Where.** `app/src/lib/push.ts:51-56`, `app/src/lib/social.ts:89-92`, `docs/firestore.rules:55-58`.
+- **Fix (Claude).**
+  1. After a successful `/subscribe`, remove the whole map, not just this device:
+     `updateDoc(profile, { push: deleteField() })`. Other updated phones move themselves on their next open, because
+     `movePushAddress` reads the phone's own subscription, not the profile.
+  2. A few weeks later, remove `'push'` from the profiles `hasOnly` rule, and remove `subsOf`'s profile fallback from
+     the Worker.
+
+### RA-5: The app and the Worker must go live together (Medium, Confirmed)
+- **Risk.**
+  - **New app, old Worker.** `/subscribe` returns 404, so `SAVED` is never set. `syncReminders` returns early when
+    `SAVED !== '1'`, so bill and backup reminders stop updating. The old KV entries go on sending old reminders for
+    up to 45 days.
+  - **Old app (still cached on a phone), new Worker.** `/schedule` no longer accepts the `sub` sent with it, so
+    reminders fail until that phone updates.
+  - `pc-todo.md` says the app works with both Workers, and for reminders it doesn't.
+- **Where.** `app/src/lib/push.ts:105-106`, `:120-123`.
+- **Fix (Claude).** Until the Worker is updated everywhere, send `sub: sub.toJSON()` with `/schedule`, and drop the
+  `SAVED` gate in `syncReminders` and `syncRemindersNow`. The new Worker ignores `sub`, so this is safe. Or the owner
+  deploys the Worker within minutes of the app going live.
+
+### RA-6: Old data that fails the new checks gets frozen (Low, Confirmed)
+- **Risk.** Before this change, `createTrip` didn't cut names to 60 characters, and `saveItem` didn't cut
+  descriptions to 120. `tripOk` and `itemOk` check the **whole** document on every update. So in a trip with a long
+  name, these are all refused:
+  - stamping `updatedAt` after an expense (the expense saves, but the user sees an error);
+  - leaving the trip;
+  - adding people;
+  - account deletion's owner hand-over and leave.
+
+  `addPeople` and the item step in `wipeCloud` are single batches, so one old long description blocks the whole batch.
+- **Where.** `docs/firestore.rules:175-181`, `:216-222`; `app/src/lib/social.ts:300-306`;
+  `app/src/lib/session.ts:75-87`.
+- **Fix (Claude).**
+  - When rewriting items in `addPeople` and `wipeCloud`, cut `desc` to 120.
+  - In `loadTrips`, if a raw trip name is over 60 characters, rewrite it cut to 60. One write fixes it, because the
+    rule checks the new value.
+- **Owner check.** Firestore > Data > `trips`: look for any name longer than 60 characters.
+
+### RA-7: Deletion leftovers (Low, Confirmed)
+- **What's left.**
+  - Deleting `dms/{pair}` (`session.ts:60`) makes the friend's own messages unreadable to them (`dmMember()` reads the
+    deleted parent) and leaves them stored forever.
+  - `blocks/{uid}_*` written by the deleted user stay.
+  - `deleteTrip` deletes items but not messages and media, so they're orphaned. The owner can't delete others'
+    messages under the rules.
+- **Fix (Claude).**
+  - Instead of deleting the DM parent, overwrite it: set `names[uid]` to "Deleted user", and drop `last` if
+    `last.uid == uid`.
+  - Delete the user's `blocks` documents (`get` by known ids from `settings.blocked`).
+  - Let the trip owner delete `messages` and `media` (`|| get(trip).data.owner == me()`), and have `deleteTrip`
+    remove them.
+
+### RA-8: Restored backup and Apple Pay (Low, Confirmed)
+- **Bug.** `forBackup` keeps the `quickAdd` object but with `key: ''`. After a restore, the sheet shows Apple Pay
+  purchases as on (it checks `qa`), but the Shortcut links become `/q//…`, which return 404. The phone's real key is
+  also replaced, and its inbox is never turned off.
+- **Where.** `app/src/lib/backup.ts:29`, `:90`; `app/src/sheets/QuickAddSheet.tsx:110`.
+- **Fix (Claude).** `restoreBackup`: `replaceData({ ...data, settings: { ...data.settings, quickAdd: getData().settings.quickAdd } })`.
+
+### RA-9: Debt id squatting (Low, Confirmed)
+- **Bug.** The fix in `planDebtSync` ignores a document whose people don't match. But the debt then lands in
+  `creates`, `setDoc` turns into an update, and the rules refuse it. This repeats at every sync and sets the "Firebase
+  refused this" error.
+- **Where.** `app/src/lib/debtShare.ts:118-125`, `app/src/lib/social.ts:559`.
+- **Fix (Claude).** When a create is refused and the id already belongs to someone else, give the local debt a new id
+  and try again.
+
+### RA-10: Block twice (Low, Confirmed)
+- **Bug.** `blockUser` uses `setDoc`. If `blocks/{me}_{them}` already exists (because a sync from another phone was
+  late, or an unblock failed), the write counts as an update. There is no `update` rule, so the whole block fails,
+  and the friendship isn't removed either.
+- **Where.** `docs/firestore.rules:241-247`, `app/src/lib/social.ts:176`.
+- **Fix (Claude).** `allow create, update:` with the same conditions.
+
+### Checked in this pass and fine
+- **Every app write passes the new rules:**
+  - profile writes (`email: deleteField()` keeps `hasOnly`);
+  - `emails`, friend requests and accepting them;
+  - DMs (the parent, messages, media);
+  - trip creation (8 friends or fewer), `addPeople` (appended at the end, 5 or fewer), `leaveTrip` (fresh member
+    list, not the owner), `updateTrip` (name, emoji, guests, names), `chatAt`;
+  - item create and update (`createdBy` kept);
+  - the `users/{uid}` chunks (`CHUNK` = 700,000; the ids match `[0-9]|[1-4][0-9]`);
+  - `reports` and `blocks`.
+- **The `wipeCloud` order works under the new rules:**
+  1. Messages and media are deleted with `where uid ==` queries.
+  2. Items are relinked while you're still a member.
+  3. The owner hands the trip over (`owner in members`).
+  4. You leave as a non-owner.
+  5. Debts, friendships, `emails` (`resource.data.uid == me`), chunks, meta, then the profile are deleted.
+  6. `/forget` and `quickAddOff` run before `deleteUser`.
+- **Worker:**
+  - The token check covers the RS256 signature, `kid` with a refetch, `iss`, `aud`, `exp`, `iat` and `auth_time`.
+  - `/notify` requires a confirmed email, reads the thread as the sender, sends only to the people in it, and checks
+    that pair ids match their two people.
+  - Titles and links come from the document. `LINK` allows only `#dm|trip|tripchat|tripstats:<id>` and `#friends`.
+  - `cleanSub` allows only known push hosts. Reminders and tests go only to the device's own saved address
+    (`ownSub`).
+  - `DEVICE` is `[a-z0-9]{4,16}`, so it can't reach another user's key.
+  - Error responses carry no internal text.
+- **CSP.** The build replaces `__INLINE__` with hashes. I recomputed both and they match `dist/index.html`. The meta
+  tag comes before both inline scripts. Firebase popup, iframe and `apis.google.com` are allowed. There is no `eval`
+  or `new Function` in the bundle. `img-src https:` is wide, but `safeImg` is the real guard.
+- **Backup.** PBKDF2-SHA256 with 600k iterations, a random 16-byte salt, AES-GCM with a random 12-byte IV, and a wrong
+  password gives a clear error.
+- **No secrets.** `git diff` and the working tree contain no JWK `"d"`, no private key and no `sk_live`.
 
 ---
 

@@ -45,6 +45,9 @@ export async function prepPhoto(file: File): Promise<{ full: Shrunk; thumb: Shru
 
 /** A small animated GIF file from the phone, sent as is so it keeps moving. */
 export async function prepGifFile(file: File): Promise<Shrunk> {
+  // Only a real GIF (its first bytes are "GIF8") is sent untouched; anything else under a GIF label is refused.
+  const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+  if (String.fromCharCode(...head) !== 'GIF8') throw new Error("That file isn't a GIF.");
   const data = await new Promise<string>((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = bad; r.readAsDataURL(file); });
   if (data.length > GIF_FILE_MAX) throw new Error('That GIF is too big to send (about 300 KB at most). Search GIFs instead.');
   const { w, h } = await bitmapOf(file);

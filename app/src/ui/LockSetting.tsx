@@ -34,6 +34,7 @@ export function LockSetting() {
         </span>
         <span style={{ opacity: can || cfg ? 1 : 0.4, pointerEvents: can || (cfg && !busy) ? 'auto' : 'none' }}><Toggle on={!!cfg} onChange={flip} label={`${name} lock`} /></span>
       </div>
+      {cfg && <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>The lock hides Pockets on this device. It doesn't encrypt your data.</span>}
       {cfg && <>
         <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Lock after leaving Pockets for</span>
         <Segmented items={[['0', 'Immediately'], ['60', '1 minute'], ['300', '5 minutes']]} value={String(cfg.after) as '0' | '60' | '300'} onPick={v => { setLockAfter(Number(v)); setCfg(lockConfig()); }} mt={0} />

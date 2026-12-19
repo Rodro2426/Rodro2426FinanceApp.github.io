@@ -4,6 +4,29 @@ import { getData, normalize, replaceData, setData } from './store';
 import { todayISO } from './dates';
 
 interface BackupFile { app: 'pockets'; format: 1; exportedAt: string; data: Data }
+/** A backup protected with a password: the same file, encrypted with AES-GCM and a key made from the password (PBKDF2). */
+interface LockedFile { app: 'pockets'; format: 2; exportedAt: string; kdf: 'PBKDF2-SHA256'; iter: number; salt: string; iv: string; data: string }
+
+const ITER = 600_000;
+const b64 = (u: Uint8Array) => { let s = ''; u.forEach(x => { s += String.fromCharCode(x); }); return btoa(s); };
+const unb64 = (s: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function keyFrom(pass: string, salt: Uint8Array<ArrayBuffer>, iter: number, use: KeyUsage) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, [use]);
+}
+export async function lockJson(json: string, pass: string, iter = ITER): Promise<Omit<LockedFile, 'exportedAt'>> {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyFrom(pass, salt, iter, 'encrypt'), new TextEncoder().encode(json)));
+  return { app: 'pockets', format: 2, kdf: 'PBKDF2-SHA256', iter, salt: b64(salt), iv: b64(iv), data: b64(ct) };
+}
+export async function unlockJson(f: Pick<LockedFile, 'iter' | 'salt' | 'iv' | 'data'>, pass: string): Promise<string> {
+  try {
+    const key = await keyFrom(pass, unb64(f.salt), f.iter, 'decrypt');
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(f.iv) }, key, unb64(f.data)));
+  } catch { throw new Error('Wrong password for this backup.'); }
+}
+/** What goes in a backup: everything except the Apple Pay key (someone with the file could add purchases with it). */
+export const forBackup = (d: Data): Data => (d.settings.quickAdd ? { ...d, settings: { ...d.settings, quickAdd: { ...d.settings.quickAdd, key: '' } } } : d);
 
 export function backupFileName(date = todayISO()) { return `Pockets backup ${date}.json`; }
 
@@ -12,9 +35,10 @@ export function backupFileName(date = todayISO()) { return `Pockets backup ${dat
  * "Save to Files"); falls back to a normal download where sharing files isn't supported.
  * Returns 'shared' | 'downloaded' | 'cancelled'.
  */
-export async function makeBackup(): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  const body: BackupFile = { app: 'pockets', format: 1, exportedAt: new Date().toISOString(), data: getData() };
-  const json = JSON.stringify(body);
+export async function makeBackup(pass = ''): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  const exportedAt = new Date().toISOString();
+  const plain = JSON.stringify({ app: 'pockets', format: 1, exportedAt, data: forBackup(getData()) } satisfies BackupFile);
+  const json = pass ? JSON.stringify({ ...(await lockJson(plain, pass)), exportedAt }) : plain;
   const name = backupFileName();
   const file = new File([json], name, { type: 'application/json' });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
@@ -39,14 +63,22 @@ function markBackedUp() { setData(x => ({ settings: { ...x.settings, lastBackup:
 
 export interface BackupSummary { exportedAt: string; name: string; accounts: number; expenses: number; pockets: number; scheduled: number; trades: number }
 
-/** Reads and checks a backup file. Throws a readable message if it isn't one. */
-export async function readBackup(f: File): Promise<{ data: Data; summary: BackupSummary }> {
+/** Reads and checks a backup file (asking for its password if it has one). Throws a readable message if it isn't one. */
+export async function readBackup(f: File, ask: () => string | null = () => prompt('This backup has a password. Type it to open it:')): Promise<{ data: Data; summary: BackupSummary }> {
   let parsed: unknown;
   try { parsed = JSON.parse(await f.text()); } catch { throw new Error("That file isn't a Pockets backup."); }
+  const locked = parsed as Partial<LockedFile>;
+  if (locked && locked.app === 'pockets' && locked.format === 2 && locked.salt && locked.iv && locked.data && locked.iter) {
+    const pass = ask();
+    if (!pass) throw new Error('This backup needs its password.');
+    try { parsed = JSON.parse(await unlockJson(locked as LockedFile, pass)); } catch (e) { throw e instanceof SyntaxError ? new Error("That file isn't a Pockets backup.") : e; }
+  }
   const b = parsed as Partial<BackupFile>;
   const d = b && b.app === 'pockets' ? b.data : undefined;
   if (!d || d.version !== 1 || !Array.isArray(d.accounts) || !Array.isArray(d.expenses) || !d.settings) throw new Error("That file isn't a Pockets backup.");
   const data = normalize(d);
+  // Backups leave out the Apple Pay key: keep this device's own Apple Pay setup (or none), not a broken one.
+  if (data.settings.quickAdd && !data.settings.quickAdd.key) data.settings = { ...data.settings, quickAdd: getData().settings.quickAdd };
   return {
     data,
     summary: {

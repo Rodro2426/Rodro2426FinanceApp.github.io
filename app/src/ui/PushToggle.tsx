@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { flash, useApp } from '../lib/store';
 import { useSync } from '../sheets/CloudSheet';
 import { disablePush, enablePush, pushOn, pushStatus, pushSupport, sendTestPush, syncRemindersNow, type PushStatus } from '../lib/push';
-import { removePushSub, savePushSub } from '../lib/social';
+import { pushLegacy } from '../lib/social';
 import { FieldLabel, Toggle } from './bits';
 
 export function PushToggle() {
@@ -23,8 +23,8 @@ export function PushToggle() {
   const can = !!sync.uid && support === 'ok' && !busy;
   const flip = async (v: boolean) => {
     setBusy(true);
-    if (v) { const e = await enablePush(savePushSub, d); setOn(!e); flash(e ?? 'Notifications on for this phone'); }
-    else { await disablePush(removePushSub); setOn(false); flash('Notifications off for this phone'); }
+    if (v) { const e = await enablePush(pushLegacy, d); setOn(!e); flash(e ?? 'Notifications on for this phone'); }
+    else { await disablePush(pushLegacy); setOn(false); flash('Notifications off for this phone'); }
     setBusy(false);
   };
   return (<>

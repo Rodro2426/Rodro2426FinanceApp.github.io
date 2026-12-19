@@ -1,16 +1,18 @@
 // Lock-screen notifications. Firebase keeps the data; a small Cloudflare Worker (cloudflare/pockets-push.js)
 // delivers the notifications. Each phone that turns them on gets a "notification address" from Apple (or Google,
-// Mozilla), saved in the person's profile so the Worker knows where to deliver.
+// Mozilla), saved on the Worker (/subscribe), where only the Worker can read it.
 import { auth } from './cloud';
+import { getLang } from './i18n';
 import type { Data } from './types';
 import { upcomingReminders } from './reminders';
+import { getData } from './store';
 
 /** The Worker's address (set once it's deployed). Empty = lock-screen notifications aren't available yet. */
 export const PUSH_URL: string = 'https://pockets-push.santi-health.workers.dev';
 /** Public half of the notification signing key; the private half is a secret in the Worker. */
 export const VAPID_PUBLIC = 'BOnlN8on5VmeBKs8p-PcRBYxolX2PY79zaTJyVK979ram_9HJZFDwyLXnlmCdQxdffONf0jv8pEuJRweJck9Tw4';
 
-const ON = 'pockets-push', DEVICE = 'pockets-device', SCHED = 'pockets-push-sched';
+const ON = 'pockets-push', DEVICE = 'pockets-device', SCHED = 'pockets-push-sched', SAVED = 'pockets-push-kv';
 const ls = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* not saved */ } }, del: (k: string) => { try { localStorage.removeItem(k); } catch { /* none */ } } };
 export const deviceId = () => { let id = ls.get(DEVICE); if (!id) { id = Math.random().toString(36).slice(2, 12); ls.set(DEVICE, id); } return id; };
 
@@ -38,8 +40,20 @@ async function subscription(create: boolean) {
   return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUBLIC) });
 }
 
+/**
+ * Saves this device's address on the Worker. `legacy` is the old way (the public profile), used only while the Worker
+ * doesn't know /subscribe yet; once it does, the old copy in the profile is removed.
+ */
+async function register(sub: PushSubscription, legacy?: Legacy) {
+  const r = await post('/subscribe', { device: deviceId(), sub: sub.toJSON(), lang: getLang(), blocked: getData().settings.blocked ?? [] }).catch(() => null);
+  if (r?.saved) { ls.set(SAVED, '1'); await legacy?.remove(deviceId()).catch(() => {}); return; }
+  if (!legacy) throw new Error('Couldn\'t reach the notification server.');
+  await legacy.save(deviceId(), JSON.stringify(sub.toJSON()));
+}
+export interface Legacy { save: (device: string, sub: string) => Promise<void>; remove: (device: string) => Promise<void> }
+
 /** Asks permission (must come from a tap), subscribes this phone and saves its address. null = done, else a message. */
-export async function enablePush(save: (device: string, sub: string) => Promise<void>, d: Data): Promise<string | null> {
+export async function enablePush(legacy: Legacy, d: Data): Promise<string | null> {
   const s = pushSupport();
   if (s === 'off') return 'Lock-screen notifications aren\'t set up yet.';
   if (s === 'install') return 'On iPhone, open Pockets from its home-screen icon to turn on notifications.';
@@ -49,20 +63,48 @@ export async function enablePush(save: (device: string, sub: string) => Promise<
   try {
     const sub = await subscription(true);
     if (!sub) return 'Couldn\'t turn on notifications.';
-    await save(deviceId(), JSON.stringify(sub.toJSON()));
+    await register(sub, legacy);
     ls.set(ON, '1'); ls.del(SCHED);
     await syncReminders(d, true);
     return null;
   } catch (e) { return (e as Error).message || 'Couldn\'t turn on notifications.'; }
 }
 
-export async function disablePush(remove: (device: string) => Promise<void>) {
-  ls.del(ON);
-  try { await post('/schedule', { device: deviceId(), sub: (await subscription(false))?.toJSON(), items: [] }); } catch { /* fine */ }
-  try { const sub = await subscription(false); await sub?.unsubscribe(); } catch { /* fine */ }
-  await remove(deviceId()).catch(() => {});
-  ls.del(SCHED);
+/** Phones that turned notifications on with an older version: move the address from the public profile to the Worker. */
+export async function movePushAddress(legacy: Legacy) {
+  if (!pushOn() || ls.get(SAVED) === '1' || !auth.currentUser) return;
+  const sub = await subscription(false).catch(() => null);
+  if (sub) await register(sub, legacy).catch(() => {});
 }
+
+/** Stops notifications on this device. Runs even if the permission was turned off in Settings meanwhile (logout). */
+export async function disablePush(legacy: Legacy) {
+  const was = ls.get(ON) === '1';
+  ls.del(ON);
+  if (!was) return;
+  try { await post('/schedule', { device: deviceId(), items: [] }); } catch { /* fine */ }
+  try { await post('/subscribe', { device: deviceId(), sub: null }); } catch { /* fine */ }
+  try { const sub = await subscription(false); await sub?.unsubscribe(); } catch { /* fine */ }
+  await legacy.remove(deviceId()).catch(() => {});
+  ls.del(SCHED); ls.del(SAVED);
+}
+
+/**
+ * While the Worker may still be the old one (it needs the address in each request), send it along until this phone
+ * is registered on the new one. The new Worker ignores it.
+ * shortcut: remove once the new Worker has been live for a while (every phone then has SAVED).
+ */
+async function oldSub() {
+  if (ls.get(SAVED) === '1') return {};
+  const sub = await subscription(false).catch(() => null);
+  return sub ? { sub: sub.toJSON() } : {};
+}
+
+/** The people you blocked, so the Worker never rings your phones for them (trips you still share included). */
+export const sendBlockList = (blocked: string[]) => post('/subscribe', { device: deviceId(), blocked }).catch(() => null);
+
+/** Account deleted: the Worker forgets every device and reminder of this account. */
+export const forgetPush = () => post('/forget', {}).catch(() => null);
 
 async function post(path: string, body: unknown) {
   const token = await auth.currentUser?.getIdToken();
@@ -72,7 +114,7 @@ async function post(path: string, body: unknown) {
 }
 
 /** Tells the other people in a trip or conversation (only those with notifications on get anything). */
-export function notifyThread(thread: string, n: { title: string; body: string; url: string; tag: string }) {
+export function notifyThread(thread: string, n: { title: string; body: string; url: string; tag: string; kind?: 'new' | 'paid' | 'accepted' }) {
   if (!PUSH_URL) return;
   post('/notify', { thread, ...n }).catch(() => { /* in-app notifications still cover it */ });
 }
@@ -83,9 +125,7 @@ export async function syncReminders(d: Data, force = false) {
   const items = upcomingReminders(d);
   const sig = JSON.stringify(items.map(i => [i.at, i.tag, i.body]));
   if (!force && ls.get(SCHED) === sig) return;
-  const sub = await subscription(false).catch(() => null);
-  if (!sub) return;
-  const r = await post('/schedule', { device: deviceId(), sub: sub.toJSON(), items }).catch(() => null);
+  const r = await post('/schedule', { device: deviceId(), items, ...(await oldSub()) }).catch(() => null);
   if (r?.saved) ls.set(SCHED, sig);
 }
 
@@ -99,7 +139,7 @@ export async function pushStatus(): Promise<PushStatus | null> {
 export async function sendTestPush(): Promise<{ ok: boolean; status?: number; gone?: boolean; error?: string } | null> {
   const sub = await subscription(false).catch(() => null);
   if (!sub) return { ok: false, error: 'This phone has no notification address. Turn the switch off and on again.' };
-  return post('/test', { sub: sub.toJSON() }).catch(() => null);
+  return post('/test', { device: deviceId(), ...(await oldSub()) }).catch(() => null);
 }
 /** Sends the reminders now, even if nothing changed. Returns how many the server saved. */
 export async function syncRemindersNow(d: Data): Promise<{ saved: boolean; items: number; error?: string }> {
@@ -107,7 +147,7 @@ export async function syncRemindersNow(d: Data): Promise<{ saved: boolean; items
   const sub = await subscription(false).catch(() => null);
   if (!sub) return { saved: false, items: 0, error: 'This phone has no notification address. Turn the switch off and on again.' };
   const items = upcomingReminders(d);
-  const r = await post('/schedule', { device: deviceId(), sub: sub.toJSON(), items }).catch(() => null);
+  const r = await post('/schedule', { device: deviceId(), items, ...(await oldSub()) }).catch(() => null);
   if (r?.saved) ls.set(SCHED, JSON.stringify(items.map(i => [i.at, i.tag, i.body])));
   return r ? { saved: !!r.saved, items: r.items ?? items.length, error: r.error } : { saved: false, items: 0, error: 'Couldn\'t reach the notification server.' };
 }

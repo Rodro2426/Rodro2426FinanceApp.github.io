@@ -1,12 +1,12 @@
 // Friends and shared trips, stored in Firestore so every member sees the same thing.
-//   profiles/{uid}            name + email (readable by signed-in people, by id only)
+//   profiles/{uid}            name + small photo (readable by signed-in people, by id only; no email, no device addresses)
 //   emails/{email}            -> { uid, name }  lets someone find you by exact email (only verified emails)
 //   friendships/{a_b}         { users: [a, b], from, status: 'pending' | 'accepted', names }
 //   trips/{tripId}            { name, emoji, owner, members: [uid], guests: [{id, name}], names }
 //   trips/{tripId}/items/{id} expenses and payments (see settle.ts)
 import { addDoc, collection, deleteDoc, deleteField, doc, getDoc, getDocs, limit, orderBy, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore/lite';
 import { auth, db, getSync } from './cloud';
-import { notifyThread } from './push';
+import { notifyThread, sendBlockList, type Legacy } from './push';
 import { getLang } from './i18n';
 import { getData, setData, flash } from './store';
 import { debtsOf, saveDebt } from './debts';
@@ -21,8 +21,29 @@ const me = () => auth.currentUser;
 /** Your name as friends see it: the name in your Profile, then your account's name, then your email's first part. */
 const myName = () => {
   const own = getData().settings.name?.trim();
-  return (own && own.toLowerCase() !== 'there' ? own : '') || me()?.displayName?.trim() || me()?.email?.split('@')[0] || 'Me';
+  return ((own && own.toLowerCase() !== 'there' ? own : '') || me()?.displayName?.trim() || me()?.email?.split('@')[0] || 'Me').slice(0, 60);
 };
+/** Text from someone else, as text: anything that isn't a string becomes '' (a map in a name would crash the screen). */
+export const txt = (v: unknown, n = 60) => (typeof v === 'string' ? v : '').slice(0, n);
+const numOr0 = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+/**
+ * A picture from someone else, only if it's safe to load: a photo carried inside the message (data:image) or, with
+ * `giphy`, a GIPHY address. Anything else (a link to someone's own server, which would log your IP) is dropped.
+ */
+export const safeImg = (v: unknown, giphy = false): string | null =>
+  typeof v === 'string' && (/^data:image\/(jpeg|png|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(v) || (giphy && /^https:\/\/(media\d?|i)\.giphy\.com\/[\w\-./?=&%]+$/.test(v))) ? v : null;
+/** A chat message as read from Firestore, checked field by field. null when it isn't a message. */
+export function cleanMsg(raw: unknown, id: string): Message | null {
+  const x = (raw ?? {}) as Record<string, unknown>;
+  if (typeof x.uid !== 'string' || typeof x.createdAt !== 'number') return null;
+  const m: Message = { id, uid: x.uid, name: txt(x.name) || 'Friend', text: txt(x.text, 2000), createdAt: x.createdAt };
+  const img = x.img as Record<string, unknown> | undefined, thumb = img && safeImg(img.thumb);
+  if (img && thumb) m.img = { thumb, w: numOr0(img.w), h: numOr0(img.h), ...(typeof img.media === 'string' ? { media: img.media.slice(0, 40) } : {}), ...(img.gif === true ? { gif: true } : {}) };
+  const g = x.gif as Record<string, unknown> | undefined, url = g && safeImg(g.url, true), big = g && safeImg(g.big, true);
+  if (g && url && !url.startsWith('data:')) m.gif = { url, w: numOr0(g.w), h: numOr0(g.h), ...(big && !big.startsWith('data:') ? { big } : {}) };
+  return m;
+}
+const cleanMsgs = (docs: { id: string; data: () => unknown }[]) => docs.map(d => cleanMsg(d.data(), d.id)).filter((m): m is Message => !!m);
 export const pairId = (a: string, b: string) => [a, b].sort().join('_');
 const clean = (e: string) => e.trim().toLowerCase();
 
@@ -48,24 +69,30 @@ const fail = (e: unknown) => {
 };
 
 /* ---------------- Profile ---------------- */
-/** Keeps your public profile up to date; your email becomes findable once it's confirmed. */
+/** Keeps your public profile up to date; your email becomes findable once it's confirmed. The profile no longer
+ *  holds your email (older versions wrote it there, so it's removed on every write). */
 export async function ensureProfile(name?: string) {
   const u = me(); if (!u) return;
-  const n = name?.trim() || myName();
-  await setDoc(doc(db, 'profiles', u.uid), { name: n, email: clean(u.email ?? ''), updatedAt: Date.now() }, { merge: true });
+  const n = (name?.trim() || myName()).slice(0, 60);
+  await setDoc(doc(db, 'profiles', u.uid), { name: n, email: deleteField(), updatedAt: Date.now() }, { merge: true });
   if (u.emailVerified && u.email) await setDoc(doc(db, 'emails', clean(u.email)), { uid: u.uid, name: n });
 }
 
-/* ---------------- Notification addresses ---------------- */
-/** Saves this phone's notification address in your profile (one per device), so the server can deliver to it. */
-export async function savePushSub(device: string, sub: string) {
-  const u = me(); if (!u) throw new Error('Sign in first.');
-  await setDoc(doc(db, 'profiles', u.uid), { push: { [device]: sub }, updatedAt: Date.now() }, { merge: true });
-}
-export async function removePushSub(device: string) {
-  const u = me(); if (!u) return;
-  await updateDoc(doc(db, 'profiles', u.uid), { [`push.${device}`]: deleteField() });
-}
+/* ---------------- Notification addresses (old way) ---------------- */
+// Addresses now live on the Worker (push.ts register). These write or remove the old copy in the public profile,
+// used only while the Worker doesn't know /subscribe yet.
+export const pushLegacy: Legacy = {
+  async save(device, sub) {
+    const u = me(); if (!u) throw new Error('Sign in first.');
+    await setDoc(doc(db, 'profiles', u.uid), { push: { [device]: sub }, email: deleteField(), updatedAt: Date.now() }, { merge: true });
+  },
+  // Removes every address from the profile (not just this phone's): other updated phones register on the Worker
+  // again on their next open (movePushAddress), so nothing stays public.
+  async remove() {
+    const u = me(); if (!u) return;
+    await updateDoc(doc(db, 'profiles', u.uid), { push: deleteField(), email: deleteField() });
+  }
+};
 
 /* ---------------- Profile pictures ---------------- */
 // Your picture is copied to your public profile as a small 160px image (about 10 KB) so friends can see it.
@@ -78,7 +105,7 @@ export async function publishPhoto(photo: string | null) {
     const blob = await (await fetch(photo)).blob();
     small = (await shrink(blob, 160, 30_000)).data;
   }
-  await setDoc(doc(db, 'profiles', u.uid), { photo: small, updatedAt: Date.now() }, { merge: true });
+  await setDoc(doc(db, 'profiles', u.uid), { photo: small, email: deleteField(), updatedAt: Date.now() }, { merge: true });
   setS({ photos: { ...state.photos, [u.uid]: small } });
 }
 const asked = new Set<string>();
@@ -88,7 +115,7 @@ export async function loadPhotos(uids: string[]) {
   if (!want.length) return;
   want.forEach(id => asked.add(id));
   // A failed fetch (offline) keeps what's already here and is tried again next time.
-  const got = await Promise.all(want.map(id => getDoc(doc(db, 'profiles', id)).then(d => [id, (d.exists() && (d.data().photo as string | null)) || null] as const).catch(() => { asked.delete(id); return null; })));
+  const got = await Promise.all(want.map(id => getDoc(doc(db, 'profiles', id)).then(d => [id, (d.exists() && safeImg(d.data().photo)) || null] as const).catch(() => { asked.delete(id); return null; })));
   const ok = got.filter((x): x is readonly [string, string | null] => !!x);
   if (ok.length) setS({ photos: { ...state.photos, ...Object.fromEntries(ok) } });
 }
@@ -103,7 +130,7 @@ export async function loadFriends() {
   const friends: Friend[] = real.map(d => {
     const f = d.data() as { users: string[]; from: string; status: 'pending' | 'accepted'; names: Record<string, string>; emails?: Record<string, string> };
     const other = f.users.find(x => x !== u.uid) ?? '';
-    return { id: d.id, uid: other, name: f.names?.[other] ?? 'Friend', email: f.emails?.[other] ?? '', status: f.status, incoming: f.from !== u.uid };
+    return { id: d.id, uid: other, name: txt(f.names?.[other]) || 'Friend', email: txt(f.emails?.[other], 254), status: f.status === 'accepted' ? 'accepted' as const : 'pending' as const, incoming: f.from !== u.uid };
   }).sort((a, b) => a.name.localeCompare(b.name));
   setS({ friends });
 }
@@ -117,7 +144,8 @@ export async function addFriendByEmail(email: string): Promise<string | null> {
   try {
     const found = await getDoc(doc(db, 'emails', e));
     if (!found.exists()) return 'Nobody with that email uses Pockets yet (or they haven\'t confirmed their email). Ask them to create an account and tap the link in their confirmation email.';
-    const { uid, name } = found.data() as { uid: string; name: string };
+    const raw = found.data() as { uid?: unknown; name?: unknown }, uid = txt(raw.uid, 40), name = txt(raw.name) || 'Friend';
+    if (!uid) return 'Nobody with that email uses Pockets yet.';
     const id = pairId(u.uid, uid), ref = doc(db, 'friendships', id);
     const existing = await getDoc(ref).catch(() => null);
     if (existing?.exists()) {
@@ -126,6 +154,7 @@ export async function addFriendByEmail(email: string): Promise<string | null> {
       if (f.from === u.uid) return `You already sent ${name} a request.`;
       await updateDoc(ref, { status: 'accepted' }); acceptedPush(id); await loadFriends(); return null; // they had asked you: accept
     }
+    if (blocked().includes(uid)) return `You blocked ${name}. Unblock them in Friends & trips first.`;
     await setDoc(ref, { users: [u.uid, uid], from: u.uid, status: 'pending', names: { [u.uid]: myName(), [uid]: name }, emails: { [u.uid]: clean(u.email ?? ''), [uid]: e }, createdAt: Date.now() });
     // A lock-screen notification for them (the Worker checks they're in this friendship). The app also tells them when it opens.
     notifyThread(`fr:${id}`, getLang() === 'es' ? { title: 'Nueva solicitud de amistad', body: `${myName()} quiere ser tu amigo en Pockets. Toca para aceptar.`, url: '#friends', tag: `fr:${id}` } : { title: 'New friend request', body: `${myName()} wants to be your friend on Pockets. Tap to accept.`, url: '#friends', tag: `fr:${id}` });
@@ -138,13 +167,59 @@ const acceptedPush = (id: string) => notifyThread(`fr:${id}`, getLang() === 'es'
 export async function acceptFriend(id: string) { try { await updateDoc(doc(db, 'friendships', id), { status: 'accepted' }); acceptedPush(id); await loadFriends(); return null; } catch (e) { return fail(e); } }
 export async function removeFriend(id: string) { try { await deleteDoc(doc(db, 'friendships', id)); await loadFriends(); return null; } catch (e) { return fail(e); } }
 
+/* ---------------- Block and report ---------------- */
+// Block: ends the friendship and writes blocks/{me}_{them}, so the rules refuse their new requests; this phone hides
+// their messages and notifications. Report: writes reports/{id}, which only the app's owner can read (Firebase console).
+const blocked = () => getData().settings.blocked ?? [];
+export const isBlocked = (uid: string) => blocked().includes(uid);
+export async function blockUser(uid: string): Promise<string | null> {
+  const u = me(); if (!u) return 'Sign in first.';
+  try {
+    await setDoc(doc(db, 'blocks', `${u.uid}_${uid}`), { by: u.uid, who: uid, at: Date.now() });
+    await deleteDoc(doc(db, 'friendships', pairId(u.uid, uid))).catch(() => {});
+    setData(x => ({ settings: { ...x.settings, blocked: [...new Set([...(x.settings.blocked ?? []), uid])] } }));
+    sendBlockList(blocked());
+    await loadFriends(); await loadDms().catch(() => {});
+    return null;
+  } catch (e) { return fail(e); }
+}
+export async function unblockUser(uid: string): Promise<string | null> {
+  const u = me(); if (!u) return 'Sign in first.';
+  try {
+    await deleteDoc(doc(db, 'blocks', `${u.uid}_${uid}`));
+    setData(x => ({ settings: { ...x.settings, blocked: (x.settings.blocked ?? []).filter(b => b !== uid) } }));
+    sendBlockList(blocked());
+    return null;
+  } catch (e) { return fail(e); }
+}
+/** Sends a report about someone (and the message, photo or trip it's about) to the app's owner. */
+export async function reportUser(about: string, where: string, reason: string): Promise<string | null> {
+  const u = me(); if (!u) return 'Sign in first.';
+  try {
+    await addDoc(collection(db, 'reports'), { by: u.uid, about: about.slice(0, 40), path: where.slice(0, 200), reason: reason.trim().slice(0, 500), at: Date.now() });
+    return null;
+  } catch (e) { return fail(e); }
+}
+
 /* ---------------- Trips ---------------- */
 export async function loadTrips() {
   const u = me(); if (!u) return;
   const snap = await getDocs(query(collection(db, 'trips'), where('members', 'array-contains', u.uid)));
-  const trips = snap.docs.map(d => ({ id: d.id, ...(d.data() as Omit<Trip, 'id'>) })).sort((a, b) => b.updatedAt - a.updatedAt);
+  const trips = snap.docs.map(d => cleanTrip(d.id, d.data())).sort((a, b) => b.updatedAt - a.updatedAt);
   setS({ trips });
+  // A trip from before the size limits (name over 60, emoji over 16) would have every later change refused: cut it once.
+  snap.docs.forEach(d => { const x = d.data(), t = cleanTrip(d.id, x); if (x.name !== t.name || x.emoji !== t.emoji) updateDoc(d.ref, { name: t.name, emoji: t.emoji }).catch(() => {}); });
 }
+/** A trip as read from Firestore, checked field by field (other members wrote it). */
+export function cleanTrip(id: string, raw: unknown): Trip {
+  const x = (raw ?? {}) as Record<string, unknown>;
+  const list = (v: unknown) => (Array.isArray(v) ? v : []).filter((y): y is string => typeof y === 'string').slice(0, 30);
+  const names = Object.fromEntries(Object.entries((x.names ?? {}) as Record<string, unknown>).slice(0, 60).map(([k, v]) => [k, txt(v) || 'Friend']));
+  const guests = (Array.isArray(x.guests) ? x.guests : []).slice(0, 30).map(g => ({ id: txt((g as Member)?.id, 40), name: txt((g as Member)?.name) || 'Guest' })).filter(g => g.id);
+  return { id, name: txt(x.name) || 'Trip', emoji: txt(x.emoji, 16), owner: txt(x.owner, 40), members: list(x.members), guests, names, createdAt: numOr0(x.createdAt), updatedAt: numOr0(x.updatedAt), ...(typeof x.chatAt === 'number' ? { chatAt: x.chatAt } : {}) };
+}
+/** A trip expense as read from Firestore: the text fields as text, so a bad one can't break the screen. */
+const cleanItem = (id: string, raw: unknown): TripItem => { const x = raw as TripItem; return { ...x, id, desc: txt(x.desc, 120), amount: numOr0(x.amount), date: txt(x.date, 10), paidBy: txt(x.paidBy, 40), createdBy: txt(x.createdBy, 40), ...(x.to !== undefined ? { to: txt(x.to, 40) } : {}), ...(x.cat !== undefined ? { cat: txt(x.cat) } : {}) }; };
 const ITEMS_KEY = 'pockets-trip-items';
 /** Expenses of each trip as last read, with the trip's updatedAt at that moment (kept on this phone between opens). */
 let itemsAt: Record<string, { at: number; items: TripItem[] }> = (() => { try { return JSON.parse(localStorage.getItem(ITEMS_KEY) || '{}'); } catch { return {}; } })();
@@ -153,7 +228,7 @@ export async function loadItems(tripId: string, force = false) {
   const at = state.trips.find(t => t.id === tripId)?.updatedAt ?? 0, kept = itemsAt[tripId];
   if (!force && at && kept && kept.at === at) { if (state.items[tripId] !== kept.items) setS({ items: { ...state.items, [tripId]: kept.items } }); return; }
   const snap = await getDocs(collection(db, 'trips', tripId, 'items'));
-  const items = snap.docs.map(d => ({ ...(d.data() as TripItem), id: d.id })).sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : b.createdAt - a.createdAt));
+  const items = snap.docs.map(d => cleanItem(d.id, d.data())).sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : b.createdAt - a.createdAt));
   itemsAt = { ...itemsAt, [tripId]: { at, items } };
   try { localStorage.setItem(ITEMS_KEY, JSON.stringify(itemsAt)); } catch { /* full: read again next time */ }
   setS({ items: { ...state.items, [tripId]: items } });
@@ -173,19 +248,36 @@ export async function refreshSocial() {
   } catch (e) { fail(e); }
 }
 
+/** A new trip starts with at most this many friends (the rules check each one); more can be added afterwards. */
+export const TRIP_START_FRIENDS = 8;
+/** Friends added to a trip at once (the rules check each one). */
+export const TRIP_ADD_AT_ONCE = 5;
 export async function createTrip(name: string, emoji: string, friendUids: string[], guestNames: string[]): Promise<string | null> {
   const u = me(); if (!u) return null;
+  if (friendUids.length > TRIP_START_FRIENDS) { fail(new Error(`Start the trip with up to ${TRIP_START_FRIENDS} friends, then add the rest.`)); return null; }
   const names: Record<string, string> = { [u.uid]: myName() };
   friendUids.forEach(id => { names[id] = state.friends.find(f => f.uid === id)?.name ?? 'Friend'; });
-  const guests = guestNames.map(n => n.trim()).filter(Boolean).map((n, i) => ({ id: `g:${Date.now().toString(36)}${i}`, name: n }));
+  const guests = guestNames.map(n => n.trim().slice(0, 60)).filter(Boolean).slice(0, 30).map((n, i) => ({ id: `g:${Date.now().toString(36)}${i}`, name: n }));
   try {
-    const ref = await addDoc(collection(db, 'trips'), { name: name.trim(), emoji, owner: u.uid, members: [u.uid, ...friendUids], guests, names, createdAt: Date.now(), updatedAt: Date.now() });
+    const ref = await addDoc(collection(db, 'trips'), { name: name.trim().slice(0, 60) || 'Trip', emoji: emoji.slice(0, 16), owner: u.uid, members: [u.uid, ...friendUids], guests, names, createdAt: Date.now(), updatedAt: Date.now() });
     await loadTrips(); setS({ items: { ...state.items, [ref.id]: [] } });
     return ref.id;
   } catch (e) { fail(e); return null; }
 }
-export async function updateTrip(id: string, patch: Partial<Omit<Trip, 'id'>>) {
-  try { await updateDoc(doc(db, 'trips', id), { ...patch, updatedAt: Date.now() }); await loadTrips(); return null; } catch (e) { return fail(e); }
+export async function updateTrip(id: string, patch: Partial<Pick<Trip, 'name' | 'emoji' | 'guests' | 'names'>>) {
+  const p = { ...patch, ...(patch.name !== undefined ? { name: patch.name.trim().slice(0, 60) || 'Trip' } : {}), ...(patch.emoji !== undefined ? { emoji: patch.emoji.slice(0, 16) } : {}) };
+  try { await updateDoc(doc(db, 'trips', id), { ...p, updatedAt: Date.now() }); await loadTrips(); return null; } catch (e) { return fail(e); }
+}
+/** Leave a trip you don't own: only your own id comes out of the members (the rules allow nothing else). */
+export async function leaveTrip(t: Trip) {
+  const u = me(); if (!u) return 'Sign in first.';
+  try {
+    const now = await getDoc(doc(db, 'trips', t.id));
+    const live = cleanTrip(t.id, now.data()), members = live.members.filter(m => m !== u.uid);
+    // name and emoji as cleanTrip cut them: an older trip with a longer name would otherwise be refused.
+    await updateDoc(doc(db, 'trips', t.id), { members, name: live.name, emoji: live.emoji, updatedAt: Date.now() });
+    await loadTrips(); return null;
+  } catch (e) { return fail(e); }
 }
 /**
  * Adds friends and guests to a trip that already exists, and links guests to the friend's account when they join.
@@ -199,9 +291,14 @@ export async function addPeople(t: Trip, add: { friends: string[]; guests: strin
   const names = { ...t.names };
   [...friends, ...linkTo.map(([, f]) => f)].forEach(f => { names[f] = fname(f); });
   const before = tripMembers(t).map(m => m.id);
+  if (friends.length + linkTo.length > TRIP_ADD_AT_ONCE) return `Add up to ${TRIP_ADD_AT_ONCE} friends at a time.`;
   try {
+    // New members go at the end of the list as it is on the server now (the rules refuse anything else).
+    const live = cleanTrip(t.id, (await getDoc(doc(db, 'trips', t.id))).data());
     const its = await getDocs(collection(db, 'trips', t.id, 'items'));
     let items = its.docs.map(d => ({ ...(d.data() as TripItem), id: d.id }));
+    // Only what the rules accept for a guest: short names.
+    newGuests.forEach(g => { g.name = g.name.slice(0, 60); });
     const orig = new Map(items.map(i => [i.id, JSON.stringify(i)]));
     linkTo.forEach(([g, f]) => { items = items.map(i => relinkPerson(i, g, f)); });
     const people = before.map(id => linkTo.find(([g]) => g === id)?.[1] ?? id);
@@ -209,10 +306,11 @@ export async function addPeople(t: Trip, add: { friends: string[]; guests: strin
     if (add.splitPast && joining.length) { const wide = new Set(groupWideItems(items, people).map(i => i.id)); items = items.map(i => (wide.has(i.id) ? withMorePeople(i, joining) : i)); }
     const batch = writeBatch(db);
     batch.update(doc(db, 'trips', t.id), {
-      members: [...t.members, ...friends, ...linkTo.map(([, f]) => f)], names,
+      name: live.name, emoji: live.emoji, // trips from before the size limits: cut to what the rules accept
+      members: [...live.members, ...[...friends, ...linkTo.map(([, f]) => f)].filter(f => !live.members.includes(f))], names,
       guests: [...t.guests.filter(g => !linkTo.some(([x]) => x === g.id)), ...newGuests], updatedAt: Date.now()
     });
-    items.filter(i => orig.get(i.id) !== JSON.stringify(i)).forEach(({ id, ...rest }) => batch.set(doc(db, 'trips', t.id, 'items', id), rest));
+    items.filter(i => orig.get(i.id) !== JSON.stringify(i)).forEach(({ id, ...rest }) => batch.set(doc(db, 'trips', t.id, 'items', id), { ...rest, desc: String(rest.desc ?? '').slice(0, 120) }));
     await batch.commit();
     await loadTrips(); await loadItems(t.id, true);
     return null;
@@ -228,7 +326,7 @@ export async function deleteTrip(id: string) {
 export async function saveItem(tripId: string, item: Omit<TripItem, 'id'> & { id?: string }) {
   try {
     const { id, ...rest } = item;
-    const body = JSON.parse(JSON.stringify(rest)); // Firestore rejects undefined fields
+    const body = JSON.parse(JSON.stringify({ ...rest, desc: String(rest.desc ?? '').slice(0, 120) })); // Firestore rejects undefined fields
     if (id) await setDoc(doc(db, 'trips', tripId, 'items', id), body);
     else await addDoc(collection(db, 'trips', tripId, 'items'), body);
     await updateDoc(doc(db, 'trips', tripId), { updatedAt: Date.now() });
@@ -279,7 +377,7 @@ export async function loadMessages(tripId: string) {
     : query(collection(db, ...threadPath(tripId), 'messages'), orderBy('createdAt', 'desc'), limit(MAX_LOAD));
   const snap = await getDocs(q);
   if (!snap.size && after) return;
-  const got = snap.docs.map(d => ({ ...(d.data() as Omit<Message, 'id'>), id: d.id }));
+  const got = cleanMsgs(snap.docs).filter(m => !blocked().includes(m.uid));
   const all = [...have, ...got].filter((m, i, arr) => arr.findIndex(x => x.id === m.id) === i).sort((a, b) => a.createdAt - b.createdAt);
   setS({ messages: { ...state.messages, [tripId]: all }, latest: { ...state.latest, [tripId]: all.length ? all[all.length - 1].createdAt : 0 } });
 }
@@ -316,7 +414,7 @@ const media = new Map<string, string>();
 export async function loadMedia(tripId: string, id: string): Promise<string | null> {
   if (media.has(id)) return media.get(id)!;
   const snap = await getDoc(doc(db, ...threadPath(tripId), 'media', id));
-  const data = snap.exists() ? (snap.data().data as string) : null;
+  const data = snap.exists() ? safeImg(snap.data().data) : null;
   if (data) media.set(id, data);
   return data;
 }
@@ -346,10 +444,11 @@ export async function loadDms() {
   const u = me(); if (!u) return;
   const snap = await getDocs(query(collection(db, 'dms'), where('users', 'array-contains', u.uid)));
   const dms: Dm[] = snap.docs.map(d => {
-    const x = d.data() as { users: string[]; names?: Record<string, string>; updatedAt: number; last?: Dm['last'] };
-    const other = x.users.find(v => v !== u.uid) ?? '';
-    return { key: `dm:${d.id}`, other, name: state.friends.find(f => f.uid === other)?.name ?? x.names?.[other] ?? 'Friend', updatedAt: x.updatedAt, last: x.last };
-  }).sort((a, b) => b.updatedAt - a.updatedAt);
+    const x = d.data() as { users: string[]; names?: Record<string, unknown>; updatedAt: unknown; last?: Record<string, unknown> };
+    const other = (Array.isArray(x.users) ? x.users : []).find(v => v !== u.uid) ?? '';
+    const last = x.last && typeof x.last.uid === 'string' ? { uid: x.last.uid, name: txt(x.last.name), text: txt(x.last.text, 120), at: numOr0(x.last.at) } : undefined;
+    return { key: `dm:${d.id}`, other, name: state.friends.find(f => f.uid === other)?.name ?? (txt(x.names?.[other]) || 'Friend'), updatedAt: numOr0(x.updatedAt), last };
+  }).filter(t => !blocked().includes(t.other)).sort((a, b) => b.updatedAt - a.updatedAt);
   setS({ dms, latest: { ...state.latest, ...Object.fromEntries(dms.map(t => [t.key, t.last && t.last.uid !== u.uid ? t.last.at : 0])) } });
 }
 
@@ -372,8 +471,8 @@ export async function checkDmActivity(): Promise<DmActivity[]> {
     if (!since) { try { localStorage.setItem(seenKey(dm.key), String(dm.last?.at ?? Date.now())); } catch { /* not saved */ } if (!dm.last || dm.last.uid === u.uid || dm.last.at < Date.now() - 864e5) return; since = dm.last.at - 1; }
     if (!dm.last || dm.last.at <= since) return;
     const ms = await getDocs(query(collection(db, 'dms', dm.key.slice(3), 'messages'), where('createdAt', '>', since), orderBy('createdAt')));
-    const messages = ms.docs.map(d => ({ ...(d.data() as Omit<Message, 'id'>), id: d.id })).filter(m => m.uid !== u.uid);
-    const newest = Math.max(since, ...ms.docs.map(d => d.data().createdAt as number));
+    const messages = cleanMsgs(ms.docs).filter(m => m.uid !== u.uid);
+    const newest = Math.max(since, ...ms.docs.map(d => numOr0(d.data().createdAt)));
     try { localStorage.setItem(seenKey(dm.key), String(newest)); } catch { /* not saved */ }
     if (messages.length) out.push({ dm, messages });
   }));
@@ -410,9 +509,9 @@ export async function checkTripActivity(): Promise<TripActivity[]> {
       itemsNew ? getDocs(query(collection(db, 'trips', trip.id, 'items'), where('createdAt', '>', since))) : none,
       chatNew ? getDocs(query(collection(db, 'trips', trip.id, 'messages'), where('createdAt', '>', since), orderBy('createdAt'))) : none
     ]);
-    const items = it.docs.map(d => ({ ...(d.data() as TripItem), id: d.id })).filter(x => x.createdBy !== u.uid);
-    const messages = ms.docs.map(d => ({ ...(d.data() as Omit<Message, 'id'>), id: d.id })).filter(m => m.uid !== u.uid);
-    const newest = Math.max(since, ...it.docs.map(d => d.data().createdAt as number), ...ms.docs.map(d => d.data().createdAt as number));
+    const items = it.docs.map(d => cleanItem(d.id, d.data())).filter(x => x.createdBy !== u.uid);
+    const messages = cleanMsgs(ms.docs).filter(m => m.uid !== u.uid && !blocked().includes(m.uid));
+    const newest = Math.max(since, ...it.docs.map(d => numOr0(d.data().createdAt)), ...ms.docs.map(d => numOr0(d.data().createdAt)));
     try { localStorage.setItem(seenKey(trip.id), String(newest)); } catch { /* not saved */ }
     if (messages.length) setS({ latest: { ...state.latest, [trip.id]: Math.max(state.latest[trip.id] ?? 0, messages[messages.length - 1].createdAt) } });
     if (items.length || messages.length) out.push({ trip, items, messages });
@@ -444,7 +543,7 @@ function debtPush(o: { id: string; owedBy: string; owedTo: string }, kind: 'new'
       ? (es ? (iOwe ? `${n} te pagó ${a}.` : `${n} anotó que le pagaste ${a}.`) : (iOwe ? `${n} paid you ${a}.` : `${n} marked ${a} as paid to them.`))
       : (es ? `${n} aceptó la deuda de ${a}.` : `${n} accepted the debt of ${a}.`);
   const title = kind === 'new' ? (es ? 'Nueva deuda' : 'New debt') : kind === 'paid' ? (es ? 'Pago de una deuda' : 'Debt payment') : (es ? 'Deuda aceptada' : 'Debt accepted');
-  notifyThread(`debt:${o.id}`, { title, body, url: '#friends', tag: `debt:${o.id}` });
+  notifyThread(`debt:${o.id}`, { title, body, url: '#friends', tag: `debt:${o.id}`, kind });
 }
 
 export async function syncDebts(opts: { maxAge?: number } = {}): Promise<void> {

@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { createHash } from 'node:crypto';
 
 const BUILD_ID = String(Date.now());
 
@@ -9,9 +10,23 @@ const versionFile = (): Plugin => ({
   generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ id: BUILD_ID }) }); }
 });
 
+/** Allows exactly the page's own inline scripts in the security policy, by their hash, so any other inline script is refused. */
+const cspHashes = (): Plugin => ({
+  name: 'csp-hashes',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, ctx) {
+      // The dev server adds its own inline scripts (hot reload): no policy there.
+      if (ctx.server) return html.replace(/\s*<meta http-equiv="Content-Security-Policy"[^>]*>/, '');
+      const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
+      return html.replace('__INLINE__', hashes.join(' '));
+    }
+  }
+});
+
 export default defineConfig({
   base: './',
   define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
-  plugins: [react(), versionFile()],
+  plugins: [react(), versionFile(), cspHashes()],
   build: { chunkSizeWarningLimit: 1000 }
 });

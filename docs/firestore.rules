@@ -1,83 +1,124 @@
 // Copy of the Firestore security rules published in the Firebase console (project pockets-rodar).
 // The console is what Firebase actually uses. After changing the rules there, paste them here too.
-// Saved 2026-11-08 from the owner's console. Updated 2026-11-12: shared debts, and friendships/DMs tied to their two people
-// (security review, docs/security-review.md "Shared debts"). Paste the whole file into the console.
+// Updated 2026-12-19 (security work, docs/security-review.md): field and size checks everywhere, no email in profiles,
+// confirmed email for friends features, trips only with friends, blocks and reports. Paste the whole file into the console.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function me() { return request.auth.uid; }
     // The friendship id for two people: their account ids, sorted, joined with _.
     function pairOf(u) { return u[0] < u[1] ? u[0] + '_' + u[1] : u[1] + '_' + u[0]; }
-
-    // Your own synced data: only you.
-    match /users/{uid}/{document=**} {
-      allow read, write: if signedIn() && request.auth.uid == uid;
+    function otherOf(u) { return u[0] == me() ? u[1] : u[0]; }
+    function friendPath(a, b) { return /databases/$(database)/documents/friendships/$(pairOf([a, b])); }
+    function friends(a, b) { return exists(friendPath(a, b)) && get(friendPath(a, b)).data.status == 'accepted'; }
+    function str(v, n) { return v is string && v.size() <= n; }
+    function optStr(d, k, n) { return !(k in d) || d[k] == null || str(d[k], n); }
+    function recent(t) { return t is int && t <= request.time.toMillis() + 300000; }
+    function dataImg(v, n) { return v is string && v.size() <= n && v.matches('data:image/(jpeg|png|gif|webp);base64,[A-Za-z0-9+/=]+'); }
+    function giphyUrl(v) { return v is string && v.size() <= 400 && v.matches('https://(media[0-9]?|i)[.]giphy[.]com/[A-Za-z0-9/._?=&%-]+'); }
+    // A chat message: text, an optional photo preview (data:image only) or a GIPHY GIF.
+    function msgOk(d) {
+      return d.keys().hasOnly(['uid', 'name', 'text', 'createdAt', 'img', 'gif'])
+        && d.uid == me() && str(d.name, 60) && str(d.text, 2000) && recent(d.createdAt)
+        && (!('img' in d) || (d.img is map && d.img.keys().hasOnly(['thumb', 'w', 'h', 'media', 'gif'])
+            && dataImg(d.img.thumb, 450000) && d.img.w is number && d.img.h is number && optStr(d.img, 'media', 40)))
+        && (!('gif' in d) || (d.gif is map && d.gif.keys().hasOnly(['url', 'w', 'h', 'big'])
+            && giphyUrl(d.gif.url) && (!('big' in d.gif) || giphyUrl(d.gif.big)) && d.gif.w is number && d.gif.h is number));
+    }
+    function mediaOk(d) {
+      return d.keys().hasOnly(['uid', 'data', 'createdAt']) && d.uid == me() && dataImg(d.data, 950000) && recent(d.createdAt);
     }
 
-    // Public profile: name, email, picture and notification addresses, readable one at a time.
+    // Your own synced data: only you, only the two kinds of document the app writes.
+    match /users/{uid}/meta/state {
+      allow read, delete: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['updatedAt', 'chunks', 'size', 'summary', 'version'])
+        && request.resource.data.chunks is int && request.resource.data.chunks <= 50
+        && optStr(request.resource.data, 'summary', 200);
+    }
+    match /users/{uid}/chunks/{i} {
+      allow read, delete: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && me() == uid
+        && i.matches('[0-9]|[1-4][0-9]')
+        && request.resource.data.keys().hasOnly(['i', 'data'])
+        && str(request.resource.data.data, 700000);
+    }
+
+    // Public profile, one at a time by id: name and small photo. No email. Notification addresses now live on the
+    // notification server; `push` stays allowed only while older phones move theirs (remove it in a later version).
     match /profiles/{uid} {
       allow get: if signedIn();
-      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['name', 'photo', 'push', 'updatedAt', 'deleted'])
+        && optStr(request.resource.data, 'name', 60)
+        && (!('photo' in request.resource.data) || request.resource.data.photo == null || dataImg(request.resource.data.photo, 40000))
+        && (!('push' in request.resource.data) || (request.resource.data.push is map && request.resource.data.push.size() <= 10));
+      allow delete: if signedIn() && me() == uid;
     }
 
     // Find a friend by exact email. Only confirmed emails, only your own.
     match /emails/{email} {
-      allow get: if signedIn();
-      allow create, update: if signedIn()
-        && request.resource.data.uid == request.auth.uid
-        && request.auth.token.email_verified == true
+      allow get: if verified();
+      allow create, update: if verified()
+        && request.resource.data.keys().hasOnly(['uid', 'name'])
+        && request.resource.data.uid == me()
+        && str(request.resource.data.name, 60)
         && email == request.auth.token.email.lower();
-      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == me();
     }
 
-    // Friend requests: only the two people involved. The id must be the two people's ids (sorted, joined with _),
-    // and accepting can only change the status to accepted.
+    // Friend requests: only the two people; id = their sorted ids; only the receiver accepts.
     match /friendships/{id} {
-      allow read: if signedIn() && (resource == null || request.auth.uid in resource.data.users);
-      allow create: if signedIn()
-        && request.resource.data.from == request.auth.uid
+      allow get: if signedIn() && (resource == null ? me() in id.split('_') : me() in resource.data.users);
+      allow list: if signedIn() && me() in resource.data.users;
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['users', 'from', 'status', 'names', 'emails', 'createdAt'])
+        && request.resource.data.from == me()
         && request.resource.data.users is list && request.resource.data.users.size() == 2
-        && request.auth.uid in request.resource.data.users
+        && me() in request.resource.data.users
         && request.resource.data.users[0] != request.resource.data.users[1]
         && id == pairOf(request.resource.data.users)
-        && request.resource.data.status == 'pending';
+        && request.resource.data.status == 'pending'
+        && !exists(/databases/$(database)/documents/blocks/$(otherOf(request.resource.data.users) + '_' + me()))
+        && request.resource.data.names is map && request.resource.data.names.keys().hasOnly(request.resource.data.users)
+        && optStr(request.resource.data.names, request.resource.data.users[0], 60)
+        && optStr(request.resource.data.names, request.resource.data.users[1], 60)
+        && (!('emails' in request.resource.data) || (request.resource.data.emails is map && request.resource.data.emails.keys().hasOnly(request.resource.data.users)));
       allow update: if signedIn()
-        && request.auth.uid in resource.data.users
-        && request.auth.uid != resource.data.from
+        && me() in resource.data.users
+        && me() != resource.data.from
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         && request.resource.data.status == 'accepted';
-      allow delete: if signedIn() && request.auth.uid in resource.data.users;
+      allow delete: if signedIn() && me() in resource.data.users;
     }
 
-    // Direct messages: only the two people, and only if they're friends.
+    // Direct messages: only the two people, only while they are friends.
     match /dms/{pairId} {
-      allow read: if signedIn() && request.auth.uid in resource.data.users;
-      allow create, update: if signedIn()
-        && request.auth.uid in request.resource.data.users
-        && request.resource.data.users.size() == 2
-        && pairId == pairOf(request.resource.data.users)
-        && get(/databases/$(database)/documents/friendships/$(pairId)).data.status == 'accepted';
+      function dmMember() { return me() in get(/databases/$(database)/documents/dms/$(pairId)).data.users; }
+      function stillFriends() { return get(/databases/$(database)/documents/friendships/$(pairId)).data.status == 'accepted'; }
+      function dmOk(d) {
+        return d.keys().hasOnly(['users', 'names', 'updatedAt', 'last'])
+          && d.users is list && d.users.size() == 2 && me() in d.users && pairId == pairOf(d.users)
+          && (!('names' in d) || (d.names is map && d.names.keys().hasOnly(d.users)
+              && optStr(d.names, d.users[0], 60) && optStr(d.names, d.users[1], 60)))
+          && (!('last' in d) || (d.last is map && optStr(d.last, 'text', 120) && optStr(d.last, 'name', 60)));
+      }
+      allow read: if signedIn() && me() in resource.data.users;
+      allow create, update: if verified() && dmOk(request.resource.data) && stillFriends();
+      allow delete: if signedIn() && me() in resource.data.users;
 
       match /messages/{msgId} {
-        allow read: if signedIn()
-          && request.auth.uid in get(/databases/$(database)/documents/dms/$(pairId)).data.users;
-        allow create: if signedIn()
-          && request.resource.data.uid == request.auth.uid
-          && request.auth.uid in get(/databases/$(database)/documents/dms/$(pairId)).data.users
-          && request.resource.data.text is string
-          && request.resource.data.text.size() <= 2000;
-        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+        allow read: if signedIn() && dmMember();
+        allow create: if verified() && dmMember() && stillFriends() && msgOk(request.resource.data);
+        allow delete: if signedIn() && resource.data.uid == me();
       }
-
       match /media/{mediaId} {
-        allow read: if signedIn()
-          && request.auth.uid in get(/databases/$(database)/documents/dms/$(pairId)).data.users;
-        allow create: if signedIn()
-          && request.resource.data.uid == request.auth.uid
-          && request.auth.uid in get(/databases/$(database)/documents/dms/$(pairId)).data.users
-          && request.resource.data.data is string
-          && request.resource.data.data.size() < 1000000;
-        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+        allow read: if signedIn() && dmMember();
+        allow create: if verified() && dmMember() && stillFriends() && mediaOk(request.resource.data);
+        allow delete: if signedIn() && resource.data.uid == me();
       }
     }
 
@@ -127,44 +168,94 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid in resource.data.users;
     }
 
-    // Shared trips: only members. Only the creator can delete it.
+
+    // Shared trips: only members. New members must be friends of whoever adds them. Members can leave;
+    // only the owner deletes, and only the owner can hand ownership to another member.
     match /trips/{tripId} {
-      allow read: if signedIn() && request.auth.uid in resource.data.members;
-      allow create: if signedIn()
-        && request.resource.data.owner == request.auth.uid
-        && request.auth.uid in request.resource.data.members;
-      allow update: if signedIn() && request.auth.uid in resource.data.members;
-      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+      function tripOk(d) {
+        return d.keys().hasOnly(['name', 'emoji', 'owner', 'members', 'guests', 'names', 'createdAt', 'updatedAt', 'chatAt'])
+          && str(d.name, 60) && str(d.emoji, 16) && d.owner is string
+          && d.members is list && d.members.size() >= 1 && d.members.size() <= 30
+          && d.guests is list && d.guests.size() <= 30
+          && d.names is map && d.names.size() <= 60;
+      }
+      function friendAt(l, i) { return l.size() <= i || friends(me(), l[i]); }
+      // Up to 5 new members, added at the end of the list, each a friend of the person adding them.
+      function addsFriends(before, after) {
+        return after.size() > before.size() && after.size() <= before.size() + 5
+          && after[0:before.size()] == before
+          && friendAt(after, before.size()) && friendAt(after, before.size() + 1) && friendAt(after, before.size() + 2)
+          && friendAt(after, before.size() + 3) && friendAt(after, before.size() + 4);
+      }
+      function leaves(before, after) {
+        return me() != resource.data.owner && after.size() == before.size() - 1
+          && after.toSet() == before.toSet().difference([me()].toSet());
+      }
+      function tripMember() { return me() in get(/databases/$(database)/documents/trips/$(tripId)).data.members; }
 
-      // Expenses and payments: only trip members.
+      allow read: if signedIn() && me() in resource.data.members;
+      allow create: if verified() && tripOk(request.resource.data)
+        && request.resource.data.owner == me()
+        && request.resource.data.members[0] == me()
+        && request.resource.data.members.size() <= 9
+        && friendAt(request.resource.data.members, 1) && friendAt(request.resource.data.members, 2)
+        && friendAt(request.resource.data.members, 3) && friendAt(request.resource.data.members, 4)
+        && friendAt(request.resource.data.members, 5) && friendAt(request.resource.data.members, 6)
+        && friendAt(request.resource.data.members, 7) && friendAt(request.resource.data.members, 8);
+      allow update: if signedIn() && me() in resource.data.members && tripOk(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (request.resource.data.owner == resource.data.owner
+            || (me() == resource.data.owner && request.resource.data.owner in resource.data.members))
+        && (request.resource.data.members == resource.data.members
+            || addsFriends(resource.data.members, request.resource.data.members)
+            || leaves(resource.data.members, request.resource.data.members));
+      allow delete: if signedIn() && resource.data.owner == me();
+
+      // Expenses and payments: members; the creator stays the creator.
       match /items/{itemId} {
-        allow read, write: if signedIn()
-          && request.auth.uid in get(/databases/$(database)/documents/trips/$(tripId)).data.members;
+        function itemOk(d) {
+          return d.keys().hasOnly(['kind', 'desc', 'amount', 'date', 'createdBy', 'createdAt', 'paidBy', 'to', 'split', 'cat'])
+            && d.kind in ['expense', 'payment'] && str(d.desc, 120)
+            && d.amount is number && d.amount > 0 && d.amount <= 100000000000
+            && str(d.date, 10) && d.createdBy is string && d.createdAt is int && d.paidBy is string
+            && optStr(d, 'to', 40) && optStr(d, 'cat', 60)
+            && (!('split' in d) || (d.split is map && d.split.among is list && d.split.among.size() <= 60));
+        }
+        allow read, delete: if signedIn() && tripMember();
+        allow create: if signedIn() && tripMember() && itemOk(request.resource.data) && request.resource.data.createdBy == me();
+        allow update: if signedIn() && tripMember() && itemOk(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy;
       }
-
-      // Trip chat: members read; you can only send as yourself and delete your own.
       match /messages/{msgId} {
-        allow read: if signedIn()
-          && request.auth.uid in get(/databases/$(database)/documents/trips/$(tripId)).data.members;
-        allow create: if signedIn()
-          && request.resource.data.uid == request.auth.uid
-          && request.auth.uid in get(/databases/$(database)/documents/trips/$(tripId)).data.members
-          && request.resource.data.text is string
-          && request.resource.data.text.size() <= 2000;
-        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+        allow read: if signedIn() && tripMember();
+        allow create: if signedIn() && tripMember() && msgOk(request.resource.data);
+        allow delete: if signedIn() && resource.data.uid == me();
       }
-
-      // Trip photos (full size): members read; you add your own (under 1 MB) and delete your own.
       match /media/{mediaId} {
-        allow read: if signedIn()
-          && request.auth.uid in get(/databases/$(database)/documents/trips/$(tripId)).data.members;
-        allow create: if signedIn()
-          && request.resource.data.uid == request.auth.uid
-          && request.auth.uid in get(/databases/$(database)/documents/trips/$(tripId)).data.members
-          && request.resource.data.data is string
-          && request.resource.data.data.size() < 1000000;
-        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+        allow read: if signedIn() && tripMember();
+        allow create: if signedIn() && tripMember() && mediaOk(request.resource.data);
+        allow delete: if signedIn() && resource.data.uid == me();
       }
     }
+    // Blocks: you block someone (id: you_them). Only you see or remove it; it stops their friend requests to you.
+    match /blocks/{id} {
+      allow get, delete: if signedIn() && resource.data.by == me();
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['by', 'who', 'at'])
+        && request.resource.data.by == me() && request.resource.data.who is string
+        && id == me() + '_' + request.resource.data.who && recent(request.resource.data.at);
+    }
+
+    // Reports to the Pockets team: anyone with a confirmed email can send one; nobody can read them from the app
+    // (the owner reads them in the Firebase console).
+    match /reports/{id} {
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['by', 'about', 'path', 'reason', 'at'])
+        && request.resource.data.by == me()
+        && str(request.resource.data.about, 40) && str(request.resource.data.path, 200) && str(request.resource.data.reason, 500)
+        && recent(request.resource.data.at);
+    }
+
+    // Anything not listed above is denied.
   }
 }

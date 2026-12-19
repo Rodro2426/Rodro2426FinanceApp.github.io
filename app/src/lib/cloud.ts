@@ -139,7 +139,7 @@ const friendly = (e: unknown) => {
   const c = (e as { code?: string }).code ?? '';
   return c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found') ? 'Wrong email or password.'
     : c.includes('email-already-in-use') ? 'There is already an account with that email. Sign in instead.'
-    : c.includes('weak-password') ? 'Use at least 6 characters for the password.'
+    : c.includes('weak-password') ? 'Use at least 8 characters for the password.'
     : c.includes('invalid-email') ? 'That email doesn\'t look right.'
     : c.includes('network') ? 'No internet connection. Try again when you\'re online.'
     : c.includes('popup') ? 'The Google window was closed or blocked. Try email and password instead.'

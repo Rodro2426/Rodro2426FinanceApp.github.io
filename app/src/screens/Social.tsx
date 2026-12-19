@@ -8,7 +8,7 @@ import { shortDate } from '../lib/dates';
 import { auth, checkVerified, resendVerification } from '../lib/cloud';
 import { useSync } from '../sheets/CloudSheet';
 import {
-  acceptFriend, addFriendByEmail, deleteTrip, ensureProfile, getSocial, hasUnread, myUid, refreshSocial, removeFriend, saveItem, subscribeSocial, tripMembers, updateTrip,
+  acceptFriend, addFriendByEmail, blockUser, deleteTrip, ensureProfile, isBlocked, leaveTrip, reportUser, unblockUser, getSocial, hasUnread, myUid, refreshSocial, removeFriend, saveItem, subscribeSocial, tripMembers,
   type Trip
 } from '../lib/social';
 import { balances, personTotals, settleUp, sharesOf } from '../lib/settle';
@@ -93,6 +93,7 @@ function FriendRequests() {
     <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--brand-tint)', color: 'var(--brand)', borderRadius: 14, padding: '10px 12px' }}>
       <Avatar name={f.name} uid={f.uid} size={30} />
       <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 700, lineHeight: 1.3 }}>{`${f.name} wants to be your friend`}</span>
+      <button onClick={async () => { if (!confirm(`Block ${f.name}? They can't send you requests or messages again.`)) return; const e = await blockUser(f.uid); flash(e ?? `${f.name} is blocked`); }} style={{ height: 32, padding: '0 10px', borderRadius: 999, border: 0, background: 'transparent', color: RED, fontSize: 13, fontWeight: 700, cursor: 'pointer', flex: 'none' }}>Block</button>
       <button onClick={async () => { await removeFriend(f.id); }} style={{ height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', flex: 'none' }}>Decline</button>
       <button onClick={async () => { const e = await acceptFriend(f.id); flash(e ?? `${f.name} is now your friend`); }} style={{ height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 13, fontWeight: 700, cursor: 'pointer', flex: 'none' }}>Accept</button>
     </div>
@@ -181,6 +182,30 @@ function PeopleList() {
 }
 
 /* ---------------- One person ---------------- */
+/** Report someone (or what they wrote) to the app's owner, and block or unblock them. Required for chats with other people. */
+export function SafetyButtons({ uid, name, where, blockable = true }: { uid: string; name: string; where: string; blockable?: boolean }) {
+  useApp();
+  const blocked = isBlocked(uid);
+  const link: React.CSSProperties = { border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 8 };
+  const report = async () => {
+    const why = prompt(`What's wrong? Your report goes to the Pockets team, not to ${name}.`);
+    if (why === null) return;
+    const e = await reportUser(uid, where, why || 'No reason given');
+    flash(e ?? 'Thanks. We review reports within 24 hours.');
+  };
+  const block = async () => {
+    if (blocked) { const e = await unblockUser(uid); flash(e ?? `${name} is unblocked`); return; }
+    if (!confirm(`Block ${name}? You stop being friends, and they can't send you requests or messages again.`)) return;
+    const e = await blockUser(uid); flash(e ?? `${name} is blocked`);
+  };
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', gap: 4 }}>
+      <button onClick={report} style={link}>Report this person</button>
+      {blockable && <button onClick={block} style={{ ...link, color: blocked ? TEXT : RED }}>{blocked ? 'Unblock' : 'Block'}</button>}
+    </div>
+  );
+}
+
 export function PersonPage({ k }: { k: string }) {
   const { data: d } = useApp();
   const people = usePeople();
@@ -232,6 +257,7 @@ export function PersonPage({ k }: { k: string }) {
     )}
 
     {p.friend && <button onClick={async () => { const f = p.friend!; if (f.status === 'pending' || confirm(`Remove ${f.name} from your friends? Shared trips and debts stay.`)) { await removeFriend(f.id); if (!p.debts.length && !p.trips.length) back(); } }} style={{ border: 0, background: 'transparent', color: RED, fontSize: 15, fontWeight: 700, cursor: 'pointer', padding: 10 }}>{p.friend.status === 'pending' ? 'Cancel the friend request' : 'Remove friend'}</button>}
+    {p.uid && <SafetyButtons uid={p.uid} name={p.name} where={`profiles/${p.uid}`} />}
   </>, '', back);
 }
 
@@ -377,7 +403,8 @@ export function TripPage({ id }: { id: string }) {
     </div>
     <span style={{ margin: '0 4px', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-600)' }}>Tap Refresh to see what others added. Tap an expense to edit it or add your share to your budget.</span>
     {t.owner === uid && <button onClick={async () => { if (!confirm(`Delete "${t.name}" for everyone? This can't be undone.`)) return; const e = await deleteTrip(t.id); flash(e ?? 'Trip deleted'); if (!e) setUI({ tab: 'social', page: null }); }} style={{ border: 0, background: 'transparent', color: RED, fontSize: 15, fontWeight: 700, cursor: 'pointer', padding: 10 }}>Delete trip</button>}
-    {t.owner !== uid && <button onClick={async () => { if (!confirm(`Leave "${t.name}"? Your expenses stay so the balances stay right.`)) return; const e = await updateTrip(t.id, { members: t.members.filter(m => m !== uid) }); if (!e) { flash('You left the trip'); setUI({ tab: 'social', page: null }); await refreshSocial(); } }} style={{ border: 0, background: 'transparent', color: RED, fontSize: 15, fontWeight: 700, cursor: 'pointer', padding: 10 }}>Leave trip</button>}
+    {t.owner !== uid && <button onClick={async () => { if (!confirm(`Leave "${t.name}"? Your expenses stay so the balances stay right.`)) return; const e = await leaveTrip(t); if (!e) { flash('You left the trip'); setUI({ tab: 'social', page: null }); await refreshSocial(); } }} style={{ border: 0, background: 'transparent', color: RED, fontSize: 15, fontWeight: 700, cursor: 'pointer', padding: 10 }}>Leave trip</button>}
+    {<SafetyButtons uid={t.owner} name={t.name} where={`trips/${t.id}`} blockable={false} />}
   </>, t.name, () => setUI({ tab: 'social', page: null }), <button onClick={() => refreshSocial()} className="hv-n200" style={{ height: 40, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: so.loading ? 0.5 : 1 }}>{so.loading ? '…' : 'Refresh'}</button>);
 }
 

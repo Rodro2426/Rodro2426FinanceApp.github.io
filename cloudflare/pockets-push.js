@@ -1,15 +1,17 @@
 // Pockets push notifications: a Cloudflare Worker (free plan).
 //
 // Firebase keeps all the data. This Worker only delivers lock-screen notifications:
-//   POST /notify    A signed-in user tells their friends "I sent a message / added an expense / sent you a friend request". The Worker checks the
-//                   user's Firebase sign-in, reads who is in that trip or conversation from Firestore (as that user, so
-//                   Firestore's own rules apply), reads each person's notification addresses from their profile and
-//                   delivers the notification through Apple/Google/Mozilla push services.
+//   POST /notify    A signed-in user (confirmed email) tells their friends "I sent a message / added an expense / sent you a
+//                   friend request". The Worker checks the user's Firebase sign-in, reads who is in that trip or
+//                   conversation from Firestore (as that user, so Firestore's own rules apply), writes the title and link
+//                   itself from that document, and delivers to each person's devices (kept here in KV, p:{uid}).
+//   POST /subscribe Saves or removes this device's notification address (only the Worker can read it) and the language.
+//   POST /forget    Account deleted: removes every device and reminder of this person.
 //   POST /schedule  A phone saves its upcoming reminders (bills due tomorrow, monthly backup) so they can arrive even
 //                   when Pockets is closed. Needs the KV binding SCHED.
 //   cron            Every few minutes: sends the reminders that are due.
 //   POST /status    What the server has saved for this phone (to check reminders from the app).
-//   POST /test      Sends this phone a test notification right away.
+//   POST /test      Sends this phone (a device it saved with /subscribe) a test notification right away.
 //   /q/<key>/...    Quick add from an iPhone Shortcut (no sign-in: the long random key is the lock). The Shortcut reads
 //                   the pocket list (GET menu) and drops an expense in the inbox (POST add); the app uploads the list
 //                   (POST menu), collects the inbox when it opens (GET items, POST ack) and can turn it off (POST off).
@@ -19,8 +21,9 @@
 //   VAPID_JWK         secret: the private key (JSON) given during setup. Never put it in the app or on GitHub.
 //   VAPID_SUBJECT     mailto:you@example.com (push services contact this if something goes wrong)
 //   FIREBASE_PROJECT  pockets-rodar
-//   ALLOWED_ORIGIN    https://rodro2426.github.io
-// Bindings: KV namespace as SCHED (for reminders). Triggers: cron "*/5 * * * *" (reminders arrive within 5 minutes).
+//   ALLOWED_ORIGIN    https://rodro2426.github.io,capacitor://localhost   (ALLOW_LOCALHOST = 1 only while testing)
+// Bindings: KV namespace as SCHED (devices, reminders, quick add); optional Rate limiting as LIMIT.
+// Triggers: cron "*/5 * * * *" (reminders arrive within 5 minutes).
 
 export default {
   async fetch(req, env) {
@@ -33,16 +36,21 @@ export default {
       if (q) return json(await quick(env, req, q[1], q[2]), 200, cors);
       if (req.method !== 'POST') return json({ error: 'not found' }, 404, cors);
       const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-      const uid = await verifyFirebaseToken(token, env.FIREBASE_PROJECT);
-      if (!uid) return json({ error: 'sign in first' }, 401, cors);
+      const claims = await verifyFirebaseToken(token, env.FIREBASE_PROJECT, undefined, true);
+      if (!claims) return json({ error: 'sign in first' }, 401, cors);
+      const uid = claims.sub;
+      if (!ROUTES.has(url.pathname)) return json({ error: 'not found' }, 404, cors);
+      if (await limited(env, uid, url.pathname)) return json({ error: 'slow down' }, 429, cors);
       const body = await req.json().catch(() => ({}));
-      if (url.pathname === '/notify') return json(await notify(env, token, uid, body), 200, cors);
+      if (url.pathname === '/notify') return json(await notify(env, token, uid, claims, body), 200, cors);
+      if (url.pathname === '/subscribe') return json(await subscribe(env, uid, body), 200, cors);
       if (url.pathname === '/schedule') return json(await schedule(env, uid, body), 200, cors);
       if (url.pathname === '/status') return json(await status(env, uid, body), 200, cors);
-      if (url.pathname === '/test') return json(await testPush(env, body), 200, cors);
-      return json({ error: 'not found' }, 404, cors);
-    } catch (e) {
-      return json({ error: String(e && e.message || e) }, 500, cors);
+      if (url.pathname === '/test') return json(await testPush(env, uid, body), 200, cors);
+      return json(await forget(env, uid), 200, cors);
+    } catch {
+      // Never echo internal error text to the caller.
+      return json({ error: 'server error' }, 500, cors);
     }
   },
   async scheduled(_event, env) {
@@ -50,42 +58,131 @@ export default {
   }
 };
 
+/* ---------------- Limits ---------------- */
+const ROUTES = new Set(['/notify', '/subscribe', '/schedule', '/status', '/test', '/forget']);
+/** Calls allowed per minute for one person (rate-limiting binding LIMIT when it exists, else per Worker instance). */
+const PER_MIN = { '/notify': 20, '/subscribe': 6, '/schedule': 6, '/status': 12, '/test': 3, '/forget': 3 };
+const hits = new Map();
+async function limited(env, uid, path) {
+  // The LIMIT binding counts across every Worker instance; the per-route numbers below always apply on top.
+  if (env.LIMIT && !(await env.LIMIT.limit({ key: `${uid}:${path}` })).success) return true;
+  // shortcut: this part only counts inside one Worker instance, so it's a soft limit without LIMIT (docs/pc-todo.md).
+  const k = `${uid}:${path}:${Math.floor(Date.now() / 6e4)}`, n = (hits.get(k) || 0) + 1;
+  hits.set(k, n);
+  if (hits.size > 5000) hits.clear();
+  return n > (PER_MIN[path] || 10);
+}
+
+/* ---------------- What a request may contain ---------------- */
+// Firebase account ids, Firestore auto ids, a friendship/DM pair (two account ids sorted, joined with _), app debt ids.
+export const ID = /^[A-Za-z0-9]{15,40}$/;
+export const PAIR = /^[A-Za-z0-9]{15,40}_[A-Za-z0-9]{15,40}$/;
+export const DEBT = /^[A-Za-z0-9_-]{1,60}$/;
+export const DEVICE = /^[a-z0-9]{4,16}$/;
+export const LINK = /^#(dm|trip|tripchat|tripstats):[A-Za-z0-9_]{1,90}$|^#friends$/;
+/** Push services a subscription may point to (Apple, Google, Mozilla, Microsoft). */
+const PUSH_HOSTS = /^(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
+
+/** Which document a notification thread names, or null when it isn't one of ours. */
+export function parseThread(thread) {
+  const t = String(thread || '');
+  const kind = t.startsWith('dm:') ? 'dm' : t.startsWith('fr:') ? 'fr' : t.startsWith('debt:') ? 'debt' : 'trip';
+  const id = kind === 'trip' ? t : t.slice(kind === 'debt' ? 5 : 3);
+  const ok = kind === 'trip' ? ID.test(id) : kind === 'debt' ? DEBT.test(id) : PAIR.test(id);
+  return ok ? { kind, id, path: `${{ dm: 'dms', fr: 'friendships', debt: 'debts', trip: 'trips' }[kind]}/${id}` } : null;
+}
+
+/** A push subscription we're willing to send to: https on a known push service, with its two keys. null otherwise. */
+export function cleanSub(sub) {
+  if (!sub || typeof sub !== 'object' || typeof sub.endpoint !== 'string' || sub.endpoint.length > 1000) return null;
+  let u; try { u = new URL(sub.endpoint); } catch { return null; }
+  const k = sub.keys || {};
+  if (u.protocol !== 'https:' || !PUSH_HOSTS.test(u.hostname)) return null;
+  if (typeof k.p256dh !== 'string' || typeof k.auth !== 'string' || k.p256dh.length > 200 || k.auth.length > 100) return null;
+  return { endpoint: sub.endpoint, keys: { p256dh: k.p256dh, auth: k.auth } };
+}
+
 /* ---------------- Notify friends ---------------- */
 const clip = (s, n) => String(s || '').slice(0, n);
+const str = v => (v && typeof v.stringValue === 'string' ? v.stringValue : '');
+const nameIn = (f, uid) => clip(str(f.names && f.names.mapValue && f.names.mapValue.fields && f.names.mapValue.fields[uid]), 60);
 
-async function notify(env, token, uid, body) {
-  const thread = String(body.thread || '');
-  let people = [];
-  if (thread.startsWith('dm:')) {
-    const pair = thread.slice(3);
-    const d = await firestoreGet(env, token, `dms/${pair}`);
-    people = d ? arr(d.fields.users) : [];
-  } else if (thread.startsWith('fr:')) {
-    // A friend request (or its acceptance): the two people in that friendship. Firestore only lets them read it.
-    const d = await firestoreGet(env, token, `friendships/${thread.slice(3)}`);
-    people = d ? arr(d.fields.users) : [];
-  } else if (thread.startsWith('debt:')) {
-    // A shared debt (new, paid or accepted): its two people. Firestore only lets them read it.
-    const d = await firestoreGet(env, token, `debts/${thread.slice(5).replace(/[^\w-]/g, '')}`);
-    people = d ? arr(d.fields.users) : [];
-  } else if (thread) {
-    const d = await firestoreGet(env, token, `trips/${thread}`);
-    people = d ? arr(d.fields.members) : [];
+/** The words of a notification, in the language of the person receiving it. The sender only gives the body. */
+const WORDS = {
+  es: { frNew: 'Nueva solicitud de amistad', frNewBody: n => `${n} quiere ser tu amigo en Pockets. Toca para aceptar.`, frOk: n => `${n} aceptó tu solicitud`, frOkBody: 'Ya son amigos: compartan viajes, deudas y mensajes.', debt: { new: 'Nueva deuda', paid: 'Pago de una deuda', accepted: 'Deuda aceptada' }, trip: 'Viaje', test: 'Las notificaciones funcionan ✓' },
+  en: { frNew: 'New friend request', frNewBody: n => `${n} wants to be your friend on Pockets. Tap to accept.`, frOk: n => `${n} accepted your request`, frOkBody: 'You are friends now: share trips, debts and messages.', debt: { new: 'New debt', paid: 'Debt payment', accepted: 'Debt accepted' }, trip: 'Trip', test: 'Notifications are working ✓' }
+};
+
+/**
+ * Builds one notification from the document the sender is in, read with the sender's own sign-in (so Firestore's
+ * rules decide). Titles, links and tags come from that document, never from the sender, so nobody can make a
+ * notification look like it came from a bank or from Pockets.
+ */
+export function buildNotice(t, doc, uid, body, lang) {
+  const w = WORDS[lang] || WORDS.es, f = doc.fields || {}, me = nameIn(f, uid) || 'Pockets';
+  const text = clip(String(body.body || '').replace(/\s+/g, ' '), 140);
+  if (t.kind === 'fr') {
+    return str(f.status) === 'accepted' ? { title: w.frOk(me), body: w.frOkBody, url: '#friends', tag: `fr:${t.id}` } : { title: w.frNew, body: w.frNewBody(me), url: '#friends', tag: `fr:${t.id}` };
   }
+  if (t.kind === 'debt') return { title: w.debt[body.kind] || w.debt.new, body: text, url: '#friends', tag: `debt:${t.id}` };
+  if (t.kind === 'dm') return { title: me, body: text, url: `#dm:${uid}`, tag: `dm:${t.id}` };
+  const trip = `${clip(str(f.emoji), 16)} ${clip(str(f.name), 60)}`.trim() || w.trip;
+  const url = LINK.test(String(body.url || '')) && String(body.url).endsWith(`:${t.id}`) ? String(body.url) : `#trip:${t.id}`;
+  return { title: trip, body: text, url, tag: `${url.startsWith('#tripchat') ? 'chat' : 'item'}:${t.id}` };
+}
+
+async function notify(env, token, uid, claims, body) {
+  if (claims.email_verified !== true) return { sent: 0, error: 'confirm your email first' };
+  const t = parseThread(body.thread);
+  if (!t) return { sent: 0, error: 'bad thread' };
+  const d = await firestoreGet(env, token, t.path);
+  if (!d) return { sent: 0, error: 'not in this chat' };
+  const people = arr(t.kind === 'trip' ? d.fields.members : d.fields.users);
   // Only people in that trip or conversation, never the sender; Firestore refuses the read if the sender isn't in it.
   if (!people.includes(uid)) return { sent: 0, error: 'not in this chat' };
-  const to = people.filter(p => p !== uid).slice(0, 50);
-  const payload = { title: clip(body.title, 80), body: clip(body.body, 200), url: clip(body.url, 200), tag: clip(body.tag, 80) };
+  if ((t.kind === 'dm' || t.kind === 'fr') && t.id !== [...people].sort().join('_')) return { sent: 0, error: 'bad thread' };
+  // A conversation stays after unfriending or blocking: only friends get its notifications.
+  if (t.kind === 'dm') {
+    const f = await firestoreGet(env, token, `friendships/${t.id}`);
+    if (!f || str(f.fields.status) !== 'accepted') return { sent: 0, error: 'not friends' };
+  }
+  const to = people.filter(p => p !== uid && ID.test(p)).slice(0, 30);
   let sent = 0;
   await Promise.all(to.map(async r => {
-    const prof = await firestoreGet(env, token, `profiles/${r}`).catch(() => null);
-    const subs = prof && prof.fields.push && prof.fields.push.mapValue ? Object.values(prof.fields.push.mapValue.fields || {}).map(v => JSON.parse(v.stringValue || 'null')).filter(Boolean) : [];
-    for (const s of subs) { if ((await sendPush(env, s, payload)).ok) sent++; }
+    const { lang, subs, blocked } = await subsOf(env, token, r);
+    if (blocked.includes(uid)) return; // this person blocked the sender
+    const payload = buildNotice(t, d, uid, body, lang);
+    for (const [device, s] of Object.entries(subs)) {
+      const res = await sendPush(env, s, payload);
+      if (res.ok) sent++;
+      else if (res.gone && !device.startsWith('_profile')) await dropSub(env, r, device);
+    }
   }));
   return { sent };
 }
 
 const arr = v => (v && v.arrayValue && v.arrayValue.values || []).map(x => x.stringValue);
+
+/** Where to deliver to a person: their devices saved here (p:{uid}); people on an older app still have them in their profile. */
+async function subsOf(env, token, uid) {
+  const v = env.SCHED ? JSON.parse((await env.SCHED.get(`p:${uid}`)) || 'null') : null;
+  const blocked = (v && Array.isArray(v.blocked)) ? v.blocked : [];
+  if (v && Object.keys(v.subs || {}).length) return { lang: v.lang || 'es', subs: v.subs, blocked };
+  // shortcut: older apps kept the address in the public profile; drop this fallback once every phone has updated (see docs/pc-todo.md).
+  const prof = await firestoreGet(env, token, `profiles/${uid}`).catch(() => null);
+  const raw = prof && prof.fields.push && prof.fields.push.mapValue ? Object.values(prof.fields.push.mapValue.fields || {}) : [];
+  const subs = {};
+  raw.slice(0, 10).forEach((x, i) => { try { const s = cleanSub(JSON.parse(x.stringValue || 'null')); if (s) subs[`_profile${i ? i : ''}`] = s; } catch { /* skip */ } });
+  return { lang: (v && v.lang) || 'es', subs, blocked };
+}
+async function dropSub(env, uid, device) {
+  if (!env.SCHED) return;
+  const v = JSON.parse((await env.SCHED.get(`p:${uid}`)) || 'null');
+  if (!v || !v.subs || !v.subs[device]) return;
+  delete v.subs[device];
+  if (Object.keys(v.subs).length) await env.SCHED.put(`p:${uid}`, JSON.stringify(v), { expirationTtl: 400 * 86400 });
+  else await env.SCHED.delete(`p:${uid}`);
+}
 
 /** Reads one Firestore document as the signed-in user (their security rules apply). null if missing or not allowed. */
 async function firestoreGet(env, token, path) {
@@ -94,17 +191,73 @@ async function firestoreGet(env, token, path) {
   return r.json();
 }
 
+/* ---------------- This person's devices ---------------- */
+/**
+ * Saves (or, with no sub, removes) one device's notification address. Only the Worker can read these, unlike the
+ * public profile where older versions kept them. Also keeps the person's language for the notifications' words.
+ */
+async function subscribe(env, uid, body) {
+  if (!env.SCHED) return { saved: false, error: 'not set up' };
+  const device = String(body.device || '');
+  if (!DEVICE.test(device)) return { saved: false, error: 'bad device' };
+  const key = `p:${uid}`, before = (await env.SCHED.get(key)) || 'null', v = JSON.parse(before) || { subs: {} };
+  if (body.lang === 'es' || body.lang === 'en') v.lang = body.lang;
+  // The people this person blocked: their messages never ring on this person's phones.
+  if (Array.isArray(body.blocked)) v.blocked = body.blocked.filter(x => typeof x === 'string' && ID.test(x)).slice(0, 200);
+  if ('sub' in body) {
+    if (body.sub) {
+      let raw = body.sub; // older apps sent it as JSON text
+      if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch { raw = null; } }
+      const s = cleanSub(raw);
+      if (!s) return { saved: false, error: 'bad subscription' };
+      delete v.subs[device]; v.subs[device] = s;
+      const ids = Object.keys(v.subs);
+      while (ids.length > 10) delete v.subs[ids.shift()];
+    } else delete v.subs[device];
+  }
+  const after = JSON.stringify(v);
+  if (after === before) return { saved: true }; // nothing changed: no write (KV allows 1,000 a day on the free plan)
+  if (Object.keys(v.subs).length || (v.blocked && v.blocked.length)) await env.SCHED.put(key, after, { expirationTtl: 400 * 86400 });
+  else await env.SCHED.delete(key);
+  return { saved: true };
+}
+const ownSub = async (env, uid, device) => {
+  if (!env.SCHED || !DEVICE.test(String(device || ''))) return null;
+  const v = JSON.parse((await env.SCHED.get(`p:${uid}`)) || 'null');
+  return (v && v.subs && v.subs[device]) || null;
+};
+
+/** Account deleted: forget every device and every reminder of this person. */
+async function forget(env, uid) {
+  if (!env.SCHED) return { done: true };
+  await env.SCHED.delete(`p:${uid}`);
+  let cursor;
+  do {
+    const page = await env.SCHED.list({ prefix: `s:${uid}:`, cursor });
+    await Promise.all(page.keys.map(k => env.SCHED.delete(k.name)));
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return { done: true };
+}
+
 /* ---------------- Scheduled reminders ---------------- */
 async function schedule(env, uid, body) {
   if (!env.SCHED) return { saved: false, error: 'reminders are not set up (KV binding SCHED)' };
-  const device = clip(body.device, 40).replace(/[^\w-]/g, '');
-  if (!device || !body.sub || !body.sub.endpoint) return { saved: false, error: 'missing device' };
+  const device = String(body.device || '');
+  if (!DEVICE.test(device)) return { saved: false, error: 'missing device' };
+  const key = `s:${uid}:${device}`;
   const now = Date.now();
   const items = (Array.isArray(body.items) ? body.items : []).filter(i => i && i.at > now - 36e5 && i.at < now + 40 * 864e5).slice(0, 60)
-    .map(i => ({ at: Math.round(i.at), title: clip(i.title, 80), body: clip(i.body, 200), url: clip(i.url, 200), tag: clip(i.tag, 80) }));
-  const key = `s:${uid}:${device}`;
+    .map(i => ({ at: Math.round(i.at), title: clip(i.title, 80), body: clip(i.body, 200), url: /^#[a-z]{1,20}(:[A-Za-z0-9_]{1,90})?$/.test(String(i.url || '')) ? i.url : '', tag: clip(i.tag, 80) }));
   if (!items.length) { await env.SCHED.delete(key); return { saved: true, items: 0 }; }
-  await env.SCHED.put(key, JSON.stringify({ sub: body.sub, items, sent: [] }), { expirationTtl: 45 * 86400, metadata: { next: nextAt(items, []) } });
+  // Reminders only go to an address this person saved for this device. An app from before /subscribe sends its
+  // address along: it's saved as this person's own device first (same checks as /subscribe).
+  let sub = await ownSub(env, uid, device);
+  if (!sub && body.sub && (await subscribe(env, uid, { device, sub: body.sub })).saved) sub = await ownSub(env, uid, device);
+  if (!sub) return { saved: false, error: 'register this device first' };
+  const old = await env.SCHED.get(key);
+  if (old) { const o = JSON.parse(old); if (JSON.stringify(o.sub) === JSON.stringify(sub) && JSON.stringify(o.items) === JSON.stringify(items)) return { saved: true, items: items.length }; }
+  await env.SCHED.put(key, JSON.stringify({ sub, items, sent: [] }), { expirationTtl: 45 * 86400, metadata: { next: nextAt(items, []) } });
   return { saved: true, items: items.length };
 }
 
@@ -118,7 +271,8 @@ function nextAt(items, sent) {
 /** What the server has for this phone: how many reminders, the next one, and any that should have gone out already. */
 async function status(env, uid, body) {
   if (!env.SCHED) return { kv: false };
-  const device = clip(body.device, 40).replace(/[^\w-]/g, '');
+  const device = String(body.device || '');
+  if (!DEVICE.test(device)) return { kv: true, saved: false };
   const v = JSON.parse((await env.SCHED.get(`s:${uid}:${device}`)) || 'null');
   if (!v) return { kv: true, saved: false };
   const now = Date.now();
@@ -128,11 +282,14 @@ async function status(env, uid, body) {
   return { kv: true, saved: true, items: left.length, next: nextAt(v.items, v.sent), sent: v.sent.length, overdue };
 }
 
-/** Sends a notification to this phone right now, to check the whole delivery chain. */
-async function testPush(env, body) {
-  if (!body.sub || !body.sub.endpoint) return { ok: false, error: 'missing subscription' };
-  const r = await sendPush(env, body.sub, { title: 'Pockets', body: 'Notifications are working ✓', url: '', tag: 'test' });
-  return { ok: r.ok, status: r.status, gone: r.gone, error: r.error };
+/** Sends a notification to this phone right now, to check the whole delivery chain. Only to this person's own device. */
+async function testPush(env, uid, body) {
+  if (!(await ownSub(env, uid, body.device)) && body.sub) await subscribe(env, uid, { device: String(body.device || ''), sub: body.sub });
+  const sub = await ownSub(env, uid, body.device);
+  if (!sub) return { ok: false, error: 'register this device first' };
+  const v = JSON.parse((await env.SCHED.get(`p:${uid}`)) || 'null');
+  const r = await sendPush(env, sub, { title: 'Pockets', body: (WORDS[v && v.lang] || WORDS.es).test, url: '', tag: 'test' });
+  return { ok: r.ok, status: r.status, gone: r.gone };
 }
 
 async function sendDueReminders(env) {
@@ -167,26 +324,33 @@ async function sendDueReminders(env) {
 
 /* ---------------- Firebase sign-in check ---------------- */
 let jwks = null, jwksAt = 0;
-async function googleKeys() {
-  if (jwks && Date.now() - jwksAt < 36e5) return jwks;
+async function googleKeys(fresh = false) {
+  // Google rotates its keys: a token signed with a key we don't have yet makes us fetch again (at most once a minute).
+  if (jwks && Date.now() - jwksAt < (fresh ? 6e4 : 36e5)) return jwks;
   const r = await fetch('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com');
   jwks = (await r.json()).keys; jwksAt = Date.now();
   return jwks;
 }
-/** The user's id if this is a valid, current Firebase ID token for our project; otherwise null. */
-export async function verifyFirebaseToken(token, project, keys) {
+/**
+ * The user's id if this is a valid, current Firebase ID token for our project; otherwise null.
+ * With `full`, the token's claims instead (to read email_verified).
+ */
+export async function verifyFirebaseToken(token, project, keys, full = false) {
   const parts = String(token || '').split('.');
   if (parts.length !== 3) return null;
   const [h, p, s] = parts;
-  const head = JSON.parse(txt(b64d(h))), claims = JSON.parse(txt(b64d(p)));
+  let head, claims;
+  try { head = JSON.parse(txt(b64d(h))); claims = JSON.parse(txt(b64d(p))); } catch { return null; }
   if (head.alg !== 'RS256') return null;
-  const jwk = (keys || await googleKeys()).find(k => k.kid === head.kid);
+  let jwk = (keys || await googleKeys()).find(k => k.kid === head.kid);
+  if (!jwk && !keys) jwk = (await googleKeys(true)).find(k => k.kid === head.kid);
   if (!jwk) return null;
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
   const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64d(s), enc(`${h}.${p}`));
   const now = Math.floor(Date.now() / 1000);
-  if (!ok || claims.aud !== project || claims.iss !== `https://securetoken.google.com/${project}` || !(claims.exp > now) || !(claims.iat <= now + 300) || !claims.sub) return null;
-  return claims.sub;
+  if (!ok || claims.aud !== project || claims.iss !== `https://securetoken.google.com/${project}` || !(claims.exp > now) || !(claims.iat <= now + 300)
+    || !(typeof claims.auth_time === 'number' && claims.auth_time <= now + 300) || typeof claims.sub !== 'string' || !claims.sub) return null;
+  return full ? claims : claims.sub;
 }
 
 /* ---------------- Web Push (RFC 8291 encryption, RFC 8292 VAPID) ---------------- */
@@ -345,8 +509,9 @@ async function quick(env, req, key, action) {
 /* ---------------- Small helpers ---------------- */
 function corsHeaders(req, env) {
   const origin = req.headers.get('Origin') || '';
-  const allowed = String(env.ALLOWED_ORIGIN || 'https://rodro2426.github.io').split(',').map(s => s.trim());
-  const ok = allowed.includes(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin);
+  const allowed = String(env.ALLOWED_ORIGIN || 'https://rodro2426.github.io,capacitor://localhost').split(',').map(s => s.trim());
+  // localhost only while testing: set ALLOW_LOCALHOST = 1 in the Worker's variables to allow it.
+  const ok = allowed.includes(origin) || (env.ALLOW_LOCALHOST === '1' && /^http:\/\/localhost(:\d+)?$/.test(origin));
   return { 'Access-Control-Allow-Origin': ok ? origin : allowed[0], 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
 }
 const json = (o, status, headers) => new Response(JSON.stringify(o), { status, headers: { ...headers, 'Content-Type': 'application/json' } });

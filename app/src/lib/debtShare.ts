@@ -114,7 +114,8 @@ export function planDebtSync(debts: Debt[], rawDocs: (Partial<DebtDoc> & { id: s
   const byId = new Map(docs.map(o => [o.id, o]));
   for (const x of debts) {
     if (!x.friend || x.friend === me) continue;
-    const o = byId.get(x.id);
+    // Matched by id and by the friend: a copy someone else made with this id (they learned it) is never taken as yours.
+    const found = byId.get(x.id), o = found && found.users.includes(x.friend) ? found : undefined;
     if (!o) {
       const f = friends.find(y => y.uid === x.friend);
       if (!x.share && f && okAmt(x.amt) && okDate(x.date)) {

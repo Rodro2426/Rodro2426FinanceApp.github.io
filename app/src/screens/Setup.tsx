@@ -13,7 +13,7 @@ import { daysInMonth, monthName } from '../lib/dates';
 import { BILLS, CAT_IDEAS, TAG_IDEAS, bankLogo, banksFor, catInUse, makeAccount, makeCard, makeIncome, subInUse, suggestPockets, toggleCat, toggleSub, weeklyOf, type BillGroup } from '../lib/setup';
 import { cleanTag, tagUses } from '../lib/tags';
 import { enablePush, pushOn, pushSupport } from '../lib/push';
-import { savePushSub } from '../lib/social';
+import { pushLegacy } from '../lib/social';
 import { biometricAvailable, disableLock, enableLock, lockOn } from '../lib/lock';
 import { useSync } from '../sheets/CloudSheet';
 import { haptic } from '../ui/haptic';
@@ -638,7 +638,7 @@ function TouchesStep({ onDone }: { onDone: () => void }) {
     setLock(lockOn()); setBusy(false);
   };
   const go = async () => {
-    if (push && pushCan && !pushOn()) { setBusy(true); const e = await enablePush(savePushSub, getData()); if (e) flash(e); setBusy(false); }
+    if (push && pushCan && !pushOn()) { setBusy(true); const e = await enablePush(pushLegacy, getData()); if (e) flash(e); setBusy(false); }
     onDone();
   };
   const reason = !sync.uid ? 'Needs your Pockets account' : 'Not available on this phone';
