@@ -1,11 +1,13 @@
+import { useState } from 'react';
+import { ADJUST_NOTE } from '../lib/adjust';
 import { ScreenBand } from '../ui/ScreenBand';
 import { salaryBills, withIncome } from '../lib/salary';
 import { glyph } from '../ui/PocketIcons';
 import { Blocks, type Block } from '../ui/Blocks';
 import { useApp, openSheet, setData, setUI } from '../lib/store';
 import { extraIncomes, monthSummary } from '../lib/plan';
-import { RED, TEXT, glassOn, ink, mid, tint } from '../lib/constants';
-import { allStats, ctxOf, curSymbol, fmt, isHalf, isMonthly, livePockets, monthPlanOf, num, pctOf, periodsInMonth, weeksText } from '../lib/derive';
+import { LINE, RED, TEXT, glassOn, ink, mid, tint } from '../lib/constants';
+import { allStats, ctxOf, curSymbol, fmt, isHalf, isMonthly, livePockets, monthPlanOf, num, pctOf } from '../lib/derive';
 import { monthLabel, monthName, shortDate } from '../lib/dates';
 import { Bar, Fill, SectionHead, Toggle } from '../ui/bits';
 import { CoverBreakdown, FreeBreakdown } from '../ui/FreeCard';
@@ -15,12 +17,8 @@ import { AmountField, padText } from '../ui/AmountPad';
 
 export default function Budget({ only }: { only?: string }) {
   const { data: d } = useApp();
-  // The month's weeks: its days ÷ 7 (30 days ≈ 4.29), the same count the plan uses.
-  const c = ctxOf(d), weeks = periodsInMonth({}, c.month), cur = curSymbol();
-  const income = num(d.incomeStr), pays = salaryBills(d), thisMonth = d.monthIncome?.[c.month];
-  const all = allStats(d, c);
-  const sum = monthSummary(d, c), extras = extraIncomes(d, c);
-  // Editing the typed income when this month already has extra income: ask whether it's already in there.
+  const c = ctxOf(d), cur = curSymbol();
+  const all = allStats(d, c), sum = monthSummary(d, c);
   const setOn = (id: string, on: boolean) => setData(x => ({ pockets: x.pockets.map(p => p.id === id ? { ...p, off: on ? undefined : true } : p) }));
   // One switch for all of them: with every pocket off the app counts the whole month instead (lib/free.ts freeMode).
   const onCount = d.pockets.filter(p => !p.off).length;
@@ -29,7 +27,6 @@ export default function Budget({ only }: { only?: string }) {
   const vacSub = vac?.paused && vac.to >= c.today ? 'Paused' : mode === 'trip' && vac ? `Until ${shortDate(vac.to)}` : vacLater && vac ? `Starts ${shortDate(vac.from)}` : null;
   const Month = monthName(c.month).replace(/^./, x => x.toUpperCase());
   const pill = { height: 50, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '0 14px' } as const;
-  const chipStyle = { fontSize: 13, fontWeight: 600, background: 'var(--color-neutral-200)', padding: '7px 12px', borderRadius: 999, whiteSpace: 'nowrap' } as const;
 
   const blocks: Block[] = [
         { id: 'income', name: 'Income', desc: 'Your monthly income', node: <>
@@ -39,17 +36,7 @@ export default function Budget({ only }: { only?: string }) {
           style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'baseline', fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--color-text)' }}>
           <span>{cur}</span><span style={{ textDecoration: 'underline dotted', textDecorationColor: 'var(--color-neutral-400)', textDecorationThickness: 2, textUnderlineOffset: 8 }}>{padText(d.incomeStr)}</span>
         </AmountField>
-        {pays.length > 0 && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{`Arrives in ${d.accounts.find(a => a.id === pays[0].acct)?.name ?? 'your account'} on day ${pays.map(b => b.dueDay).join(' and ')}`}</span>}
-        {thisMonth && thisMonth.amt !== income && <span style={{ fontSize: 13, fontWeight: 600, color: TEXT }}>{`${monthName(c.month).replace(/^./, x => x.toUpperCase())}: ${fmt(thisMonth.amt)} came in (normally ${fmt(income)})`}</span>}
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
-          <button onClick={() => openSheet({ name: 'incomeMonth' })} className="hv-n200" style={{ ...chipStyle, border: 0, cursor: 'pointer', color: TEXT, background: 'var(--color-neutral-100)' }}>This month was different</button>
-          {pays.length > 0 && <button onClick={() => openSheet({ name: 'schedule', id: pays[0].id })} className="hv-n200" style={{ ...chipStyle, border: 0, cursor: 'pointer', color: TEXT, background: 'var(--color-neutral-100)' }}>Payday and account</button>}
-        </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
-          <span style={chipStyle}>{`${weeksText(weeks)} weeks`}</span>
-          <span style={chipStyle}>{fmt(income / weeks)} per week</span>
-        </div>
-        {sum.extra > 0 && <span style={{ marginTop: 4, fontSize: 13, lineHeight: 1.4, color: 'var(--ok-ink)', fontWeight: 600 }}>{`+${fmt(sum.extra)} extra this month (${extras.map(t => t.note).join(', ')}). In total ${fmt(sum.income)}.`}</span>}
+        <IncomeRows />
       </div>
       </> },
         ...(fv ? [{ id: 'free', name: 'Without pockets', desc: "What's free this month", node: <>
@@ -155,3 +142,50 @@ export default function Budget({ only }: { only?: string }) {
 }
 
 /** This month's spending by category, biggest first. */
+
+/**
+ * Under the monthly income: a bar of salary against extra income (when there is some), then rows to tap:
+ * the salary (payday and account), the month's extra income (opens a list) and "This month was different".
+ */
+function IncomeRows() {
+  const { data: d } = useApp(), c = ctxOf(d), sum = monthSummary(d, c), extras = extraIncomes(d, c), pays = salaryBills(d);
+  const [open, setOpen] = useState(false);
+  const thisMonth = d.monthIncome?.[c.month], income = num(d.incomeStr), Month = monthName(c.month).replace(/^./, x => x.toUpperCase());
+  const salary = Math.max(0, sum.income - sum.extra), share = sum.income > 0 ? salary / sum.income : 1;
+  const acct = pays.length ? d.accounts.find(a => a.id === pays[0].acct)?.name ?? 'your account' : '';
+  const row = { font: 'inherit', width: '100%', border: 0, background: 'transparent', padding: '13px 0', display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', color: TEXT, cursor: 'pointer' } as const;
+  const sub = { fontSize: 13, color: 'var(--color-neutral-700)' } as const;
+  const chev = <I.Chevron size={16} style={{ color: 'var(--color-neutral-500)', flex: 'none', transform: open ? 'rotate(90deg)' : undefined }} />;
+  return <>
+    {sum.extra > 0 && <>
+      <div role="img" aria-label={`Salary ${Math.round(share * 100)}%, extra ${100 - Math.round(share * 100)}%`} style={{ display: 'flex', gap: 3, height: 10, marginTop: 10 }}>
+        {salary > 0 && <span style={{ width: `${share * 100}%`, borderRadius: 999, background: 'var(--action)' }} />}
+        <span style={{ flex: 1, borderRadius: 999, background: 'var(--ok-ink)' }} />
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', fontSize: 13, fontWeight: 600, marginTop: 2 }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 999, background: 'var(--action)' }} />{`Salary ${fmt(salary)}`}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 999, background: 'var(--ok-ink)' }} />{`Extra ${fmt(sum.extra)}`}</span>
+      </div>
+    </>}
+    <div style={{ display: 'flex', flexDirection: 'column', marginTop: 8, borderTop: `1px solid ${LINE}` }}>
+      {pays.length > 0 && <button onClick={() => openSheet({ name: 'schedule', id: pays[0].id })} style={{ ...row, borderBottom: `1px solid ${LINE}` }}>
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 15, fontWeight: 600 }}>Salary</span><span style={sub}>{`Arrives in ${acct} on day ${pays.map(b => b.dueDay).join(' and ')}`}</span></span>
+        <I.Chevron size={16} style={{ color: 'var(--color-neutral-500)', flex: 'none' }} />
+      </button>}
+      {sum.extra > 0 && <button onClick={() => setOpen(o => !o)} aria-expanded={open} style={{ ...row, borderBottom: `1px solid ${LINE}` }}>
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 15, fontWeight: 600 }}>{`Extra in ${monthName(c.month)}`}</span><span style={sub}>{extras.length === 1 ? '1 entry' : `${extras.length} entries`}</span></span>
+        <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ok-ink)', whiteSpace: 'nowrap' }}>{`+${fmt(sum.extra)}`}</span>
+        {chev}
+      </button>}
+      {open && extras.map(t => <button key={t.id} onClick={() => openSheet({ name: 'txn', kind: 'income', id: t.id })} style={{ ...row, padding: '9px 0 9px 12px', borderBottom: `1px solid ${LINE}` }}>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} translate={t.note === ADJUST_NOTE ? undefined : 'no'}>{t.note || 'Income'}</span>
+        <span style={{ ...sub, whiteSpace: 'nowrap' }}>{shortDate(t.date)}</span>
+        <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>{fmt(t.amt)}</span>
+      </button>)}
+      <button onClick={() => openSheet({ name: 'incomeMonth' })} style={row}>
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 15, fontWeight: 600 }}>This month was different</span>{thisMonth && thisMonth.amt !== income && <span style={sub}>{`${Month}: ${fmt(thisMonth.amt)} came in (normally ${fmt(income)})`}</span>}</span>
+        <I.Chevron size={16} style={{ color: 'var(--color-neutral-500)', flex: 'none' }} />
+      </button>
+    </div>
+  </>;
+}
