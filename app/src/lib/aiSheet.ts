@@ -1,5 +1,6 @@
 // Builds the "For AI" sheet: one page with every budget and figure of the period,
 // written so an AI assistant given the Excel file can answer questions about it.
+import { FIXED } from './pocketCats';
 import { codeOf, infoOf } from './currency';
 import { cardDueLabel } from './cards';
 import { debtsOf, isOpen, leftOf, paidOf } from './debts';
@@ -101,8 +102,8 @@ export function buildAiSheet(d: Data, months: string[], acctId: string): AiSheet
     return Object.entries(m).sort((a, b) => b[1].sum - a[1].sum);
   };
   sections.push({
-    title: 'Spending by category', header: ['Category', 'Subcategory', 'Spent', '% of period', 'Expenses'],
-    rows: group(e => catOf(e).join('\u0001')).map(([k, x]) => { const [c, s] = k.split('\u0001'); return [c, s, money(x.sum), pct(total ? x.sum / total : 0), x.n]; })
+    title: 'Spending by category', header: ['Pocket', 'Category', 'Spent', '% of period', 'Expenses'],
+    rows: group(e => (d.pockets.find(p => p.id === e.p)?.name || FIXED) + '\u0001' + catOf(e)[0]).map(([k, x]) => { const [c, s] = k.split('\u0001'); return [c, s, money(x.sum), pct(total ? x.sum / total : 0), x.n]; })
   });
 
   const tagRows = d.tags.map(t => { const es = exp.filter(e => (e.tags || []).includes(t)); return { t, n: es.length, sum: es.reduce((a, e) => a + e.amt, 0) }; })

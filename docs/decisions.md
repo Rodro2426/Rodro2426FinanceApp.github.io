@@ -122,3 +122,10 @@ The Home loans section in Investments is off until the person turns it on (Setti
 - The account check-up (`screens/Checkup.tsx`, `lib/checkup.ts`) is optional, not monthly. Entry points: Profile settings, the "doesn't add up" sheet and the Home pill when short. Steps: accounts → checks → back on track → done.
 - "Start clean from today" only lowers what's left in pockets (via `applyRestOfMonth`), never deletes expenses or touches balances. If pockets can't cover the shortfall, it says so instead of going negative.
 - Not built yet: undo for a whole check-up, and covering a shortfall from savings or the next quincena.
+
+## Categories live inside pockets (2026-12-18)
+The owner found pockets, categories and subcategories confusing. We kept one idea: a pocket holds categories, and picking a category picks the pocket. Subcategories became categories. Why it was done this way:
+- The data shape stayed: `Expense.cat` is the category, `sub` is always '' (except the balance-adjustment marker), and `Category.pocket` was added. That way the ~25 files that read categories kept working.
+- Each expense keeps its own `p`. A category moved to another pocket only changes new expenses, so past weeks never change. The Categories page groups by the expense's pocket, so one category can show under two pockets for old months.
+- "Fixed & other" is not a pocket. It is categories with `pocket: ''`: bills and spending outside the pockets.
+- No separate "yearly mode". The Year tab on Categories shows the year against this month's plan × 12. For annual expenses (SOAT, primas), use a goal.

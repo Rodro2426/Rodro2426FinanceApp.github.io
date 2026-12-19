@@ -1,5 +1,6 @@
 import type { Data, Expense } from './types';
 import { CATS, MERCHANT_CAT, POCKET_CAT } from './constants';
+import { flattenCats } from './pocketCats';
 import { addDays, daysInMonth, prevMonthKey, todayISO } from './dates';
 import { getLang, tr } from './i18n';
 
@@ -38,7 +39,7 @@ function makeHistory(month: string): Expense[] {
 
 /** Sample data; in Spanish, pocket and cash-account names are stored in Spanish (they show in edit boxes as typed). */
 export function sampleData(today = todayISO()): Data {
-  const d = sampleDataRaw(today);
+  const d = flattenCats(sampleDataRaw(today));
   if (getLang() !== 'es') return d;
   return { ...d, pockets: d.pockets.map(p => ({ ...p, name: ES_NAMES[p.name] ?? p.name })), accounts: d.accounts.map(a => ({ ...a, name: ES_NAMES[a.name] ?? a.name })) };
 }

@@ -4,6 +4,7 @@ import type { Account, Data, Expense, Income, Move } from './types';
 import { debtAcctLines } from './debts';
 import { transferEffect } from './transfer';
 import { POCKET_CAT } from './constants';
+import { leafOf } from './pocketCats';
 import { addDays, ctxAt, daysBetween, fmtDay, inRange, iso as isoOf, lastOfMonth, monthKey, parse, weekPart, weekParts, weekStart, type Ctx } from './dates';
 import { getData } from './store';
 import { STARS, moneyHidden } from './privacy';
@@ -47,7 +48,13 @@ export const uid = (p: string) => p + Date.now().toString(36) + Math.floor(Math.
 /** "US$20,00 at TRM $4.123" for converted dollar amounts. */
 export const fxText = (o?: { amt: number; rate: number; official: boolean }) => (o ? moneyHidden() ? `US$${STARS}` : `US$${formatNumber(o.amt, curInfo(), 2)} at ${o.official ? 'TRM ' : '≈'}${fmt(o.rate)}` : undefined);
 export const ctxOf = (_d?: Data) => ctxAt();
-export const catOf = (e: Expense): [string, string] => (e.cat ? [e.cat, e.sub || ''] : POCKET_CAT[e.p] || ['Other', 'Other']);
+/** An expense's category (second item always '': subcategories became categories, see lib/pocketCats.ts). */
+export const catOf = (e: Expense): [string, string] => {
+  // A balance adjustment keeps its marker in `sub` (adjust.ts), so editing it doesn't turn it into spending.
+  if (e.sub === 'Balance adjustment') return [e.cat || 'Other', e.sub];
+  const [c, s] = e.cat ? [e.cat, e.sub || ''] : POCKET_CAT[e.p] || ['Other', 'Other'];
+  return [leafOf(c, s), ''];
+};
 export const byDateDesc = (x: { date: string; ts: number }, y: { date: string; ts: number }) => (y.date > x.date ? 1 : y.date < x.date ? -1 : y.ts - x.ts);
 export const sortedExpenses = (d: Data) => [...d.expenses].sort(byDateDesc);
 /** Your own accounts and cards (not ones marked "This isn't mine"). */

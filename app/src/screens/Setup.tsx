@@ -10,14 +10,14 @@ import { pickPhoto } from '../lib/photo';
 import { findLogo, siteHost } from '../lib/logo';
 import { ctxOf, fmt, monthPlanOf, num, periodsInMonth, sliderStep } from '../lib/derive';
 import { daysInMonth, monthName } from '../lib/dates';
-import { BILLS, CAT_IDEAS, TAG_IDEAS, bankLogo, banksFor, catInUse, makeAccount, makeCard, makeIncome, subInUse, suggestPockets, toggleCat, toggleSub, weeklyOf, type BillGroup } from '../lib/setup';
+import { BILLS, TAG_IDEAS, bankLogo, banksFor, makeAccount, makeCard, makeIncome, suggestPockets, weeklyOf, type BillGroup } from '../lib/setup';
+import { catIdeasFor, catsOfPocket, setCatPocket } from '../lib/pocketCats';
 import { cleanTag, tagUses } from '../lib/tags';
 import { enablePush, pushOn, pushSupport } from '../lib/push';
 import { pushLegacy } from '../lib/social';
 import { biometricAvailable, disableLock, enableLock, lockOn } from '../lib/lock';
 import { useSync } from '../sheets/CloudSheet';
 import { haptic } from '../ui/haptic';
-import { catHue } from '../ui/CategoryPicker';
 import type { Pocket, ScheduleKind } from '../lib/types';
 import { SheetHost } from '../sheets/Sheet';
 import { EditPocketSheet } from '../sheets/PocketSheets';
@@ -518,52 +518,35 @@ function PocketsStep({ onDone, onForm }: { onDone: () => void; onForm: (open: bo
   </>;
 }
 
-/** Categories and hashtags: tap a category to keep it (and see its subcategories), tap it again to drop it; then the
- *  hashtags you'll use. Changes save as you go. Categories a fixed bill already uses (and Other) always stay. */
+/** Categories and hashtags: each pocket with the categories that come out of it (tap one to add or take it out),
+ *  then Fixed & other, then the hashtags you'll use. Changes save as you go. */
 function CatsStep({ onDone }: { onDone: () => void }) {
   const { data: d } = useApp();
-  const [sel, setSel] = useState<string | null>(() => d.cats[0]?.name ?? null);
-  const [own, setOwn] = useState(false);
-  const has = (n: string) => d.cats.some(k => k.name === n);
-  const names = [...CAT_IDEAS.map(c => c.name), ...d.cats.map(k => k.name).filter(n => !CAT_IDEAS.some(c => c.name === n))];
-  const iconOf = (n: string) => { const i = CAT_IDEAS.find(c => c.name === n)?.icon; return i ? glyph(i) : (tr(n).trim()[0] || '?').toUpperCase(); };
-  const tap = (n: string) => {
-    if (has(n) && sel === n) {
-      if (catInUse(getData(), n)) { flash('Something already uses this category, so it stays'); return; }
-      setData(x => toggleCat(x, n)); setSel(null);
-    } else { if (!has(n)) setData(x => toggleCat(x, n)); setSel(n); }
-  };
-  const addCat = (raw: string) => { const n = raw.trim(); if (!n) return; const found = names.find(x => tr(x).toLowerCase() === n.toLowerCase()); if (found) { if (!has(found)) setData(x => toggleCat(x, found)); setSel(found); } else { setData(x => toggleCat(x, n)); setSel(n); } setOwn(false); };
-  const cat = sel ? d.cats.find(k => k.name === sel) : undefined;
-  const subNames = cat ? [...(CAT_IDEAS.find(c => c.name === cat.name)?.subs ?? []), ...cat.subs].filter((s, i, a) => a.indexOf(s) === i) : [];
   const tags = [...TAG_IDEAS.map(t => cleanTag(tr(t))), ...d.tags].filter((t, i, a) => t && a.indexOf(t) === i);
   const flipTag = (t: string) => setData(x => x.tags.includes(t) ? (tagUses(x, t) ? {} : { tags: x.tags.filter(y => y !== t) }) : { tags: [...x.tags, t] });
+  const flip = (n: string, pocket: string, on: boolean) => setData(x => setCatPocket(x, n, on ? '' : pocket));
+  const group = (id: string, title: string, icon: ReactNode) => {
+    const mine = catsOfPocket(d, id);
+    const more = id ? catIdeasFor(d, id, title).suggested.filter(n => !mine.includes(n)) : [];
+    return (
+      <div key={id || 'fixed'} style={{ marginTop: 10, padding: 14, borderRadius: 18, background: 'rgba(255,255,255,0.07)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>{icon}<span style={{ fontSize: 15, fontWeight: 800 }}>{title}</span></div>
+        <div style={{ fontSize: 12.5, fontWeight: 600, color: SOFT, marginTop: 4 }}>{id ? 'Comes out of this pocket.' : 'Scheduled bills and things that come out of no pocket.'}</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+          {mine.map(n => <Chip key={n} on onClick={() => (id ? flip(n, id, true) : undefined)}>{n}</Chip>)}
+          {more.map(n => <Chip key={n} onClick={() => flip(n, id, false)}>{n}</Chip>)}
+        </div>
+        <OwnName placeholder="Add a category" label={`New category in ${title}`} onAdd={n => setData(x => setCatPocket(x, n, id))} />
+      </div>
+    );
+  };
   return <>
     <Kicker>Organize your spending</Kicker>
     <Big>Where does your money go?</Big>
-    <Sub>Keep only the categories you use, so picking one when you add an expense is quicker.</Sub>
+    <Sub>Each pocket holds the categories you spend on from it. When you add an expense, picking the category picks the pocket.</Sub>
     <Label>Categories</Label>
-    <div style={ideaGrid}>
-      {names.map(n => {
-        const on = has(n), open = on && sel === n, h = catHue(n);
-        return <button key={n} onClick={() => tap(n)} aria-pressed={on} className="pr97" style={{ position: 'relative', minHeight: 92, padding: '12px 6px 10px', borderRadius: 18, border: 0, cursor: 'pointer', color: INK, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 7,
-          background: on ? 'rgba(142,166,255,0.2)' : 'rgba(255,255,255,0.07)', boxShadow: open ? `inset 0 0 0 2px ${MINT}` : on ? 'inset 0 0 0 1.5px rgba(142,166,255,0.55)' : 'none', transition: 'background .2s, box-shadow .2s' }}>
-          {on && <span aria-hidden="true" style={{ position: 'absolute', top: 6, right: 9, fontSize: 12, fontWeight: 800, color: MINT }}>✓</span>}
-          <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, fontWeight: 800, background: on ? tint(h) : 'rgba(255,255,255,0.08)', color: on ? ink(h) : SOFT, transition: 'background .2s, color .2s' }}>{iconOf(n)}</span>
-          <span style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.2, textAlign: 'center', hyphens: 'auto', color: on ? INK : 'rgba(255,255,255,0.75)' }}>{n}</span>
-        </button>;
-      })}
-      <IdeaTile own icon="+" name="New category" onClick={() => setOwn(o => !o)} />
-    </div>
-    {own && <OwnName placeholder="Name of the category" label="New category" onAdd={addCat} />}
-    {cat && <div style={{ marginTop: 12, padding: 14, borderRadius: 18, background: 'rgba(255,255,255,0.07)' }}>
-      <div style={{ fontSize: 14, fontWeight: 800 }}>{`Subcategories of ${tr(cat.name)}`}</div>
-      <div style={{ fontSize: 12.5, fontWeight: 600, color: SOFT, marginTop: 3 }}>{catInUse(d, cat.name) ? 'Your fixed bills or expenses use this one, so it stays.' : 'Tap the category again to remove it.'}</div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-        {subNames.map(s => <Chip key={s} on={cat.subs.includes(s)} onClick={() => { if (cat.subs.includes(s) && (cat.subs.length === 1 || subInUse(getData(), cat.name, s))) { flash('This one stays'); return; } setData(x => toggleSub(x, cat.name, s)); }}>{s}</Chip>)}
-      </div>
-      <OwnName placeholder="Add a subcategory" label="New subcategory" onAdd={n => { if (!cat.subs.some(s => s.toLowerCase() === n.toLowerCase())) setData(x => toggleSub(x, cat.name, n)); }} />
-    </div>}
+    {d.pockets.filter(p => !p.off).map(p => group(p.id, p.name, <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 10, position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, background: tint(p.hue), color: ink(p.hue) }}>{glyph(p.emoji || 'pk:pocket')}<Fill src={p.photo} /></span>))}
+    {group('', 'Fixed & other', <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, background: 'rgba(255,255,255,0.08)' }}>📌</span>)}
     <Label>Hashtags</Label>
     <span style={{ margin: '0 2px 10px', fontSize: 13.5, fontWeight: 600, lineHeight: 1.45, color: 'rgba(255,255,255,0.75)' }}>A category says what you bought; a hashtag says who with or what for, like everything from one trip. An expense can have several.</span>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

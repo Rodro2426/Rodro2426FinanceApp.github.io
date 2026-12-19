@@ -1,6 +1,16 @@
 // Spanish for every English text in Pockets, one per line: English|Spanish.
 // Texts with changing parts ({0}, {1}…) are in ES_PATTERNS. Brand, bank and store names stay as they are.
 export const ES_WORDS = `
+Fixed & other|Fijos y otros
+Scheduled bills and things that come out of no pocket.|Cuentas programadas y cosas que no salen de ningún bolsillo.
+Not part of what's safe to spend|No cuenta en lo que puedes gastar
+Comes out of|Sale de
+Comes out of this pocket.|Sale de este bolsillo.
+What do you spend on from it?|¿Qué gastos van en él?
+When you add one of these, it comes out of this pocket. You can change them any time.|Cuando agregues uno de estos, sale de este bolsillo. Puedes cambiarlos cuando quieras.
+More ideas|Más ideas
+None yet: you can add them later.|Ninguna aún: las puedes agregar después.
+Your own category|Tu propia categoría
 Create at least one pocket to continue.|Crea al menos un bolsillo para continuar.
 Budget pockets|Bolsillos
 Turned on|Prendido
@@ -2889,6 +2899,9 @@ This deletes your account, your cloud copy, your friends list, your messages and
 `;
 
 export const ES_PATTERNS = `
+{0} left for the next {1}|Quedan {0} para los próximos {1}
+Spent {0} of {1}|Gastaste {0} de {1}
+What do you spend on from {0}?|¿Qué gastos van en {0}?
 Block {0}? You stop being friends, and they can't send you requests or messages again.|¿Bloquear a {0}? Dejan de ser amigos y no podrá volver a enviarte solicitudes ni mensajes.
 Block {0}? They can't send you requests or messages again.|¿Bloquear a {0}? No podrá volver a enviarte solicitudes ni mensajes.
 What's wrong? Your report goes to the Pockets team, not to {0}.|¿Qué pasa? Tu reporte le llega al equipo de Pockets, no a {0}.

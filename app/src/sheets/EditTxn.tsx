@@ -1,4 +1,5 @@
 import { isInnerBox } from '../lib/boxes';
+import { pocketOfCat } from '../lib/pocketCats';
 import { useState } from 'react';
 import { haptic } from '../ui/haptic';
 import { learnStoreName, renameStorePurchases, storeKey } from '../lib/quickadd';
@@ -124,13 +125,13 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
         </>}
         {e && <>
           <FieldLabel>Category</FieldLabel>
-          <CategoryPicker value={[cat, sub]} onChange={setCat} />
+          <CategoryPicker value={[cat, sub]} onChange={v => { setCat(v); if (v[0] !== cat) setPocket(pocketOfCat(d, v[0])); }} />
           {expenseDebts(d, e.id).length > 0 && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`Split with ${expenseDebts(d, e.id).map(x => x.name).join(', ')}: the amount here is your part. What they owe you is in Debts. Deleting this expense deletes those debts too.`}</span>}
           {e.split && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Part of a purchase split across {d.expenses.filter(x => x.split === e.split).length} categories. Changes here only affect this part.</span>}
         </>}
 
         {e && <>
-          <FieldLabel>Pocket</FieldLabel>
+          <FieldLabel>Comes out of</FieldLabel>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {d.pockets.map(p => <PickChip key={p.id} st={{ name: p.name, initial: p.photo ? '' : p.emoji || p.name.charAt(0), photoBg: p.photo ? `url(${p.photo})` : 'none' }} on={p.id === pocket} hue={p.hue} onClick={() => setPocket(p.id)} />)}
             <button onClick={() => setPocket('')} style={{ height: 44, padding: '0 14px', borderRadius: 999, border: 0, ...chip(pocket === ''), fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>No pocket</button>

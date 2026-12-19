@@ -57,7 +57,12 @@ export interface CustomReminder { id: string; title: string; body: string; time:
 /** `id` is a stable key, so the same event never notifies twice. */
 export interface Notif { id: string; date: string; ts: number; kind: NotifKind; title: string; body: string; read: boolean; dismissed: boolean; bannered: boolean; /** Trip or direct-message activity: tapping opens the chat, the expense or the conversation (dm = friend's id). */ link?: { trip?: string; chat?: boolean; item?: string; dm?: string; /** A friend request: opens Friends & trips. */ friends?: boolean }; /** An Apple Pay purchase to check: tapping opens that expense to edit it. */ txn?: string; /** A Wallet card Pockets doesn't know yet: tapping asks which account it is. */ card?: string }
 export interface Goal { id: string; name: string; saved: number; target: number; months: number; hue: number }
-export interface Category { name: string; subs: string[] }
+/**
+ * An expense category. Categories live inside a pocket (`pocket`: its id; '' = "Fixed & other", which has no budget;
+ * missing = not decided yet, set once by lib/pocketCats.ts). `subs` is from when categories had subcategories: always
+ * empty now (lib/pocketCats.ts flattenCats turned every subcategory into a category of its own).
+ */
+export interface Category { name: string; subs: string[]; pocket?: string }
 
 /** Something you own (or owe) that isn't a bank account, valued by hand: an apartment, a car, a mortgage. */
 export interface AssetItem { id: string; name: string; value: number; debt?: boolean; note?: string; updated: string }

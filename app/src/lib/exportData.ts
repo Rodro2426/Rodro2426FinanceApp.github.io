@@ -1,10 +1,12 @@
 import type { Data } from './types';
+import { FIXED } from './pocketCats';
 import { codeOf, infoOf } from './currency';
 import { acctTxns, catOf, monthPlanOf, myExpenses } from './derive';
 import { ctxAt, fmtDay, monthLabel, todayISO } from './dates';
 import { buildAiSheet, type AiSheet } from './aiSheet';
 
-export interface ExportDetail { month: string; date: string; category: string; sub: string; merchant: string; amount: number; pocket: string; account: string; tags: string; id: string }
+/** `group`: the pocket the expense came out of, or Fixed & other. */
+export interface ExportDetail { month: string; date: string; category: string; group: string; merchant: string; amount: number; pocket: string; account: string; tags: string; id: string }
 export interface ExportPayload {
   months: string[];
   details: ExportDetail[];
@@ -28,13 +30,13 @@ export function exportData(d: Data, month: string, acctId: string): ExportPayloa
   const today = todayISO(), curMonth = today.slice(0, 7);
   const months = month === 'all' ? allMonths(d) : [month];
   const acc = (id: string) => d.accounts.find(a => a.id === id);
-  const raw = (acctId === 'all' ? myExpenses(d) : d.expenses).map(e => { const [cat, sub] = catOf(e); return { e, date: e.date, month: e.date.slice(0, 7), cat, sub }; })
+  const raw = (acctId === 'all' ? myExpenses(d) : d.expenses).map(e => ({ e, date: e.date, month: e.date.slice(0, 7), cat: catOf(e)[0] }))
     .filter(x => months.includes(x.month) && (acctId === 'all' || x.e.a === acctId));
   const catTot: Record<string, number> = {};
   raw.forEach(x => { const k = x.month + '|' + x.cat; catTot[k] = (catTot[k] || 0) + x.e.amt; });
   raw.sort((x, y) => x.month !== y.month ? (x.month < y.month ? -1 : 1) : (catTot[y.month + '|' + y.cat] - catTot[x.month + '|' + x.cat]) || x.cat.localeCompare(y.cat) || y.e.amt - x.e.amt);
   const details = raw.map((x, i) => ({
-    month: x.month, date: x.date, category: x.cat, sub: x.sub, merchant: x.e.note, amount: x.e.amt,
+    month: x.month, date: x.date, category: x.cat, group: d.pockets.find(p => p.id === x.e.p)?.name || FIXED, merchant: x.e.note, amount: x.e.amt,
     pocket: d.pockets.find(p => p.id === x.e.p)?.name || '', account: acc(x.e.a)?.name || '',
     tags: (x.e.tags || []).map(t => '#' + t).join(' '), id: 'G' + String(i + 1).padStart(3, '0')
   }));
@@ -60,7 +62,7 @@ export function exportData(d: Data, month: string, acctId: string): ExportPayloa
   const notes = [
     'Card payments are listed on the "Card payments" sheet and are not counted as spending.',
     months.includes(curMonth) ? `${monthLabel(curMonth)} is still in progress (closes ${endOfMonth}), so its totals are partial.` : null,
-    'Categories and subcategories come from what was picked when each expense was added.',
+    'Each expense has the category picked when it was added; Pocket is where the money came from (Fixed & other: no pocket).',
     'Totals on this sheet are live formulas over the Details sheet.'
   ].filter((x): x is string => !!x);
   return {
@@ -73,8 +75,8 @@ export function exportData(d: Data, month: string, acctId: string): ExportPayloa
 
 export function downloadCSV(d: ExportPayload) {
   const esc = (v: unknown) => { const s = String(v ?? ''); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const lines = ['Month,Date,Category,Subcategory,Merchant,Amount,Pocket,Account,Tags,ID',
-    ...d.details.map(x => [x.month, x.date, x.category, x.sub, x.merchant, x.amount, x.pocket, x.account, x.tags, x.id].map(esc).join(','))];
+  const lines = ['Month,Date,Pocket,Category,Merchant,Amount,Account,Tags,ID',
+    ...d.details.map(x => [x.month, x.date, x.group, x.category, x.merchant, x.amount, x.account, x.tags, x.id].map(esc).join(','))];
   const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob), el = document.createElement('a');
   el.href = url; el.download = d.filename + '.csv'; document.body.appendChild(el); el.click(); el.remove();

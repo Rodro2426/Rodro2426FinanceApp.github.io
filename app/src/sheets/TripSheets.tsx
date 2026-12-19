@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { pocketOfCat } from '../lib/pocketCats';
 import { haptic } from '../ui/haptic';
 import { useApp, setData, closeSheet, setUI, flash } from '../lib/store';
 import { RED, TEXT } from '../lib/constants';
@@ -246,7 +247,7 @@ export function TripItemSheet({ trip, id, payment }: { trip: string; id: string 
             </div>
             {log && <>
               <span style={{ fontSize: 12, fontWeight: 600, color: cat ? 'var(--color-neutral-700)' : RED }}>Category{cat ? '' : ' · required'}</span>
-              <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>{d.cats.map(k => <button key={k.name} onClick={() => setCat(k.name)} style={{ ...chip(cat === k.name), flex: 'none', height: 32, fontSize: 12 }}>{k.name}</button>)}</div>
+              <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>{d.cats.map(k => <button key={k.name} onClick={() => { setCat(k.name); setPocket(pocketOfCat(d, k.name)); }} style={{ ...chip(cat === k.name), flex: 'none', height: 32, fontSize: 12 }}>{k.name}</button>)}</div>
               <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Pocket</span>
               <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>{[{ id: '', name: 'No pocket' }, ...d.pockets].map(p => <button key={p.id} onClick={() => setPocket(p.id)} style={{ ...chip(pocket === p.id), flex: 'none', height: 32, fontSize: 12 }}>{p.name}</button>)}</div>
               <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Paid with</span>

@@ -26,7 +26,7 @@ describe('Excel workbook', () => {
     const ws = wb.Sheets.Details;
     expect(ws.A5.v).toBe('Month');
     expect(ws.F5.v).toBe('Amount');
-    expect(file('xl/tables/table2.xml')).toContain('ref="A5:J');
+    expect(file('xl/tables/table2.xml')).toContain('ref="A5:I');
   });
 
   it('hides gridlines, freezes headers and registers the brand table style', () => {

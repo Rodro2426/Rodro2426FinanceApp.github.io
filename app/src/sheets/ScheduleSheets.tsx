@@ -19,7 +19,7 @@ import { tr } from '../lib/i18n';
 
 const KIND_ITEMS: [ScheduleKind, string][] = [['Income', 'Income'], ['Bill', 'Bill'], ['Subscription', 'Subscription'], ['CardPayment', 'Card payment']];
 const PLACEHOLDER: Record<ScheduleKind, string> = { Income: 'Salary', Bill: 'Rent', Subscription: 'Netflix', CardPayment: 'Card payment' };
-const DEFAULT_CAT: Record<ScheduleKind, string> = { Income: '', Bill: 'Home', Subscription: 'Entertainment', CardPayment: '' };
+const DEFAULT_CAT: Record<ScheduleKind, string> = { Income: '', Bill: 'Utilities', Subscription: 'Subscriptions', CardPayment: '' };
 /** "Nov 15" → 15 */
 const chip = (on: boolean) => ({ background: on ? TEXT : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT });
 

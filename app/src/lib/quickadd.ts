@@ -2,6 +2,7 @@
 // which pocket (an iPhone pop-up) and drops the amount, store and card in a private inbox on the Pockets Worker. When
 // Pockets opens it collects the inbox and saves each item as a normal expense. The inbox is locked by a long random key
 // that only this person's devices know.
+import { pocketOfCat } from './pocketCats';
 import type { Data, Expense, Notif } from './types';
 import { iso } from './dates';
 import { catOf, chargeAccount, fmt } from './derive';
@@ -127,15 +128,17 @@ export function importInbox(d: Data, items: InboxItem[]): { patch: Partial<Data>
   for (const it of [...items].sort((a, b) => a.ts - b.ts)) {
     const id = `eq-${it.id}`, amt = Math.round(Number(it.amt) * 100) / 100;
     if (known.has(id) || !(amt > 0)) continue;
-    const p = d.pockets.find(x => named(x.name, it.pocket))?.id ?? '';
+    const sentP = d.pockets.find(x => named(x.name, it.pocket))?.id ?? '';
     const card = (it.card || '').trim();
     const a = d.accounts.find(x => named(x.name, it.account))?.id ?? cardAccount(d, card);
     const raw = (it.note || '').trim(), learned = raw ? d.settings.quickAdd?.names?.[storeKey(raw)] : undefined;
     if (card && cards[card] === undefined) cards[card] = a; // "" = seen, waiting to be linked
     const sent = d.cats.find(k => named(k.name, it.category));
-    const prev = (raw ? latest.find(e => same(e.note, learned ?? raw) || (!!e.store && storeKey(e.store) === storeKey(raw))) : undefined) ?? latest.find(e => e.p === p && p) ?? latest[0];
+    const prev = (raw ? latest.find(e => same(e.note, learned ?? raw) || (!!e.store && storeKey(e.store) === storeKey(raw))) : undefined) ?? latest.find(e => e.p === sentP && sentP) ?? latest[0];
     const [cat, sub] = sent ? [sent.name, ''] : prev ? catOf(prev) : [d.cats[0]?.name ?? 'Other', ''];
-    const note = learned || raw || (sub && sub !== 'General' ? sub : cat);
+    // A pocket the Shortcut names (or "No pocket") wins; without one, the money comes out of the category's pocket.
+    const p = it.pocket ? sentP : pocketOfCat(d, cat);
+    const note = learned || raw || cat;
     added.push({ id, ts: it.ts, p, a, amt, note, date: iso(new Date(it.ts)), tags: [], cat, sub, ...(raw ? { store: raw } : {}), ...(card ? { card } : {}) });
     if (a) accounts = chargeAccount(accounts, a, amt);
     known.add(id);

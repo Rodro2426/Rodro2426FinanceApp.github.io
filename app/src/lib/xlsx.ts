@@ -206,10 +206,10 @@ export function buildWorkbook(d: ExportPayload): Uint8Array {
     d.months.forEach(m => {
       const inM = det.filter(x => x.month === m), mt = inM.reduce((a, x) => a + x.amount, 0);
       const by: Record<string, number> = {};
-      inM.forEach(x => { const k = x.category + '\u0001' + x.sub; by[k] = (by[k] || 0) + x.amount; });
-      Object.entries(by).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => { const [c, s] = k.split('\u0001'); rows.push([m, c, s, v, mt ? v / mt : 0]); });
+      inM.forEach(x => { const k = x.group + '\u0001' + x.category; by[k] = (by[k] || 0) + x.amount; });
+      Object.entries(by).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => { const [c, s] = k.split('\u0001'); rows.push([m, c, s, v, mt ? v / mt : 0]); }); // c = pocket, s = category
     });
-    sb.table('ByMonth', r, 0, ['Month', 'Category', 'Subcategory', 'Spent', '% of month'], rows.length, [3], MONEY);
+    sb.table('ByMonth', r, 0, ['Month', 'Pocket', 'Category', 'Spent', '% of month'], rows.length, [3], MONEY);
     rows.forEach(([m, c, s, v, p], i) => {
       sb.row(r + 1 + i, [m, c, s], { s: S.cell });
       sb.put(r + 1 + i, 3, v, { z: MONEY, s: S.cell });
@@ -221,18 +221,18 @@ export function buildWorkbook(d: ExportPayload): Uint8Array {
   // ---------- Details ----------
   {
     const sb = sheet();
-    sb.banner('Expenses by month and category', `${d.currency} · Use the arrows on each header to sort or filter · the total follows your filter`, 10);
-    sb.table('Expenses', D0 - 2, 0, ['Month', 'Date', 'Category', 'Subcategory', 'Merchant / description', 'Amount', 'Pocket', 'Account', 'Tags', 'ID'], nD, [5], MONEY);
+    sb.banner('Expenses by month and category', `${d.currency} · Use the arrows on each header to sort or filter · the total follows your filter`, 9);
+    sb.table('Expenses', D0 - 2, 0, ['Month', 'Date', 'Pocket', 'Category', 'Merchant / description', 'Amount', 'Account', 'Tags', 'ID'], nD, [5], MONEY);
     det.forEach((x, i) => {
       const r = D0 - 1 + i;
       sb.put(r, 0, x.month, { s: S.cell });
       sb.put(r, 1, x.date, { date: true, s: S.cell });
-      sb.row(r, [x.category, x.sub, x.merchant], { c0: 2, s: S.cell });
+      sb.row(r, [x.group, x.category, x.merchant], { c0: 2, s: S.cell });
       sb.put(r, 5, x.amount, { z: MONEY, s: S.cell });
-      sb.row(r, [x.pocket, x.account, x.tags, x.id], { c0: 6, s: S.cell });
+      sb.row(r, [x.account, x.tags, x.id], { c0: 6, s: S.cell });
     });
     sb.extra.freeze = D0 - 1;
-    add(sb, [10, 12, 18, 18, 30, 15, 16, 18, 20, 8], 'Details');
+    add(sb, [10, 12, 18, 18, 30, 15, 18, 20, 8], 'Details');
   }
 
   // ---------- Card payments ----------

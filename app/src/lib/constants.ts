@@ -33,19 +33,12 @@ export const TEXT = 'var(--color-text)';
 export const LINE = 'var(--color-neutral-200)';
 export const GREEN = 'oklch(0.62 0.12 160)';
 
+/** The categories a new person starts with (they get a pocket in setup; see lib/pocketCats.ts). */
 export const CATS: Category[] = [
-  { name: 'Groceries', subs: ['Supermarket', 'Bakery', 'Liquor store'] },
-  { name: 'Food & dining', subs: ['Restaurants', 'Coffee', 'Delivery', 'Snacks'] },
-  { name: 'Transport', subs: ['Ride apps', 'Gas', 'Parking', 'Public transport'] },
-  { name: 'Entertainment', subs: ['Movies', 'Events', 'Games', 'Bars'] },
-  { name: 'Personal care', subs: ['Pharmacy', 'Beauty', 'Hair'] },
-  { name: 'Health', subs: ['Medical', 'Gym', 'Insurance'] },
-  { name: 'Home', subs: ['Rent', 'Utilities', 'Internet', 'Supplies'] },
-  { name: 'Shopping', subs: ['Clothes', 'Tech', 'Gifts'] },
-  { name: 'Education', subs: ['Courses', 'Books', 'Stationery'] },
-  { name: 'Financial', subs: ['Interest', 'Fees'] },
-  { name: 'Other', subs: ['Other'] }
-];
+  'Supermarket', 'Bakery', 'Restaurants', 'Delivery', 'Coffee', 'Ride apps', 'Gas', 'Public transport', 'Parking',
+  'Bars', 'Movies', 'Events', 'Pharmacy', 'Beauty', 'Medical', 'Gym', 'Rent', 'Utilities', 'Internet', 'Subscriptions',
+  'Supplies', 'Clothes', 'Tech', 'Gifts', 'Courses', 'Fees', 'Other'
+].map(name => ({ name, subs: [] }));
 
 /** Default category for the sample pockets. */
 export const POCKET_CAT: Record<string, [string, string]> = {
