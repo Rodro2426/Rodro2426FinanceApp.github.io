@@ -1456,6 +1456,7 @@ Erase and start the setup|Borrar y empezar la configuración
 Start over with the setup|Empezar de nuevo con la configuración
 Start over|Empezar de nuevo
 Autofill|Autocompletar
+Not in the total|Fuera del total
 Available|Disponible
 Boxes|Cajitas
 Box|Cajita
