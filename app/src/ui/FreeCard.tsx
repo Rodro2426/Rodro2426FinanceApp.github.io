@@ -137,7 +137,7 @@ const Result = ({ label, sub, amt, note }: { label: string; sub?: string; amt: n
     <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
       <span style={{ fontSize: 15, fontWeight: 700 }}>{label}</span>
       {sub && <span style={{ fontSize: 12.5, color: 'rgba(255,255,255,.85)' }}>{sub}</span>}
-      {note && <span style={{ fontSize: 12.5, fontWeight: 700, color: '#fff' }}>{note}</span>}
+      {note && <span style={{ alignSelf: 'flex-start', fontSize: 12.5, fontWeight: 700, color: '#fff', marginTop: 4, padding: '3px 9px', borderRadius: 999, background: 'rgba(255,255,255,.16)', border: `1.5px solid ${amt < 0 ? '#fff' : 'var(--meter-bad)'}` }}>{note}</span>}
     </span>
     <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{fmt(amt)}</span>
   </div>
@@ -175,7 +175,7 @@ export function FreeBreakdown({ v }: { v: FreeView }) {
     <div style={card}>
       <Group title="What you have" parts={have} today={today} line counts={haveCounts(of)} />
       <Group title="What still goes out" parts={out} today={today} counts={outCounts(of)} />
-      <Result label={over ? `Left for ${monthName(nextMonthKey(month))}` : `Free in ${monthName(month)}`} sub={freeSub(v)} amt={v.left} note={over ? `${fmt(over)} over in ${monthName(month)}` : undefined} />
+      <Result label={over ? `Left for ${monthName(nextMonthKey(month))}` : `Free in ${monthName(month)}`} sub={freeSub(v)} amt={v.left} note={over ? `${fmt(-over)} in ${monthName(month)}` : undefined} />
       {anyOff && <div style={{ marginTop: 10 }}><ResetButton /></div>}
     </div>
   );

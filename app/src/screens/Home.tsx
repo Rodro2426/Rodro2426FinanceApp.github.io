@@ -51,7 +51,7 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
   // Next month's pay switched on and this month already went over: the number is what's left for next month.
   const over = fv?.kind === 'month' ? overWithoutNext(fv) : 0;
   const fvTitle = fv?.kind === 'trip' ? 'Left for the vacation' : over ? `Left for ${monthName(nextMonthKey(c.month))}` : `Free in ${monthName(c.month)}`;
-  const fvNote = over ? `${fmt(over)} over in ${monthName(c.month)}` : undefined;
+  const fvNote = over ? `${fmt(-over)} in ${monthName(c.month)}` : undefined;
   const fvSub = fv && `of ${fmt(fv.budget)} · ${fv.daysLeft === 1 ? 'last day' : `${fv.daysLeft} days left`}`;
   const fvTodaySub = fv && `${fmt(fv.left)} left until ${shortDate(fv.to)}`;
   const fvWeek = fv && { tone: toneOf(fv.week.budget > 0 ? fv.week.left / fv.week.budget : fv.week.spent > 0 ? -1 : 1, fv.week.left), spent: fv.week.spent, budget: fv.week.budget };
@@ -421,7 +421,7 @@ function SafeHero({ title, left: leftNow, sub, alt, tour, extra, note }: { title
       <span style={{ fontSize: 52, fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1.05 }}><RollingMoney value={left} /></span>
       {alt && <span style={{ fontSize: 17, fontWeight: 700 }}>{alt}</span>}
       <span style={{ fontSize: 13.5, color: 'rgba(255,255,255,.82)' }}>{sub}</span>
-      {note && <span style={{ marginTop: 6, fontSize: 12.5, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: 'rgba(255,255,255,.16)', color: '#fff', fontVariantNumeric: 'tabular-nums' }}>{note}</span>}
+      {note && <span style={{ marginTop: 6, fontSize: 12.5, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: 'rgba(255,255,255,.16)', color: '#fff', fontVariantNumeric: 'tabular-nums', border: '1.5px solid var(--meter-bad)', }}>{note}</span>}
       {extra && <div className="band-note" style={{ alignSelf: 'stretch', textAlign: 'left' }}>{extra}</div>}
     </div>
   );
@@ -489,7 +489,7 @@ function DeskSafe({ title, left: leftNow, sub, extra, note }: { title: string; l
       <span className="dh-safe-title">{title}</span>
       <div className="dh-safe-num"><RollingMoney value={left} /></div>
       <span className="dh-safe-sub">{sub}</span>
-      {note && <span style={{ marginTop: 6, alignSelf: 'center', fontSize: 12.5, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: 'rgba(255,255,255,.16)', color: '#fff', fontVariantNumeric: 'tabular-nums' }}>{note}</span>}
+      {note && <span style={{ marginTop: 6, alignSelf: 'center', fontSize: 12.5, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: 'rgba(255,255,255,.16)', color: '#fff', fontVariantNumeric: 'tabular-nums', border: '1.5px solid var(--meter-bad)', }}>{note}</span>}
       {extra && <div className="band-note dh-safe-extra">{extra}</div>}
     </div>
   );
