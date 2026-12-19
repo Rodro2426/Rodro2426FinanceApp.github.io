@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cardCycle, cardDueLabel, payDayOf } from '../lib/cards';
 import { openTripLink } from '../lib/tripNotify';
-import { useApp, setData, flash, openSheet } from '../lib/store';
+import { useApp, setData, flash, openSheet, getData } from '../lib/store';
 import { HUES, TEXT, ink, tint } from '../lib/constants';
 import { curCode, fmt, isCOP, num, roundAmt, uid } from '../lib/derive';
 import { refreshUsdRate } from '../lib/invest';
-import { relDay, todayISO } from '../lib/dates';
+import { prevMonthKey, relDay, todayISO } from '../lib/dates';
 import { ensureTrm, fmtUsd, latestRate, trmFor } from '../lib/trm';
-import { KIND_LABEL, describeDay, ordinal } from '../lib/schedule';
+import { KIND_LABEL, applyOccurrence, approxLocal, isAsk, localAmount, askTitle, describeDay, dueDate, isIncome, ordinal, shortDue } from '../lib/schedule';
+import { MoneyInput } from '../ui/MoneyInput';
 import { DEFAULT_BEFORE, DEFAULT_DAY, notifyTime } from '../lib/reminders';
 import type { Bill, NotifKind, ScheduleKind } from '../lib/types';
-import { BillBadge, FieldLabel, GhostDanger, Segmented, SmallAmount, Toggle, textInput } from '../ui/bits';
+import { BillBadge, PrimaryBtn, FieldLabel, GhostDanger, Segmented, SmallAmount, Toggle, textInput } from '../ui/bits';
 import { pickPhoto } from '../lib/photo';
 import { makeBackup } from '../lib/backup';
 import { SheetFrame, useHosted, useSheetClose } from './Sheet';
@@ -42,6 +43,8 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
   const [dueDay, setDueDay] = useState(base?.dueDay ?? day ?? 1);
   const [acct, setAcct] = useState(base?.acct ?? (d.accounts.find(a => a.type === 'bank') || d.accounts[0])?.id ?? '');
   const [auto, setAuto] = useState(base ? !!base.auto : true);
+  // Not automatic: ask on the day (a yes moves the money) or only remind.
+  const [ask, setAsk] = useState(base ? !!base.ask : true);
   const [others, setOthers] = useState(!!base?.notMine);
   const [pocket, setPocket] = useState(base?.pocket ?? '');
   const [cat, setCat] = useState(base?.cat ?? seed?.cat ?? DEFAULT_CAT[base?.kind ?? kind0 ?? 'Bill']);
@@ -83,10 +86,10 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
     const restart = !base || (auto && (!base.auto || base.acct !== acct || base.toCard !== toCard));
     const subs = d.cats.find(c => c.name === cat)?.subs || [];
     const patch: Partial<Bill> = cardPay ? {
-      name: `${card!.name} payment`, hue: card!.hue, kind, amt: payMode === 'fixed' ? roundAmt(v) : 0, currency: undefined, dueDay, photo: card!.photo ?? null, acct, toCard, payMode, auto,
+      name: `${card!.name} payment`, hue: card!.hue, kind, amt: payMode === 'fixed' ? roundAmt(v) : 0, currency: undefined, dueDay, photo: card!.photo ?? null, acct, toCard, payMode, auto, ask: !auto && ask ? true : undefined,
       pocket: undefined, cat: undefined, sub: undefined, start: restart ? today : base?.start
     } : {
-      name: name.trim(), kind, amt: base?.salary ? base.amt : usd ? Math.round(v * 100) / 100 : roundAmt(v), currency: usd ? 'USD' : undefined, dueDay, photo, acct: acctOk && !notMineOn ? acct : undefined, auto: auto && acctOk && !notMineOn, notMine: notMineOn || undefined,
+      name: name.trim(), kind, amt: base?.salary ? base.amt : usd ? Math.round(v * 100) / 100 : roundAmt(v), currency: usd ? 'USD' : undefined, dueDay, photo, acct: acctOk && !notMineOn ? acct : undefined, auto: auto && acctOk && !notMineOn, ask: !auto && ask && acctOk && !notMineOn ? true : undefined, notMine: notMineOn || undefined,
       pocket: income || notMineOn ? undefined : pocket || undefined, cat: income ? undefined : cat, sub: income ? undefined : base && base.cat === cat ? base.sub : (seed?.cat === cat && seed.sub) || subs[0] || '',
       start: restart ? today : base?.start
     };
@@ -114,7 +117,7 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
   // Option B: the item as it will look on top, then a row per setting that opens right where it is.
   const amtText = cardPay ? (payMode === 'full' ? 'Minimum payment' : fmt(v)) : usd ? fmtUsd(v) : fmt(v);
   const howText = notMineOn ? 'Someone else pays it · just a reminder'
-    : auto && acctName ? (income ? `Arrives on its own in ${acctName}` : `Paid automatically from ${acctName}`) : "Just remind me, I'll tick it off myself";
+    : auto && acctName ? (income ? `Arrives on its own in ${acctName}` : `Paid automatically from ${acctName}`) : ask && acctName ? 'Asks me on the day' : "Just remind me, I'll tick it off myself";
   const notifText = before && onDay ? 'The day before and on the day' : before ? 'The day before' : onDay ? 'On the day' : 'Off';
   const group: CSSProperties = { marginTop: 12, background: 'var(--surface)', borderRadius: 24, overflow: 'hidden' };
   const sep = <div style={{ height: 1, background: 'var(--color-neutral-200)', margin: '0 14px' }} />;
@@ -229,8 +232,11 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
             </div>)}
             {sep}
             {toggleLine(income ? 'Add to my balance automatically' : 'Pay automatically',
-              auto && acctName ? (cardPay ? `${payMode === 'full' ? 'Minimum payment' : fmt(v)} from ${acctName} to ${card?.name || 'the card'} on the ${ordinal(dueDay)}` : `${income ? '+' : '−'}${usd ? fmtUsd(v) + ' in pesos' : fmt(v)} ${income ? 'into' : 'from'} ${acctName} on the ${ordinal(dueDay)}`) : "Just remind me, I'll tick it off myself",
+              auto && acctName ? (cardPay ? `${payMode === 'full' ? 'Minimum payment' : fmt(v)} from ${acctName} to ${card?.name || 'the card'} on the ${ordinal(dueDay)}` : `${income ? '+' : '−'}${usd ? fmtUsd(v) + ' in pesos' : fmt(v)} ${income ? 'into' : 'from'} ${acctName} on the ${ordinal(dueDay)}`) : ask && acctName ? 'Asks me on the day' : "Just remind me, I'll tick it off myself",
               auto, setAuto)}
+            {!auto && acctName && <>{sep}{toggleLine(income ? 'Ask me if it arrived' : 'Ask me if I paid',
+              ask ? (income ? `On the day, a notification asks. Say yes and it's added to ${acctName}; you can change the amount.` : `On the day, a notification asks. Say yes and it comes out of ${acctName}; you can change the amount.`) : "Just remind me, I'll tick it off myself",
+              ask, setAsk)}</>}
           </>}
         </div>
 
@@ -318,7 +324,7 @@ export function NotificationsSheet() {
         )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {list.map(n => (
-            <div key={n.id} onClick={n.kind === 'reminder' ? () => { dismiss(n.id); openSheet({ name: 'add' }); } : n.card ? () => openSheet({ name: 'cardLink', card: n.card! }) : n.txn ? () => { dismiss(n.id); openSheet({ name: 'txn', kind: 'expense', id: n.txn!, back: { name: 'notifications' } }); } : n.link ? () => { dismiss(n.id); openTripLink(n.link!); } : undefined} style={{ background: 'var(--surface)', borderRadius: 24, padding: '12px 10px 12px 14px', display: 'flex', alignItems: 'flex-start', gap: 12, cursor: n.link ? 'pointer' : 'default' }}>
+            <div key={n.id} onClick={n.kind === 'reminder' ? () => { dismiss(n.id); openSheet({ name: 'add' }); } : n.card ? () => openSheet({ name: 'cardLink', card: n.card! }) : n.bill ? () => openSheet({ name: 'billAsk', id: n.bill! }) : n.txn ? () => { dismiss(n.id); openSheet({ name: 'txn', kind: 'expense', id: n.txn!, back: { name: 'notifications' } }); } : n.link ? () => { dismiss(n.id); openTripLink(n.link!); } : undefined} style={{ background: 'var(--surface)', borderRadius: 24, padding: '12px 10px 12px 14px', display: 'flex', alignItems: 'flex-start', gap: 12, cursor: n.link ? 'pointer' : 'default' }}>
               <div style={{ width: 38, height: 38, borderRadius: 999, background: NOTIF_TONE[n.kind].bg, color: NOTIF_TONE[n.kind].fg, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><NotifIcon kind={n.kind} /></div>
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{n.title}</span>
@@ -337,6 +343,47 @@ export function NotificationsSheet() {
             </div>
           )}
         </div>
+      </div>
+    </SheetFrame>
+  );
+}
+
+/* ---------------- "Did you pay it?": a scheduled item that asks on its day ---------------- */
+export function BillAskSheet({ id, month }: { id: string; month?: string }) {
+  const { data: d } = useApp();
+  const close = useSheetClose();
+  const b = d.bills.find(x => x.id === id);
+  const today = todayISO();
+  // The time it's asking about: this month's, or last month's if this month's day hasn't come yet.
+  const m0 = today.slice(0, 7), m = month ?? (b && dueDate(b, m0) > today ? prevMonthKey(m0) : m0);
+  // Booked on its own day (a salary's share and a dollar item's TRM are that month's), or today if that's earlier.
+  const day = b && dueDate(b, m) < today ? dueDate(b, m) : today;
+  const [first] = useState(() => (b ? String(roundAmt(localAmount(d, b, day)?.amt ?? approxLocal(d, b))) : ''));
+  const [amt, setAmt] = useState(first);
+  if (!b) return <SheetFrame title="Scheduled"><span style={{ fontSize: 14, color: 'var(--color-neutral-700)' }}>This item was deleted.</span></SheetFrame>;
+  const income = isIncome(b), acctName = d.accounts.find(a => a.id === b.acct)?.name ?? 'your account';
+  const done = b.paidMonths.includes(m), skipped = false; // a month undone from the Calendar is skipped, but can be paid again
+  const answer = (yes: boolean) => {
+    const x = getData(), cur = x.bills.find(y => y.id === id);
+    if (!cur) return close();
+    setData({ ...(yes ? applyOccurrence(x, cur, m, day, amt === first ? undefined : num(amt)) : {}), notifications: x.notifications.map(n => (n.bill === id ? { ...n, read: true, dismissed: yes || n.dismissed } : n)) });
+    const moved = isAsk(cur, x);
+    flash(yes && !moved ? `${b.name} marked as paid` : yes ? (income ? `${fmt(num(amt))} added to ${acctName}` : `${b.name} paid · −${fmt(num(amt))} from ${acctName}`) : 'Okay, it stays pending');
+    close();
+  };
+  return (
+    <SheetFrame title={askTitle(b, d)}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {done || skipped ? <span style={{ fontSize: 15, lineHeight: 1.4 }}>{done ? (income ? 'Already marked as received this month.' : 'Already marked as paid this month.') : 'This month was skipped.'}</span> : <>
+          <span style={{ fontSize: 14, color: 'var(--color-neutral-700)', margin: '0 4px' }}>{`${shortDue(b, m)} · ${income ? `Goes into ${acctName}` : `Comes out of ${acctName}`}`}</span>
+          <div style={{ background: 'var(--surface)', borderRadius: 22, padding: '14px 18px' }}>
+            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-neutral-700)' }}>{income ? 'Amount received' : 'Amount paid'}</span>
+            <MoneyInput value={amt} onChange={setAmt} ariaLabel={income ? 'Amount received' : 'Amount paid'} style={{ fontSize: 34, fontWeight: 800, width: '100%', border: 0, background: 'transparent', color: TEXT, padding: 0 }} />
+            <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>Different this month? Change it here. Next month goes back to the usual amount.</span>
+          </div>
+          <PrimaryBtn onClick={() => answer(true)} disabled={!(num(amt) > 0)} haptic>{income ? 'Yes, it arrived' : 'Yes, I paid it'}</PrimaryBtn>
+          <button onClick={() => answer(false)} style={{ height: 50, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Not yet</button>
+        </>}
       </div>
     </SheetFrame>
   );

@@ -4,7 +4,7 @@ import { cardCycle } from './cards';
 import { tr } from './i18n';
 import type { Bill, Data } from './types';
 import { addDays, monthKey, todayISO } from './dates';
-import { backupDue, billAmount, dueDate, isAuto, isCardPay, isIncome, notMine } from './schedule';
+import { askTitle, backupDue, billAmount, dueDate, isAsk, isAuto, isCardPay, isIncome, notMine } from './schedule';
 import { fmt } from './derive';
 import { customLockReminders } from './customReminders';
 
@@ -57,7 +57,9 @@ export function upcomingReminders(d: Data, today = todayISO(), days = 35): Remin
         : notMine(b) ? { title: `${b.name} is due today`, body: `${billAmount(b, m)}, paid by someone else.` }
         : auto ? { title: `${b.name} is charged today`, body: `−${billAmount(b, m)} from ${acct(b.acct)}.` }
         : { title: `${b.name} is due today`, body: `${billAmount(b, m)}. Remember to pay it.` };
-      out.push({ at: when, ...r, url: '#calendar', tag: `day:${b.id}:${day}` });
+      // An item that asks: the notification opens "Did you pay it?" (a web app's notification can't carry buttons).
+      if (isAsk(b, d)) out.push({ at: when, title: askTitle(b, d), body: `${billAmount(b, m)}. Tap to mark it paid or not.`, url: `#bill:${b.id}`, tag: `day:${b.id}:${day}` });
+      else out.push({ at: when, ...r, url: '#calendar', tag: `day:${b.id}:${day}` });
     }
     for (const a of d.accounts) {
       if (eight < now || a.type !== 'card' || a.bal <= 0) continue;

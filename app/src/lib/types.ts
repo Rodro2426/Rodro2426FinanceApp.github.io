@@ -37,7 +37,7 @@ export type ScheduleKind = 'Income' | 'Bill' | 'Subscription' | 'CardPayment';
  */
 export interface Bill {
   id: string; name: string; kind: ScheduleKind; amt: number; dueDay: number; hue: number; paidMonths: string[];
-  acct?: string; auto?: boolean; start?: string; pocket?: string; cat?: string; sub?: string; skipMonths?: string[]; photo?: string | null;
+  acct?: string; auto?: boolean; /** Not automatic: on the day Pockets asks if it was paid (or arrived); a yes moves the amount, which can be changed. */ ask?: boolean; start?: string; pocket?: string; cat?: string; sub?: string; skipMonths?: string[]; photo?: string | null;
   /** The salary: its amount comes from the monthly income in Budget (lib/salary.ts). */
   salary?: boolean;
   /** 'USD' = amount is in dollars and is converted with that day's TRM. */
@@ -55,7 +55,7 @@ export type NotifKind = 'bill' | 'income' | 'budget' | 'card' | 'backup' | 'trip
 /** Your own reminder (lib/customReminders.ts). `time` is "HH:MM"; `days` are weekdays, 0 = Monday … 6 = Sunday. */
 export interface CustomReminder { id: string; title: string; body: string; time: string; days: number[]; on: boolean }
 /** `id` is a stable key, so the same event never notifies twice. */
-export interface Notif { id: string; date: string; ts: number; kind: NotifKind; title: string; body: string; read: boolean; dismissed: boolean; bannered: boolean; /** Trip or direct-message activity: tapping opens the chat, the expense or the conversation (dm = friend's id). */ link?: { trip?: string; chat?: boolean; item?: string; dm?: string; /** A friend request: opens Friends & trips. */ friends?: boolean }; /** An Apple Pay purchase to check: tapping opens that expense to edit it. */ txn?: string; /** A Wallet card Pockets doesn't know yet: tapping asks which account it is. */ card?: string }
+export interface Notif { id: string; date: string; ts: number; kind: NotifKind; title: string; body: string; read: boolean; dismissed: boolean; bannered: boolean; /** Trip or direct-message activity: tapping opens the chat, the expense or the conversation (dm = friend's id). */ link?: { trip?: string; chat?: boolean; item?: string; dm?: string; /** A friend request: opens Friends & trips. */ friends?: boolean }; /** An Apple Pay purchase to check: tapping opens that expense to edit it. */ txn?: string; /** A scheduled item that asks on its day: tapping asks if it was paid. */ bill?: string; /** A Wallet card Pockets doesn't know yet: tapping asks which account it is. */ card?: string }
 export interface Goal { id: string; name: string; saved: number; target: number; months: number; hue: number }
 /**
  * An expense category. Categories live inside a pocket (`pocket`: its id; '' = "Fixed & other", which has no budget;
@@ -195,6 +195,7 @@ export type Sheet =
   | { name: 'search'; tag?: string | null; cat?: string | null }
   | { name: 'tags' }
   | { name: 'sort' }
+  | { name: 'billAsk'; id: string; /** The month it's about; missing = the latest one whose day has come. */ month?: string }
   | { name: 'add'; pocket?: string; mode?: 'expense' | 'income'; /** Starts on this day instead of today. */ date?: string }
   | { name: 'pocket'; id: string; view?: PocketView }
   | { name: 'saved'; id: string }
