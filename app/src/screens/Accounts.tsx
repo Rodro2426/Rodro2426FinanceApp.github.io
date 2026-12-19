@@ -1,6 +1,6 @@
 import { boxesOf, isInnerBox } from '../lib/boxes';
 import { ScreenBand } from '../ui/ScreenBand';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { useLongPress } from '../ui/longPress';
 import { glyph } from '../ui/PocketIcons';
@@ -276,22 +276,32 @@ function GroupCard({ g }: { g: AssetGroup }) {
  * A tap on the strips spreads every card out; a tap on one then brings it to the front and closes the stack.
  * Closed, a tap on the front card opens it.
  */
-const PEEK = 66, SPREAD = 150;
+const PEEK = 66, SPREAD = 150, EASE = 'cubic-bezier(.32,.72,0,1)';
 function WalletStack({ ids, render }: { ids: string[]; render: (id: string, tap?: () => void) => ReactNode }) {
-  const [pick, setPick] = useState<string | null>(null);
+  const { data: d } = useApp();
   const [open, setOpen] = useState(false);
-  const front = pick && ids.includes(pick) ? pick : ids[0];
+  // While a card changes place the heights jump to their end and each card glides there instead (see bring).
+  const [glide, setGlide] = useState(false);
+  const refs = useRef(new Map<string, HTMLDivElement>());
+  const saved = d.settings.walletFront, front = saved && ids.includes(saved) ? saved : ids[0];
   if (ids.length < 2) return <>{ids.map(id => render(id))}</>;
   const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const keep = (id: string) => setData(x => ({ settings: { ...x.settings, walletFront: id } }));
+  // Like Wallet: note where every card is, put them in their new places at once, then slide each from where it was.
   const bring = (id: string) => {
-    const go = () => flushSync(() => { setPick(id); setOpen(false); });
-    const vt = (document as Document & { startViewTransition?: (f: () => void) => unknown }).startViewTransition;
-    if (vt && !still()) vt.call(document, go); else go();
+    if (still()) { keep(id); setOpen(false); return; }
+    const before = new Map([...refs.current].map(([k, el]) => [k, el.getBoundingClientRect().top]));
+    flushSync(() => { setGlide(true); keep(id); setOpen(false); });
+    refs.current.forEach((el, k) => {
+      const dy = (before.get(k) ?? 0) - el.getBoundingClientRect().top;
+      if (Math.abs(dy) > 0.5) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 560, easing: EASE });
+    });
+    requestAnimationFrame(() => setGlide(false));
   };
   return <div style={{ display: 'flex', flexDirection: 'column' }}>
     {[...ids.filter(id => id !== front), front].map((id, i, all) => {
       const back = i < all.length - 1;
-      return <div key={id} style={{ position: 'relative', height: back ? (open ? SPREAD : PEEK) : undefined, transition: still() ? undefined : 'height .38s cubic-bezier(.2,.8,.2,1)', zIndex: i, viewTransitionName: `wallet-${id.replace(/[^\w-]/g, '')}`, borderRadius: 18, boxShadow: i ? '0 -4px 14px rgba(10,14,30,.14)' : undefined } as CSSProperties}>
+      return <div key={id} ref={el => { if (el) refs.current.set(id, el); else refs.current.delete(id); }} style={{ position: 'relative', height: back ? (open ? SPREAD : PEEK) : undefined, transition: still() || glide ? undefined : `height .5s ${EASE}`, zIndex: i, borderRadius: 18, boxShadow: i ? '0 -4px 14px rgba(10,14,30,.14)' : undefined } as CSSProperties}>
         {render(id, back ? (open ? () => bring(id) : () => setOpen(true)) : open ? () => setOpen(false) : undefined)}
       </div>;
     })}
