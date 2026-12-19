@@ -29,7 +29,7 @@ describe('arrange: optional blocks (Home catalog)', () => {
 });
 
 describe('block store', async () => {
-  const { CATALOG, idOn, isShown, foreignBlocks } = await import('./blockCatalog');
+  const { CATALOG, STARTS_OFF, idOn, isShown, foreignBlocks } = await import('./blockCatalog');
   const e = (src: string, id: string) => CATALOG.find(x => x.src === src && x.id === id)!;
   const d = (layouts?: Record<string, { order: string[]; hidden: string[] }>) => ({ settings: { layouts } }) as never;
   it('uses a block’s own id on its screen, Home’s box for a twin, and from:… elsewhere', () => {
@@ -48,6 +48,12 @@ describe('block store', async () => {
     expect(isShown(d(), 'budget', 'income')).toBe(true);
     expect(isShown(d(), 'budget', 'from:social:totals')).toBe(false);
     expect(isShown(d(), 'home', 'pace')).toBe(false);
+    // Blocks that start in the store: off on a fresh screen, still on for someone who had arranged it.
+    expect(isShown(d(), 'insights', 'notes')).toBe(false);
+    for (const [s, ids] of Object.entries(STARTS_OFF)) for (const id of ids!) expect(CATALOG.some(e => e.src === s && e.id === id), `${s}:${id} in the store`).toBe(true);
+    expect(isShown(d(), 'insights', 'when')).toBe(true);
+    expect(isShown(d(), 'accounts', 'investments')).toBe(true);
+    expect(isShown(d({ insights: { order: ['where', 'notes'], hidden: [] } }), 'insights', 'notes')).toBe(true);
     expect(isShown(d({ budget: { order: ['from:social:totals'], hidden: [] } }), 'budget', 'from:social:totals')).toBe(true);
     expect(isShown(d({ budget: { order: ['income'], hidden: ['income'] } }), 'budget', 'income')).toBe(false);
   });
