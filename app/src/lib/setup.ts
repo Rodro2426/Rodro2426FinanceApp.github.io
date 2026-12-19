@@ -65,7 +65,7 @@ export function suggestPockets(income: number): PocketPick[] {
 
 export interface BillPick { key: string; name: string; kind: Bill['kind']; cat: string; sub: string; on: boolean; amt: number; day: number }
 /** Setup's fixed-bill ideas, shown in groups: home, services, subscriptions and others. */
-export type BillGroup = 'home' | 'services' | 'subs' | 'other';
+export type BillGroup = 'home' | 'services' | 'subs' | 'other' | 'year';
 export const BILLS: (Omit<BillPick, 'on' | 'amt' | 'day'> & { group: BillGroup; icon: string })[] = [
   { key: 'Rent', icon: 'pk:home', name: 'Rent', kind: 'Bill', cat: 'Rent', sub: '', group: 'home' },
   { key: 'Electricity', icon: 'pk:receipt', name: 'Electricity', kind: 'Bill', cat: 'Utilities', sub: '', group: 'services' },
@@ -83,7 +83,12 @@ export const BILLS: (Omit<BillPick, 'on' | 'amt' | 'day'> & { group: BillGroup; 
   { key: 'Gym', icon: 'pk:gym', name: 'Gym', kind: 'Subscription', cat: 'Gym', sub: '', group: 'other' },
   { key: 'Health plan', icon: 'pk:pill', name: 'Health plan', kind: 'Bill', cat: 'Medical', sub: '', group: 'other' },
   { key: 'Insurance', icon: 'pk:pill', name: 'Insurance', kind: 'Bill', cat: 'Insurance', sub: '', group: 'other' },
-  { key: 'School or university', icon: 'pk:book', name: 'School or university', kind: 'Bill', cat: 'Courses', sub: '', group: 'other' }
+  { key: 'School or university', icon: 'pk:book', name: 'School or university', kind: 'Bill', cat: 'Courses', sub: '', group: 'other' },
+  // Planning the whole year: things that fall once or twice a year.
+  { key: 'Property tax', icon: 'pk:home', name: 'Property tax', kind: 'Bill', cat: 'Taxes', sub: '', group: 'year' },
+  { key: 'SOAT', icon: 'pk:car', name: 'SOAT', kind: 'Bill', cat: 'Insurance', sub: '', group: 'year' },
+  { key: 'Vehicle tax', icon: 'pk:car', name: 'Vehicle tax', kind: 'Bill', cat: 'Taxes', sub: '', group: 'year' },
+  { key: 'Vehicle inspection', icon: 'pk:car', name: 'Vehicle inspection', kind: 'Bill', cat: 'Fees', sub: '', group: 'year' }
 ];
 
 /** What's left of the monthly income after the pockets and the bills: shown live while choosing. Negative = over. */

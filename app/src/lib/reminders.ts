@@ -4,7 +4,7 @@ import { cardCycle } from './cards';
 import { tr } from './i18n';
 import type { Bill, Data } from './types';
 import { addDays, monthKey, todayISO } from './dates';
-import { askTitle, backupDue, billAmount, dueDate, isAsk, isAuto, isCardPay, isIncome, notMine } from './schedule';
+import { askTitle, backupDue, billAmount, dueDate, handledIn, isAsk, isAuto, isCardPay, isIncome, notMine } from './schedule';
 import { fmt } from './derive';
 import { customLockReminders } from './customReminders';
 
@@ -29,7 +29,7 @@ export function upcomingReminders(d: Data, today = todayISO(), days = 35): Remin
     for (const b of d.bills) {
       const t = notifyTime(b, 'before'), when = t ? atTime(addDays(due, -1), t) : 0;
       if (!t || when < now) continue;
-      if (dueDate(b, m) !== due || b.paidMonths.includes(m) || (b.skipMonths || []).includes(m) || (b.start && due < b.start)) continue;
+      if (dueDate(b, m) !== due || handledIn(b, m) || (b.start && due < b.start)) continue;
       const auto = isAuto(b, d);
       const r = isCardPay(b) ? { title: `${acct(b.toCard)} payment tomorrow`, body: b.payMode === 'fixed' ? `${fmt(b.amt)} from ${acct(b.acct)}.` : `The minimum payment, from ${acct(b.acct)}.` }
         : isIncome(b) ? { title: `${b.name} arrives tomorrow`, body: `+${billAmount(b, m)}${auto ? ` to ${acct(b.acct)}` : ''}.` }
@@ -50,7 +50,7 @@ export function upcomingReminders(d: Data, today = todayISO(), days = 35): Remin
     for (const b of d.bills) {
       const t = notifyTime(b, 'day'), when = t ? atTime(day, t) : 0;
       if (!t || when < now) continue;
-      if (dueDate(b, m) !== day || b.paidMonths.includes(m) || (b.skipMonths || []).includes(m) || (b.start && day < b.start)) continue;
+      if (dueDate(b, m) !== day || handledIn(b, m) || (b.start && day < b.start)) continue;
       const auto = isAuto(b, d);
       const r = isCardPay(b) ? { title: `${acct(b.toCard)} payment is today`, body: b.payMode === 'fixed' ? `${fmt(b.amt)}${auto ? ` from ${acct(b.acct)}` : '. Remember to pay it'}.` : `The minimum payment${auto ? `, from ${acct(b.acct)}` : '. Remember to pay it'}.` }
         : isIncome(b) ? { title: `💰 ${b.name} arrives today`, body: `+${billAmount(b, m)}${b.acct ? ` to ${acct(b.acct)}` : ''}.` }

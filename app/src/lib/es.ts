@@ -2,6 +2,40 @@
 // Texts with changing parts ({0}, {1}…) are in ES_PATTERNS. Brand, bank and store names stay as they are.
 export const ES_WORDS = `
 Fixed & other|Fijos y otros
+How do you like to plan?|¿Cómo prefieres planear?
+Both use the same pockets. Only how you set up your bills changes.|Los dos usan los mismos bolsillos. Solo cambia cómo organizas tus cuentas por pagar.
+Say what you earn each month and share it into pockets. The same every month.|Di cuánto ganas cada mes y repártelo en bolsillos. Igual todos los meses.
+The whole year|Todo el año
+Plan the 12 months at once: the property tax in February, the SOAT in its month, bonuses in June and December. Each month knows what it has.|Planea los 12 meses de una vez: el predial en febrero, el SOAT en su mes, las primas en junio y diciembre. Cada mes sabe con qué cuenta.
+Your year|Tu año
+Your year, month by month|Tu año, mes a mes
+Add what comes in and what goes out, and in which months.|Agrega lo que entra y lo que sale, y en qué meses.
+In this year|Entra en el año
+Out this year|Sale en el año
+What goes out|Lo que sale
++ Add income, like a bonus (prima)|+ Agregar ingreso, como una prima
+Once a year|Una vez al año
+Changes every month · in the year|Cambia cada mes · en el año
+Changes every month|Cambia cada mes
+Some months|Algunos meses
+Changes|Cambia
+When it falls|¿Cuándo cae?
+It happens every month on its day.|Pasa cada mes en su día.
+Pick the months it falls in, like the predial in February or the SOAT in its month.|Elige los meses en que cae, como el predial en febrero o el SOAT en su mes.
+Type what it costs each month. Leave a month empty if it doesn't happen that month.|Escribe cuánto cuesta cada mes. Deja un mes vacío si ese mes no pasa.
+Save for this|Ahorrar para esto
+Turn on to set aside a little every month instead of paying it all at once.|Actívalo para apartar un poquito cada mes en vez de pagarlo todo de una vez.
+Nothing planned or spent this month yet.|Aún no hay nada planeado ni gastado este mes.
+Next 12 months|Próximos 12 meses
+Not saving for it|Sin ahorro
+Past months: what happened|Meses pasados: lo que pasó
+Red: more than planned|Rojo: más de lo planeado
+Grey: the plan, not here yet|Gris: el plan, aún no llega
+Property tax|Impuesto predial
+SOAT|SOAT
+Vehicle tax|Impuesto vehicular
+Vehicle inspection|Revisión técnico-mecánica
+Taxes|Impuestos
 Scheduled bills and things that come out of no pocket.|Cuentas programadas y cosas que no salen de ningún bolsillo.
 Not part of what's safe to spend|No cuenta en lo que puedes gastar
 Comes out of|Sale de
@@ -2951,6 +2985,13 @@ This deletes your account, your cloud copy, your friends list, your messages and
 
 export const ES_PATTERNS = `
 Left for {0}|Queda para {0}
+Only in {0}|Solo en {0}
+{0} spent so far · the months ahead go by your plan|{0} gastados hasta ahora · los meses que vienen van según tu plan
+{0} planned|{0} planeados
+plan {0}|plan {0}
+{0} saved|{0} ahorrados
+Sets aside {0} every month in a goal, so the months it falls in are already covered.|Aparta {0} cada mes en una meta, así los meses en que cae ya quedan cubiertos.
+Saving for {0}|Ahorrando para {0}
 Did you pay {0}?|¿Pagaste {0}?
 Did {0} arrive?|¿Llegó {0}?
 {0}. Tap to answer. You can change the amount.|{0}. Toca para responder. Puedes cambiar el monto.
@@ -3846,6 +3887,7 @@ Month {0}: {1}|Mes {0}: {1}
 in {0}|en {0}
 All {0}|Todo {0}
 {0} of {1}|{0} de {1}
+{0} and {1}|{0} y {1}
 {0} account{1}|{0} cuenta{1}
 {0} pocket{1}|{0} bolsillo{1}
 {0} expense{1}|{0} gasto{1}

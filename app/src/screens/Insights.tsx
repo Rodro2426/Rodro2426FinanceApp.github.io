@@ -1,5 +1,5 @@
 import { ScreenBand } from '../ui/ScreenBand';
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Blocks, type Block } from '../ui/Blocks';
 import { useApp, openSheet, setUI } from '../lib/store';
 import { HUES, LINE, RED, ink, mid, tint } from '../lib/constants';
@@ -15,6 +15,8 @@ import { Columns, Donut, VIZ, compactNum } from '../ui/charts';
 import * as I from '../ui/icons';
 import { REPORTS, ReportIcon } from './Reports';
 import { DaySummary } from '../ui/DaySummary';
+import { useDesk } from '../ui/Desk';
+import { comingUp, leftForYear, yearMonths, yearTable, type Group } from '../lib/yearPlan';
 
 type Mode = 'week' | 'month' | 'year';
 const MODE_KEY = 'pockets-insights-mode';
@@ -34,6 +36,8 @@ export default function Insights({ only }: { only?: string }) {
   const { data: d } = useApp();
   const c = ctxOf(d);
   const [mode, setModeRaw] = useState<Mode>(readMode);
+  const desk = useDesk();
+  const [sel, setSel] = useState(c.month);
   const setMode = (m: Mode) => { setModeRaw(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* private mode */ } };
   const all = allStats(d, c);
   const monthExp = monthExpenses(d, c);
@@ -142,7 +146,7 @@ export default function Insights({ only }: { only?: string }) {
         <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Insights</span>
         <span style={{ fontSize: 13 }}>{mode === 'week' ? `${fmtDay(c.weekStart, { day: 'numeric', month: 'short' })} – ${fmtDay(c.weekEnd, { day: 'numeric', month: 'short' })}` : mode === 'year' ? c.today.slice(0, 4) : monthName(c.month)}</span>
       </div>
-      <Hero d={d} c={c} mode={mode} setMode={setMode} />
+      <Hero d={d} c={c} mode={mode} setMode={setMode} sel={sel} setSel={setSel} />
       {mode === 'month' && <Blocks page="insights" title="Insights" blocks={blocks} />}
       {mode === 'week' && <>
         {pick('hubs')}
@@ -152,7 +156,8 @@ export default function Insights({ only }: { only?: string }) {
       </>}
       {mode === 'year' && <>
         {pick('hubs')}
-        <YearMonths d={d} c={c} />
+        {desk ? <YearTable d={d} c={c} /> : <YearMonth d={d} c={c} month={sel} />}
+        <ComingUp d={d} c={c} />
         <YearCats d={d} c={c} />
       </>}
     </div>
@@ -160,14 +165,14 @@ export default function Insights({ only }: { only?: string }) {
 }
 
 /* ---------------- The hero on the band: the number and its chart ---------------- */
-function Hero({ d, c, mode, setMode }: { d: Data; c: Ctx; mode: Mode; setMode: (m: Mode) => void }) {
+function Hero({ d, c, mode, setMode, sel, setSel }: { d: Data; c: Ctx; mode: Mode; setMode: (m: Mode) => void; sel: string; setSel: (m: string) => void }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, color: '#fff' }}>
       <div className="hero-seg" role="tablist" aria-label="Insights period" style={{ alignSelf: 'flex-start' }}>
         {(['week', 'month', 'year'] as const).map((k, i) => <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{['Week', 'Month', 'Year'][i]}</button>)}
       </div>
       <div className="band-glass" style={{ cursor: 'default', padding: '16px 16px 12px', gap: 6 }}>
-        {mode === 'month' ? <MonthHero d={d} c={c} /> : mode === 'week' ? <WeekHero d={d} c={c} /> : <YearHero d={d} c={c} />}
+        {mode === 'month' ? <MonthHero d={d} c={c} /> : mode === 'week' ? <WeekHero d={d} c={c} /> : <YearHero d={d} c={c} sel={sel} setSel={setSel} />}
       </div>
     </div>
   );
@@ -236,21 +241,25 @@ function WeekHero({ d, c }: { d: Data; c: Ctx }) {
   </>;
 }
 
-function YearHero({ d, c }: { d: Data; c: Ctx }) {
-  const y = c.today.slice(0, 4), months = Array.from({ length: Number(c.month.slice(5)) }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`);
-  const flow = cashflow(d, months), spent = flow.reduce((a, m) => a + m.expenses, 0), inc = flow.reduce((a, m) => a + m.income, 0);
-  const max = Math.max(1, ...flow.map(m => m.expenses)), H = 110;
+function YearHero({ d, c, sel, setSel }: { d: Data; c: Ctx; sel: string; setSel: (m: string) => void }) {
+  const y = c.today.slice(0, 4), ms = yearMonths(d, y, c.today), left = leftForYear(ms);
+  const spent = ms.filter(m => m.past || m.now).reduce((a, m) => a + m.outReal, 0);
+  const val = (m: typeof ms[number]) => (m.past || m.now ? m.outReal : m.outPlan);
+  const max = Math.max(1, ...ms.map(m => Math.max(val(m), m.outPlan))), H = 104;
   return <>
-    <span style={dim}>{`Spent in ${y}`}</span>
-    {big(spent)}
-    {inc > 0 && chip(inc >= spent ? `${fmt(inc - spent)} more came in than went out` : `${fmt(spent - inc)} more went out than came in`, inc >= spent)}
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.max(6, months.length)}, minmax(0,1fr))`, gap: 6, alignItems: 'end', height: H + 20, marginTop: 10 }}>
-      {flow.map((m, i) => (
-        <div key={m.month} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-          <div title={fmt(m.expenses)} style={{ width: '100%', height: Math.max(3, H * m.expenses / max), borderRadius: 6, background: i === flow.length - 1 ? '#fff' : m.expenses > m.income && m.income > 0 ? '#ffb4a2' : 'rgba(255,255,255,.6)' }} />
-          <span style={{ fontSize: 10 }}>{fmtDay(m.month + '-15', { month: 'narrow' })}</span>
-        </div>
-      ))}
+    <span style={dim}>{`Left for ${y}`}</span>
+    <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.05 }}>{fmt(left)}</span>
+    <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)' }}>{`${fmt(spent)} spent so far · the months ahead go by your plan`}</span>
+    <div role="tablist" aria-label="Months" style={{ display: 'grid', gridTemplateColumns: 'repeat(12, minmax(0,1fr))', gap: 5, alignItems: 'end', height: H + 22, marginTop: 10 }}>
+      {ms.map(m => {
+        const over = (m.past || m.now) && m.outPlan > 0 && m.outReal > m.outPlan * 1.05, on = m.month === sel, fut = !m.past && !m.now;
+        return (
+          <button key={m.month} role="tab" aria-selected={on} aria-label={`${monthName(m.month)}: ${fmt(val(m))}`} onClick={() => setSel(m.month)} style={{ border: 0, background: 'transparent', padding: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 5, height: '100%', color: '#fff', fontFamily: 'inherit' }}>
+            <div style={{ width: '100%', height: Math.max(4, H * val(m) / max), borderRadius: 5, background: fut ? 'transparent' : over ? '#ff8a7a' : 'rgba(255,255,255,0.88)', boxShadow: fut ? 'inset 0 0 0 1.5px rgba(255,255,255,0.45)' : undefined, outline: on ? '2px solid #fff' : undefined, outlineOffset: 2 }} />
+            <span style={{ fontSize: 10, fontWeight: on ? 800 : 600, opacity: on ? 1 : 0.75 }}>{fmtDay(m.month + '-15', { month: 'narrow' })}</span>
+          </button>
+        );
+      })}
     </div>
   </>;
 }
@@ -474,16 +483,88 @@ function WeekPockets({ d, c }: { d: Data; c: Ctx }) {
   );
 }
 
-function YearMonths({ d, c }: { d: Data; c: Ctx }) {
-  const y = c.today.slice(0, 4), months = Array.from({ length: Number(c.month.slice(5)) }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`);
-  const flow = cashflow(d, months);
+/** One month of the year (picked on the hero's bars): what each pocket spent against its plan, or the plan ahead. */
+function YearMonth({ d, c, month }: { d: Data; c: Ctx; month: string }) {
+  const i = Number(month.slice(5)) - 1, groups = yearTable(d, month.slice(0, 4), c.today).filter(g => !g.income && g.total);
+  const fut = month > c.month, spent = groups.reduce((a, g) => a + g.total!.cells[i].v, 0), plan = groups.reduce((a, g) => a + g.total!.cells[i].plan, 0);
   return (
-    <div style={{ ...card, gap: 10 }}>
-      {head('Month by month')}
-      <Columns labels={months.map(m => fmtDay(m + '-15', { month: 'short' }))} series={[{ name: 'Came in', values: flow.map(m => m.income), color: VIZ.series[2] }, { name: 'Went out', values: flow.map(m => m.expenses), color: VIZ.series[0] }]} fmt={fmt} />
+    <div style={{ ...card, gap: 2 }}>
+      {head(monthName(month), <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{fut ? `${fmt(plan)} planned` : `${fmt(spent)} of ${fmt(plan)}`}</span>)}
+      {groups.length === 0 && note('Nothing planned or spent this month yet.')}
+      {groups.map((g, k) => { const x = g.total!.cells[i]; return (
+        <div key={g.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 0', borderTop: k ? `1px solid ${LINE}` : 0, fontSize: 15 }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}><span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 99, flex: 'none', background: mid(g.hue) }} /><span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.name}</span></span>
+          <span style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+            <b style={{ color: x.over ? BAD : undefined, display: 'block' }}>{fmt(x.v)}</b>
+            {!fut && <span style={{ fontSize: 11.5, color: 'var(--color-neutral-600)' }}>{`plan ${fmt(x.plan)}`}</span>}
+          </span>
+        </div>
+      ); })}
     </div>
   );
 }
+
+/** Bills that fall in some months only, coming in the next 12 months, and what's already saved for each. */
+function ComingUp({ d, c }: { d: Data; c: Ctx }) {
+  const list = comingUp(d, c.today);
+  if (!list.length) return null;
+  return (
+    <div style={{ ...card, gap: 2 }}>
+      {head('Coming up', <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>Next 12 months</span>)}
+      {list.map((x, k) => (
+        <button key={x.b.id} onClick={() => openSheet({ name: 'schedule', id: x.b.id })} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 0', border: 0, borderTop: k ? `1px solid ${LINE}` : 0, background: 'transparent', color: 'var(--color-text)', fontFamily: 'inherit', fontSize: 15, textAlign: 'left', cursor: 'pointer' }}>
+          <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}><span style={{ fontWeight: 600 }}>{x.b.name}</span><span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{monthName(x.month)}</span></span>
+          <span style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+            <b style={{ display: 'block' }}>{fmt(x.amt)}</b>
+            <span style={{ fontSize: 11.5, color: x.saved >= x.amt - 0.5 ? GOOD : 'var(--color-neutral-600)' }}>{x.saved >= x.amt - 0.5 ? 'Already saved' : x.saved > 0 ? `${fmt(x.saved)} saved` : 'Not saving for it'}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The year as a table (computer): rows by pocket and category, past months as they happened, months ahead as planned. */
+function YearTable({ d, c }: { d: Data; c: Ctx }) {
+  const y = c.today.slice(0, 4), groups = yearTable(d, y, c.today), ci = Number(c.month.slice(5)) - 1;
+  const months = Array.from({ length: 12 }, (_, i) => fmtDay(`${y}-${String(i + 1).padStart(2, '0')}-15`, { month: 'short' }));
+  const n = (v: number) => (Math.abs(v) < 0.5 ? '–' : fmt(v).replace(/^[^\d-]+/, ''));
+  const td = (i: number, extra?: CSSProperties): CSSProperties => ({ padding: '7px 6px', textAlign: 'right', whiteSpace: 'nowrap', borderTop: `1px solid ${LINE}`, background: i === ci ? 'var(--brand-tint, rgba(47,79,224,0.06))' : undefined, ...extra });
+  const spark = (cells: Group['rows'][number]['cells']) => {
+    const mx = Math.max(1, ...cells.map(x => x.v));
+    return <svg width="64" height="20" aria-hidden="true"><polyline points={cells.map((x, i) => `${i * 5.6},${18 - x.v / mx * 16}`).join(' ')} fill="none" stroke="var(--brand)" strokeWidth="1.5" strokeLinejoin="round" /></svg>;
+  };
+  const line = (r: Group['rows'][number], key: string, bold?: boolean, green?: boolean) => (
+    <tr key={key} style={{ fontWeight: bold ? 800 : 500, background: bold ? 'var(--color-neutral-100)' : undefined }}>
+      <td style={{ ...td(-1), textAlign: 'left', paddingLeft: 18, color: green ? GOOD : undefined }}>{r.name}</td>
+      {r.cells.map((x, i) => <td key={i} style={td(i, { color: x.over ? BAD : x.future ? 'var(--color-neutral-500)' : undefined })}>{n(x.v)}</td>)}
+      <td style={td(-1, { fontWeight: 800 })}>{n(r.total)}</td>
+      <td style={td(-1, { paddingRight: 18 })}>{!bold && spark(r.cells)}</td>
+    </tr>
+  );
+  return (
+    <div style={{ ...card, padding: '8px 0 12px', overflowX: 'auto' }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 12.5, fontVariantNumeric: 'tabular-nums' }}>
+        <thead><tr>
+          <th style={{ textAlign: 'left', paddingLeft: 18, width: 200 }} />
+          {months.map((m, i) => <th key={i} style={{ ...td(i, { borderTop: 0 }), fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', color: 'var(--color-neutral-700)' }}>{m}</th>)}
+          <th style={{ ...td(-1, { borderTop: 0 }), fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', color: 'var(--color-neutral-700)' }}>{y}</th><th />
+        </tr></thead>
+        <tbody>
+          {groups.map(g => [
+            <tr key={g.id}><td colSpan={15} style={{ padding: '16px 18px 6px', fontWeight: 800, fontSize: 13 }}><span aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 99, background: mid(g.hue), marginRight: 8 }} />{g.name}</td></tr>,
+            ...g.rows.map((r, k) => line(r, g.id + k, false, r.setAside)),
+            ...(g.total && g.rows.length > 1 ? [line(g.total, g.id + 't', true)] : [])
+          ])}
+        </tbody>
+      </table>
+      <div style={{ display: 'flex', gap: 18, padding: '12px 18px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>
+        <span>Past months: what happened</span><span style={{ color: BAD }}>Red: more than planned</span><span style={{ color: 'var(--color-neutral-500)' }}>Grey: the plan, not here yet</span>
+      </div>
+    </div>
+  );
+}
+
 function YearCats({ d, c }: { d: Data; c: Ctx }) {
   const rows = expenseCats(d, c, 'year'), top = rows[0]?.sum ?? 0;
   return (

@@ -6,7 +6,7 @@ import { ringingToday } from './customReminders';
 import type { Account, Bill, Data, Expense, FxOrig, Income, Notif, NotifKind } from './types';
 import { ctxOf, fmt, liveStats, roundAmt, uid } from './derive';
 import { freeMode } from './free';
-import { addDays, daysInMonth, monthKey, prevMonthKey, shortDate, todayISO } from './dates';
+import { addDays, daysInMonth, monthKey, monthName, prevMonthKey, shortDate, todayISO } from './dates';
 import { fmtUsd, isUsd, latestRate, trmFor, usesTrm } from './trm';
 import { cardCycle } from './cards';
 import { salaryShare } from './salary';
@@ -30,19 +30,39 @@ export function backupDue(d: Data, day: string): boolean {
 export function localAmount(d: Data, b: Bill, date: string): { amt: number; orig?: FxOrig } | null {
   if (isCardPay(b)) return { amt: roundAmt(cardPayAmount(d, b, date)) };
   if (b.salary) return { amt: salaryShare(d, b, monthKey(date)) };
-  if (!isUsd(b)) return { amt: b.amt };
-  if (!usesTrm()) { const rate = latestRate(d); return { amt: roundAmt(b.amt * rate), orig: { amt: b.amt, cur: 'USD', rate, official: false } }; }
+  const own = amtOf(b, monthKey(date));
+  if (!isUsd(b)) return { amt: own };
+  if (!usesTrm()) { const rate = latestRate(d); return { amt: roundAmt(own * rate), orig: { amt: own, cur: 'USD', rate, official: false } }; }
   const trm = trmFor(d, date);
   if (!trm && !d.fx?.tried[date]) return null;
   const rate = trm ?? latestRate(d);
-  return { amt: Math.round(b.amt * rate), orig: { amt: b.amt, cur: 'USD', rate, official: !!trm } };
+  return { amt: Math.round(own * rate), orig: { amt: own, cur: 'USD', rate, official: !!trm } };
 }
 /** Text for a bill's amount: "$44.900" or "US$20,00". */
-export const billAmount = (b: Bill, month = todayISO().slice(0, 7)) => (isCardPay(b) && b.payMode !== 'fixed' ? 'Minimum payment' : b.salary ? fmt(salaryShare(getData(), b, month)) : isUsd(b) ? fmtUsd(b.amt) : fmt(b.amt));
+export const billAmount = (b: Bill, month = todayISO().slice(0, 7)) => (isCardPay(b) && b.payMode !== 'fixed' ? 'Minimum payment' : b.salary ? fmt(salaryShare(getData(), b, month)) : isUsd(b) ? fmtUsd(amtOf(b, month)) : fmt(amtOf(b, month)));
 /** Approximate local value for totals and previews. */
-export const approxLocal = (d: Data, b: Bill) => (isCardPay(b) ? cardPayAmount(d, b) : b.salary ? salaryShare(d, b, todayISO().slice(0, 7)) : isUsd(b) ? b.amt * latestRate(d) : b.amt);
+export const approxLocal = (d: Data, b: Bill, m = todayISO().slice(0, 7)) => (isCardPay(b) ? cardPayAmount(d, b) : b.salary ? salaryShare(d, b, m) : isUsd(b) ? amtOf(b, m) * latestRate(d) : amtOf(b, m));
 
 const pad = (n: number) => String(n).padStart(2, '0');
+/** Month number 1–12 of "YYYY-MM". */
+const monthNo = (m: string) => Number(m.slice(5, 7));
+/** The item doesn't happen in month `m`: it only falls in some months, or its amount that month is 0. */
+export const offIn = (b: Bill, m: string) => (!!b.months?.length && !b.months.includes(monthNo(m))) || (!!b.amts && !(b.amts[monthNo(m) - 1] > 0));
+/** Paid, undone or not happening in month `m`: nothing to run, remind or count. */
+export const handledIn = (b: Bill, m: string) => b.paidMonths.includes(m) || (b.skipMonths || []).includes(m) || offIn(b, m);
+/** The amount in month `m` (in the item's own currency): the month's own amount when it changes every month. */
+export const amtOf = (b: Bill, m: string) => (b.amts ? b.amts[monthNo(m) - 1] ?? 0 : b.amt);
+/** What the item costs in a whole year, and per month on average (12 months for one that falls every month). */
+export const yearAmt = (b: Bill) => (b.amts ? b.amts.reduce((a, x) => a + (x > 0 ? x : 0), 0) : b.amt * (b.months?.length || 12));
+/** "Every month", "Only in February", "June and December", "Changes every month". */
+export function whenText(b: Bill): string {
+  if (b.amts) return 'Changes every month';
+  if (!b.months?.length || b.months.length === 12) return 'Every month';
+  const all = monthNames(), names = [...b.months].sort((x, y) => x - y).map(n => all[n - 1]);
+  return names.length === 1 ? `Only in ${names[0]}` : names.length === 2 ? `${names[0]} and ${names[1]}` : names.join(', ');
+}
+/** The 12 month names in the app's language (January … December). */
+export const monthNames = () => Array.from({ length: 12 }, (_, i) => monthName(`2026-${pad(i + 1)}`));
 /** Date of the item in month `m`; days past the month's end fall on its last day. */
 export const dueDate = (b: Bill, m: string) => `${m}-${pad(Math.min(b.dueDay, daysInMonth(m)))}`;
 export const isIncome = (b: Bill) => b.kind === 'Income';
@@ -72,6 +92,22 @@ function move(accts: Account[], id: string, amt: number, incoming: boolean) {
 /** Applies one occurrence of `b` for month `m`, dated `date`. Returns the data patch. */
 /** `amt`: what was actually paid this time, when it was different (an item that asks lets you change it). */
 export function applyOccurrence(d: Data, b: Bill, m: string, date: string, amtNow?: number): Partial<Data> {
+  const p = occur(d, b, m, date, amtNow);
+  if (!p.bills) return p;
+  const exp = p.expenses?.find(e => e.ruleId === b.id && e.ruleMonth === m);
+  return goalPays(d, b, m, p, exp ? exp.amt : amtNow ?? approxLocal(d, b, m));
+}
+
+/** A goal saving for this item ("Save for this") pays what it has of the payment; undoing the payment gives it back. */
+function goalPays(d: Data, b: Bill, m: string, patch: Partial<Data>, paid: number): Partial<Data> {
+  const g = d.goals.find(x => x.bill === b.id);
+  if (!g || isIncome(b) || isCardPay(b)) return patch;
+  const take = roundAmt(Math.min(Math.max(0, g.saved), Math.max(0, paid)));
+  if (!(take > 0)) return patch;
+  return { ...patch, goals: d.goals.map(x => (x.id !== g.id ? x : { ...x, saved: roundAmt(x.saved - take), used: { ...(x.used ?? {}), [m]: take } })) };
+}
+
+function occur(d: Data, b: Bill, m: string, date: string, amtNow?: number): Partial<Data> {
   const markPaid = (x: Bill) => (x.id !== b.id ? x : { ...x, paidMonths: [...x.paidMonths.filter(y => y !== m), m], skipMonths: (x.skipMonths || []).filter(y => y !== m) });
   if (notMine(b)) return {};
   if (!isAuto(b, d) && !isAsk(b, d)) return { bills: d.bills.map(markPaid) };
@@ -95,6 +131,12 @@ export function applyOccurrence(d: Data, b: Bill, m: string, date: string, amtNo
 
 /** Reverses a handled month: removes the money it moved and stops it from running again. */
 export function undoOccurrence(d: Data, b: Bill, m: string): Partial<Data> {
+  const p = unoccur(d, b, m), g = d.goals.find(x => x.bill === b.id && x.used?.[m]);
+  if (!g) return p;
+  const { [m]: back, ...used } = g.used!;
+  return { ...p, goals: d.goals.map(x => (x.id !== g.id ? x : { ...x, saved: roundAmt(x.saved + back), used })) };
+}
+function unoccur(d: Data, b: Bill, m: string): Partial<Data> {
   const bills = d.bills.map(x => (x.id !== b.id ? x : { ...x, paidMonths: x.paidMonths.filter(y => y !== m), skipMonths: [...(x.skipMonths || []).filter(y => y !== m), m] }));
   const pay = d.payments.find(t => t.ruleId === b.id && t.ruleMonth === m);
   if (pay) return { bills, payments: d.payments.filter(t => t !== pay), accounts: d.accounts.map(a => (a.id === pay.from || a.id === pay.to ? { ...a, bal: a.bal + pay.amt } : a)) };
@@ -137,7 +179,7 @@ export function runSchedule(d0: Data, today = todayISO()): Partial<Data> | null 
     for (let m = monthKey(start); m <= monthKey(today); m = nextMonth(m)) {
       const b = d.bills.find(x => x.id === b0.id)!;
       const due = dueDate(b, m);
-      if (due < start || due > today || b.paidMonths.includes(m) || (b.skipMonths || []).includes(m)) continue;
+      if (due < start || due > today || handledIn(b, m)) continue;
       const local = localAmount(d, b, due);
       if (!local) continue; // waiting for that day's TRM; runs again once it arrives
       apply(applyOccurrence(d, b, m, due));
@@ -154,7 +196,7 @@ export function runSchedule(d0: Data, today = todayISO()): Partial<Data> | null 
   // 2. Reminders for tomorrow and for manual bills due today.
   const tomorrow = addDays(today, 1);
   for (const b of d.bills) {
-    const handled = (m: string) => b.paidMonths.includes(m) || (b.skipMonths || []).includes(m);
+    const handled = (m: string) => handledIn(b, m);
     const tm = monthKey(tomorrow);
     if (dueDate(b, tm) === tomorrow && !handled(tm) && (!b.start || tomorrow >= b.start)) {
       const auto = isAuto(b, d);
@@ -203,13 +245,13 @@ export function runSchedule(d0: Data, today = todayISO()): Partial<Data> | null 
   const kept = [...fresh, ...d.notifications].filter(n => n.date >= cutoff);
   if (kept.length !== d.notifications.length) changed = true;
   if (!changed) return null;
-  return { incomes: d.incomes, expenses: d.expenses, payments: d.payments, accounts: d.accounts, bills: d.bills, notifications: kept.sort((x, y) => (y.date > x.date ? 1 : y.date < x.date ? -1 : y.ts - x.ts)) };
+  return { incomes: d.incomes, expenses: d.expenses, payments: d.payments, accounts: d.accounts, bills: d.bills, goals: d.goals, notifications: kept.sort((x, y) => (y.date > x.date ? 1 : y.date < x.date ? -1 : y.ts - x.ts)) };
 }
 
 /** What happens on a given day of a month, for the calendar. */
 export function eventsOn(d: Data, date: string) {
   const m = monthKey(date);
-  return d.bills.filter(b => dueDate(b, m) === date && (!b.start || date >= b.start || b.paidMonths.includes(m))).map(b => {
+  return d.bills.filter(b => dueDate(b, m) === date && (!offIn(b, m) || b.paidMonths.includes(m)) && (!b.start || date >= b.start || b.paidMonths.includes(m))).map(b => {
     const paid = b.paidMonths.includes(m);
     return { b, paid, auto: isAuto(b, d), past: date < todayISO() };
   });
@@ -230,7 +272,7 @@ export function trmNeeded(d: Data, today = todayISO()): string[] {
     const start = b.start || today;
     for (let m = monthKey(start); m <= monthKey(today); m = nextMonth(m)) {
       const due = dueDate(b, m);
-      if (due >= start && due <= today && !b.paidMonths.includes(m) && !(b.skipMonths || []).includes(m)) out.push(due);
+      if (due >= start && due <= today && !handledIn(b, m)) out.push(due);
     }
   }
   return out;

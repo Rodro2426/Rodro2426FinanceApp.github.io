@@ -129,3 +129,4 @@ The owner found pockets, categories and subcategories confusing. We kept one ide
 - Each expense keeps its own `p`. A category moved to another pocket only changes new expenses, so past weeks never change. The Categories page groups by the expense's pocket, so one category can show under two pockets for old months.
 - "Fixed & other" is not a pocket. It is categories with `pocket: ''`: bills and spending outside the pockets.
 - No separate "yearly mode". The Year tab on Categories shows the year against this month's plan × 12. For annual expenses (SOAT, primas), use a goal.
+- (2026-12-19) The owner asked for yearly planning after all. It's still not a separate mode: the year is a way to set up bills (items that fall in some months or change every month), with "Save for this" goals and Insights → Year. Pockets keep working by week, quincena or month.

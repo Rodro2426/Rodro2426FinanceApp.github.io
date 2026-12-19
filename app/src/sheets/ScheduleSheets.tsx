@@ -7,7 +7,8 @@ import { curCode, fmt, isCOP, num, roundAmt, uid } from '../lib/derive';
 import { refreshUsdRate } from '../lib/invest';
 import { prevMonthKey, relDay, todayISO } from '../lib/dates';
 import { ensureTrm, fmtUsd, latestRate, trmFor } from '../lib/trm';
-import { KIND_LABEL, applyOccurrence, approxLocal, isAsk, localAmount, askTitle, describeDay, dueDate, isIncome, ordinal, shortDue } from '../lib/schedule';
+import { KIND_LABEL, applyOccurrence, approxLocal, isAsk, localAmount, askTitle, describeDay, dueDate, isIncome, monthNames, ordinal, shortDue, whenText } from '../lib/schedule';
+import { goalFor, lumpy, monthlyFor, startSaving, stopSaving } from '../lib/setAside';
 import { MoneyInput } from '../ui/MoneyInput';
 import { DEFAULT_BEFORE, DEFAULT_DAY, notifyTime } from '../lib/reminders';
 import type { Bill, NotifKind, ScheduleKind } from '../lib/types';
@@ -27,7 +28,7 @@ const DEFAULT_CAT: Record<ScheduleKind, string> = { Income: '', Bill: 'Utilities
 const chip = (on: boolean) => ({ background: on ? TEXT : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT });
 
 /* ---------------- Add / edit scheduled income, bill or subscription ---------------- */
-export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | null; day?: number; kind?: ScheduleKind; /** A new one started from a suggestion (setup): its name and category. */ seed?: { name: string; cat?: string; sub?: string } }) {
+export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | null; day?: number; kind?: ScheduleKind; /** A new one started from a suggestion (setup): its name and category. */ seed?: { name: string; cat?: string; sub?: string; /** Starts on Some months (a once-a-year idea, a bonus). */ when?: 'some' } }) {
   const { data: d } = useApp();
   const close = useSheetClose(), hosted = useHosted();
   const base = id ? d.bills.find(b => b.id === id) : undefined;
@@ -62,6 +63,11 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
   const [onDay, setOnDay] = useState<string | null>(base ? notifyTime(base, 'day') : DEFAULT_DAY);
   // A new item opens on its amount; an existing one starts with every row closed.
   const [open, setOpen] = useState<string | null>(base ? null : 'amt');
+  // When it falls: every month, only some months, or a different amount each month.
+  const [when, setWhen] = useState<'every' | 'some' | 'vary'>(base?.amts ? 'vary' : base?.months?.length || seed?.when ? 'some' : 'every');
+  const [months, setMonths] = useState<number[]>(base?.months ?? []);
+  const [amts, setAmts] = useState<string[]>(base?.amts ? base.amts.map(x => (x > 0 ? String(x) : '')) : Array(12).fill(''));
+  const [saveFor, setSaveFor] = useState(base ? !!goalFor(d, base.id) : true);
   const dayStrip = useRef<HTMLDivElement>(null);
   useEffect(() => { if (open === 'day') dayStrip.current?.querySelector('[data-on]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [open]);
 
@@ -69,7 +75,8 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
   const accounts = income || cardPay ? d.accounts.filter(a => a.type !== 'card') : d.accounts;
   const acctOk = accounts.some(a => a.id === acct);
   const card = cards.find(c => c.id === toCard);
-  const v = num(amt);
+  const varied = amts.map(num), vary = when === 'vary', some = when === 'some' && months.length > 0 && months.length < 12;
+  const v = vary ? varied.reduce((a, x) => a + x, 0) / 12 : num(amt);
   const notMineOn = others && !income && !cardPay;
   const cy = card ? cardCycle(d, card, todayISO()) : null;
   const cant = cardPay ? !card || !acctOk || (payMode === 'fixed' && !(v > 0)) : !name.trim() || !(v > 0) || (auto && !notMineOn && !acctOk);
@@ -89,17 +96,24 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
     // Only start moving money from today on, so nothing is charged retroactively.
     const restart = !base || (auto && (!base.auto || base.acct !== acct || base.toCard !== toCard));
     const subs = d.cats.find(c => c.name === cat)?.subs || [];
+    const own = !cardPay && !base?.salary;
     const patch: Partial<Bill> = cardPay ? {
       name: `${card!.name} payment`, hue: card!.hue, kind, amt: payMode === 'fixed' ? roundAmt(v) : 0, currency: undefined, dueDay, photo: card!.photo ?? null, acct, toCard, payMode, auto, ask: !auto && ask ? true : undefined,
       pocket: undefined, cat: undefined, sub: undefined, start: restart ? today : base?.start
     } : {
       name: name.trim(), kind, amt: base?.salary ? base.amt : usd ? Math.round(v * 100) / 100 : roundAmt(v), currency: usd ? 'USD' : undefined, dueDay, photo, acct: acctOk && !notMineOn ? acct : undefined, auto: auto && acctOk && !notMineOn, ask: !auto && ask && acctOk && !notMineOn ? true : undefined, notMine: notMineOn || undefined,
       pocket: income || notMineOn ? undefined : pocket || undefined, cat: income ? undefined : cat, sub: income ? undefined : base && base.cat === cat ? base.sub : (seed?.cat === cat && seed.sub) || subs[0] || '',
-      start: restart ? today : base?.start
+      start: restart ? today : base?.start,
+      months: own && some ? [...months].sort((a, b) => a - b) : undefined,
+      amts: own && vary ? varied.map(x => (usd ? Math.round(x * 100) / 100 : roundAmt(Math.max(0, x)))) : undefined
     };
+    if (own && vary) patch.amt = usd ? Math.round(v * 100) / 100 : roundAmt(v);
     patch.notify = before === DEFAULT_BEFORE && onDay === DEFAULT_DAY ? undefined : { before, day: onDay };
+    const bid = base?.id ?? uid('b');
     if (base) setData(x => ({ bills: x.bills.map(b => (b.id === base.id ? { ...b, ...patch } : b)) }));
-    else setData(x => ({ bills: [...x.bills, { id: uid('b'), hue, paidMonths: [], ...patch } as Bill] }));
+    else setData(x => ({ bills: [...x.bills, { id: bid, hue, paidMonths: [], ...patch } as Bill] }));
+    // "Save for this": a goal sets aside a twelfth of the year's cost every month.
+    setData(x => { const b = x.bills.find(y => y.id === bid)!; return lumpy(b) && saveFor && !b.notMine ? startSaving(x, b) : stopSaving(x, bid); });
     close(); flash(base ? `${patch.name} updated` : `${patch.name} scheduled`);
   };
   const notifRow = (label: string, sub: string, v: string | null, set: (x: string | null) => void, def: string) => (
@@ -119,6 +133,9 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
   };
 
   // Option B: the item as it will look on top, then a row per setting that opens right where it is.
+  const whenNow = whenText({ amts: vary ? varied : undefined, months: some ? months : undefined } as Bill);
+  const lumpyNow = !income && !cardPay && !notMineOn && !base?.salary && (some || (vary && varied.some(x => !(x > 0))));
+  const perMonth = lumpyNow ? monthlyFor(d, { kind, amt: v, amts: vary ? varied : undefined, months: some ? months : undefined } as Bill) : 0;
   const amtText = cardPay ? (payMode === 'full' ? 'Minimum payment' : fmt(v)) : usd ? fmtUsd(v) : fmt(v);
   const howText = notMineOn ? 'Someone else pays it · just a reminder'
     : auto && acctName ? (income ? `Arrives on its own in ${acctName}` : `Paid automatically from ${acctName}`) : ask && acctName ? 'Asks me on the day' : "Just remind me, I'll tick it off myself";
@@ -190,7 +207,7 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
               : <span aria-hidden="true" style={{ width: 48, height: 48, borderRadius: 16, flex: 'none', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, fontWeight: 800 }}>{((cardPay ? card?.name : name.trim()) || tr(PLACEHOLDER[kind])).charAt(0).toUpperCase()}</span>}
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: '-0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cardPay ? (card ? `${card.name} payment` : 'Card payment') : name.trim() || PLACEHOLDER[kind]}</span>
-              <span style={{ fontSize: 13, fontWeight: 600, opacity: 0.8 }}>{`Every ${ordinal(dueDay)}`}</span>
+              <span style={{ fontSize: 13, fontWeight: 600, opacity: 0.8 }}>{when === 'every' || cardPay ? `Every ${ordinal(dueDay)}` : `${tr(whenNow)} · ${ordinal(dueDay)}`}</span>
             </div>
           </div>
           <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1 }}>{base?.salary ? fmt(base.amt) : amtText}</span>
@@ -222,7 +239,7 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
 
         <div style={group}>
           {base?.salary ? <span style={{ display: 'block', padding: '14px', fontSize: 13, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>The amount comes from your monthly income in Budget.</span>
-            : row('amt', cardPay ? 'How much' : 'Amount', v > 0 || (cardPay && payMode === 'full') ? amtText : '—', amountBody)}
+            : !vary && row('amt', cardPay ? 'How much' : 'Amount', v > 0 || (cardPay && payMode === 'full') ? amtText : '—', amountBody)}
           {sep}
           {row('day', 'Day of the month', ordinal(dueDay), <>
             <div className="noscroll" ref={dayStrip} style={strip}>
@@ -232,6 +249,26 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
             </div>
             {dueDay > 28 && note('In shorter months it happens on the last day.')}
           </>)}
+          {!cardPay && !base?.salary && <>
+            {sep}
+            {row('when', 'When it falls', tr(whenNow), <>
+              <Segmented items={[['every', 'Every month'], ['some', 'Some months'], ['vary', 'Changes']]} value={when} onPick={setWhen} mt={0} />
+              {when === 'some' && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 6, marginTop: 10 }}>
+                {monthNames().map((m, i) => { const on = months.includes(i + 1); return (
+                  <button key={m} aria-pressed={on} onClick={() => setMonths(xs => (on ? xs.filter(x => x !== i + 1) : [...xs, i + 1]))} style={{ height: 40, borderRadius: 12, border: 0, background: on ? ink(hue) : 'var(--color-neutral-100)', color: on ? 'var(--on-text)' : TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 0 }}>{m.slice(0, 3)}</button>
+                ); })}
+              </div>}
+              {when === 'vary' && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 10 }}>
+                {monthNames().map((m, i) => (
+                  <label key={m} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--color-neutral-100)', borderRadius: 12, padding: '0 10px', height: 44 }}>
+                    <span style={{ width: 30, fontSize: 12, fontWeight: 700, color: 'var(--color-neutral-700)' }}>{m.slice(0, 3)}</span>
+                    <MoneyInput value={amts[i]} onChange={x => setAmts(a => a.map((y, j) => (j === i ? x : y)))} ariaLabel={m} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 15, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
+                  </label>
+                ))}
+              </div>}
+              {note(when === 'every' ? 'It happens every month on its day.' : when === 'some' ? 'Pick the months it falls in, like the predial in February or the SOAT in its month.' : 'Type what it costs each month. Leave a month empty if it doesn\'t happen that month.')}
+            </>)}
+          </>}
           {!notMineOn && <>
             {sep}
             {row('acct', income ? 'Goes into' : 'Paid from', acctName ?? '—', <div className="noscroll" style={strip}>
@@ -252,6 +289,10 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
               ask, setAsk)}</>}
           </>}
         </div>
+
+        {lumpyNow && <div style={group}>
+          {toggleLine('Save for this', saveFor ? `Sets aside ${fmt(perMonth)} every month in a goal, so the months it falls in are already covered.` : 'Turn on to set aside a little every month instead of paying it all at once.', saveFor, setSaveFor)}
+        </div>}
 
         {!income && !cardPay && <div style={group}>
           {toggleLine('Not paid by me', others ? 'Someone else pays it. It stays on your list and you still get reminders, but no money is taken and it isn’t counted in your totals.' : 'Turn on for things you use but someone else pays, like a shared family plan.', others, setOthers)}
