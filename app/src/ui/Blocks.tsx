@@ -2,7 +2,7 @@
 // remove button; the block's own design never changes. The order and hidden blocks are saved in settings (so they sync).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { getState, setData, setUI, useApp } from '../lib/store';
-import { foreignBlocks } from './blockCatalog';
+import { STARTS_OFF, foreignBlocks, type Screen } from './blockCatalog';
 import * as I from './icons';
 
 export interface Block { id: string; name: string; node: ReactNode; /** Shown in the hidden list. */ desc?: string }
@@ -29,7 +29,7 @@ const round: React.CSSProperties = { width: 40, height: 40, borderRadius: 999, b
 export function Blocks({ page, title, blocks: own, gap = 14, footer, extras: ownExtras = [] }: { page: string; title: string; blocks: Block[]; gap?: number; /** Shown after the blocks (not movable), e.g. Add buttons. */ footer?: ReactNode; /** Optional blocks, hidden until added. */ extras?: string[] }) {
   const { data: d, ui } = useApp();
   // Every other screen's blocks can be added here from the block store; they stay hidden until then.
-  const more = foreignBlocks(page), blocks = [...own, ...more], extras = [...ownExtras, ...more.map(b => b.id)];
+  const more = foreignBlocks(page), blocks = [...own, ...more], extras = [...ownExtras, ...(STARTS_OFF[page as Screen] ?? []), ...more.map(b => b.id)];
   // Moving and hiding in place is opened from the store, and ends when you leave the screen.
   const editing = ui.editLayout === page;
   const setEditing = (on: boolean) => setUI({ editLayout: on ? page : undefined });

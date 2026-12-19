@@ -30,6 +30,11 @@ export const CATALOG: Entry[] = [
   { src: 'budget', id: 'goals', name: 'Savings goals', desc: 'How close you are to each goal', twin: 'goals' },
   { src: 'insights', id: 'tip', name: 'Savings tip', desc: 'Move leftovers to a goal' },
   { src: 'insights', id: 'month', name: 'Spent this month', desc: 'Month total by pocket' },
+  { src: 'insights', id: 'flow', name: 'Money in and out', desc: 'What came in, went out and is left this month' },
+  { src: 'insights', id: 'notes', name: 'What we noticed', desc: 'Short notes with your own numbers' },
+  { src: 'insights', id: 'when', name: 'When you spend', desc: 'Days of the month and of the week', wide: true },
+  { src: 'insights', id: 'stores', name: 'Where you spend most', desc: 'Top places this month' },
+  { src: 'insights', id: 'months', name: 'Last 6 months', desc: 'In and out, month by month', wide: true },
   { src: 'insights', id: 'where', name: 'Where it went', desc: 'This month by category', wide: true },
   { src: 'insights', id: 'hubs', name: 'Categories and reports', desc: 'Your categories, reports and payments', wide: true },
   { src: 'insights', id: 'weekcheck', name: 'How this week is going', desc: 'This week against your plan' },
@@ -38,6 +43,14 @@ export const CATALOG: Entry[] = [
   { src: 'social', id: 'totals', name: 'Who owes whom', desc: 'People owe you and you owe' },
   { src: 'social', id: 'lists', name: 'Trips and people', desc: 'Requests, your trips, and everyone you share money with', wide: true }
 ];
+
+/** Each screen's own blocks that start in the store instead of on the screen, so a new screen shows only the basics.
+ *  Anyone who already arranged a screen keeps it as it is (their saved order lists every block). */
+export const STARTS_OFF: Partial<Record<Screen, string[]>> = {
+  home: ['friends'],
+  budget: ['free'],
+  insights: ['tip', 'flow', 'notes', 'month', 'stores', 'months', 'weekcheck', 'tags', 'week']
+};
 
 /** The id this entry has in `page`'s layout: its own id on its own screen, Home's box for a twin, else `from:…`. */
 export function idOn(e: Entry, page: string) {
@@ -74,7 +87,7 @@ export function foreignBlocks(page: string): Block[] {
 /** Whether `id` shows on `page` (the same rule as `arrange`): natives show unless hidden; extras only once added. */
 export function isShown(d: Data, page: string, id: string) {
   const l = d.settings.layouts?.[page];
-  const extra = !isNative(id) || (page === 'home' && HOME_BOXES.some(b => b.id === id));
+  const extra = !isNative(id) || (page === 'home' && HOME_BOXES.some(b => b.id === id)) || !!STARTS_OFF[page as Screen]?.includes(id);
   if (l?.hidden.includes(id)) return false;
   return !extra || !!l?.order.includes(id);
 }

@@ -1,6 +1,7 @@
 import { boxesOf, isInnerBox } from '../lib/boxes';
 import { ScreenBand } from '../ui/ScreenBand';
 import { useState, type CSSProperties, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { useLongPress } from '../ui/longPress';
 import { glyph } from '../ui/PocketIcons';
 import { useApp, openSheet, setUI } from '../lib/store';
@@ -153,11 +154,11 @@ export default function Accounts({ only }: { only?: string }) {
       </> },
         { id: 'cards', name: 'Credit cards', desc: 'Card balances and payments', node: <>
       <FoldHead title="Credit cards" open={!isFolded('cards')} onToggle={() => toggle('cards')} summary={`${plural(cards.length, 'card')} · ${fmt(cards.filter(x => !x.notMine).reduce((a, x) => a + x.bal, 0))} owed`} />
-      {!isFolded('cards') && cards.map(a => {
-        const { btnBg, btnInk } = cardInk(a);
-        return <HoldRow key={a.id} id={a.id}><CardFace a={{ ...a, due: cardDueLabel(d, a, todayISO()) }} onClick={() => openSheet({ name: 'acct', id: a.id })}
+      {!isFolded('cards') && <WalletStack ids={cards.map(a => a.id)} render={(id, back) => {
+        const a = cards.find(x => x.id === id)!, { btnBg, btnInk } = cardInk(a);
+        return <HoldRow key={a.id} id={a.id}><CardFace a={{ ...a, due: cardDueLabel(d, a, todayISO()) }} onClick={back ?? (() => openSheet({ name: 'acct', id: a.id }))}
           action={<button onClick={e => { e.stopPropagation(); openSheet({ name: 'pay', id: a.id }); }} className="pr97" style={{ height: 36, padding: '0 16px', borderRadius: 999, border: 0, background: btnBg, color: btnInk, fontSize: 15, fontWeight: 700, cursor: 'pointer', textShadow: 'none' }}>Pay</button>} /></HoldRow>;
-      })}
+      }} />}
       </> },
         { id: 'investments', name: 'Investments', desc: 'Stocks and CDTs', node: <>
       <FoldHead title="Investments" open={!isFolded('investments')} onToggle={() => toggle('investments')} summary={fmt(inv.total)}
@@ -268,6 +269,31 @@ function GroupCard({ g }: { g: AssetGroup }) {
       )}
     </>
   );
+}
+
+/**
+ * Credit cards stacked like Apple Wallet: the cards behind show only their top strip, the front one shows whole.
+ * Tapping a card behind brings it to the front; tapping the front one opens it.
+ */
+const PEEK = 66;
+function WalletStack({ ids, render }: { ids: string[]; render: (id: string, back?: () => void) => ReactNode }) {
+  const [pick, setPick] = useState<string | null>(null);
+  const front = pick && ids.includes(pick) ? pick : ids[0];
+  if (ids.length < 2) return <>{ids.map(id => render(id))}</>;
+  const bring = (id: string) => {
+    const go = () => flushSync(() => setPick(id));
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const vt = (document as Document & { startViewTransition?: (f: () => void) => unknown }).startViewTransition;
+    if (vt && !still) vt.call(document, go); else go();
+  };
+  return <div style={{ display: 'flex', flexDirection: 'column' }}>
+    {[...ids.filter(id => id !== front), front].map((id, i, all) => {
+      const back = i < all.length - 1;
+      return <div key={id} style={{ position: 'relative', height: back ? PEEK : undefined, zIndex: i, viewTransitionName: `wallet-${id.replace(/[^\w-]/g, '')}`, borderRadius: 18, boxShadow: i ? '0 -4px 14px rgba(10,14,30,.14)' : undefined } as CSSProperties}>
+        {render(id, back ? () => bring(id) : undefined)}
+      </div>;
+    })}
+  </div>;
 }
 
 /** An account you can tap to open, or press and hold (right-click on a computer) for quick actions. */

@@ -5,13 +5,14 @@
 :root {
   /* Cards are clear glass: mostly see-through white, blurred (see the glass rules below). Things that float over
      other content use --surface-solid; rows that hide buttons under them use --surface-row (the glass's look, solid). */
-  --surface: #f2f4f3;
+  --surface: #ffffff;
   --surface-solid: #fff;
   --surface-row: var(--surface);
   --glass-edge: rgba(255,255,255,0.55);
   /* A faint outline so glass boxes keep their shape on plain backgrounds (sheets). */
-  --glass-line: rgba(32,30,29,0.07);
-  --page: #ffffff;
+  --glass-line: rgba(47,79,224,0.08);
+  /* Light mode: a page with a touch of the brand blue and white boxes on it (like Apple's grouped screens). */
+  --page: #f3f5fb;
   /* Home's top band (cobalt, the app's colour, light and dark), behind the greeting and safe to spend. The iPhone
      status bar takes the same colour. Its bottom edge is a meter in Colombia's colours: blue fine, yellow careful, red over. */
   --band: #2f4fe0;
@@ -49,17 +50,17 @@
   color-scheme: light;
   --color-bg: #f3f2f2;
   --color-surface: #eae9e9;
-  --color-text: #201e1d;
+  --color-text: #161b2e;
   --color-accent: #ec3013;
-  --color-neutral-100: #f8f4f4;
-  --color-neutral-200: #eae7e7;
-  --color-neutral-300: #d7d3d3;
-  --color-neutral-400: #bab6b6;
-  --color-neutral-500: #9b9797;
-  --color-neutral-600: #7d7979;
-  --color-neutral-700: #605d5d;
-  --color-neutral-800: #444141;
-  --color-neutral-900: #2d2b2b;
+  --color-neutral-100: #eef1f8;
+  --color-neutral-200: #e1e6f2;
+  --color-neutral-300: #cbd3e6;
+  --color-neutral-400: #b3bcd0;
+  --color-neutral-500: #8e97ab;
+  --color-neutral-600: #727b90;
+  --color-neutral-700: #565f74;
+  --color-neutral-800: #3f4659;
+  --color-neutral-900: #262c3d;
   --color-accent-100: #fff2ef;
   --color-accent-200: #ffe0d9;
   --color-accent-300: #ffc4b8;
