@@ -2311,6 +2311,16 @@ Spent this year|Gastado este año
 Uncategorized|Sin categoría
 You have 1 expense without a category|Tienes 1 gasto sin categoría
 Tap to sort them|Toca para ordenarlos
+Sort expenses|Ordenar gastos
+Search a category or #tag|Busca una categoría o #etiqueta
+Search a category or tag|Busca una categoría o etiqueta
+Recent categories|Categorías recientes
+Skip for now|Saltar por ahora
+All sorted|Todo ordenado
+Every expense has a category.|Todos tus gastos tienen categoría.
+Only the skipped ones are left|Solo quedan los que saltaste
+You can sort them later from Home.|Puedes ordenarlos después desde Inicio.
+No categories match.|Ninguna categoría coincide.
 Enter an amount.|Escribe un monto.
 Type an amount for each part.|Escribe el monto de cada parte.
 optional|opcional
@@ -2907,6 +2917,7 @@ This deletes your account, your cloud copy, your friends list, your messages and
 `;
 
 export const ES_PATTERNS = `
+Create “{0}”|Crear “{0}”
 You have {0} expenses without a category|Tienes {0} gastos sin categoría
 {0} more than your income|{0} más que tu ingreso
 {0} of your income left|Te quedan {0} de tu ingreso

@@ -19,7 +19,7 @@ import { SwipeRow } from '../ui/SwipeRow';
 import { useDesk } from '../ui/Desk';
 import { DeskFriends, FriendsHomeCard } from './Debts';
 import { monthSummary } from '../lib/plan';
-import { UNCAT, uncategorized } from '../lib/pocketCats';
+import { uncategorized } from '../lib/pocketCats';
 import { billAmount, cardPayAmount, isCardPay } from '../lib/schedule';
 import { bandOf } from '../lib/band';
 import { freeMode, freeView, homeMode } from '../lib/free';
@@ -336,7 +336,7 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
 
       </div>
 
-      {uncat > 0 && <button onClick={() => openSheet({ name: 'search', cat: UNCAT })} className="hv-n100" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 20, border: 0, background: 'var(--surface)', color: 'var(--color-text)', cursor: 'pointer', textAlign: 'left', font: 'inherit' }}>
+      {uncat > 0 && <button onClick={() => openSheet({ name: 'sort' })} className="hv-n100" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 20, border: 0, background: 'var(--surface)', color: 'var(--color-text)', cursor: 'pointer', textAlign: 'left', font: 'inherit' }}>
         <span style={{ width: 36, height: 36, borderRadius: 12, background: 'var(--brand-tint)', color: 'var(--brand)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', fontSize: 16, fontWeight: 800 }}>?</span>
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: 15, fontWeight: 700 }}>{uncat === 1 ? 'You have 1 expense without a category' : `You have ${uncat} expenses without a category`}</span>

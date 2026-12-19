@@ -68,6 +68,7 @@ import { NewBoxSheet } from './sheets/BoxSheets';
 import { pullQuickInbox, pushQuickMenu } from './lib/quickaddSync';
 import { quickMenu } from './lib/quickadd';
 import { EditTxnSheet } from './sheets/EditTxn';
+import { SortSheet } from './sheets/SortSheet';
 import { AddSheet, CoverSheet, RefillSheet, EditPocketSheet, MoveSheet, PocketSheet, SavedSheet, SearchSheet } from './sheets/PocketSheets';
 import { TagsSheet } from './sheets/TagsSheet';
 import { MonthChange } from './screens/MonthChange';
@@ -123,6 +124,7 @@ class PageSafety extends Component<{ children: ReactNode }, { broke: boolean }> 
 function SheetRouter({ sheet }: { sheet: Sheet }) {
   switch (sheet.name) {
     case 'search': return <SearchSheet tag={sheet.tag} cat={sheet.cat} />;
+    case 'sort': return <SortSheet />;
     case 'tags': return <TagsSheet />;
     case 'add': return <AddSheet pocket={sheet.pocket} mode={sheet.mode} date={sheet.date} />;
     case 'pocket': return <PocketSheet id={sheet.id} view={sheet.view} />;
