@@ -1551,6 +1551,7 @@ In Shortcuts → Automation → +, choose Transaction and your cards, turn Autom
 It arrives in|Llega a
 Let's set up your money in 2 minutes: your bank, your income and your pockets. You can skip a question and change anything later.|Organicemos tu plata en 2 minutos: tu banco, tu ingreso y tus bolsillos. Puedes saltar una pregunta y cambiar todo después.
 Tap the days you spend from this pocket.|Toca los días en que gastas de este bolsillo.
+Optional. Tap the days you spend from this pocket, or leave it for every day.|Opcional. Toca los días en que gastas de este bolsillo, o déjalo para todos los días.
 Let's start|Empecemos
 Money for each kind of spending, every week. We suggested amounts from your income: change them, or add your own.|Plata para cada tipo de gasto, cada semana. Sugerimos montos según tu ingreso: cámbialos o agrega los tuyos.
 No fixed bills|No tengo gastos fijos

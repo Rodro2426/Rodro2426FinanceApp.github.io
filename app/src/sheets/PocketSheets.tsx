@@ -1364,7 +1364,7 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
       <span style={{ ...note, marginTop: 6, fontSize: 12, textAlign: 'center' }}>{income > 0 ? `Up to ${fmt(unitCap)} ${unitWord} with your free income` : 'Add your monthly income in Budget to see how much fits.'}</span>
     </div>
     <FieldLabel m="14px 4px 6px">Spending days</FieldLabel>
-    {!pickDays.length && <span style={{ ...note, margin: '-2px 4px 8px' }}>Tap the days you spend from this pocket.</span>}
+    {!pickDays.length && <span style={{ ...note, margin: '-2px 4px 8px' }}>Optional. Tap the days you spend from this pocket, or leave it for every day.</span>}
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 4 }}>
       {DAY_LETTERS.map((l, wd) => {
         const on = pickDays.includes(wd);
@@ -1458,7 +1458,7 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
     </div>
   </>;
   const action = step === 0 ? { label: 'Save', onClick: save, disabled: cant }
-    : step < 4 ? { label: 'Next', onClick: () => setStep(step + 1), disabled: (step === 1 && cant) || (step === 3 && !pickDays.length) } : { label: short ? 'Create anyway' : 'Create pocket', onClick: save, disabled: cant };
+    : step < 4 ? { label: 'Next', onClick: () => setStep(step + 1), disabled: (step === 1 && cant) } : { label: short ? 'Create anyway' : 'Create pocket', onClick: save, disabled: cant };
 
   return (
     <SheetFrame title={isNew ? 'New pocket' : 'Edit pocket'} action={action}>
