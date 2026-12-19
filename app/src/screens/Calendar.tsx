@@ -20,7 +20,7 @@ import { daysInMonth, fmtDay, monthLabel, monthName, parse, prevMonthKey, relDay
 import { eventsOn } from '../lib/schedule';
 import { BillBadge, Fill, ListCard, SectionHead, Toggle, expView } from '../ui/bits';
 import * as I from '../ui/icons';
-import { applyOccurrence, billAmount, undoOccurrence } from '../lib/schedule';
+import { applyOccurrence, billAmount, isAsk, undoOccurrence } from '../lib/schedule';
 import { monthFixed, startedBy, type BillRow } from '../lib/bills';
 
 const CARD = '#2a78d6', GREEN = 'oklch(0.62 0.12 160)', GREEN_TEXT = 'var(--money-in)', BILL = 'var(--color-accent)', SPEND = 'var(--color-neutral-400)';
@@ -225,6 +225,8 @@ export function FixedPage() {
     const x = getData(), b = x.bills.find(y => y.id === id);
     if (!b) return;
     haptic();
+    // One that asks opens "Did you pay it?", where this month's amount can be changed.
+    if (!b.paidMonths.includes(c.month) && isAsk(b, x)) return openSheet({ name: 'billAsk', id, month: c.month });
     setData(b.paidMonths.includes(c.month) ? undoOccurrence(x, b, c.month) : applyOccurrence(x, b, c.month, c.today));
   };
   const title = { Bill: 'Rent and bills', Subscription: 'Subscriptions', CardPayment: 'Card payments', Income: 'Your income' } as const;

@@ -50,6 +50,8 @@ export const isCardPay = (b: Bill) => b.kind === 'CardPayment';
 export const KIND_LABEL: Record<Bill['kind'], string> = { Income: 'Income', Bill: 'Bill', Subscription: 'Subscription', CardPayment: 'Card payment' };
 /** Bills or subscriptions someone else pays. */
 export const notMine = (b: Bill) => !!b.notMine && b.kind !== 'Income' && b.kind !== 'CardPayment';
+/** Asks on its day ("Did you pay it?"); a yes moves the money like an automatic one. */
+export const isAsk = (b: Bill, d: Data) => !b.auto && !!b.ask && isAuto({ ...b, auto: true }, d);
 export const isAuto = (b: Bill, d: Data) => !notMine(b) && !!(b.auto && b.acct && d.accounts.some(a => a.id === b.acct) && (!isCardPay(b) || d.accounts.some(a => a.id === b.toCard && a.type === 'card')));
 /** How much a card payment would pay on `date`: the minimum payment (what was bought up to the cutoff and isn't paid yet), or the fixed amount. Never more than owed or than the account has. */
 export function cardPayAmount(d: Data, b: Bill, date = todayISO()) {
@@ -68,12 +70,16 @@ function move(accts: Account[], id: string, amt: number, incoming: boolean) {
 }
 
 /** Applies one occurrence of `b` for month `m`, dated `date`. Returns the data patch. */
-export function applyOccurrence(d: Data, b: Bill, m: string, date: string): Partial<Data> {
+/** `amt`: what was actually paid this time, when it was different (an item that asks lets you change it). */
+export function applyOccurrence(d: Data, b: Bill, m: string, date: string, amtNow?: number): Partial<Data> {
   const markPaid = (x: Bill) => (x.id !== b.id ? x : { ...x, paidMonths: [...x.paidMonths.filter(y => y !== m), m], skipMonths: (x.skipMonths || []).filter(y => y !== m) });
   if (notMine(b)) return {};
-  if (!isAuto(b, d)) return { bills: d.bills.map(markPaid) };
+  if (!isAuto(b, d) && !isAsk(b, d)) return { bills: d.bills.map(markPaid) };
   const ts = Date.now();
-  const { amt, orig } = localAmount(d, b, date) ?? { amt: isUsd(b) ? Math.round(b.amt * latestRate(d)) : b.amt };
+  const local = localAmount(d, b, date) ?? { amt: isUsd(b) ? Math.round(b.amt * latestRate(d)) : b.amt };
+  // A typed card payment never pays more than the card owes (the automatic one is capped the same way).
+  const owed = isCardPay(b) ? Math.max(0, d.accounts.find(a => a.id === b.toCard)?.bal ?? 0) : Infinity;
+  const { amt, orig } = amtNow !== undefined && Math.abs(amtNow - local.amt) > 0.004 ? { amt: Math.min(owed, roundAmt(Math.max(0, amtNow))), orig: undefined } : local;
   if (isCardPay(b)) {
     if (!(amt > 0)) return { bills: d.bills.map(markPaid) };
     const pay = { id: uid('pay'), ts, from: b.acct!, to: b.toCard!, amt, date, ruleId: b.id, ruleMonth: m };
@@ -120,7 +126,7 @@ export function runSchedule(d0: Data, today = todayISO()): Partial<Data> | null 
   const notify = (id: string, date: string, kind: NotifKind, title: string, body: string) => {
     if (known.has(id)) return;
     known.add(id);
-    fresh.push({ id, date, ts: Date.now() + fresh.length, kind, title, body, read: false, dismissed: false, bannered: false });
+    fresh.push({ id, date, ts: Date.now() + fresh.length, kind, title, body, read: false, dismissed: false, bannered: false, ...(id.startsWith('ask:') ? { bill: id.split(':')[1] } : {}) });
   };
   const acctName = (id?: string) => d.accounts.find(a => a.id === id)?.name || 'your account';
 
@@ -158,6 +164,7 @@ export function runSchedule(d0: Data, today = todayISO()): Partial<Data> | null 
       else notify(`soon:${b.id}:${tomorrow}`, today, 'bill', `${b.name} is due tomorrow`, `${billAmount(b, tm)}${isUsd(b) ? (usesTrm() ? ' (converted with that day\'s TRM)' : ' (converted at that day\'s rate)') : ''}${auto ? ` will be paid automatically from ${acctName(b.acct)}` : '. Remember to pay it'}.`);
     }
     const m = monthKey(today);
+    if (isAsk(b, d) && dueDate(b, m) === today && !handled(m) && (!b.start || today >= b.start)) { notify(`ask:${b.id}:${today}`, today, isIncome(b) ? 'income' : isCardPay(b) ? 'card' : 'bill', askTitle(b, d), `${billAmount(b, m)}. Tap to answer. You can change the amount.`); continue; }
     if (!isAuto(b, d) && !isIncome(b) && dueDate(b, m) === today && !handled(m)) notify(`today:${b.id}:${today}`, today, 'bill', `${b.name} is due today`, notMine(b) ? `${billAmount(b, tm)}, paid by someone else. Nothing is taken from your accounts.` : `${billAmount(b, tm)}. Tick it off in Insights once it's paid.`);
   }
 
@@ -208,6 +215,8 @@ export function eventsOn(d: Data, date: string) {
   });
 }
 
+/** "Did you pay Netflix?" / "Did Salary arrive?" / "Did you pay the Visa?" */
+export const askTitle = (b: Bill, d: Data) => (isIncome(b) ? `Did ${b.name} arrive?` : isCardPay(b) ? `Did you pay ${d.accounts.find(a => a.id === b.toCard)?.name || 'the card'}?` : `Did you pay ${b.name}?`);
 export const describeDay = (b: Bill) => `Every month on the ${ordinal(b.dueDay)}${b.dueDay > 28 ? ' (or the last day)' : ''}`;
 export function ordinal(n: number) { if (getLang() === 'es') return `día ${n}`; const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
 export const shortDue = (b: Bill, m: string) => shortDate(dueDate(b, m));

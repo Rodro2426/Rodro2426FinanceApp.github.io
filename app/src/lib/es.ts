@@ -2311,6 +2311,19 @@ Spent this year|Gastado este año
 Uncategorized|Sin categoría
 You have 1 expense without a category|Tienes 1 gasto sin categoría
 Tap to sort them|Toca para ordenarlos
+Asks me on the day|Me pregunta ese día
+Ask me if I paid|Preguntarme si lo pagué
+Ask me if it arrived|Preguntarme si llegó
+Amount paid|Monto pagado
+Amount received|Monto recibido
+Different this month? Change it here. Next month goes back to the usual amount.|¿Este mes fue distinto? Cámbialo aquí. El próximo mes vuelve al monto de siempre.
+Yes, I paid it|Sí, lo pagué
+Yes, it arrived|Sí, llegó
+Okay, it stays pending|Listo, queda pendiente
+Already marked as paid this month.|Ya está marcado como pagado este mes.
+Already marked as received this month.|Ya está marcado como recibido este mes.
+This month was skipped.|Este mes se saltó.
+This item was deleted.|Este pago se borró.
 You get paid twice a month. The pocket fills up on your two paydays.|Te pagan dos veces al mes. El bolsillo se llena en tus dos días de pago.
 Paid on day|Te pagan el día
 and|y
@@ -2928,6 +2941,16 @@ This deletes your account, your cloud copy, your friends list, your messages and
 `;
 
 export const ES_PATTERNS = `
+Did you pay {0}?|¿Pagaste {0}?
+Did {0} arrive?|¿Llegó {0}?
+{0}. Tap to answer. You can change the amount.|{0}. Toca para responder. Puedes cambiar el monto.
+{0}. Tap to mark it paid or not.|{0}. Toca para marcarlo pagado o no.
+On the day, a notification asks. Say yes and it comes out of {0}; you can change the amount.|Ese día te llega un aviso que pregunta. Si dices que sí, sale de {0}; puedes cambiar el monto.
+On the day, a notification asks. Say yes and it's added to {0}; you can change the amount.|Ese día te llega un aviso que pregunta. Si dices que sí, se suma a {0}; puedes cambiar el monto.
+{0} · Comes out of {1}|{0} · Sale de {1}
+{0} · Goes into {1}|{0} · Entra a {1}
+{0} paid · −{1} from {2}|{0} pagado · −{1} de {2}
+{0} added to {1}|{0} sumados a {1}
 This quincena: {0} to {1}|Esta quincena: del {0} al {1}
 Create “{0}”|Crear “{0}”
 You have {0} expenses without a category|Tienes {0} gastos sin categoría
