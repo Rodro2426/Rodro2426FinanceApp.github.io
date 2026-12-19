@@ -433,8 +433,8 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
             <span style={{ margin: '0 4px', fontSize: 12, fontWeight: 600, color: Math.abs(rest) < 0.005 ? 'var(--money-in)' : RED }}>{Math.abs(rest) < 0.005 ? `✓ All ${fmt(v)} has a category` : rest > 0 ? `${fmt(rest)} left to assign` : `${fmt(-rest)} more than the total`}</span>
           </div>
         )}
-        {!split && <FieldLabel>Comes out of</FieldLabel>}
-        {!split && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        {!split && livePockets(d).length > 0 && <FieldLabel>Comes out of</FieldLabel>}
+        {!split && livePockets(d).length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {all.filter(x => x.id === p || !d.pockets.find(y => y.id === x.id)?.off).map(x => <PickChip key={x.id} st={x} on={x.id === p} hue={x.hue} onClick={() => setP(x.id)} />)}
           <button onClick={() => setP('')} aria-pressed={p === ''} style={{ height: 44, padding: '0 14px', borderRadius: 999, border: p === '' ? `2px solid ${TEXT}` : '2px dashed var(--color-neutral-300)', background: p === '' ? TEXT : 'transparent', color: p === '' ? 'var(--on-text)' : TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>No pocket</button>
         </div>}

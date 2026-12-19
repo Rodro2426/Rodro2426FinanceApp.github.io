@@ -2307,6 +2307,7 @@ still has|todavía tiene
 this week. Move some to|esta semana. Mueve algo a
 Move to goal|Mover a la meta
 Spent this month|Gastado este mes
+Spent this year|Gastado este año
 Month total by pocket|Total del mes por bolsillo
 so far|hasta ahora
 This week vs last week|Esta semana vs la pasada
@@ -2899,6 +2900,8 @@ This deletes your account, your cloud copy, your friends list, your messages and
 `;
 
 export const ES_PATTERNS = `
+{0} more than your income|{0} más que tu ingreso
+{0} of your income left|Te quedan {0} de tu ingreso
 {0} left for the next {1}|Quedan {0} para los próximos {1}
 Spent {0} of {1}|Gastaste {0} de {1}
 What do you spend on from {0}?|¿Qué gastos van en {0}?

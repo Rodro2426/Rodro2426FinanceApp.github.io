@@ -46,6 +46,7 @@ export function CategoryPicker({ value, onChange, compact }: { value: CatPick; o
     setData(x => setCatPocket(x, n, pocket));
     pick(n);
   };
+  const noPockets = pockets.length === 0;
   const where = (n: string) => { const id = pocketOfCat(d, n); return id ? pockets.find(x => x.id === id)?.name ?? '' : ''; };
 
   const chip = (n: string, key: string) => {
@@ -71,7 +72,7 @@ export function CategoryPicker({ value, onChange, compact }: { value: CatPick; o
         <span style={{ width: 36, height: 36, borderRadius: 14, background: tint(h), color: ink(h), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 800, flex: 'none' }}>{initialOf(cat)}</span>
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cat}</span>
-          <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{from ? `From ${from}` : 'Fixed & other · no pocket'}</span>
+          {!noPockets && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{from ? `From ${from}` : 'Fixed & other · no pocket'}</span>}
         </span>
         <button onClick={() => setEditing(true)} style={{ height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Change</button>
       </div>
@@ -82,7 +83,7 @@ export function CategoryPicker({ value, onChange, compact }: { value: CatPick; o
     <div style={{ background: 'var(--surface)', borderRadius: compact ? 16 : 20, padding: compact ? 8 : 10, display: 'flex', flexDirection: 'column', gap: 4 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--color-neutral-100)', borderRadius: 14, padding: '0 12px' }}>
         <I.Search size={16} color="var(--color-neutral-600)" />
-        <input value={q} onChange={e => { setQ(e.target.value); setMaking(false); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (exact) pick(exact.name); else if (matches.length) pick(matches[0]); else if (qs) setMaking(true); } }}
+        <input value={q} onChange={e => { setQ(e.target.value); setMaking(false); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (exact) pick(exact.name); else if (matches.length) pick(matches[0]); else if (qs) { if (noPockets) create(''); else setMaking(true); } } }}
           placeholder="Search or create a category" aria-label="Search categories" autoFocus={!!cat}
           style={{ flex: 1, minWidth: 0, height: 42, border: 0, background: 'transparent', color: TEXT, fontSize: 17, outline: 'none' }} />
         {cat && <button onClick={() => { setEditing(false); setQ(''); setMaking(false); }} style={{ border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 4 }}>Cancel</button>}
@@ -90,11 +91,11 @@ export function CategoryPicker({ value, onChange, compact }: { value: CatPick; o
       {!qs ? <>
         {group('Recent', '', recent, null, 'r')}
         {pockets.map(st => group(st.name, st.left >= 0 ? `${fmt(st.left)} left` : `${fmt(-st.left)} over`, catsOfPocket(d, st.id), <PocketDot st={st} size={24} fs={12} bg={tint(st.hue)} color={ink(st.hue)} radius={8} />, st.id))}
-        {group('Fixed & other', 'no pocket', catsOfPocket(d, ''), fixedIcon, 'fixed')}
+        {noPockets ? group('Your categories', '', catsOfPocket(d, ''), null, 'all') : group('Fixed & other', 'no pocket', catsOfPocket(d, ''), fixedIcon, 'fixed')}
       </> : <>
         {matches.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '8px 4px' }}>{matches.map(n => chip(n, 'm' + n))}</div>}
         {!exact && (!making ? (
-          <button onClick={() => setMaking(true)} className="hv-n100" style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 8px', border: 0, borderRadius: 14, background: 'transparent', color: TEXT, cursor: 'pointer', textAlign: 'left' }}>
+          <button onClick={() => (noPockets ? create('') : setMaking(true))} className="hv-n100" style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 8px', border: 0, borderRadius: 14, background: 'transparent', color: TEXT, cursor: 'pointer', textAlign: 'left' }}>
             <span style={{ width: 30, height: 30, borderRadius: 10, border: '2px dashed var(--color-neutral-400)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I.Plus size={14} sw={2.5} /></span>
             <span style={{ fontSize: 15, fontWeight: 600 }}>Create “{q.trim()}”</span>
           </button>

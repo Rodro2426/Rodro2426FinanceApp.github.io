@@ -101,6 +101,10 @@ describe('categories inside pockets: day to day', () => {
     expect(catsOfPocket(s, 'food')).toEqual(['Supermarket', 'Pizza']);
     expect(s.cats.find(k => k.name === 'Bakery')!.pocket).toBe('');
     expect(catsOfPocket(s, '')).toContain('Bakery');
+    // A pocket switched off: its categories show with Fixed & other (and come back when it's on again).
+    const off = { ...s, pockets: s.pockets.map(p => (p.id === 'food' ? { ...p, off: true } : p)) };
+    expect(catsOfPocket(off, '')).toEqual(expect.arrayContaining(['Supermarket', 'Pizza', 'Bakery']));
+    expect(off.cats.find(k => k.name === 'Pizza')!.pocket).toBe('food');
   });
 
   it('suggests categories from the pocket name, leaving out those in another pocket', () => {

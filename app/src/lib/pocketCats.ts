@@ -105,9 +105,9 @@ export function setCatPocket(d: Pick<Data, 'cats'>, cat: string, pocket: string)
   return { cats: has ? d.cats.map(k => (k === has ? { ...k, pocket } : k)) : [...d.cats, { name: n, subs: [], pocket }] };
 }
 
-/** The categories of a pocket ('' = Fixed & other), in list order. */
+/** The categories of a pocket ('' = Fixed & other: also those whose pocket is off or gone), in list order. */
 export const catsOfPocket = (d: Pick<Data, 'cats' | 'pockets'>, pocket: string) =>
-  d.cats.filter(k => (pocket ? k.pocket === pocket : !d.pockets.some(p => p.id === k.pocket))).map(k => k.name);
+  d.cats.filter(k => (pocket ? k.pocket === pocket : !d.pockets.some(p => p.id === k.pocket && !p.off))).map(k => k.name);
 
 /* ---------- Ideas when creating a pocket ---------- */
 /** Category ideas by kind of pocket (English names; the app shows them translated). `words` match the pocket's name. */

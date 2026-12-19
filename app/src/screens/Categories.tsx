@@ -5,6 +5,7 @@ import { getLang } from '../lib/i18n';
 import { SwipeRow } from '../ui/SwipeRow';
 import { useApp, openSheet, setData, setUI, flash } from '../lib/store';
 import { HUES, LINE, RED, TEXT, ink, mid, tint } from '../lib/constants';
+import { monthSummary } from '../lib/plan';
 import { byDateDesc, catOf, ctxOf, fmt, livePockets, monthPlanOf, monthStats, pctOf, plural, myExpenses, pocketStats, weekShare } from '../lib/derive';
 import { catsOfPocket, setCatPocket } from '../lib/pocketCats';
 import { catHue } from '../ui/CategoryPicker';
@@ -199,6 +200,9 @@ function PocketCategories() {
     return { st, spent, budget, left: budget - spent };
   });
   const fixed = exps.filter(e => !isLive(e.p)).reduce((a, e) => a + e.amt, 0);
+  const noPockets = live.length === 0;
+  // Without pockets: what you spent against your income (the year assumes this month's income × 12).
+  const income = monthSummary(d, c).income * (span === 'year' ? 12 : 1);
   const spent = stats.reduce((a, x) => a + x.spent, 0), budget = stats.reduce((a, x) => a + x.budget, 0);
   const end = span === 'week' ? c.weekEnd : span === 'month' ? lastOfMonth(c.today) : `${year}-12-31`;
   const daysLeft = daysBetween(c.today, end) + 1;
@@ -219,13 +223,33 @@ function PocketCategories() {
         <button onClick={() => { setOpen(isOpen ? null : id); setCat(null); }} aria-expanded={isOpen} style={{ width: '100%', border: 0, background: 'transparent', color: TEXT, textAlign: 'left', cursor: 'pointer', font: 'inherit', padding: '12px 0' }}>{head}</button>
         {isOpen && <div style={{ borderTop: `1px solid ${LINE}`, paddingBottom: 10 }}>
           {note && <span style={{ display: 'block', padding: '10px 0 2px', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{note}</span>}
-          {rows.map(([k, amt], i) => <CatRow key={k} name={k} amt={amt} pocket={id} last={i === rows.length - 1} open={cat === k} onToggle={() => setCat(cat === k ? null : k)} onRenamed={setCat} />)}
+          {rows.map(([k, amt], i) => <CatRow key={k} name={k} amt={amt} pocket={id} noPockets={noPockets} last={i === rows.length - 1} open={cat === k} onToggle={() => setCat(cat === k ? null : k)} onRenamed={setCat} />)}
           {rows.length === 0 && <span style={{ display: 'block', padding: '12px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>No categories here yet.</span>}
-          <NewCat pocket={id} label={id ? `New category in ${live.find(p => p.id === id)?.name ?? ''}` : 'New category in Fixed & other'} />
+          <NewCat pocket={id} label={id ? `New category in ${live.find(p => p.id === id)?.name ?? ''}` : noPockets ? 'New category' : 'New category in Fixed & other'} />
         </div>}
       </div>
     );
   };
+
+  if (noPockets) {
+    const withIncome = span !== 'week' && income > 0;
+    return (
+      <>
+        <Segmented items={[['week', 'Week'], ['month', monthName(c.month)], ['year', year]]} value={span} onPick={setSpan} mt={0} />
+        <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{`Spent ${when}`}</span>
+          <span style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.02em' }}>{withIncome ? `${fmt(fixed)} of ${fmt(income)}` : fmt(fixed)}</span>
+          {withIncome && <Bar h={8} pct={pctOf(fixed, income)} track="var(--color-neutral-100)" fill={fixed > income ? RED : 'var(--brand)'} />}
+          {withIncome && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{fixed > income ? `${fmt(fixed - income)} more than your income` : `${fmt(income - fixed)} of your income left`}</span>}
+        </div>
+        <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', padding: '6px 4px 0' }}>Your categories</span>
+        <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '4px 16px 10px' }}>
+          {rowsOf('').map(([k, amt], i, all) => <CatRow key={k} name={k} amt={amt} pocket="" noPockets last={i === all.length - 1} open={cat === k} onToggle={() => setCat(cat === k ? null : k)} onRenamed={setCat} />)}
+          <NewCat pocket="" label="New category" />
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
@@ -288,7 +312,7 @@ function NewCat({ pocket, label }: { pocket: string; label: string }) {
 }
 
 /** One category inside a pocket card: tap to rename it, move it to another pocket, see and move its expenses, or delete it. */
-function CatRow({ name, amt, pocket, last, open, onToggle, onRenamed }: { name: string; amt: number; pocket: string; last: boolean; open: boolean; onToggle: () => void; onRenamed: (to: string) => void }) {
+function CatRow({ name, amt, pocket, noPockets, last, open, onToggle, onRenamed }: { name: string; amt: number; pocket: string; noPockets?: boolean; last: boolean; open: boolean; onToggle: () => void; onRenamed: (to: string) => void }) {
   const { data: d } = useApp();
   const [confirm, setConfirm] = useState(false);
   const h = catHue(name), k = d.cats.find(x => x.name === name);
@@ -315,14 +339,14 @@ function CatRow({ name, amt, pocket, last, open, onToggle, onRenamed }: { name: 
       {open && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '0 0 14px 20px' }}>
           {k && <NameEditor key={name} name={name} clash={to => expenseCatClash(d, name, to)} onSave={rename} />}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {!noPockets && <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ fontSize: 13, fontWeight: 700, flex: 'none' }}>Comes out of</span>
             <select value={k && d.pockets.some(p => p.id === k.pocket) ? k.pocket : ''} onChange={e => { setData(x => setCatPocket(x, name, e.target.value)); flash(e.target.value ? `${name} now comes out of ${pocketName(e.target.value)}` : `${name} moved to Fixed & other`); }} aria-label={`Pocket for ${name}`} style={selectStyle}>
               {livePockets(d).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
               <option value="">Fixed & other</option>
             </select>
-          </div>
-          {pocket !== (k?.pocket ?? '') && amt > 0 && <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Some of these expenses came out of this pocket before. They stay where they were, so past weeks don't change.</span>}
+          </div>}
+          {!noPockets && pocket !== (k?.pocket ?? '') && amt > 0 && <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Some of these expenses came out of this pocket before. They stay where they were, so past weeks don't change.</span>}
           <TxnMover rows={rows} kind="expense" targets={d.cats.map(x => x.name).filter(n => n !== name)}
             onMove={(ids, to) => { setData(x => moveExpenses(x, ids, to)); flash(ids.length === 1 ? `Moved 1 expense to ${to}` : `Moved ${ids.length} expenses to ${to}`); }} />
           {k && <button onClick={del} style={{ ...small, alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 6, background: 'var(--color-accent-100)', color: RED }}>
