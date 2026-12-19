@@ -5,6 +5,7 @@ import { sampleData } from './seed';
 import { makeCtx } from './dates';
 import { pocketStats } from './derive';
 import { adjustBalance, adjustGap } from './adjust';
+import { monthSummary } from './plan';
 import { cashflow } from './reports';
 
 const TODAY = '2026-11-14', c = makeCtx(4, TODAY);
@@ -37,6 +38,25 @@ describe('adjusting an account to its real balance', () => {
     const shared = apply(d, adjustBalance(d, c, 'a1', 3350000, { toPockets: true }));
     const total = (x: Data) => x.pockets.reduce((s, p) => s + pocketStats(x, p.id, c)!.left, 0);
     expect(total(shared) - total(d)).toBe(100000);
+  });
+  it("more money isn't the month's extra income, unless it was shared into pockets or it's income you didn't log", () => {
+    const d = base();
+    const plain = apply(d, adjustBalance(d, c, 'a1', 3350000));
+    expect(plain.incomes[0].adj).toBe(true);
+    expect(monthSummary(plain, c).extra).toBe(monthSummary(d, c).extra);
+    expect(monthSummary(plain, c).planGap).toBe(monthSummary(d, c).planGap);
+    const shared = apply(d, adjustBalance(d, c, 'a1', 3350000, { toPockets: true }));
+    expect(monthSummary(shared, c).extra - monthSummary(d, c).extra).toBe(100000);
+    expect(monthSummary(shared, c).planGap).toBe(monthSummary(d, c).planGap);
+    const real = apply(d, adjustBalance(d, c, 'a1', 3350000, { income: true, note: "Income I didn't log" }));
+    expect(real.incomes[0]).toMatchObject({ note: "Income I didn't log" });
+    expect(real.incomes[0].adj).toBeFalsy();
+    expect(monthSummary(real, c).extra - monthSummary(d, c).extra).toBe(100000);
+  });
+  it('an older adjustment, saved before the flag, is known by its note', () => {
+    const d = base();
+    const old = { ...d, incomes: [{ id: 'x1', ts: 1, a: 'a1', amt: 500000, note: 'Balance adjustment', date: TODAY }] };
+    expect(monthSummary(old, c).extra).toBe(monthSummary(d, c).extra);
   });
   it('credit cards go the other way: owing more is spending, owing less is money in', () => {
     const d = base();

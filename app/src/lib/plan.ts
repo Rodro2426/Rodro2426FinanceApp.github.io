@@ -13,8 +13,14 @@ const whole = (d: Data, n: number) => Math.round(n * scale(d)) / scale(d);
 
 /** Income you register yourself (not a scheduled salary, account interest or CDT interest). */
 export const isExtraIncome = (t: Income) => !t.ruleId && !t.interest && !t.id.startsWith('cdt:');
-/** Extra income this month that adds to the typed monthly income. */
-export const extraIncomes = (d: Data, c: Ctx) => d.incomes.filter(t => isExtraIncome(t) && !t.inBase && monthKey(t.date) === c.month);
+/** A balance adjustment (older ones only carry its note; the text is ADJUST_NOTE in lib/adjust.ts). */
+export const isAdjustment = (t: Income) => !!t.adj || t.note === 'Balance adjustment';
+/**
+ * Extra income this month that adds to the typed monthly income. A balance adjustment isn't money that came in, so it's
+ * left out, unless it was shared into pockets: then the pockets' plan counts it and the income has to as well.
+ */
+export const extraIncomes = (d: Data, c: Ctx) => d.incomes.filter(t => isExtraIncome(t) && !t.inBase && monthKey(t.date) === c.month
+  && (!isAdjustment(t) || d.moves.some(m => m.from === '_income' && m.income === t.id)));
 /** Pocket moves that came from income ("New income") and count for this month. */
 export const incomeSplits = (d: Data, c: Ctx) => d.moves.filter(m => m.from === '_income' && moveMonth(m) === c.month);
 
@@ -85,7 +91,7 @@ export function coverFirst(d: Data, c: Ctx, X: number) {
   return whole(d, X - keep);
 }
 
-export interface ExtraIncome { amt: number; acct: string; note: string; toPockets: number; mode: SplitMode; dist: SplitDist; manual?: Record<string, number>; id?: string; ts?: number; cat?: string; /** Already part of the typed monthly income: saved to the account, not added again, not split. */ inBase?: boolean }
+export interface ExtraIncome { amt: number; acct: string; note: string; toPockets: number; mode: SplitMode; dist: SplitDist; manual?: Record<string, number>; id?: string; ts?: number; cat?: string; /** Already part of the typed monthly income: saved to the account, not added again, not split. */ inBase?: boolean; /** A balance adjustment (see Income.adj). */ adj?: boolean }
 
 /**
  * Registers income X: the account goes up by X, and A of it is split into pockets for this week or the
@@ -99,7 +105,7 @@ export function addExtraIncome(d: Data, c: Ctx, x: ExtraIncome): Partial<Data> {
   const moves: Move[] = Object.entries(parts).filter(([, v]) => v > 0)
     .map(([to, amt]) => ({ id: uid('m'), week: c.weekStart, day: c.today, from: '_income', to, amt, income: id, month: c.month, spread }));
   return {
-    incomes: [{ id, ts: x.ts ?? Date.now(), a: x.acct, amt: X, note: x.note.trim() || x.cat || 'Income', date: c.today, ...(x.cat ? { cat: x.cat } : {}), ...(x.inBase ? { inBase: true } : {}) }, ...d.incomes],
+    incomes: [{ id, ts: x.ts ?? Date.now(), a: x.acct, amt: X, note: x.note.trim() || x.cat || 'Income', date: c.today, ...(x.cat ? { cat: x.cat } : {}), ...(x.inBase ? { inBase: true } : {}), ...(x.adj ? { adj: true } : {}) }, ...d.incomes],
     accounts: d.accounts.map(y => (y.id === x.acct ? { ...y, bal: y.type === 'card' ? y.bal - X : y.bal + X } : y)),
     moves: [...d.moves, ...moves]
   };

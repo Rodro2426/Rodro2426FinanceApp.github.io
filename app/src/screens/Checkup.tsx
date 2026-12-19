@@ -61,7 +61,7 @@ function Accounts({ did, next }: { did: (s: string) => void; next: () => void })
     const c = ctxOf(getData());
     if (Math.abs(gap) >= 0.005) {
       if (how === 'fix') setData(x => ({ accounts: x.accounts.map(y => (y.id === a.id ? { ...y, bal: real } : y)) }));
-      else setData(x => adjustBalance(x, c, a.id, real, { pocket: gap > 0 ? pocket : undefined }) ?? {});
+      else setData(x => adjustBalance(x, c, a.id, real, gap > 0 ? { pocket } : { income: true, note: "Income I didn't log" }) ?? {});
       const what = how === 'fix' ? `${a.name}: balance fixed to ${fmt(real)}` : gap > 0 ? `${a.name}: ${fmt(gap)} expense added` : `${a.name}: ${fmt(-gap)} income added`;
       did(what); flash(what);
     }

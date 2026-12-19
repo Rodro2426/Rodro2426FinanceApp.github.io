@@ -3,7 +3,7 @@ import { useApp, setData, flash } from '../lib/store';
 import { LINE, RED, TEXT } from '../lib/constants';
 import { ctxOf, fmt, incomeMoves } from '../lib/derive';
 import { monthKey, monthName, shortDate } from '../lib/dates';
-import { isExtraIncome, findMismatches, markIncluded, markNotIncluded, monthSummary, undoMoves } from '../lib/plan';
+import { isAdjustment, isExtraIncome, findMismatches, markIncluded, markNotIncluded, monthSummary, undoMoves } from '../lib/plan';
 import type { Move } from '../lib/types';
 import { Toggle } from '../ui/bits';
 import { SheetFrame } from './Sheet';
@@ -14,7 +14,7 @@ export function ReconcileSheet() {
   const c = ctxOf(d);
   const mm = findMismatches(d, c), s = monthSummary(d, c);
   const [confirm, setConfirm] = useState(false);
-  const extras = d.incomes.filter(t => isExtraIncome(t) && monthKey(t.date) === c.month);
+  const extras = d.incomes.filter(t => isExtraIncome(t) && monthKey(t.date) === c.month && (!isAdjustment(t) || d.moves.some(m => m.from === '_income' && m.income === t.id)));
   const pocket = (id: string) => d.pockets.find(p => p.id === id)?.name ?? 'Deleted pocket';
   const all = [...mm.orphan, ...mm.included];
   const total = all.reduce((a, m) => a + m.amt, 0);

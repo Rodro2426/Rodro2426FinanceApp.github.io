@@ -21,7 +21,7 @@ export interface FxOrig { amt: number; cur: 'USD'; rate: number; official: boole
 export interface Expense { /** Apple Pay: the Wallet card it was paid with, as the iPhone names it. */ card?: string; id: string; ts: number; p: string; a: string; amt: number; note: string; date: string; tags: string[]; cat: string; sub: string; ruleId?: string; ruleMonth?: string; orig?: FxOrig; /** One purchase split across categories: every part shares this id. */ split?: string; /** Apple Pay: the store name exactly as it arrived, so renaming the expense teaches Pockets that store's name. */ store?: string; /** Cashback on this purchase: already taken off `amt`, so the price paid is `amt + cb`. */ cb?: number }
 /** Money received into an account (from a scheduled income). */
 /** `inBase`: an extra income already counted in the typed monthly income, so it isn't added again. */
-export interface Income { id: string; ts: number; a: string; amt: number; note: string; date: string; ruleId?: string; ruleMonth?: string; interest?: boolean; orig?: FxOrig; inBase?: boolean; /** Income category (Salary, Freelance…). */ cat?: string }
+export interface Income { id: string; ts: number; a: string; amt: number; note: string; date: string; ruleId?: string; ruleMonth?: string; interest?: boolean; orig?: FxOrig; inBase?: boolean; /** Income category (Salary, Freelance…). */ cat?: string; /** A balance adjustment: the account held more than Pockets knew. Not the month's extra income unless it was shared into pockets. */ adj?: boolean }
 /**
  * Money moved into or out of a pocket for one week (`week` = its Monday).
  * With `month`, it was income split for the whole month: it's spread evenly over `spread` weeks starting at `week`.
