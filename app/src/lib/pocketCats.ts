@@ -12,12 +12,16 @@ import { POCKET_CAT } from './constants';
 /** A (category, subcategory) pair as one category: the subcategory's name, unless it was a placeholder. */
 export const leafOf = (cat: string, sub = '') => (sub && sub !== 'General' ? sub : cat);
 
+/** An expense saved without picking a category; it isn't in the category list, so it can be sorted later. */
+export const UNCAT = 'Uncategorized';
+
 /** The group of categories that don't come out of a pocket. */
 export const FIXED = 'Fixed & other';
 
 // Balance adjustments keep their marker in `sub` (adjust.ts ADJUST_NOTE; not imported: adjust → derive → here).
 const ADJUST = 'Balance adjustment';
 const isAdjust = (e: Expense) => e.sub === ADJUST;
+const listed = (n: string) => n !== UNCAT;
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const rawPair = (e: Expense): [string, string] => (e.cat ? [e.cat, e.sub || ''] : POCKET_CAT[e.p] || ['Other', 'Other']);
 const billPair = (b: Bill): [string, string] => [b.cat || (b.kind === 'Bill' ? 'Home' : 'Entertainment'), b.sub || ''];
@@ -66,7 +70,7 @@ export function flattenCats(d: Data): Data {
   const order: string[] = [], parentOf = new Map<string, string>(), kept = new Map<string, string | undefined>();
   const push = (n: string, parent: string) => { if (!order.some(x => same(x, n))) { order.push(n); parentOf.set(n, parent); } };
   d.cats.forEach(k => { (k.subs.length ? k.subs.map(s => name(k.name, s)) : [name(k.name, '')]).forEach(n => { push(n, k.name); if (k.pocket !== undefined) kept.set(n, k.pocket); }); });
-  expenses.forEach(e => { if (!isAdjust(e)) push(e.cat, ''); });
+  expenses.forEach(e => { if (!isAdjust(e) && listed(e.cat)) push(e.cat, ''); });
   bills.filter(spends).forEach(b => push(b.cat || billPair(b)[0], ''));
 
   // 4. Which pocket each one fills: already decided stays; else the pocket most of its expenses came out of;

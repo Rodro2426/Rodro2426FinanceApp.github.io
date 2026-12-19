@@ -70,6 +70,13 @@ describe('categories inside pockets: the move from subcategories', () => {
     expect(flattenCats(r)).toBe(r);
   });
 
+  it('keeps "Uncategorized" out of the category list', () => {
+    const d = base(); d.expenses.push(exp('e60', 'food', 'Uncategorized', ''));
+    const r = flattenCats(d);
+    expect(r.expenses.find(e => e.id === 'e60')).toMatchObject({ cat: 'Uncategorized', p: 'food' });
+    expect(r.cats.some(k => k.name === 'Uncategorized')).toBe(false);
+  });
+
   it('runs once: flat data comes back as it is, and choices made later stay', () => {
     const r = flattenCats(base());
     expect(flattenCats(r)).toBe(r);

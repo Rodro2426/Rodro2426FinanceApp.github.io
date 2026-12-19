@@ -339,14 +339,14 @@ function CatRow({ name, amt, pocket, noPockets, last, open, onToggle, onRenamed 
       {open && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '0 0 14px 20px' }}>
           {k && <NameEditor key={name} name={name} clash={to => expenseCatClash(d, name, to)} onSave={rename} />}
-          {!noPockets && <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {!noPockets && k && <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ fontSize: 13, fontWeight: 700, flex: 'none' }}>Comes out of</span>
             <select value={k && d.pockets.some(p => p.id === k.pocket) ? k.pocket : ''} onChange={e => { setData(x => setCatPocket(x, name, e.target.value)); flash(e.target.value ? `${name} now comes out of ${pocketName(e.target.value)}` : `${name} moved to Fixed & other`); }} aria-label={`Pocket for ${name}`} style={selectStyle}>
               {livePockets(d).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
               <option value="">Fixed & other</option>
             </select>
           </div>}
-          {!noPockets && pocket !== (k?.pocket ?? '') && amt > 0 && <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Some of these expenses came out of this pocket before. They stay where they were, so past weeks don't change.</span>}
+          {!noPockets && k && pocket !== (k.pocket ?? '') && amt > 0 && <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Some of these expenses came out of this pocket before. They stay where they were, so past weeks don't change.</span>}
           <TxnMover rows={rows} kind="expense" targets={d.cats.map(x => x.name).filter(n => n !== name)}
             onMove={(ids, to) => { setData(x => moveExpenses(x, ids, to)); flash(ids.length === 1 ? `Moved 1 expense to ${to}` : `Moved ${ids.length} expenses to ${to}`); }} />
           {k && <button onClick={del} style={{ ...small, alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 6, background: 'var(--color-accent-100)', color: RED }}>

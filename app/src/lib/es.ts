@@ -2308,6 +2308,11 @@ this week. Move some to|esta semana. Mueve algo a
 Move to goal|Mover a la meta
 Spent this month|Gastado este mes
 Spent this year|Gastado este año
+Uncategorized|Sin categoría
+Enter an amount.|Escribe un monto.
+Type an amount for each part.|Escribe el monto de cada parte.
+optional|opcional
+· optional|· opcional
 Month total by pocket|Total del mes por bolsillo
 so far|hasta ahora
 This week vs last week|Esta semana vs la pasada

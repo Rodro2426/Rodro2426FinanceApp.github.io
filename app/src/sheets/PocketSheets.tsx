@@ -2,7 +2,7 @@ import { moneyHidden } from '../lib/privacy';
 import { glyph, lastEmoji, POCKET_ICONS } from '../ui/PocketIcons';
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useApp, setData, setUI, openSheet, closeSheet, flash, getData } from '../lib/store';
-import { catIdeasFor, catsOfPocket, pocketOfCat, setPocketCats } from '../lib/pocketCats';
+import { UNCAT, catIdeasFor, catsOfPocket, pocketOfCat, setPocketCats } from '../lib/pocketCats';
 import { cashbackOn, cashbackPct } from '../lib/cards';
 import { saveDebt } from '../lib/debts';
 import { splitShares } from '../lib/friendSplit';
@@ -127,7 +127,7 @@ function IncomeForm({ day }: { day?: string }) {
   const manualNums = Object.fromEntries(d.pockets.map(p => [p.id, roundAmt(num(manual[p.id]))]));
   const A = dist === 'manual' ? Object.values(manualNums).reduce((s, n) => s + n, 0) : Math.min(X, roundAmt(num(toP)));
   const tooMuch = A > X + 0.004;
-  const cant = !(X > 0) || !accounts.some(x => x.id === a) || tooMuch || !incCat;
+  const cant = !(X > 0) || !accounts.some(x => x.id === a) || tooMuch;
 
   const before = monthSummary(d, c);
   const input: ExtraIncome = { amt: X, acct: a, note, toPockets: A, mode, dist, manual: manualNums, cat: incCat };
@@ -176,7 +176,7 @@ function IncomeForm({ day }: { day?: string }) {
       <FieldLabel m="14px 4px 6px">Name of the transaction</FieldLabel>
       <input placeholder="e.g. Freelance, gift, refund" aria-label="Name of the transaction" value={note} onChange={e => setNote(e.target.value)} style={textInput} />
       <DateField value={date} onChange={setDate} today={today} />
-      <FieldLabel m="14px 4px 6px">Category {!incCat && <span style={{ color: RED, fontWeight: 700 }}>· required</span>}</FieldLabel>
+      <FieldLabel m="14px 4px 6px">Category</FieldLabel>
       <IncomeCategoryPicker value={incCat} onChange={setIncCat} />
       {incCat === 'Salary' && salaryBills(d).length > 0 && <span role="alert" style={{ margin: '8px 4px 0', fontSize: 12, lineHeight: 1.4, color: RED }}>{`Your salary already arrives on its own on day ${salaryBills(d).map(b => b.dueDay).join(' and ')}. Adding it here would count it twice; use this only for money on top of it.`}</span>}
       <FieldLabel>Goes into</FieldLabel>
@@ -329,7 +329,7 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
   const sharing = fsOn && !split && people.length > 0;
   const mine = sharing ? fs.mine : v;
   const after = addS ? addS.left - (mine - cb) : 0;
-  let preview = 'Enter an amount, a category and a pocket.', previewColor = 'var(--color-neutral-700)';
+  let preview = 'Enter an amount.', previewColor = 'var(--color-neutral-700)';
   if (!p && v > 0) preview = `Not in any pocket: it won't touch your weekly budgets, but it still counts in ${monthName(c.month)}'s spending and comes out of ${payA?.name ?? 'the account'}.`;
   if (addS && v > 0) {
     preview = otherWeek
@@ -340,12 +340,11 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
   if (!d.accounts.length) preview = 'Add an account or card first, in the Accounts tab.';
   const partNums = parts.map(x => roundAmt(num(x.amt)));
   const assigned = partNums.reduce((s0, n) => s0 + n, 0), rest = roundAmt(v - assigned);
-  const splitOk = split && parts.length >= 2 && parts.every((x, i) => x.cat[0] && partNums[i] > 0) && Math.abs(rest) < 0.005;
+  const splitOk = split && parts.length >= 2 && parts.every((_, i) => partNums[i] > 0) && Math.abs(rest) < 0.005;
   // Your part can't go below 0, also after cashback (taken on the whole price).
   const shareOk = !sharing || (fs.mine - cb >= 0 && fs.owed.every(x => x > 0));
-  const cant = !(v > 0 && (addS || p === '') && payA && (split ? splitOk : cat) && shareOk);
-  if (v > 0 && !split && !cat) { preview = 'Pick a category to save it.'; previewColor = RED; }
-  if (v > 0 && split && !splitOk) { preview = Math.abs(rest) >= 0.005 ? (rest > 0 ? `${fmt(rest)} still needs a category.` : `The parts add up to ${fmt(-rest)} more than the total.`) : 'Pick a category for each part.'; previewColor = RED; }
+  const cant = !(v > 0 && (addS || p === '') && payA && (split ? splitOk : true) && shareOk);
+  if (v > 0 && split && !splitOk) { preview = Math.abs(rest) >= 0.005 ? (rest > 0 ? `${fmt(rest)} still needs a category.` : `The parts add up to ${fmt(-rest)} more than the total.`) : 'Type an amount for each part.'; previewColor = RED; }
   if (v > 0 && !shareOk) { preview = fs.mine < 0 ? `Their parts add up to ${fmt(-fs.mine)} more than the total.` : 'Type how much each person owes you.'; previewColor = RED; }
   const startSplit = () => {
     setSplit(true);
@@ -364,23 +363,23 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
     if (cant) return;
     const val = roundAmt(v), ts = Date.now();
     if (split) {
-      const group = uid('split'), name = note.trim() || parts.map(x => x.cat[0]).join(' + ');
-      const rows = parts.map((x, i) => ({ id: uid('e') + i, ts: ts + i, p: pocketOfCat(d, x.cat[0]), a, note: name, date: c.today, tags: tagSel, amt: partNums[i] - cbOf(partNums[i]), cat: x.cat[0], sub: x.cat[1], split: group, ...(cbOf(partNums[i]) > 0 ? { cb: cbOf(partNums[i]) } : {}) }));
+      const group = uid('split'), name = note.trim() || parts.map(x => x.cat[0] || UNCAT).join(' + ');
+      const rows = parts.map((x, i) => ({ id: uid('e') + i, ts: ts + i, p: x.cat[0] ? pocketOfCat(d, x.cat[0]) : p, a, note: name, date: c.today, tags: tagSel, amt: partNums[i] - cbOf(partNums[i]), cat: x.cat[0] || UNCAT, sub: x.cat[0] ? x.cat[1] : '', split: group, ...(cbOf(partNums[i]) > 0 ? { cb: cbOf(partNums[i]) } : {}) }));
       setData(x => ({ expenses: [...rows, ...x.expenses], accounts: chargeAccount(x.accounts, a, rows.reduce((s0, r) => s0 + r.amt, 0)) }));
     } else if (sharing) {
-      const id = uid('e'), name = note.trim() || (sub && sub !== 'General' ? sub : cat);
+      const id = uid('e'), name = note.trim() || cat || UNCAT;
       setData(x => {
-        let y: Data = { ...x, expenses: [{ id, ts, p, a, amt: fs.mine - cb, note: name, date: c.today, tags: tagSel, cat, sub, ...(cb > 0 ? { cb } : {}) }, ...x.expenses], accounts: chargeAccount(x.accounts, a, fs.mine - cb) };
+        let y: Data = { ...x, expenses: [{ id, ts, p, a, amt: fs.mine - cb, note: name, date: c.today, tags: tagSel, cat: cat || UNCAT, sub, ...(cb > 0 ? { cb } : {}) }, ...x.expenses], accounts: chargeAccount(x.accounts, a, fs.mine - cb) };
         people.forEach((q, i) => { y = { ...y, ...saveDebt(y, { id: uid('debt'), ts: ts + i, dir: 'owed', name: q.name, friend: q.friend, amt: fs.owed[i], date: c.today, acct: a, note: name, pays: [], exp: id }) }; });
         return y;
       });
     } else setData(x => ({
-      expenses: [{ id: uid('e'), ts, p, a, amt: val - cb, note: note.trim() || (sub && sub !== 'General' ? sub : cat), date: c.today, tags: tagSel, cat, sub, ...(cb > 0 ? { cb } : {}), ...(usd ? { orig: { amt: Math.round(num(amt) * 100) / 100, cur: 'USD' as const, rate, official: false } } : {}) }, ...x.expenses],
+      expenses: [{ id: uid('e'), ts, p, a, amt: val - cb, note: note.trim() || cat || UNCAT, date: c.today, tags: tagSel, cat: cat || UNCAT, sub, ...(cb > 0 ? { cb } : {}), ...(usd ? { orig: { amt: Math.round(num(amt) * 100) / 100, cur: 'USD' as const, rate, official: false } } : {}) }, ...x.expenses],
       accounts: chargeAccount(x.accounts, a, val - cb)
     }));
     if (p && !otherWeek) setUI({ sheet: { name: 'saved', id: p }, lastAdd: { pocket: p, acct: a } });
     else if (p) { setUI({ sheet: null, lastAdd: { pocket: p, acct: a } }); flash(`−${fmt(val)} saved on ${shortDate(date)}`); }
-    else { setUI(u => ({ sheet: null, lastAdd: { ...u.lastAdd, acct: a } })); flash(`−${fmt(val)} · ${split ? `split in ${parts.length} categories` : cat + (sub ? ' › ' + sub : '')} · no pocket`); }
+    else { setUI(u => ({ sheet: null, lastAdd: { ...u.lastAdd, acct: a } })); flash(`−${fmt(val)} · ${split ? `split in ${parts.length} categories` : cat || UNCAT} · no pocket`); }
   };
 
   return (
@@ -410,7 +409,7 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
         {choice && !nameFocus && <FillChoices d={d} all={all} l={choice} onPick={o => apply(choice, o)} onSkip={() => setChoice(null)} />}
         <DateField value={date} onChange={setDate} today={today} />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '16px 4px 8px', gap: 8 }}>
-          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{split ? 'Categories' : 'Category'} {!split && !cat && <span style={{ color: RED, fontWeight: 700 }}>· required</span>}</span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{split ? 'Categories' : 'Category'} {!split && !cat && <span style={{ fontWeight: 500 }}>· optional</span>}</span>
           {!usd && <button onClick={() => (split ? (setSplit(false), setCat(parts[0]?.cat[0] ? parts[0].cat : [cat, sub])) : startSplit())} style={{ border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 0 }}>{split ? 'Use one category' : 'Split into categories'}</button>}
         </div>
         {!split ? <CategoryPicker value={[cat, sub]} onChange={setCat} /> : (
