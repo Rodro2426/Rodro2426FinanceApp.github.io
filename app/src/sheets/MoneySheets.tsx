@@ -631,10 +631,11 @@ export function AppSettingsSheet() {
         <Segmented items={[['en', 'English'], ['es', 'Español']]} value={getLang()} onPick={v => { if (v !== getLang()) setLang(v as Lang); }} mt={8} />
         <PushToggle />
         <FieldLabel m="18px 4px 8px">Adding expenses</FieldLabel>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <NavRow icon={<I.Sparkle size={18} />} title="Autofill" sub="Names you've used fill in the rest" onClick={() => setUI({ sheet: null, page: 'autofill' })} />
         <NavRow icon={<I.Check size={18} />} title="Account check-up" sub="If your pockets don't add up, find and fix it" onClick={() => setUI({ sheet: null, page: 'checkup' })} />
-        <div style={{ height: 8 }} />
         <NavRow icon={<I.Card size={19} />} title="Apple Pay purchases" sub={st.quickAdd ? 'On · added when you pay with your iPhone' : 'Add them on their own when you pay'} onClick={() => openSheet({ name: 'quickAdd' })} />
+        </div>
         <FieldLabel m="18px 4px 0">Privacy</FieldLabel>
         <LockSetting />
         <div style={{ marginTop: 8 }}><NavRow icon={<I.Shield size={18} />} title="Your privacy" sub="What Pockets keeps and where" onClick={() => openSheet({ name: 'privacy' })} /></div>

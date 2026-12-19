@@ -30,7 +30,7 @@ export function PushToggle() {
   return (<>
     <FieldLabel m="18px 4px 0">Notifications</FieldLabel>
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', borderRadius: 24, padding: '14px 16px', marginTop: 8 }}>
-      <span aria-hidden="true" style={{ fontSize: 20, color: 'var(--brand)', display: 'inline-flex' }}>{glyph('pk:bell')}</span>
+      <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 14, background: 'var(--color-neutral-100)', alignItems: 'center', justifyContent: 'center', flex: 'none', fontSize: 20, color: 'var(--brand)', display: 'inline-flex' }}>{glyph('pk:bell')}</span>
       <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontSize: 15, fontWeight: 700 }}>Lock-screen notifications</span>
         <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{busy ? 'One moment…' : sub}</span>
@@ -57,7 +57,7 @@ function PushCheck() {
   const warn = st && st !== 'loading' && st.overdue ? `⚠️ ${st.overdue} reminder${st.overdue === 1 ? ' is' : 's are'} late: the server isn't sending on schedule. Check the cron trigger in Cloudflare (Settings → Trigger events → */5 * * * *).` : null;
   const btn = { flex: 1, height: 38, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-text)', fontSize: 13, fontWeight: 700, cursor: 'pointer' } as const;
   return (
-    <div style={{ marginTop: 8, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div style={{ marginTop: 8, background: 'var(--surface)', borderRadius: 24, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{line}</span>
       {warn && <span role="alert" style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-accent-700)', fontWeight: 600 }}>{warn}</span>}
       {msg && <span style={{ fontSize: 12, lineHeight: 1.4, fontWeight: 600 }}>{msg}</span>}

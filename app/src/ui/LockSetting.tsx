@@ -27,7 +27,7 @@ export function LockSetting() {
   return (
     <div style={{ marginTop: 8, background: 'var(--surface)', borderRadius: 24, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span aria-hidden="true" style={{ fontSize: 20, color: 'var(--brand)', display: 'inline-flex' }}>{glyph('pk:lock')}</span>
+        <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 14, background: 'var(--color-neutral-100)', alignItems: 'center', justifyContent: 'center', flex: 'none', fontSize: 20, color: 'var(--brand)', display: 'inline-flex' }}>{glyph('pk:lock')}</span>
         <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: 15, fontWeight: 700 }}>{name} lock</span>
           <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{busy ? 'One moment…' : sub}</span>
