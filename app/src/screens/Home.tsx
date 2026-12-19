@@ -19,6 +19,7 @@ import { SwipeRow } from '../ui/SwipeRow';
 import { useDesk } from '../ui/Desk';
 import { DeskFriends, FriendsHomeCard } from './Debts';
 import { monthSummary } from '../lib/plan';
+import { UNCAT, uncategorized } from '../lib/pocketCats';
 import { billAmount, cardPayAmount, isCardPay } from '../lib/schedule';
 import { bandOf } from '../lib/band';
 import { freeMode, freeView, homeMode } from '../lib/free';
@@ -39,6 +40,7 @@ const SAFE_TONES = {
 export default function Home({ live, only }: { live?: boolean; only?: string }) {
   const { data: d, ui } = useApp();
   const c = ctxOf(d);
+  const uncat = uncategorized(d).length;
   const all = liveStats(d, c);
   const stats = new Map(allStats(d, c).map(x => [x.id, x]));
   // No pockets on, a vacation running, or the P button off: Home counts down one budget instead (lib/free.ts).
@@ -333,6 +335,15 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
       </div></div>
 
       </div>
+
+      {uncat > 0 && <button onClick={() => openSheet({ name: 'search', cat: UNCAT })} className="hv-n100" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 20, border: 0, background: 'var(--surface)', color: 'var(--color-text)', cursor: 'pointer', textAlign: 'left', font: 'inherit' }}>
+        <span style={{ width: 36, height: 36, borderRadius: 12, background: 'var(--brand-tint)', color: 'var(--brand)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', fontSize: 16, fontWeight: 800 }}>?</span>
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: 15, fontWeight: 700 }}>{uncat === 1 ? 'You have 1 expense without a category' : `You have ${uncat} expenses without a category`}</span>
+          <span style={{ fontSize: 12.5, color: 'var(--color-neutral-700)' }}>Tap to sort them</span>
+        </span>
+        <I.Chevron size={16} />
+      </button>}
 
       <Blocks page="home" title="Home screen" blocks={blocks} extras={BOX_IDS} />
     </div>

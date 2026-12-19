@@ -1,5 +1,5 @@
 import { isInnerBox } from '../lib/boxes';
-import { pocketOfCat } from '../lib/pocketCats';
+import { UNCAT, pocketOfCat } from '../lib/pocketCats';
 import { useState } from 'react';
 import { haptic } from '../ui/haptic';
 import { learnStoreName, renameStorePurchases, storeKey } from '../lib/quickadd';
@@ -56,7 +56,8 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
   const [date, setDate] = useState(t?.date ?? '');
   const [acct, setAcct] = useState(t?.a ?? '');
   const [pocket, setPocket] = useState(e?.p ?? '');
-  const [[cat, sub], setCat] = useState<[string, string]>(e ? catOf(e) : ['Other', '']);
+  const [[cat, sub], setCat] = useState<[string, string]>(e ? (catOf(e)[0] === UNCAT ? ['', ''] : catOf(e)) : ['Other', '']);
+  // An uncategorized expense opens with the search ready, so picking one is the next tap.
   const [tags, setTags] = useState<string[]>(e?.tags ?? []);
   const [confirmDel, setConfirmDel] = useState(false);
   const [incCat, setIncCat] = useState(inc ? incCatOf(d, inc) : '');
@@ -94,7 +95,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
         // An Apple Pay purchase renamed by hand: remember the name for that store's next purchases.
         // The store's earlier purchases that still have the automatic name get the new name too.
         const settings = learnStoreName(x, e, note);
-        const edited = x.expenses.map(y => (y.id === e.id ? { ...y, amt: val - cb, cb: cb || undefined, note: note.trim() || y.note, date, a: acct, p: pocket, cat, sub, tags, orig: val === roundAmt(y.amt + (y.cb || 0)) ? y.orig : undefined } : y));
+        const edited = x.expenses.map(y => (y.id === e.id ? { ...y, amt: val - cb, cb: cb || undefined, note: note.trim() || y.note, date, a: acct, p: pocket, cat: cat || UNCAT, sub, tags, orig: val === roundAmt(y.amt + (y.cb || 0)) ? y.orig : undefined } : y));
         const before = e.store ? x.settings.quickAdd?.names?.[storeKey(e.store)] : undefined;
         return { accounts, expenses: settings ? renameStorePurchases(edited, e, note, before) : edited, ...(settings ? { settings } : {}) };
       });
@@ -125,7 +126,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
         </>}
         {e && <>
           <FieldLabel>Category</FieldLabel>
-          <CategoryPicker value={[cat, sub]} onChange={v => { setCat(v); if (v[0] !== cat) setPocket(pocketOfCat(d, v[0])); }} />
+          <CategoryPicker value={[cat, sub]} onChange={v => { setCat(v); if (v[0] && v[0] !== cat) setPocket(pocketOfCat(d, v[0])); }} />
           {expenseDebts(d, e.id).length > 0 && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`Split with ${expenseDebts(d, e.id).map(x => x.name).join(', ')}: the amount here is your part. What they owe you is in Debts. Deleting this expense deletes those debts too.`}</span>}
           {e.split && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Part of a purchase split across {d.expenses.filter(x => x.split === e.split).length} categories. Changes here only affect this part.</span>}
         </>}

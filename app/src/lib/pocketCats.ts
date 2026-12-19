@@ -14,6 +14,8 @@ export const leafOf = (cat: string, sub = '') => (sub && sub !== 'General' ? sub
 
 /** An expense saved without picking a category; it isn't in the category list, so it can be sorted later. */
 export const UNCAT = 'Uncategorized';
+/** Your expenses still waiting for a category (Home shows how many). */
+export const uncategorized = (d: Pick<Data, 'expenses'>) => d.expenses.filter(e => e.cat === UNCAT);
 
 /** The group of categories that don't come out of a pocket. */
 export const FIXED = 'Fixed & other';

@@ -2309,6 +2309,8 @@ Move to goal|Mover a la meta
 Spent this month|Gastado este mes
 Spent this year|Gastado este año
 Uncategorized|Sin categoría
+You have 1 expense without a category|Tienes 1 gasto sin categoría
+Tap to sort them|Toca para ordenarlos
 Enter an amount.|Escribe un monto.
 Type an amount for each part.|Escribe el monto de cada parte.
 optional|opcional
@@ -2905,6 +2907,7 @@ This deletes your account, your cloud copy, your friends list, your messages and
 `;
 
 export const ES_PATTERNS = `
+You have {0} expenses without a category|Tienes {0} gastos sin categoría
 {0} more than your income|{0} más que tu ingreso
 {0} of your income left|Te quedan {0} de tu ingreso
 {0} left for the next {1}|Quedan {0} para los próximos {1}
