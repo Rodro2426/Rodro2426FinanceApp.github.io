@@ -273,24 +273,26 @@ function GroupCard({ g }: { g: AssetGroup }) {
 
 /**
  * Credit cards stacked like Apple Wallet: the cards behind show only their top strip, the front one shows whole.
- * Tapping a card behind brings it to the front; tapping the front one opens it.
+ * A tap on the strips spreads every card out; a tap on one then brings it to the front and closes the stack.
+ * Closed, a tap on the front card opens it.
  */
-const PEEK = 66;
-function WalletStack({ ids, render }: { ids: string[]; render: (id: string, back?: () => void) => ReactNode }) {
+const PEEK = 66, SPREAD = 150;
+function WalletStack({ ids, render }: { ids: string[]; render: (id: string, tap?: () => void) => ReactNode }) {
   const [pick, setPick] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const front = pick && ids.includes(pick) ? pick : ids[0];
   if (ids.length < 2) return <>{ids.map(id => render(id))}</>;
+  const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const bring = (id: string) => {
-    const go = () => flushSync(() => setPick(id));
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const go = () => flushSync(() => { setPick(id); setOpen(false); });
     const vt = (document as Document & { startViewTransition?: (f: () => void) => unknown }).startViewTransition;
-    if (vt && !still) vt.call(document, go); else go();
+    if (vt && !still()) vt.call(document, go); else go();
   };
   return <div style={{ display: 'flex', flexDirection: 'column' }}>
     {[...ids.filter(id => id !== front), front].map((id, i, all) => {
       const back = i < all.length - 1;
-      return <div key={id} style={{ position: 'relative', height: back ? PEEK : undefined, zIndex: i, viewTransitionName: `wallet-${id.replace(/[^\w-]/g, '')}`, borderRadius: 18, boxShadow: i ? '0 -4px 14px rgba(10,14,30,.14)' : undefined } as CSSProperties}>
-        {render(id, back ? () => bring(id) : undefined)}
+      return <div key={id} style={{ position: 'relative', height: back ? (open ? SPREAD : PEEK) : undefined, transition: still() ? undefined : 'height .38s cubic-bezier(.2,.8,.2,1)', zIndex: i, viewTransitionName: `wallet-${id.replace(/[^\w-]/g, '')}`, borderRadius: 18, boxShadow: i ? '0 -4px 14px rgba(10,14,30,.14)' : undefined } as CSSProperties}>
+        {render(id, back ? (open ? () => bring(id) : () => setOpen(true)) : open ? () => setOpen(false) : undefined)}
       </div>;
     })}
   </div>;
