@@ -1,11 +1,10 @@
-// "What was it?": your recent categories, then each pocket with its categories, then Fixed & other (no pocket).
+// "What was it?": a search box and your recent categories; the rest are found by typing (a full list was too long).
 // The search finds a category or creates one (asking which pocket it comes out of). Once chosen, it shows as one row.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { setData, useApp } from '../lib/store';
-import { catOf, ctxOf, fmt, initialOf, livePockets, pocketStats } from '../lib/derive';
-import { catsOfPocket, pocketOfCat, setCatPocket } from '../lib/pocketCats';
+import { catOf, ctxOf, initialOf, livePockets, pocketStats } from '../lib/derive';
+import { pocketOfCat, setCatPocket } from '../lib/pocketCats';
 import { tr } from '../lib/i18n';
-import { PocketDot } from './bits';
 import { TEXT, ink, tint } from '../lib/constants';
 import * as I from './icons';
 import { INCOME_CATS } from '../lib/reports';
@@ -63,7 +62,6 @@ export function CategoryPicker({ value, onChange, compact }: { value: CatPick; o
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{names.map(n => chip(n, key + n))}</div>
     </div>
   );
-  const fixedIcon = <span style={{ width: 24, height: 24, borderRadius: 8, background: 'var(--color-neutral-100)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, flex: 'none' }}>📌</span>;
 
   if (cat && !editing) {
     const h = catHue(cat), from = where(cat);
@@ -89,9 +87,7 @@ export function CategoryPicker({ value, onChange, compact }: { value: CatPick; o
         {cat && <button onClick={() => { setEditing(false); setQ(''); setMaking(false); }} style={{ border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 4 }}>Cancel</button>}
       </div>
       {!qs ? <>
-        {group('Recent', '', recent, null, 'r')}
-        {pockets.map(st => group(st.name, st.left >= 0 ? `${fmt(st.left)} left` : `${fmt(-st.left)} over`, catsOfPocket(d, st.id), <PocketDot st={st} size={24} fs={12} bg={tint(st.hue)} color={ink(st.hue)} radius={8} />, st.id))}
-        {noPockets ? group('Your categories', '', catsOfPocket(d, ''), null, 'all') : group('Fixed & other', 'no pocket', catsOfPocket(d, ''), fixedIcon, 'fixed')}
+        {group('Recent', '', recent.length ? recent : d.cats.slice(0, 4).map(k => k.name), null, 'r')}
       </> : <>
         {matches.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '8px 4px' }}>{matches.map(n => chip(n, 'm' + n))}</div>}
         {!exact && (!making ? (
