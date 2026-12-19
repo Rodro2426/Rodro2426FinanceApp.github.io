@@ -19,7 +19,8 @@ import { HuePicker } from '../ui/HuePicker';
 import { useApp, setData, openSheet, closeSheet, flash, setUI } from '../lib/store';
 import { syncLabel, useSync } from './CloudSheet';
 import { ACCT_KIND, ACCT_TYPE_LABEL, HUES, LINE, RED, TEXT, glassOn, ink, tint } from '../lib/constants';
-import { acctTxns, editedBalance, fmt, initialOf, isCOP, num, pctOf, plural, roundAmt, uid } from '../lib/derive';
+import { goalCut, saveToGoal } from '../lib/goals';
+import { acctTxns, ctxOf, editedBalance, fmt, livePockets, initialOf, isCOP, num, pctOf, plural, roundAmt, uid } from '../lib/derive';
 import { allMonths, downloadCSV, exportData } from '../lib/exportData';
 import { monthLabel, shortDate, todayISO } from '../lib/dates';
 import { pickPhoto } from '../lib/photo';
@@ -483,11 +484,17 @@ export function GoalSheet({ id }: { id: string }) {
     setData(x => ({ goals: x.goals.filter(y => y.id !== g.id) }));
     closeSheet(); flash(`${g.name} deleted`);
   };
-  const v = num(amt), q = infoOf(d.settings.currency).quick;
+  const v = num(amt), q = infoOf(d.settings.currency).quick, c = ctxOf(d);
+  // The money is set aside: it stops counting as money to spend, and the pockets give up what no pocket left over.
+  const cut = v > 0 && livePockets(d).length ? goalCut(d, c, v) : null;
+  const how = !cut ? 'It stops counting as money you can spend.'
+    : cut.fromPockets > 0 ? `Your pockets give up ${fmt(cut.fromPockets)} for the rest of the month, so you don't spend it.`
+    : cut.short > 0 ? "Your pockets have nothing left to give up this month, so they'll promise more than you have."
+    : "It comes from money no pocket uses this month. Your pockets stay the same.";
   const confirm = () => {
     if (!(v > 0)) return;
     const val = roundAmt(v);
-    setData(x => ({ goals: x.goals.map(y => (y.id === g.id ? { ...y, saved: y.saved + val } : y)) }));
+    setData(x => saveToGoal(x, ctxOf(x), g.id, val));
     closeSheet(); flash(`${fmt(val)} added to ${g.name}`);
   };
   return (
@@ -499,6 +506,7 @@ export function GoalSheet({ id }: { id: string }) {
           {q.map(x => <button key={x} onClick={() => setAmt(String(x))} className="hv-n300" style={{ height: 38, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>+{fmt(x)}</button>)}
         </div>
         <div style={{ margin: '14px 4px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>{v > 0 ? `You'll be at ${Math.min(100, Math.round((g.saved + v) / g.target * 100))}% of your goal.` : 'How much are you setting aside?'}</div>
+        {v > 0 && <div style={{ margin: '6px 4px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>{how}</div>}
         <PrimaryBtn haptic onClick={confirm} disabled={!(v > 0)}>Add to goal</PrimaryBtn>
         <GhostDanger onClick={remove}>{confirmDel ? 'Tap again to delete' : 'Delete goal'}</GhostDanger>
       </div>

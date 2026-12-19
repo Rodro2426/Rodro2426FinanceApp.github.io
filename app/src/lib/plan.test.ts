@@ -193,7 +193,7 @@ describe('moving a pocket\'s leftover', () => {
   });
   it('a goal never gets money that isn\'t in your accounts: with a shortfall, leftovers cover it first', () => {
     const poor = (bal: number): Data => { const d = withGoal(); return { ...d, accounts: d.accounts.map(a => (a.id === 'bank' ? { ...a, bal } : a)) }; };
-    const d0 = poor(monthSummary(withGoal(), c).toSpend - 20000); // the pockets promise 20.000 more than the bank has
+    const d0 = poor(monthSummary(withGoal(), c).toSpend + withGoal().goals[0].saved - 20000); // the bank holds the goal's savings and 20.000 less than the pockets promise
     expect(shortfallNow(d0, c)).toBe(20000);
     expect(goalRoom(d0, c, 'salidas')).toBe(64000 - 20000);
     expect(transferLeftover(d0, c, 'salidas', { trip: 50000 })).toBeNull();

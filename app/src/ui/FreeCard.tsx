@@ -43,6 +43,10 @@ function useLine(p: FreePart, today: string): { badge: ReactNode; sub: string; s
     const st = pocketStats(d, p.ref, ctxOf(d));
     return { badge: st ? <PocketDot st={st} size={34} fs={16} bg={tint(st.hue)} color={ink(st.hue)} radius={11} /> : null, sub: st?.period === 'month' ? 'Every month' : st?.period === 'half' ? 'Every 15 days' : 'Every week', late: false };
   }
+  if (p.kind === 'goal') {
+    const g = d.goals.find(x => x.id === p.ref);
+    return { badge: <AcctBadge initial={p.name.trim().charAt(0).toUpperCase()} size={34} radius={11} bg={tint(g?.hue ?? 155)} color={ink(g?.hue ?? 155)} fs={14} />, sub: 'Saved for this goal, not to spend', late: false };
+  }
   if (p.kind === 'bill') {
     const b = d.bills.find(x => x.id === p.ref);
     return { badge: b ? <BillBadge b={b} size={34} radius={11} /> : null, sub: late ? `Overdue since ${shortDate(p.due!)}` : `Due ${shortDate(p.due!)}`, late };
@@ -144,7 +148,7 @@ const pill: React.CSSProperties = { alignSelf: 'flex-start', height: 36, padding
 const ResetButton = () => <button onClick={() => setData(resetFreeParts)} className="hv-n200" style={pill}>Back to normal</button>;
 const changed = (ps: FreePart[]) => ps.some(p => p.on !== onByDefault(p.key));
 const CARD: React.CSSProperties = { background: 'var(--surface)', borderRadius: 24, padding: '2px 16px 16px', display: 'flex', flexDirection: 'column' };
-const outCounts = (of: (k: FreePart['kind']) => FreePart[]) => [...count(new Set(of('card').map(p => p.ref)).size, 'card', 'cards'), ...count(of('bill').length, 'bill to pay', 'bills to pay'), ...count(of('iowe').length, 'debt', 'debts')];
+const outCounts = (of: (k: FreePart['kind']) => FreePart[]) => [...count(new Set(of('card').map(p => p.ref)).size, 'card', 'cards'), ...count(of('bill').length, 'bill to pay', 'bills to pay'), ...count(of('iowe').length, 'debt', 'debts'), ...count(of('goal').length, 'goal', 'goals')];
 const haveCounts = (of: (k: FreePart['kind']) => FreePart[]) => [...count(of('acct').length, 'account', 'accounts'), ...count(of('income').length, 'pay coming', 'pays coming'), ...count(of('owed').length, 'person owes you', 'people owe you')];
 
 export function FreeBreakdown({ v }: { v: FreeView }) {
@@ -164,7 +168,7 @@ export function FreeBreakdown({ v }: { v: FreeView }) {
     </div>;
   }
   const of = (k: FreePart['kind']) => v.parts.filter(p => p.kind === k);
-  const have = [...of('acct'), ...of('income'), ...of('next'), ...of('owed')], out = [...of('card'), ...of('bill'), ...of('iowe')];
+  const have = [...of('acct'), ...of('income'), ...of('next'), ...of('owed')], out = [...of('card'), ...of('bill'), ...of('iowe'), ...of('goal')];
   const anyOff = changed(v.parts);
   return (
     <div style={card}>
@@ -184,7 +188,7 @@ export function CoverBreakdown() {
   const { data: d } = useApp();
   const c = ctxOf(d), v = coverView(d, c), today = c.today, month = monthName(c.month);
   const of = (k: FreePart['kind']) => v.parts.filter(p => p.kind === k);
-  const have = [...of('acct'), ...of('income'), ...of('next'), ...of('owed')], out = [...of('card'), ...of('bill'), ...of('iowe')], pockets = of('pocket');
+  const have = [...of('acct'), ...of('income'), ...of('next'), ...of('owed')], out = [...of('card'), ...of('bill'), ...of('iowe'), ...of('goal')], pockets = of('pocket');
   const anyOff = changed(v.parts), short = v.left < -0.004;
   const mm = findMismatches(d, c), issues = mm.orphan.length;
   return (

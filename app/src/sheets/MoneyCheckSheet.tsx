@@ -63,6 +63,7 @@ export function MoneyCheckSheet() {
           {debts.backInTime > 0.004 && <Row label="Friends pay you back in time" value={'+' + fmt(debts.backInTime)} color={GOOD} />}
           {debts.oweSoon > 0.004 && <Row label="You pay back this month" value={'−' + fmt(debts.oweSoon)} color={RED} />}
           <Row label="In your accounts" sub="debit, savings and cash, minus card debt" value={fmt(sum.balance)} bold />
+          {sum.goals > 0.004 && <Row label="Saved for your goals" sub="set aside, not for your pockets" value={'−' + fmt(sum.goals)} color={RED} />}
         </div>
 
         <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '4px 16px' }}>

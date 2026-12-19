@@ -37,7 +37,7 @@ export function homeMode(d: Data, c: Ctx): 'pockets' | 'month' | 'trip' {
  * has to be paid, `cut` the card's cutoff. Lines count unless switched off (settings.freeOff); `next` lines are the
  * other way round, off unless switched on (settings.freeOn), so a future month never sneaks into this one.
  */
-export interface FreePart { key: string; kind: 'acct' | 'income' | 'next' | 'owed' | 'card' | 'bill' | 'iowe' | 'pocket'; ref: string; name: string; amt: number; due?: string; cut?: string; stage?: 'statement' | 'later'; on: boolean }
+export interface FreePart { key: string; kind: 'acct' | 'income' | 'next' | 'owed' | 'card' | 'bill' | 'iowe' | 'goal' | 'pocket'; ref: string; name: string; amt: number; due?: string; cut?: string; stage?: 'statement' | 'later'; on: boolean }
 
 /** Whether a line counts when nobody has touched it. */
 export const onByDefault = (key: string) => !key.startsWith('next:');
@@ -138,6 +138,8 @@ function moneyParts(d: Data, c: Ctx, pockets = false): FreePart[] {
     ...accts.filter(a => a.type === 'card' && a.bal > 0.004).flatMap(a => cardParts(d, a, c.today)),
     ...unpaid.filter(b => !(b.pocket && live.has(b.pocket))).sort((a, b) => (a.due < b.due ? -1 : 1)).map(b => ({ key: 'bill:' + b.id, kind: 'bill' as const, ref: b.id, name: b.name, amt: -b.amt, due: b.due })),
     ...debt('owe'),
+    // Money saved in a goal stays in your accounts but is set aside: it isn't free to spend.
+    ...d.goals.filter(g => g.saved > 0.004).map(g => ({ key: 'goal:' + g.id, kind: 'goal' as const, ref: g.id, name: g.name, amt: -g.saved })),
     ...(pockets ? livePockets(d).map(p => ({ key: 'pocket:' + p.id, kind: 'pocket' as const, ref: p.id, name: p.name, amt: -owed(p.id), due: lastOfMonth(c.today) })).filter(x => x.amt < -0.004) : [])
   ].map((x: Omit<FreePart, 'on'>) => ({ ...x, on: onByDefault(x.key) ? !off.has(x.key) : on.has(x.key) }));
 }

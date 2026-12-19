@@ -27,8 +27,12 @@ export interface MonthSummary {
   /** What's still left to spend in all pockets this month. */ toSpend: number;
   /** Debit, savings and cash accounts minus what you owe on cards, plus debts that come back in time, minus debts due this month. */ balance: number;
   /** The debts' part of `balance` (see debtOutlook). */ debts: number;
-  /** toSpend − balance: how much more your pockets promise than you actually have. > 0 is a real shortfall. */ real: number;
+  /** Money saved in goals (the lines left out of the summary aside): it's set aside, so it can't pay for the pockets. */ goals: number;
+  /** toSpend − (balance − goals): how much more your pockets promise than you actually have. > 0 is a real shortfall. */ real: number;
 }
+
+/** What's saved in goals whose line counts in the money summary (settings.freeOff can leave one out). */
+export const goalsSaved = (d: Data) => { const off = new Set(d.settings.freeOff ?? []); return sum(d.goals.filter(g => !off.has('goal:' + g.id)).map(g => Math.max(0, g.saved))); };
 
 export function monthSummary(d: Data, c: Ctx): MonthSummary {
   const base = baseIncome(d, c.month);
@@ -37,8 +41,8 @@ export function monthSummary(d: Data, c: Ctx): MonthSummary {
   const toSpend = sum(livePockets(d).map(p => pocketToSpend(d, p.id, c)));
   const debts = debtOutlook(d, c.today).net;
   const balance = sum(d.accounts.filter(a => !a.notMine).map(a => (a.type === 'card' ? -a.bal : a.bal))) + debts;
-  const income = base + extra;
-  return { base, extra, income, plan, planGap: income - plan, toSpend, balance, debts, real: toSpend - balance };
+  const income = base + extra, goals = goalsSaved(d);
+  return { base, extra, income, plan, planGap: income - plan, toSpend, balance, debts, goals, real: toSpend - balance + goals };
 }
 
 /** The last day of each period of this month's plan that has already ended. */

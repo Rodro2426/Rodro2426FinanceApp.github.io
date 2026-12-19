@@ -1623,6 +1623,12 @@ Pay from|Pagar desde
 Pay|Pagar
 saved of|ahorrado de
 How much are you setting aside?|¿Cuánto vas a apartar?
+It stops counting as money you can spend.|Deja de contar como plata que puedes gastar.
+Your pockets have nothing left to give up this month, so they'll promise more than you have.|A tus bolsillos no les queda nada para ceder este mes, así que prometerán más de lo que tienes.
+It comes from money no pocket uses this month. Your pockets stay the same.|Sale de plata que ningún bolsillo usa este mes. Tus bolsillos siguen igual.
+Saved for this goal, not to spend|Ahorrado para esta meta, no para gastar
+Saved for your goals|Ahorrado para tus metas
+set aside, not for your pockets|apartado, no para tus bolsillos
 Add to goal|Agregar a la meta
 Delete goal|Eliminar meta
 Your data stays safe in your account and comes back when you sign in again. This|Tus datos quedan seguros en tu cuenta y vuelven cuando inicies sesión otra vez. Este
@@ -2858,6 +2864,7 @@ Welcome back|Qué bueno verte de nuevo
 `;
 
 export const ES_PATTERNS = `
+Your pockets give up {0} for the rest of the month, so you don't spend it.|Tus bolsillos ceden {0} por el resto del mes, para que no te la gastes.
 Even with every pocket at zero you'd still be {0} short. Check your accounts in step 1, a card balance, or a bill you haven't paid yet.|Aun con todos los bolsillos en cero te faltarían {0}. Revisa tus cuentas en el paso 1, el saldo de una tarjeta o un recibo que aún no has pagado.
 Spent so far in {0}|Gastado hasta hoy en {0}
 {0} less than this point in {1}|{0} menos que a esta altura de {1}
@@ -3276,9 +3283,11 @@ you pay back by {0}|pagas el {0}
 {0} trips|{0} viajes
 {0} friends|{0} amigos
 {0} debts|{0} deudas
+{0} goals|{0} metas
 1 trip|1 viaje
 1 friend|1 amigo
 1 debt|1 deuda
+1 goal|1 meta
 {0} of {1} paid back|{0} de {1} pagado
 {0} that people owe you comes back after you need it (after your card is due or after this month), so your pockets can't count on it yet.|{0} que te deben vuelven después de que los necesites (después del pago de tu tarjeta o de este mes), así que tus bolsillos aún no pueden contar con eso.
 {0} you owe is due this month (or has no date), so it isn't money your pockets can spend.|{0} que debes vencen este mes (o no tienen fecha), así que no es plata que tus bolsillos puedan gastar.
