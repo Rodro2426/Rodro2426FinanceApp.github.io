@@ -19,7 +19,7 @@ import { SwipeRow } from '../ui/SwipeRow';
 import { useDesk } from '../ui/Desk';
 import { DeskFriends, FriendsHomeCard } from './Debts';
 import { monthSummary } from '../lib/plan';
-import { uncategorized } from '../lib/pocketCats';
+import { uncategorized } from '../lib/folders';
 import { billAmount, cardPayAmount, isCardPay } from '../lib/schedule';
 import { bandOf } from '../lib/band';
 import { freeMode, freeView, homeMode, nextMonthKey, overWithoutNext } from '../lib/free';

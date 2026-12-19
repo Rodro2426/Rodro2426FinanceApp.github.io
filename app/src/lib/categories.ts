@@ -6,7 +6,6 @@
 import type { Bill, Category, Data } from './types';
 import { catOf } from './derive';
 import { incCatOf, incomeCatList } from './reports';
-import { pocketOfCat } from './pocketCats';
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const billCat = (b: Bill) => b.cat || (b.kind === 'Bill' ? 'Home' : 'Entertainment');
@@ -17,17 +16,53 @@ export const expenseCatClash = (d: Data, from: string, to: string) => d.cats.fin
 export const incomeCatClash = (d: Data, from: string, to: string) => incomeCatList(d).find(k => k !== from && same(k, to)) ?? null;
 
 /**
- * Renames an expense category. If another category already has that name, the two merge: every transaction moves
- * over and the one renamed keeps the other's pocket. Returns null when there's nothing to do.
+ * Renames a folder. If another folder already has that name, the two merge: every transaction and subcategory moves
+ * over. Returns null when there's nothing to do.
  */
 export function renameExpenseCat(d: Data, from: string, toRaw: string): Partial<Data> | null {
   const to0 = toRaw.trim();
-  if (!to0 || to0 === from || !d.cats.some(k => k.name === from)) return null;
+  const src = d.cats.find(k => k.name === from);
+  if (!to0 || to0 === from || !src) return null;
   const into = expenseCatClash(d, from, to0), to = into ?? to0;
-  const cats: Category[] = into ? d.cats.filter(k => k.name !== from) : d.cats.map(k => (k.name === from ? { ...k, name: to } : k));
-  const expenses = d.expenses.map(e => (catOf(e)[0] === from ? { ...e, cat: to, sub: '' } : e));
-  const bills = d.bills.map(b => (isSpend(b) && billCat(b) === from ? { ...b, cat: to, sub: '' } : b));
+  const cats: Category[] = into
+    ? d.cats.filter(k => k.name !== from).map(k => (k.name === into ? { ...k, subs: [...k.subs, ...src.subs.filter(s => !k.subs.some(x => same(x, s)))] } : k))
+    : d.cats.map(k => (k.name === from ? { ...k, name: to } : k));
+  const expenses = d.expenses.map(e => (catOf(e)[0] === from ? { ...e, cat: to } : e));
+  const bills = d.bills.map(b => (isSpend(b) && billCat(b) === from ? { ...b, cat: to } : b));
   return { cats, expenses, bills };
+}
+
+/** The subcategory of `folder` a new name would collide with, if any. */
+export const subClash = (d: Data, folder: string, from: string, to: string) => d.cats.find(k => k.name === folder)?.subs.find(s => s !== from && same(s, to)) ?? null;
+
+/** Renames a subcategory (merging into one of the same name in that folder). Returns null when there's nothing to do. */
+export function renameSub(d: Data, folder: string, from: string, toRaw: string): Partial<Data> | null {
+  const to0 = toRaw.trim();
+  if (!to0 || to0 === from || !d.cats.some(k => k.name === folder && k.subs.includes(from))) return null;
+  const to = subClash(d, folder, from, to0) ?? to0;
+  const cats = d.cats.map(k => (k.name === folder ? { ...k, subs: k.subs.includes(to) ? k.subs.filter(s => s !== from) : k.subs.map(s => (s === from ? to : s)) } : k));
+  const expenses = d.expenses.map(e => (e.cat === folder && e.sub === from ? { ...e, sub: to } : e));
+  const bills = d.bills.map(b => (isSpend(b) && billCat(b) === folder && b.sub === from ? { ...b, sub: to } : b));
+  return { cats, expenses, bills };
+}
+
+/** Takes a subcategory out of a folder; its expenses stay in the folder itself. */
+export function deleteSub(d: Data, folder: string, sub: string): Partial<Data> {
+  return {
+    cats: d.cats.map(k => (k.name === folder ? { ...k, subs: k.subs.filter(s => s !== sub) } : k)),
+    expenses: d.expenses.map(e => (e.cat === folder && e.sub === sub ? { ...e, sub: '' } : e)),
+    bills: d.bills.map(b => (isSpend(b) && billCat(b) === folder && b.sub === sub ? { ...b, sub: '' } : b))
+  };
+}
+
+/** Adds a subcategory to a folder (or a folder, with `sub` empty). */
+export function addCat(d: Pick<Data, 'cats'>, folder: string, sub = ''): Pick<Data, 'cats'> {
+  const f = folder.trim(), s = sub.trim();
+  if (!f) return { cats: d.cats };
+  const has = d.cats.find(k => same(k.name, f));
+  if (!has) return { cats: [...d.cats.filter(k => k.name !== 'Other'), { name: f, subs: s ? [s] : [] }, ...d.cats.filter(k => k.name === 'Other')] };
+  if (!s || has.subs.some(x => same(x, s))) return { cats: d.cats };
+  return { cats: d.cats.map(k => (k === has ? { ...k, subs: [...k.subs, s] } : k)) };
 }
 
 /** Renames an income category (merging if that name already exists). Incomes that got it automatically keep it. */
@@ -40,14 +75,28 @@ export function renameIncomeCat(d: Data, from: string, toRaw: string): Partial<D
   return { incCats, incomes };
 }
 
-/** Moves expenses to another category; they move to that category's pocket too (a correction of what they were). */
-export function moveExpenses(d: Data, ids: string[], cat: string): Partial<Data> {
-  const set = new Set(ids), p = pocketOfCat(d, cat);
-  return { expenses: d.expenses.map(e => (set.has(e.id) ? { ...e, cat, sub: '', p } : e)) };
+/** Moves expenses to another folder and subcategory. Their pocket doesn't change. */
+export function moveExpenses(d: Data, ids: string[], [cat, sub]: [string, string]): Partial<Data> {
+  const set = new Set(ids);
+  return { expenses: d.expenses.map(e => (set.has(e.id) ? { ...e, cat, sub } : e)) };
 }
 
 /** Moves incomes to another income category. */
 export function moveIncomes(d: Data, ids: string[], cat: string): Partial<Data> {
   const set = new Set(ids);
   return { incomes: d.incomes.map(t => (set.has(t.id) ? { ...t, cat } : t)) };
+}
+
+/** The parts of one purchase split across categories, biggest first. */
+export const splitParts = (d: Pick<Data, 'expenses'>, group: string) => d.expenses.filter(e => e.split === group).sort((a, b) => b.amt - a.amt || a.ts - b.ts);
+
+/** Joins a split purchase back into one expense: the biggest part keeps its category and pocket and gets the whole amount. */
+export function joinSplit(d: Data, group: string): Partial<Data> | null {
+  const parts = splitParts(d, group);
+  if (parts.length < 2) return null;
+  const [top] = parts, drop = new Set(parts.slice(1).map(e => e.id));
+  const amt = parts.reduce((a, e) => a + e.amt, 0), cb = parts.reduce((a, e) => a + (e.cb ?? 0), 0);
+  const { split: _s, ...rest } = top; // eslint-disable-line @typescript-eslint/no-unused-vars
+  const one = { ...rest, amt: Math.round(amt * 100) / 100, ...(cb > 0 ? { cb: Math.round(cb * 100) / 100 } : { cb: undefined }) };
+  return { expenses: d.expenses.filter(e => !drop.has(e.id)).map(e => (e.id === top.id ? one : e)) };
 }

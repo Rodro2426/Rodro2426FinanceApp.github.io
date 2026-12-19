@@ -1,10 +1,10 @@
 import { isInnerBox } from '../lib/boxes';
-import { UNCAT, pocketOfCat } from '../lib/pocketCats';
+import { UNCAT } from '../lib/folders';
 import { useState } from 'react';
 import { haptic } from '../ui/haptic';
 import { learnStoreName, renameStorePurchases, storeKey } from '../lib/quickadd';
 import { CategoryPicker, IncomeCategoryPicker } from '../ui/CategoryPicker';
-import { useApp, setData, setUI, flash, getState } from '../lib/store';
+import { useApp, setData, setUI, flash, getState, openSheet } from '../lib/store';
 import { HUES, TEXT, ink, tint } from '../lib/constants';
 import { catOf, chargeAccount, fmt, incomeMoves, num, roundAmt } from '../lib/derive';
 import type { Sheet } from '../lib/types';
@@ -126,9 +126,10 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
         </>}
         {e && <>
           <FieldLabel>Category</FieldLabel>
-          <CategoryPicker value={[cat, sub]} onChange={v => { setCat(v); if (v[0] && v[0] !== cat) setPocket(pocketOfCat(d, v[0])); }} />
+          <CategoryPicker value={[cat, sub]} onChange={setCat} />
           {expenseDebts(d, e.id).length > 0 && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`Split with ${expenseDebts(d, e.id).map(x => x.name).join(', ')}: the amount here is your part. What they owe you is in Debts. Deleting this expense deletes those debts too.`}</span>}
           {e.split && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Part of a purchase split across {d.expenses.filter(x => x.split === e.split).length} categories. Changes here only affect this part.</span>}
+          {e.split && <button onClick={() => openSheet({ name: 'splitBuy', id: e.split! })} style={{ alignSelf: 'flex-start', margin: '6px 4px 0', padding: 0, border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>See the whole purchase</button>}
         </>}
 
         {e && <>

@@ -1,15 +1,16 @@
 import { moneyHidden } from '../lib/privacy';
 import { glyph, lastEmoji, POCKET_ICONS } from '../ui/PocketIcons';
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { useApp, setData, setUI, openSheet, closeSheet, flash, getData } from '../lib/store';
-import { UNCAT, catIdeasFor, catsOfPocket, pocketOfCat, setPocketCats } from '../lib/pocketCats';
+import { useApp, setData, setUI, openSheet, closeSheet, flash } from '../lib/store';
+import { UNCAT, catLabel } from '../lib/folders';
+import { catHue } from '../ui/CategoryPicker';
 import { cashbackOn, cashbackPct } from '../lib/cards';
 import { saveDebt } from '../lib/debts';
 import { splitShares } from '../lib/friendSplit';
 import { FriendSplitBox, type SplitPerson } from './DebtSheets';
 import { HUES, LINE, RED, TEXT, glassOn, ink, mid, tint } from '../lib/constants';
 import { freeMode, monthRoom, tiedBills } from '../lib/free';
-import { DEFAULT_PAYDAYS, halfBase, livePockets, curCode, moneyScale, curInfo, isMonthly, periodsInMonth, sliderStep, withMonthPlan, weekBase, weeksText, weeksWorth, DAY_LETTERS, DAY_NAMES, catOf, editMove, incomeMoves, moveInPeriod, moveMax, moveMonth, moveTime, undoMove, allStats, monthAhead, byDateDesc, chargeAccount, ctxOf, curSymbol, dayLabel, dayStats, fmt, isHalf, monthExpenses, monthPlanOf, monthStats, num, pctOf, periodAt, pocketCtx, pocketStats, weekdayOf, roundAmt, sortedExpenses, uid, weekExpenses, weeksLeft, type DayStats, myExpenses, plural } from '../lib/derive';
+import { DEFAULT_PAYDAYS, halfBase, livePockets, curCode, moneyScale, curInfo, isMonthly, periodsInMonth, sliderStep, withMonthPlan, weekBase, weeksText, weeksWorth, DAY_LETTERS, DAY_NAMES, catOf, editMove, incomeMoves, moveInPeriod, moveMax, moveMonth, moveTime, undoMove, allStats, monthAhead, byDateDesc, chargeAccount, ctxOf, curSymbol, dayLabel, dayStats, fmt, isHalf, monthExpenses, monthPlanOf, monthStats, num, pctOf, periodAt, pocketCtx, pocketStats, weekdayOf, roundAmt, sortedExpenses, uid, weekExpenses, weeksLeft, type DayStats, myExpenses } from '../lib/derive';
 import { formatNumber } from '../lib/currency';
 import { latestRate } from '../lib/trm';
 import { salaryBills } from '../lib/salary';
@@ -288,11 +289,11 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
   const [newTag, setNewTag] = useState('');
   // Every expense needs a category: nothing is picked until you choose one.
   const [[cat, sub], setCatOnly] = useState<[string, string]>(['', '']);
-  // A category comes out of its pocket: picking it picks the pocket (you can still change the pocket below).
-  const setCat = (v: [string, string]) => { setCatOnly(v); if (v[0]) setP(pocketOfCat(getData(), v[0])); };
+  const setCat = setCatOnly;
   // Split: one purchase shared between categories (each part is saved as its own transaction, linked together).
+  // A part comes out of the pocket picked below unless it has its own (`p`, '' = no pocket).
   const [split, setSplit] = useState(false);
-  const [parts, setParts] = useState<{ id: string; cat: CatPick; amt: string }[]>([]);
+  const [parts, setParts] = useState<{ id: string; cat: CatPick; amt: string; p?: string }[]>([]);
   // Autofill: the name fills pocket, category, account and tags from past expenses with that name (lib/autofill.ts).
   const [nameFocus, setNameFocus] = useState(false);
   const [filled, setFilled] = useState<{ key: string; name: string; before: AutoFill } | null>(null);
@@ -363,8 +364,8 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
     if (cant) return;
     const val = roundAmt(v), ts = Date.now();
     if (split) {
-      const group = uid('split'), name = note.trim() || parts.map(x => x.cat[0] || UNCAT).join(' + ');
-      const rows = parts.map((x, i) => ({ id: uid('e') + i, ts: ts + i, p: x.cat[0] ? pocketOfCat(d, x.cat[0]) : p, a, note: name, date: c.today, tags: tagSel, amt: partNums[i] - cbOf(partNums[i]), cat: x.cat[0] || UNCAT, sub: x.cat[0] ? x.cat[1] : '', split: group, ...(cbOf(partNums[i]) > 0 ? { cb: cbOf(partNums[i]) } : {}) }));
+      const group = uid('split'), name = note.trim() || parts.map(x => (x.cat[0] ? catLabel(x.cat) : UNCAT)).join(' + ');
+      const rows = parts.map((x, i) => ({ id: uid('e') + i, ts: ts + i, p: x.p ?? p, a, note: name, date: c.today, tags: tagSel, amt: partNums[i] - cbOf(partNums[i]), cat: x.cat[0] || UNCAT, sub: x.cat[0] ? x.cat[1] : '', split: group, ...(cbOf(partNums[i]) > 0 ? { cb: cbOf(partNums[i]) } : {}) }));
       setData(x => ({ expenses: [...rows, ...x.expenses], accounts: chargeAccount(x.accounts, a, rows.reduce((s0, r) => s0 + r.amt, 0)) }));
     } else if (sharing) {
       const id = uid('e'), name = note.trim() || cat || UNCAT;
@@ -414,6 +415,9 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
         </div>
         {!split ? <CategoryPicker value={[cat, sub]} onChange={setCat} /> : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {v > 0 && <div aria-hidden="true" style={{ display: 'flex', height: 10, borderRadius: 999, overflow: 'hidden', gap: 2, background: 'var(--color-neutral-100)' }}>
+              {parts.map((x, i) => partNums[i] > 0 && <span key={x.id} style={{ flex: `0 0 ${Math.min(100, partNums[i] / v * 100)}%`, background: x.cat[0] ? mid(catHue(x.cat[0])) : 'var(--color-neutral-400)', transition: 'flex-basis .2s ease' }} />)}
+            </div>}
             {parts.map((x, i) => (
               <div key={x.id} style={{ background: 'var(--color-neutral-100)', borderRadius: 24, padding: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -425,15 +429,25 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
                   {rest > 0.004 && <button onClick={() => setParts(ps => ps.map(y => (y.id === x.id ? { ...y, amt: String(roundAmt(num(y.amt) + rest)) } : y)))} style={{ height: 34, padding: '0 10px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>+ rest</button>}
                   {parts.length > 2 && <button onClick={() => setParts(ps => ps.filter(y => y.id !== x.id))} aria-label={`Remove part ${i + 1}`} style={{ width: 32, height: 32, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-neutral-600)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.X size={14} /></button>}
                 </div>
-                <CategoryPicker compact value={x.cat} onChange={cv => { setParts(ps => ps.map(y => (y.id === x.id ? { ...y, cat: cv } : y))); if (i === 0) setP(pocketOfCat(getData(), cv[0])); }} />
+                <CategoryPicker compact value={x.cat} onChange={cv => setParts(ps => ps.map(y => (y.id === x.id ? { ...y, cat: cv } : y)))} />
+                {livePockets(d).length > 0 && <label style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 4px' }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>Comes out of</span>
+                  <select value={x.p ?? '='} onChange={ev => { const val = ev.target.value; setParts(ps => ps.map(y => (y.id === x.id ? { ...y, p: val === '=' ? undefined : val } : y))); }} aria-label={`Pocket for part ${i + 1}`}
+                    style={{ flex: 1, minWidth: 0, height: 32, borderRadius: 10, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 13, fontWeight: 600, padding: '0 8px' }}>
+                    <option value="=">{`Same as the rest${all.find(y => y.id === p) ? ` (${all.find(y => y.id === p)!.name})` : ''}`}</option>
+                    {livePockets(d).map(q => <option key={q.id} value={q.id}>{q.name}</option>)}
+                    <option value="">No pocket</option>
+                  </select>
+                </label>}
               </div>
             ))}
             <button onClick={() => setParts(ps => [...ps, { id: uid('pt'), cat: ['', ''], amt: rest > 0 ? String(rest) : '' }])} style={{ height: 44, borderRadius: 999, border: '2px dashed var(--color-neutral-300)', background: 'transparent', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><I.Plus size={15} sw={2.5} />Add another category</button>
+            {v > 0 && <button onClick={() => { const each = Math.floor(v / parts.length); setParts(ps => ps.map((y, k) => ({ ...y, amt: String(k === 0 ? roundAmt(v - each * (ps.length - 1)) : each) }))); }} style={{ alignSelf: 'flex-start', height: 34, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Equal parts</button>}
             <span style={{ margin: '0 4px', fontSize: 12, fontWeight: 600, color: Math.abs(rest) < 0.005 ? 'var(--money-in)' : RED }}>{Math.abs(rest) < 0.005 ? `✓ All ${fmt(v)} has a category` : rest > 0 ? `${fmt(rest)} left to assign` : `${fmt(-rest)} more than the total`}</span>
           </div>
         )}
-        {!split && livePockets(d).length > 0 && <FieldLabel>Comes out of</FieldLabel>}
-        {!split && livePockets(d).length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        {livePockets(d).length > 0 && <FieldLabel>{split ? 'Parts come out of' : 'Comes out of'}</FieldLabel>}
+        {livePockets(d).length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {all.filter(x => x.id === p || !d.pockets.find(y => y.id === x.id)?.off).map(x => <PickChip key={x.id} st={x} on={x.id === p} hue={x.hue} onClick={() => setP(x.id)} />)}
           <button onClick={() => setP('')} aria-pressed={p === ''} style={{ height: 44, padding: '0 14px', borderRadius: 999, border: p === '' ? `2px solid ${TEXT}` : '2px dashed var(--color-neutral-300)', background: p === '' ? TEXT : 'transparent', color: p === '' ? 'var(--on-text)' : TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>No pocket</button>
         </div>}
@@ -1005,40 +1019,6 @@ export function RefillSheet({ id }: { id: string }) {
   );
 }
 
-/* ---------------- A pocket's categories ---------------- */
-/** "What do you spend on from it?": ticked chips are the pocket's categories; ones in another pocket show dimmed with its name. */
-function PocketCatsField({ name, picked, ideas, onChange }: { name: string; picked: string[]; ideas: ReturnType<typeof catIdeasFor>; onChange: (v: string[]) => void }) {
-  const [own, setOwn] = useState('');
-  const [more, setMore] = useState(false);
-  const toggle = (n: string) => onChange(picked.includes(n) ? picked.filter(x => x !== n) : [...picked, n]);
-  const add = () => { const n = own.trim(); if (!n) return; if (!picked.some(x => x.toLowerCase() === n.toLowerCase())) onChange([...picked, n]); setOwn(''); };
-  const shown = [...new Set([...picked, ...ideas.suggested, ...(more ? ideas.others : [])])];
-  const chip = (n: string, on: boolean, onClick?: () => void, sub?: string) => (
-    <button key={n} onClick={onClick} disabled={!onClick} aria-pressed={on} style={{ height: 36, padding: '0 13px', borderRadius: 999, border: 0, background: on ? 'var(--action)' : 'var(--color-neutral-100)', color: on ? 'var(--action-ink)' : TEXT, opacity: onClick ? 1 : 0.5, fontSize: 14, fontWeight: 600, cursor: onClick ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
-      {on && <I.Check size={13} sw={3} />}{n}{sub && <span style={{ fontWeight: 500 }}>{` · ${sub}`}</span>}
-    </button>
-  );
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 18 }}>
-      <FieldLabel m="0 4px">{name ? `What do you spend on from ${name}?` : 'What do you spend on from it?'}</FieldLabel>
-      <span style={{ margin: '-4px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>When you add one of these, it comes out of this pocket. You can change them any time.</span>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        {shown.map(n => chip(n, picked.includes(n), () => toggle(n)))}
-        {!more && ideas.others.length > 0 && <button onClick={() => setMore(true)} style={{ height: 36, padding: '0 13px', borderRadius: 999, border: '2px dashed var(--color-neutral-300)', background: 'transparent', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>More ideas</button>}
-      </div>
-      {more && ideas.taken.length > 0 && <>
-        <span style={{ margin: '4px 4px 0', fontSize: 12, fontWeight: 700, color: 'var(--color-neutral-700)' }}>Already in another pocket</span>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{ideas.taken.filter(t => !picked.includes(t.name)).map(t => chip(t.name, false, () => toggle(t.name), t.pocket))}</div>
-      </>}
-      <div style={{ display: 'flex', gap: 6 }}>
-        <input value={own} onChange={e => setOwn(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') add(); }} placeholder="Your own category" aria-label="Your own category" style={{ ...textInput, flex: 1, padding: '10px 14px', fontSize: 15 }} />
-        <button onClick={add} disabled={!own.trim()} style={{ height: 44, padding: '0 16px', borderRadius: 999, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 14, fontWeight: 700, cursor: 'pointer', opacity: own.trim() ? 1 : 0.4 }}>Add</button>
-      </div>
-      <span style={{ margin: '0 4px', fontSize: 12, color: 'var(--color-neutral-700)' }}>{picked.length ? plural(picked.length, 'category', 'categories') : 'None yet: you can add them later.'}</span>
-    </div>
-  );
-}
-
 /* ---------------- Edit / new pocket ---------------- */
 /**
  * New pocket: four short steps (name and icon → how often it fills up → how much → a preview that asks "Change anything?",
@@ -1060,10 +1040,6 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
   const [photo, setPhoto] = useState<string | null>(base?.photo ?? null);
   const [allIcons, setAllIcons] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
-  // Its categories: what you spend on from it. A new pocket starts with the ideas its name suggests (null = not touched yet).
-  const [catPick, setCatPick] = useState<string[] | null>(id ? catsOfPocket(d, id) : null);
-  const ideas = catIdeasFor(d, id ?? '', name);
-  const cats = catPick ?? ideas.suggested;
   // A new pocket starts with no spending day marked: you tap the ones you use it on. Until then the sums count every day.
   const [pickDays, setDays] = useState<number[]>(base?.days?.length ? base.days : isNew ? [] : [0, 1, 2, 3, 4, 5, 6]);
   const days = pickDays.length ? pickDays : [0, 1, 2, 3, 4, 5, 6];
@@ -1192,8 +1168,8 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
     if (Object.keys(moved).length) setData(x => ({ ...applyRestOfMonth(x, ctxOf(x), moved, before), settings: x.settings }));
     // The carry-over switch, changed here, goes for every pocket: each one carries from its current period on.
     if (carry !== carryAll) setData(x => ({ settings: { ...x.settings, carryAll: carry }, pockets: x.pockets.map(q => (q.id === id ? q : { ...q, carry: carry ? (q.carry ?? periodAt(q, ctxOf(x).today)[0]) : undefined })) }));
-    if (isNew) { const nid = uid('p'); setData(x => ({ pockets: [...x.pockets, { ...p, id: nid }], ...setPocketCats(x, nid, cats) })); close(); }
-    else { setData(x => ({ pockets: x.pockets.map(q => (q.id === id ? p : q)), ...(catPick ? setPocketCats(x, id!, catPick) : {}) })); if (hosted) close(); else openSheet({ name: 'pocket', id: id! }); }
+    if (isNew) { const nid = uid('p'); setData(x => ({ pockets: [...x.pockets, { ...p, id: nid }] })); close(); }
+    else { setData(x => ({ pockets: x.pockets.map(q => (q.id === id ? p : q)) })); if (hosted) close(); else openSheet({ name: 'pocket', id: id! }); }
     flash(isNew ? `${p.name} created` : 'Pocket updated');
   };
   const remove = () => {
@@ -1466,7 +1442,6 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
         {stepHead}
         {step === 0 && <div style={{ marginTop: 6 }}>{previewOf(fmt(w), mon ? per : `${per} · ${fmt(monthTotal)} in ${monthName(c.month)}`)}</div>}
         {(step === 0 || step === 1) && nameIcon}
-        {(step === 0 || step === 1) && <PocketCatsField name={name.trim()} picked={cats} ideas={ideas} onChange={setCatPick} />}
         {/* It fills up the way you get paid; a week is only a way to see it (Day · Week · Month below). Older weekly pockets
             stay weekly until one of these is picked. */}
         {step === 0 && <><FieldLabel m="16px 4px 0">Fills up</FieldLabel><Segmented items={[['half', 'Every 15 days'], ['month', 'Every month']]} value={period} onPick={v => switchPeriod(v as 'half' | 'month')} mt={8} />

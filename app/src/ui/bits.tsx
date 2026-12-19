@@ -4,7 +4,7 @@ import { glyph } from './PocketIcons';
 import type { Account, Data, Expense } from '../lib/types';
 import { expenseDebts, owedLine } from '../lib/friendSplit';
 import { LINE, TEXT, ink, isCustomColor, tint } from '../lib/constants';
-import { catOf, curSymbol, fmt, fxText, initialOf, moneyScale, pocketStats, type PocketStats } from '../lib/derive';
+import { catName, curSymbol, fmt, fxText, initialOf, moneyScale, pocketStats, type PocketStats } from '../lib/derive';
 import { relDay, type Ctx } from '../lib/dates';
 import { AmountField, padText } from './AmountPad';
 import { MoneyInput } from './MoneyInput';
@@ -157,7 +157,7 @@ export function expView(d: Data, e: Expense, c: Ctx, stats?: Map<string, PocketS
   const lentTo = expenseDebts(d, e.id).filter(x => x.acct === e.a), lent = lentTo.reduce((s, x) => s + x.amt, 0);
   return {
     key: e.id, initial: p ? p.initial : initialOf(e.note), photoBg: p ? p.photoBg : 'none', tint: tint(p ? p.hue : 0), ink: ink(p ? p.hue : 0), note: e.note,
-    meta: [e.split ? `${catOf(e)[0]} (split)` : catOf(e)[0], p ? (tr(p.name) === tr(catOf(e)[0]) ? '' : p.name) : e.ruleId ? 'Scheduled' : 'No pocket', a && a.name, noDay ? '' : relDay(e.date, c.today), fxText(e.orig) || ''].filter(Boolean).join(' · '), amtFmt: '−' + fmt(e.amt + (e.cb || 0) + lent), cbFmt: e.cb ? '+ ' + fmt(e.cb) : undefined, owedFmt: owedLine(lentTo) ?? undefined,
+    meta: [e.split ? `${catName(e)} (split)` : catName(e), p ? (tr(p.name) === tr(catName(e)) ? '' : p.name) : e.ruleId ? 'Scheduled' : 'No pocket', a && a.name, noDay ? '' : relDay(e.date, c.today), fxText(e.orig) || ''].filter(Boolean).join(' · '), amtFmt: '−' + fmt(e.amt + (e.cb || 0) + lent), cbFmt: e.cb ? '+ ' + fmt(e.cb) : undefined, owedFmt: owedLine(lentTo) ?? undefined,
     tagLine: (e.tags || []).map(t => '#' + t).join('  ')
   };
 }

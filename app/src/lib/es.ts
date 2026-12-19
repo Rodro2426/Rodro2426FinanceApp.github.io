@@ -2981,6 +2981,34 @@ Go back|Volver
 That file isn't a GIF.|Ese archivo no es un GIF.
 That file isn't a Pockets backup.|Ese archivo no es una copia de Pockets.
 This deletes your account, your cloud copy, your friends list, your messages and photos, your shared debts and your notifications, and clears this phone. It can't be undone. Your email can then be used for a new account. In shared trips, your expenses stay as "Deleted user" so your friends' balances still add up.|Esto borra tu cuenta, tu copia en la nube, tu lista de amigos, tus mensajes y fotos, tus deudas compartidas y tus notificaciones, y limpia este celular. No se puede deshacer. Después podrás usar tu correo para una cuenta nueva. En los viajes compartidos, tus gastos quedan como "Deleted user" para que los saldos de tus amigos sigan cuadrando.
+Folders|Carpetas
+See folders|Ver carpetas
+Its own folder|Su propia carpeta
+All folders|Todas las carpetas
+Inside|Adentro
+Organize|Organizar
+In parts|En partes
+Split purchase|Compra dividida
+Join into one|Unir en una
+Tap again to join into one|Toca otra vez para unir en una
+Sort them now|Ordenarlos ya
+Delete folder|Eliminar carpeta
+New folder|Nueva carpeta
+Name, like Pets|Nombre, como Mascotas
+Joined into one expense|Unida en un solo gasto
+Same as the rest|Igual que el resto
+Parts come out of|Las partes salen de
+See the whole purchase|Ver la compra completa
+Remove this folder|Quitar esta carpeta
+A folder of your own|Una carpeta tuya
+Organize your spending|Organiza tus gastos
+Nothing inside yet. Tap Edit to add subcategories.|Aún no hay nada adentro. Toca Editar para agregar subcategorías.
+This purchase isn't split anymore.|Esta compra ya no está dividida.
+Tap a part to change its category, pocket or amount. Each folder only counts its own part.|Toca una parte para cambiar su categoría, bolsillo o valor. Cada carpeta solo cuenta su parte.
+Each expense goes in a folder, like Groceries › Supermarket. Pockets say where the money comes from; folders say what it was.|Cada gasto va en una carpeta, como Mercado › Supermercado. Los bolsillos dicen de dónde sale la plata; las carpetas, en qué se fue.
+1 folder|1 carpeta
+1 expense|1 gasto
+1 part|1 parte
 `;
 
 export const ES_PATTERNS = `
@@ -3953,4 +3981,20 @@ Leasing · {0}|Leasing · {0}
 {0} · {1} · {2}% E.A.|{0} · {1} · {2}% E.A.
 {0} · fewer months|{0} · menos meses
 {0} · smaller payment|{0} · cuota más baja
+{0}% of what you spent · {1}|{0}% de lo que gastaste · {1}
+Which folder does “{0}” go in?|¿En qué carpeta va “{0}”?
+Same as the rest ({0})|Igual que el resto ({0})
+Add inside {0}|Agregar en {0}
+New in {0}|Nuevo en {0}
+Pocket for part {0}|Bolsillo de la parte {0}
+{0} after cashback|{0} después del cashback
+Expenses in {0}|Gastos en {0}
+Also in {0}|También en {0}
+part of {0}|parte de {0}
+Just {0}|Solo {0}
+just {0}|solo {0}
+{0} inside|{0} adentro
+{0} parts|{0} partes
+{0} folders|{0} carpetas
+In {0}|En {0}
 `;

@@ -67,28 +67,28 @@ export interface BillPick { key: string; name: string; kind: Bill['kind']; cat: 
 /** Setup's fixed-bill ideas, shown in groups: home, services, subscriptions and others. */
 export type BillGroup = 'home' | 'services' | 'subs' | 'other' | 'year';
 export const BILLS: (Omit<BillPick, 'on' | 'amt' | 'day'> & { group: BillGroup; icon: string })[] = [
-  { key: 'Rent', icon: 'pk:home', name: 'Rent', kind: 'Bill', cat: 'Rent', sub: '', group: 'home' },
-  { key: 'Electricity', icon: 'pk:receipt', name: 'Electricity', kind: 'Bill', cat: 'Utilities', sub: '', group: 'services' },
-  { key: 'Water', icon: 'pk:receipt', name: 'Water', kind: 'Bill', cat: 'Utilities', sub: '', group: 'services' },
-  { key: 'Natural gas', icon: 'pk:fuel', name: 'Natural gas', kind: 'Bill', cat: 'Utilities', sub: '', group: 'services' },
-  { key: 'Internet', icon: 'pk:phone', name: 'Internet', kind: 'Bill', cat: 'Internet', sub: '', group: 'services' },
-  { key: 'Phone plan', icon: 'pk:phone', name: 'Phone plan', kind: 'Bill', cat: 'Utilities', sub: '', group: 'services' },
-  { key: 'Building fee', icon: 'pk:home', name: 'Building fee', kind: 'Bill', cat: 'Rent', sub: '', group: 'home' },
-  { key: 'Netflix', icon: 'pk:film', name: 'Netflix', kind: 'Subscription', cat: 'Subscriptions', sub: '', group: 'subs' },
-  { key: 'Spotify', icon: 'pk:music', name: 'Spotify', kind: 'Subscription', cat: 'Subscriptions', sub: '', group: 'subs' },
-  { key: 'Disney+', icon: 'pk:film', name: 'Disney+', kind: 'Subscription', cat: 'Subscriptions', sub: '', group: 'subs' },
-  { key: 'YouTube Premium', icon: 'pk:film', name: 'YouTube Premium', kind: 'Subscription', cat: 'Subscriptions', sub: '', group: 'subs' },
-  { key: 'Amazon Prime', icon: 'pk:cart', name: 'Amazon Prime', kind: 'Subscription', cat: 'Subscriptions', sub: '', group: 'subs' },
-  { key: 'iCloud', icon: 'pk:card', name: 'iCloud', kind: 'Subscription', cat: 'Subscriptions', sub: '', group: 'subs' },
-  { key: 'Gym', icon: 'pk:gym', name: 'Gym', kind: 'Subscription', cat: 'Gym', sub: '', group: 'other' },
-  { key: 'Health plan', icon: 'pk:pill', name: 'Health plan', kind: 'Bill', cat: 'Medical', sub: '', group: 'other' },
-  { key: 'Insurance', icon: 'pk:pill', name: 'Insurance', kind: 'Bill', cat: 'Insurance', sub: '', group: 'other' },
-  { key: 'School or university', icon: 'pk:book', name: 'School or university', kind: 'Bill', cat: 'Courses', sub: '', group: 'other' },
+  { key: 'Rent', icon: 'pk:home', name: 'Rent', kind: 'Bill', cat: 'Home', sub: 'Rent', group: 'home' },
+  { key: 'Electricity', icon: 'pk:receipt', name: 'Electricity', kind: 'Bill', cat: 'Home', sub: 'Utilities', group: 'services' },
+  { key: 'Water', icon: 'pk:receipt', name: 'Water', kind: 'Bill', cat: 'Home', sub: 'Utilities', group: 'services' },
+  { key: 'Natural gas', icon: 'pk:fuel', name: 'Natural gas', kind: 'Bill', cat: 'Home', sub: 'Utilities', group: 'services' },
+  { key: 'Internet', icon: 'pk:phone', name: 'Internet', kind: 'Bill', cat: 'Home', sub: 'Internet', group: 'services' },
+  { key: 'Phone plan', icon: 'pk:phone', name: 'Phone plan', kind: 'Bill', cat: 'Home', sub: 'Utilities', group: 'services' },
+  { key: 'Building fee', icon: 'pk:home', name: 'Building fee', kind: 'Bill', cat: 'Home', sub: 'Rent', group: 'home' },
+  { key: 'Netflix', icon: 'pk:film', name: 'Netflix', kind: 'Subscription', cat: 'Entertainment', sub: 'Subscriptions', group: 'subs' },
+  { key: 'Spotify', icon: 'pk:music', name: 'Spotify', kind: 'Subscription', cat: 'Entertainment', sub: 'Subscriptions', group: 'subs' },
+  { key: 'Disney+', icon: 'pk:film', name: 'Disney+', kind: 'Subscription', cat: 'Entertainment', sub: 'Subscriptions', group: 'subs' },
+  { key: 'YouTube Premium', icon: 'pk:film', name: 'YouTube Premium', kind: 'Subscription', cat: 'Entertainment', sub: 'Subscriptions', group: 'subs' },
+  { key: 'Amazon Prime', icon: 'pk:cart', name: 'Amazon Prime', kind: 'Subscription', cat: 'Entertainment', sub: 'Subscriptions', group: 'subs' },
+  { key: 'iCloud', icon: 'pk:card', name: 'iCloud', kind: 'Subscription', cat: 'Entertainment', sub: 'Subscriptions', group: 'subs' },
+  { key: 'Gym', icon: 'pk:gym', name: 'Gym', kind: 'Subscription', cat: 'Health', sub: 'Gym', group: 'other' },
+  { key: 'Health plan', icon: 'pk:pill', name: 'Health plan', kind: 'Bill', cat: 'Health', sub: 'Medical', group: 'other' },
+  { key: 'Insurance', icon: 'pk:pill', name: 'Insurance', kind: 'Bill', cat: 'Health', sub: 'Insurance', group: 'other' },
+  { key: 'School or university', icon: 'pk:book', name: 'School or university', kind: 'Bill', cat: 'Education', sub: 'Courses', group: 'other' },
   // Planning the whole year: things that fall once or twice a year.
-  { key: 'Property tax', icon: 'pk:home', name: 'Property tax', kind: 'Bill', cat: 'Taxes', sub: '', group: 'year' },
-  { key: 'SOAT', icon: 'pk:car', name: 'SOAT', kind: 'Bill', cat: 'Insurance', sub: '', group: 'year' },
-  { key: 'Vehicle tax', icon: 'pk:car', name: 'Vehicle tax', kind: 'Bill', cat: 'Taxes', sub: '', group: 'year' },
-  { key: 'Vehicle inspection', icon: 'pk:car', name: 'Vehicle inspection', kind: 'Bill', cat: 'Fees', sub: '', group: 'year' }
+  { key: 'Property tax', icon: 'pk:home', name: 'Property tax', kind: 'Bill', cat: 'Financial', sub: 'Taxes', group: 'year' },
+  { key: 'SOAT', icon: 'pk:car', name: 'SOAT', kind: 'Bill', cat: 'Health', sub: 'Insurance', group: 'year' },
+  { key: 'Vehicle tax', icon: 'pk:car', name: 'Vehicle tax', kind: 'Bill', cat: 'Financial', sub: 'Taxes', group: 'year' },
+  { key: 'Vehicle inspection', icon: 'pk:car', name: 'Vehicle inspection', kind: 'Bill', cat: 'Financial', sub: 'Fees', group: 'year' }
 ];
 
 /** What's left of the monthly income after the pockets and the bills: shown live while choosing. Negative = over. */

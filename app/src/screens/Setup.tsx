@@ -8,13 +8,14 @@ import { closeSheet, flash, getData, replaceData, setData, setUI, useApp } from 
 import { emptyData } from '../lib/seed';
 import { pickPhoto } from '../lib/photo';
 import { findLogo, siteHost } from '../lib/logo';
-import { ctxOf, fmt, monthPlanOf, num, periodsInMonth, sliderStep } from '../lib/derive';
+import { ctxOf, fmt, initialOf, monthPlanOf, num, periodsInMonth, sliderStep } from '../lib/derive';
 import { daysInMonth, monthName } from '../lib/dates';
 import { lumpy } from '../lib/setAside';
 import { whenText, yearAmt } from '../lib/schedule';
 import type { Bill } from '../lib/types';
 import { BILLS, TAG_IDEAS, bankLogo, banksFor, makeAccount, makeCard, makeIncome, suggestPockets, weeklyOf, type BillGroup } from '../lib/setup';
-import { catIdeasFor, catsOfPocket, setCatPocket } from '../lib/pocketCats';
+import { addCat } from '../lib/categories';
+import { FolderIcon, catHue } from '../ui/CategoryPicker';
 import { cleanTag, tagUses } from '../lib/tags';
 import { enablePush, pushOn, pushSupport } from '../lib/push';
 import { pushLegacy } from '../lib/social';
@@ -615,35 +616,39 @@ function PocketsStep({ onDone, onForm }: { onDone: () => void; onForm: (open: bo
   </>;
 }
 
-/** Categories and hashtags: each pocket with the categories that come out of it (tap one to add or take it out),
- *  then Fixed & other, then the hashtags you'll use. Changes save as you go. */
+/** Folders and hashtags: the folders your spending goes in (tap one to see what's inside, add or take things out), then
+ *  the hashtags you'll use. Changes save as you go. */
 function CatsStep({ onDone }: { onDone: () => void }) {
   const { data: d } = useApp();
+  const [openF, setOpenF] = useState<string | null>(null);
   const tags = [...TAG_IDEAS.map(t => cleanTag(tr(t))), ...d.tags].filter((t, i, a) => t && a.indexOf(t) === i);
   const flipTag = (t: string) => setData(x => x.tags.includes(t) ? (tagUses(x, t) ? {} : { tags: x.tags.filter(y => y !== t) }) : { tags: [...x.tags, t] });
-  const flip = (n: string, pocket: string, on: boolean) => setData(x => setCatPocket(x, n, on ? '' : pocket));
-  const group = (id: string, title: string, icon: ReactNode) => {
-    const mine = catsOfPocket(d, id);
-    const more = id ? catIdeasFor(d, id, title).suggested.filter(n => !mine.includes(n)) : [];
-    return (
-      <div key={id || 'fixed'} style={{ marginTop: 10, padding: 14, borderRadius: 18, background: 'rgba(255,255,255,0.07)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>{icon}<span style={{ fontSize: 15, fontWeight: 800 }}>{title}</span></div>
-        <div style={{ fontSize: 12.5, fontWeight: 600, color: SOFT, marginTop: 4 }}>{id ? 'Comes out of this pocket.' : 'Scheduled bills and things that come out of no pocket.'}</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-          {mine.map(n => <Chip key={n} on onClick={() => (id ? flip(n, id, true) : undefined)}>{n}</Chip>)}
-          {more.map(n => <Chip key={n} onClick={() => flip(n, id, false)}>{n}</Chip>)}
-        </div>
-        <OwnName placeholder="Add a category" label={`New category in ${title}`} onAdd={n => setData(x => setCatPocket(x, n, id))} />
-      </div>
-    );
-  };
+  const dropSub = (f: string, n: string) => setData(x => ({ cats: x.cats.map(k => (k.name === f ? { ...k, subs: k.subs.filter(y => y !== n) } : k)) }));
   return <>
     <Kicker>Organize your spending</Kicker>
     <Big>Where does your money go?</Big>
-    <Sub>Each pocket holds the categories you spend on from it. When you add an expense, picking the category picks the pocket.</Sub>
-    <Label>Categories</Label>
-    {d.pockets.filter(p => !p.off).map(p => group(p.id, p.name, <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 10, position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, background: tint(p.hue), color: ink(p.hue) }}>{glyph(p.emoji || 'pk:pocket')}<Fill src={p.photo} /></span>))}
-    {group('', 'Fixed & other', <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, background: 'rgba(255,255,255,0.08)' }}>📌</span>)}
+    <Sub>Each expense goes in a folder, like Groceries › Supermarket. Pockets say where the money comes from; folders say what it was.</Sub>
+    <Label>Folders</Label>
+    {d.cats.map(k => {
+      const isOpen = openF === k.name;
+      return (
+        <div key={k.name} style={{ marginTop: 8, padding: '10px 12px', borderRadius: 18, background: 'rgba(255,255,255,0.07)' }}>
+          <button onClick={() => setOpenF(isOpen ? null : k.name)} aria-expanded={isOpen} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, border: 0, background: 'transparent', color: 'inherit', padding: 0, cursor: 'pointer', textAlign: 'left', font: 'inherit' }}>
+            <FolderIcon hue={catHue(k.name)} letter={initialOf(k.name)} size={32} />
+            <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 800 }}>{k.name}</span>
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: SOFT }}>{k.subs.length ? `${k.subs.length} inside` : ''}</span>
+          </button>
+          {isOpen && <>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+              {k.subs.map(n => <Chip key={n} on onClick={() => dropSub(k.name, n)}>{n}</Chip>)}
+            </div>
+            <OwnName placeholder={`Add inside ${k.name}`} label={`New in ${k.name}`} onAdd={n => setData(x => addCat(x, k.name, n))} />
+            <button onClick={() => { setData(x => ({ cats: x.cats.filter(y => y.name !== k.name) })); setOpenF(null); }} style={{ marginTop: 8, border: 0, background: 'transparent', color: SOFT, fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 0 }}>Remove this folder</button>
+          </>}
+        </div>
+      );
+    })}
+    <OwnName placeholder="A folder of your own" label="New folder" onAdd={n => setData(x => addCat(x, n))} />
     <Label>Hashtags</Label>
     <span style={{ margin: '0 2px 10px', fontSize: 13.5, fontWeight: 600, lineHeight: 1.45, color: 'rgba(255,255,255,0.75)' }}>A category says what you bought; a hashtag says who with or what for, like everything from one trip. An expense can have several.</span>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

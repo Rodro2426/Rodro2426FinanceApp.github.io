@@ -2,10 +2,10 @@
 // which pocket (an iPhone pop-up) and drops the amount, store and card in a private inbox on the Pockets Worker. When
 // Pockets opens it collects the inbox and saves each item as a normal expense. The inbox is locked by a long random key
 // that only this person's devices know.
-import { pocketOfCat } from './pocketCats';
+import { allCats, catLabel } from './folders';
 import type { Data, Expense, Notif } from './types';
 import { iso } from './dates';
-import { catOf, chargeAccount, fmt } from './derive';
+import { catName, catOf, chargeAccount, fmt } from './derive';
 import { tr } from './i18n';
 
 export interface InboxItem { id: string; amt: number; pocket?: string; note?: string; account?: string; category?: string; /** The Wallet card's name. */ card?: string; ts: number }
@@ -22,12 +22,13 @@ export function newQuickKey(): string {
  * else the first 6. A short list, because it pops up at the checkout.
  */
 export function shortcutCats(d: Data): string[] {
-  const names = d.cats.map(k => k.name);
+  // Folders and subcategories, by the name they show with.
+  const names = allCats(d).map(catLabel);
   const pinned = (d.settings.quickAdd?.pins ?? []).filter(n => names.includes(n));
   if (pinned.length) return pinned;
   const used: string[] = [];
   for (const e of [...d.expenses].sort((a, b) => b.ts - a.ts)) {
-    const c = catOf(e)[0];
+    const c = catName(e);
     if (names.includes(c) && !used.includes(c)) used.push(c);
     if (used.length === 6) break;
   }
@@ -133,11 +134,11 @@ export function importInbox(d: Data, items: InboxItem[]): { patch: Partial<Data>
     const a = d.accounts.find(x => named(x.name, it.account))?.id ?? cardAccount(d, card);
     const raw = (it.note || '').trim(), learned = raw ? d.settings.quickAdd?.names?.[storeKey(raw)] : undefined;
     if (card && cards[card] === undefined) cards[card] = a; // "" = seen, waiting to be linked
-    const sent = d.cats.find(k => named(k.name, it.category));
+    const sent = it.category ? allCats(d).find(v => named(catLabel(v), it.category)) : undefined;
     const prev = (raw ? latest.find(e => same(e.note, learned ?? raw) || (!!e.store && storeKey(e.store) === storeKey(raw))) : undefined) ?? latest.find(e => e.p === sentP && sentP) ?? latest[0];
-    const [cat, sub] = sent ? [sent.name, ''] : prev ? catOf(prev) : [d.cats[0]?.name ?? 'Other', ''];
-    // A pocket the Shortcut names (or "No pocket") wins; without one, the money comes out of the category's pocket.
-    const p = it.pocket ? sentP : pocketOfCat(d, cat);
+    const [cat, sub] = sent ? sent : prev ? catOf(prev) : [d.cats[0]?.name ?? 'Other', ''];
+    // The pocket the Shortcut names ("No pocket" or none = no pocket).
+    const p = sentP;
     const note = learned || raw || cat;
     added.push({ id, ts: it.ts, p, a, amt, note, date: iso(new Date(it.ts)), tags: [], cat, sub, ...(raw ? { store: raw } : {}), ...(card ? { card } : {}) });
     if (a) accounts = chargeAccount(accounts, a, amt);

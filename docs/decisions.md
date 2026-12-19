@@ -123,7 +123,14 @@ The Home loans section in Investments is off until the person turns it on (Setti
 - "Start clean from today" only lowers what's left in pockets (via `applyRestOfMonth`), never deletes expenses or touches balances. If pockets can't cover the shortfall, it says so instead of going negative.
 - Not built yet: undo for a whole check-up, and covering a shortfall from savings or the next quincena.
 
-## Categories live inside pockets (2026-12-18)
+## Categories are folders, apart from pockets (2026-12-19)
+Categories inside pockets (below) lasted one day: the owner found it confusing for spending that has no category or no pocket. Categories went back to folders with subcategories, and the pocket is picked on its own again.
+- `Expense.cat` is the folder, `sub` the subcategory or '' for the folder itself. `Category.pocket` is no longer read.
+- `nestCats` (lib/folders.ts) runs once (`settings.catFolders`): built-in categories go back to their folder, the owner's own ones to Other. Expenses keep their pocket and amount.
+- Insights → Categories is a grid of folders (mock A of `mocks/carpetas/`); a folder opens to what's inside, its expenses and the tools to organize it.
+- A split purchase can take each part from a different pocket. Inside a folder it shows only that folder's part (a ring with the split, "Also in…"); tapping it opens the whole purchase, which can be joined back into one.
+
+## Categories live inside pockets (2026-12-18, replaced the next day)
 The owner found pockets, categories and subcategories confusing. We kept one idea: a pocket holds categories, and picking a category picks the pocket. Subcategories became categories. Why it was done this way:
 - The data shape stayed: `Expense.cat` is the category, `sub` is always '' (except the balance-adjustment marker), and `Category.pocket` was added. That way the ~25 files that read categories kept working.
 - Each expense keeps its own `p`. A category moved to another pocket only changes new expenses, so past weeks never change. The Categories page groups by the expense's pocket, so one category can show under two pockets for old months.

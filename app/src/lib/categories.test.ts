@@ -57,9 +57,8 @@ describe('organizing categories', () => {
   it('moves chosen transactions to another category', () => {
     const d = sampleData();
     const ids = d.expenses.slice(0, 2).map(e => e.id);
-    const target = d.cats.find(k => k.pocket)!;
-    const r = apply(d, moveExpenses(d, ids, target.name));
-    for (const id of ids) { const e = r.expenses.find(x => x.id === id)!; expect(catOf(e)).toEqual([target.name, '']); expect(e.p).toBe(target.pocket); }
+    const r = apply(d, moveExpenses(d, ids, ['Home', 'Supplies']));
+    for (const id of ids) { const e = r.expenses.find(x => x.id === id)!; const was = d.expenses.find(x => x.id === id)!; expect(catOf(e)).toEqual(['Home', 'Supplies']); expect(e.p).toBe(was.p); }
     expect(r.expenses[2]).toEqual(d.expenses[2]);
     d.incomes = [{ id: 'in-y', ts: 1, a: d.accounts[0].id, amt: 5, note: 'y', date: '2026-11-01' }];
     expect(apply(d, moveIncomes(d, ['in-y'], 'Gift')).incomes[0].cat).toBe('Gift');

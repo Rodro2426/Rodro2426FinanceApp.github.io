@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import type { Data } from './types';
 import { describe, expect, it } from 'vitest';
 import { sampleData } from './seed';
+import { allCats, catLabel } from './folders';
 import { cardAccount, importInbox, learnStoreName, renameStorePurchases, newQuickKey, quickMenu, shortcutCats, storeKey } from './quickadd';
 
 const ts = new Date(2026, 10, 9, 13, 30).getTime();
@@ -44,10 +45,10 @@ describe('quick add inbox', () => {
     expect(r2.added[0].cat).toBe(other);
   });
 
-  it('with no pocket sent, the money comes out of the category\'s pocket', () => {
+  it('with no pocket sent, the expense has no pocket; a subcategory sent lands in its folder', () => {
     const d = sampleData();
-    const k = d.cats.find(x => x.pocket)!;
-    expect(importInbox(d, [{ id: 'cp1', amt: 900, category: k.name, ts }]).added[0].p).toBe(k.pocket);
+    const e = importInbox(d, [{ id: 'cp1', amt: 900, category: 'Bakery', ts }]).added[0];
+    expect([e.p, e.cat, e.sub]).toEqual(['', 'Groceries', 'Bakery']);
   });
 
   it('saves an unknown pocket or "No pocket" without a pocket', () => {
@@ -142,7 +143,7 @@ describe('quick add inbox', () => {
 
   it('offers the pinned categories in the Shortcut, else the last ones used', () => {
     const d = sampleData();
-    const names = d.cats.map(k => k.name);
+    const names = allCats(d).map(catLabel);
     const pinned = { ...d, settings: { ...d.settings, quickAdd: { key: 'k', pins: [names[2], 'Gone', names[0]] } } };
     expect(shortcutCats(pinned)).toEqual([names[2], names[0]]);
     expect(quickMenu(pinned, 'en').cats).toEqual([names[2], names[0]]);
@@ -158,11 +159,10 @@ describe('quick add inbox', () => {
     (globalThis as { localStorage?: unknown }).localStorage = { getItem: () => 'es', setItem: () => {}, removeItem: () => {} };
     try {
       const d = sampleData();
-      const sm = d.cats.find(k => k.name === 'Supermarket')!;
-      const pinned = { ...d, settings: { ...d.settings, quickAdd: { key: 'k', pins: [sm.name] } } };
+      const pinned = { ...d, settings: { ...d.settings, quickAdd: { key: 'k', pins: ['Supermarket'] } } };
       expect(quickMenu(pinned, 'es').cats).toEqual(['Supermercado']);
       const { added } = importInbox(pinned, [{ id: 'es1', amt: 800, category: 'Supermercado', ts }]);
-      expect(added[0].cat).toBe('Supermarket');
+      expect([added[0].cat, added[0].sub]).toEqual(['Groceries', 'Supermarket']);
     } finally { (globalThis as { localStorage?: unknown }).localStorage = real; }
   });
 
