@@ -48,7 +48,11 @@ export function monthSummary(d: Data, c: Ctx): MonthSummary {
 /** The last day of each period of this month's plan that has already ended. */
 function pastPeriodEnds(p: Data['pockets'][number], c: Ctx): string[] {
   if (isMonthly(p)) return [];
-  if (isHalf(p)) return Number(c.today.slice(8)) > 15 ? [c.month + '-15'] : [];
+  if (isHalf(p)) {
+    const out: string[] = [];
+    for (let s = c.month + '-01'; s <= c.today;) { const b = periodAt(p, s)[1]; if (b < c.today) out.push(b); s = addDays(b, 1); }
+    return out;
+  }
   // This month's weeks that ended before this one.
   return weekParts(c.month).filter(([, b]) => b < c.weekStart).map(([, b]) => b);
 }

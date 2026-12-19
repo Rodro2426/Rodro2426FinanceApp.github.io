@@ -79,7 +79,7 @@ export interface PocketStats {
 }
 
 /* ---------------- Periods: a week, or half a month ---------------- */
-type PocketLike = { period?: 'week' | 'half' | 'month'; weeklyStr?: string; days?: number[]; start?: { from: string; amt: number; until?: string } } | undefined;
+type PocketLike = { period?: 'week' | 'half' | 'month'; payDays?: number[]; weeklyStr?: string; days?: number[]; start?: { from: string; amt: number; until?: string } } | undefined;
 export const isHalf = (p: PocketLike) => p?.period === 'half';
 /** A pocket that only has a monthly budget: it starts over on the 1st. */
 export const isMonthly = (p: PocketLike) => p?.period === 'month';
@@ -91,11 +91,41 @@ export function monthOf(iso: string): [string, string] {
   return [m + '-01', `${m}-${String(new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0).getDate()).padStart(2, '0')}`];
 }
 /** The quincena or month (for a span pocket) that contains `iso`. */
-export const spanOf = (p: PocketLike, iso: string): [string, string] => (isMonthly(p) ? monthOf(iso) : halfOf(iso));
-/** The quincena a day is in: 1st–15th or 16th–last day. */
-export function halfOf(iso: string): [string, string] {
-  const m = iso.slice(0, 7);
-  return Number(iso.slice(8, 10)) <= 15 ? [m + '-01', m + '-15'] : [m + '-16', `${m}-${String(new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0).getDate()).padStart(2, '0')}`];
+export const spanOf = (p: PocketLike, iso: string): [string, string] => (isMonthly(p) ? monthOf(iso) : halfOf(iso, p?.payDays));
+/** The two days a quincena pocket fills up (its paydays); the 1st and the 16th unless chosen. */
+export const DEFAULT_PAYDAYS = [1, 16];
+/**
+ * Where a quincena pocket's periods start inside a month: the 1st and its paydays. A payday from the 28th on counts as
+ * the 1st (it pays for the month after). A quincena that crosses the end of the month is cut there, like a week:
+ * paid 5 and 20, a month has 1–4, 5–19 and 20–end.
+ */
+export function halfCuts(days: number[] | undefined, month: string): number[] {
+  const last = Number(lastOfMonth(month + '-01').slice(8));
+  const cuts = [...new Set([1, ...(days ?? DEFAULT_PAYDAYS).map(x => (x >= 28 ? 1 : Math.max(1, Math.min(last, Math.round(x)))))])].sort((a, b) => a - b);
+  return cuts.length >= 2 ? cuts.slice(0, 3) : DEFAULT_PAYDAYS;
+}
+/** The quincena (or the piece of one, cut by the end of the month) a day is in. */
+export function halfOf(iso: string, days?: number[]): [string, string] {
+  const m = iso.slice(0, 7), day = Number(iso.slice(8, 10)), cuts = halfCuts(days, m);
+  const i = cuts.filter(x => x <= day).length - 1;
+  const p2 = (n: number) => String(n).padStart(2, '0');
+  return [`${m}-${p2(cuts[i])}`, i + 1 < cuts.length ? `${m}-${p2(cuts[i + 1] - 1)}` : lastOfMonth(m + '-01')];
+}
+/** How much of a quincena's amount the piece starting on `from` gets: 1 for a whole quincena. The two pieces of one
+ *  cut by the end of the month share it by their days, so every month still holds exactly two quincenas. */
+export function halfShare(days: number[] | undefined, from: string): number {
+  const m = from.slice(0, 7), cuts = halfCuts(days, m);
+  if (cuts.length < 3) return 1;
+  const head = cuts[1] - 1, tail = Number(lastOfMonth(m + '-01').slice(8)) - cuts[2] + 1;
+  const day = Number(from.slice(8, 10));
+  return day === 1 ? head / (head + tail) : day === cuts[2] ? tail / (head + tail) : 1;
+}
+/** A quincena pocket's own amount for the piece starting on `from` (whole units; the two pieces of a cut one add up to `amt`). */
+export function halfBase(days: number[] | undefined, amt: number, from: string): number {
+  const f = halfShare(days, from);
+  if (f === 1) return amt;
+  const head = roundAmt(amt * halfShare(days, from.slice(0, 8) + '01'));
+  return Number(from.slice(8, 10)) === 1 ? head : amt - head;
 }
 /** The context for one pocket: for a 15-day or monthly pocket "the week" becomes its current quincena or month. */
 export function pocketCtx(p: PocketLike, c: Ctx): Ctx {
@@ -142,7 +172,8 @@ export function monthPlanOf(p: PocketLike, c: Ctx): number {
   const amt = num(p?.weeklyStr);
   const st = p?.start;
   if (!isSpan(p)) return weekParts(c.month).reduce((t, [a]) => t + weekBase(p, a), 0);
-  const cut = st && monthKey(st.from) === c.month ? amt - st.amt : 0;
+  // A pocket started partway: its first period got `st.amt` instead of that period's full amount.
+  const cut = st && monthKey(st.from) === c.month ? (isHalf(p) ? halfBase(p?.payDays, amt, st.from) : amt) - st.amt : 0;
   return amt * periodsInMonth(p, c.month) - cut;
 }
 /** The pocket set to a month amount of `v` ("Normally, each month" in the pocket window): its amount, and what its first
@@ -193,7 +224,7 @@ function periodParts(d: Data, p: Data['pockets'][number], c: Ctx) {
   const pc = pocketCtx(p, c), id = p.id;
   const amount = num(p.weeklyStr);
   const st = p.start, ws = pc.weekStart;
-  const base = !isSpan(p) ? weekBase(p, ws) : st && st.from === ws ? st.amt : amount;
+  const base = !isSpan(p) ? weekBase(p, ws) : st && st.from === ws ? st.amt : isHalf(p) ? halfBase(p.payDays, amount, ws) : amount;
   const weekly = base + monthAdjShare(d, p, ws);
   const moves = d.moves.filter(m => moveInPeriod(m, p, c));
   const before = prevStart(p, pc.weekStart);

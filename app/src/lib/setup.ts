@@ -110,16 +110,17 @@ export function makeCard(d: Data, name: string, owed: number, limit: number, cut
 }
 
 /**
- * The monthly income and when it arrives: one payday, or a quincena (half on the 15th, half on the 30th).
+ * The monthly income and when it arrives: one payday, or a quincena (half on each of two days: the 15th and the 30th unless chosen).
  * The income lands in `acct` on its own on those days, starting tomorrow: on payday the balance typed in setup
  * usually already has that pay in it, so it must not be added again.
  */
-export function makeIncome(total: number, pay: 'month' | 'half', day: number, acct: string, today = todayISO()): Pick<Data, 'incomeStr'> & { bills: Bill[] } {
+export function makeIncome(total: number, pay: 'month' | 'half', day: number, acct: string, today = todayISO(), halfDays: number[] = [15, 30]): Pick<Data, 'incomeStr'> & { bills: Bill[] } {
   const amt = Math.max(0, roundAmt(total)), u = moneyScale(), half = Math.floor((amt * u) / 2) / u;
+  const dayOf = (n: number, or: number) => Math.min(31, Math.max(1, Math.round(n) || or));
   const base = { kind: 'Income' as const, hue: 150, paidMonths: [], acct, auto: true, salary: true, start: addDays(today, 1) };
   const bills: Bill[] = !amt ? [] : pay === 'half'
-    ? [{ ...base, id: uid('i'), name: tr('Salary') + ' · 1', amt: half, dueDay: 15 }, { ...base, id: uid('i'), name: tr('Salary') + ' · 2', amt: roundAmt(amt - half), dueDay: 30 }]
-    : [{ ...base, id: uid('i'), name: tr('Salary'), amt, dueDay: Math.min(31, Math.max(1, Math.round(day) || 1)) }];
+    ? [{ ...base, id: uid('i'), name: tr('Salary') + ' · 1', amt: half, dueDay: dayOf(halfDays[0], 15) }, { ...base, id: uid('i'), name: tr('Salary') + ' · 2', amt: roundAmt(amt - half), dueDay: dayOf(halfDays[1], 30) }]
+    : [{ ...base, id: uid('i'), name: tr('Salary'), amt, dueDay: dayOf(day, 1) }];
   return { incomeStr: String(amt), bills };
 }
 

@@ -2311,6 +2311,16 @@ Spent this year|Gastado este año
 Uncategorized|Sin categoría
 You have 1 expense without a category|Tienes 1 gasto sin categoría
 Tap to sort them|Toca para ordenarlos
+You get paid twice a month. The pocket fills up on your two paydays.|Te pagan dos veces al mes. El bolsillo se llena en tus dos días de pago.
+Paid on day|Te pagan el día
+and|y
+First payday|Primer día de pago
+Second payday|Segundo día de pago
+Pick two different days.|Elige dos días distintos.
+Those two days start the same quincena. Pick days about 15 days apart.|Esos dos días empiezan la misma quincena. Elige días separados unos 15 días.
+Quincena (twice a month)|Quincena (dos veces al mes)
+Paydays|Días de pago
+The days your pay arrives, like 15 and 30, or 5 and 20.|Los días en que te llega el pago, como el 15 y el 30, o el 5 y el 20.
 Sort expenses|Ordenar gastos
 Search a category or #tag|Busca una categoría o #etiqueta
 Search a category or tag|Busca una categoría o etiqueta
@@ -2917,6 +2927,7 @@ This deletes your account, your cloud copy, your friends list, your messages and
 `;
 
 export const ES_PATTERNS = `
+This quincena: {0} to {1}|Esta quincena: del {0} al {1}
 Create “{0}”|Crear “{0}”
 You have {0} expenses without a category|Tienes {0} gastos sin categoría
 {0} more than your income|{0} más que tu ingreso

@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { Data } from './types';
 import { ctxAt, makeCtx, weeksIn } from './dates';
 import { emptyData, sampleData } from './seed';
-import { dayStats, halfOf, monthPlanOf, monthStats, pocketStats, weekShare } from './derive';
-import { addExtraIncome, monthSummary, transferLeftover } from './plan';
+import { dayStats, halfBase, halfCuts, halfOf, monthAhead, monthPlanOf, monthStats, pocketStats, weekShare } from './derive';
+import { addExtraIncome, monthSummary, pocketToSpend, transferLeftover } from './plan';
 
 const exp = (id: string, p: string, amt: number, date: string) => ({ id, ts: 1, p, a: 'bank', amt, note: id, date, tags: [], cat: 'Other', sub: '' });
 function data(): Data {
@@ -208,5 +208,84 @@ describe('mid-month weekly start: risks', () => {
     // June 2026: Jun 1, 8, 15, 22 whole weeks (800.000) + Jun 29–30, 2/7 of 200.000 = 57.143.
     expect(monthPlanOf(d.pockets[0], ctxAt('2026-06-15'))).toBe(800000 + 57143);
     expect(pocketStats(d, 'm', ctxAt('2026-06-30'))!.budget).toBe(57143);
+  });
+});
+
+describe('quincena pockets on your own paydays', () => {
+  const paid = (days: number[]): Data => { const d = data(); return { ...d, pockets: d.pockets.map(p => (p.id === 'q' ? { ...p, payDays: days } : p)) }; };
+  it('starts each quincena on a payday, cutting the one that crosses the month end', () => {
+    expect(halfOf('2026-11-03', [5, 20])).toEqual(['2026-11-01', '2026-11-04']);
+    expect(halfOf('2026-11-05', [5, 20])).toEqual(['2026-11-05', '2026-11-19']);
+    expect(halfOf('2026-11-25', [5, 20])).toEqual(['2026-11-20', '2026-11-30']);
+    // Paid the 15th and the 30th: the 30th pays the next month, so the quincenas are 1–14 and 15–end.
+    expect(halfOf('2026-11-14', [15, 30])).toEqual(['2026-11-01', '2026-11-14']);
+    expect(halfOf('2026-02-28', [15, 30])).toEqual(['2026-02-15', '2026-02-28']);
+    expect(halfOf('2026-11-16')).toEqual(['2026-11-16', '2026-11-30']);
+  });
+  it('splits a cut quincena by days and keeps two quincenas a month', () => {
+    const d = paid([5, 20]);
+    // November: 1–4 (4 days) and 20–30 (11 days) share one quincena of 300.000.
+    const head = pocketStats(d, 'q', makeCtx(4, '2026-11-02'))!, mid = pocketStats(d, 'q', makeCtx(4, '2026-11-10'))!, tail = pocketStats(d, 'q', makeCtx(4, '2026-11-25'))!;
+    expect(head.budget).toBe(80000);
+    expect(mid.budget).toBe(300000);
+    expect(tail.budget).toBe(220000);
+    expect(head.budget + mid.budget + tail.budget).toBe(600000);
+    expect(monthPlanOf(d.pockets[1], makeCtx(4, '2026-11-10'))).toBe(600000);
+    expect(monthStats(d, 'q', makeCtx(4, '2026-11-10')).budget).toBe(600000);
+  });
+  it('counts spending inside the payday quincena', () => {
+    const s = pocketStats(paid([15, 30]), 'q', makeCtx(4, '2026-11-16'))!;
+    expect([s.from, s.to]).toEqual(['2026-11-15', '2026-11-30']);
+    expect(s.spent).toBe(99000);
+    expect(s.budget).toBe(300000);
+  });
+});
+
+describe('payday edge cases and month totals', () => {
+  const paid = (days: number[], extra: Partial<Data['pockets'][number]> = {}): Data => { const d = data(); return { ...d, pockets: d.pockets.map(p => (p.id === 'q' ? { ...p, payDays: days, ...extra } : p)) }; };
+  it('treats a payday from the 28th on as the 1st, and equal or missing days as the default', () => {
+    expect(halfCuts([5, 31], '2026-02')).toEqual([1, 5]);
+    expect(halfCuts([27, 29], '2026-02')).toEqual([1, 27]);
+    expect(halfCuts([5, 5], '2026-11')).toEqual([1, 5]);
+    expect(halfCuts([1, 30], '2026-11')).toEqual([1, 16]); // both on the 1st: falls back to 1st and 16th
+    expect(halfOf('2026-11-20', [1, 30])).toEqual(['2026-11-16', '2026-11-30']);
+  });
+  it('February with paydays 5 and 20: pieces 1-4 and 20-28 share one quincena, 3 periods add to two', () => {
+    // 300.000 × 4/13 = 92.307,7 → 92.308; the tail gets the rest, 207.692.
+    expect(halfBase([5, 20], 300000, '2026-02-01')).toBe(92308);
+    expect(halfBase([5, 20], 300000, '2026-02-20')).toBe(207692);
+    expect(halfBase([5, 20], 300000, '2026-02-10')).toBe(300000);
+    const d = paid([5, 20]), sum = ['2026-02-02', '2026-02-10', '2026-02-25'].reduce((t, day) => t + pocketStats(d, 'q', makeCtx(4, day))!.budget, 0);
+    expect(sum).toBe(600000);
+    expect(monthPlanOf(d.pockets[1], makeCtx(4, '2026-02-10'))).toBe(600000);
+  });
+  it('a pocket started inside the cut piece: the month plan drops exactly what its first piece did not get', () => {
+    const d = paid([5, 20], { start: { from: '2026-11-20', amt: 100000 } });
+    // Tail share 220.000 became 100.000, so the month is 600.000 - 120.000.
+    expect(pocketStats(d, 'q', makeCtx(4, '2026-11-25'))!.budget).toBe(100000);
+    expect(monthPlanOf(d.pockets[1], makeCtx(4, '2026-11-25'))).toBe(480000);
+  });
+  it('"left to spend" takes out each finished piece, including the cut ones', () => {
+    // Spent: Nov 2 (50.000) in 1-4 → left 30.000; Nov 12 + 16 (119.000) in 5-19 → left 181.000. Month left 431.000 - 211.000.
+    expect(pocketToSpend(paid([5, 20]), 'q', makeCtx(4, '2026-11-25'))).toBe(220000);
+    // Default days: only the 1st quincena has ended by the 20th: month left 431.000 - (300.000 - 70.000).
+    expect(pocketToSpend(data(), 'q', makeCtx(4, '2026-11-20'))).toBe(201000);
+  });
+  it('carry over runs through a cut piece', () => {
+    const d = paid([5, 20], { carry: '2026-11-01' });
+    // 1-4 left 80.000 - 50.000 = 30.000, which opens 5-19.
+    expect(pocketStats(d, 'q', makeCtx(4, '2026-11-10'))!.budget).toBe(330000);
+    expect(monthStats(d, 'q', makeCtx(4, '2026-11-10')).budget).toBe(600000);
+  });
+  it('a "next quincena" move made in the cut piece arrives in the next piece', () => {
+    const d = { ...paid([5, 20]), moves: [{ id: 'n', week: '2026-11-02', day: '2026-11-02', from: 'q', to: 'q', amt: 10000, next: true }] };
+    expect(pocketStats(d, 'q', makeCtx(4, '2026-11-03'))!.budget).toBe(70000);
+    expect(pocketStats(d, 'q', makeCtx(4, '2026-11-10'))!.budget).toBe(310000);
+    expect(monthStats(d, 'q', makeCtx(4, '2026-11-10')).budget).toBe(600000);
+  });
+  it('this month seen from the middle piece holds the whole month', () => {
+    const d = paid([5, 20]), a = monthAhead(d, 'q', makeCtx(4, '2026-11-10'));
+    expect(a.budget).toBe(300000 + 220000); // this piece + the tail still to come
+    expect(a.saved).toBe(30000);
   });
 });

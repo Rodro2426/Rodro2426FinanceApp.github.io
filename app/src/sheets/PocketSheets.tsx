@@ -9,7 +9,7 @@ import { splitShares } from '../lib/friendSplit';
 import { FriendSplitBox, type SplitPerson } from './DebtSheets';
 import { HUES, LINE, RED, TEXT, glassOn, ink, mid, tint } from '../lib/constants';
 import { freeMode, monthRoom, tiedBills } from '../lib/free';
-import { livePockets, curCode, moneyScale, curInfo, isMonthly, periodsInMonth, sliderStep, withMonthPlan, weekBase, weeksText, weeksWorth, DAY_LETTERS, DAY_NAMES, catOf, editMove, incomeMoves, moveInPeriod, moveMax, moveMonth, moveTime, undoMove, allStats, monthAhead, byDateDesc, chargeAccount, ctxOf, curSymbol, dayLabel, dayStats, fmt, isHalf, monthExpenses, monthPlanOf, monthStats, num, pctOf, periodAt, pocketCtx, pocketStats, weekdayOf, roundAmt, sortedExpenses, uid, weekExpenses, weeksLeft, type DayStats, myExpenses, plural } from '../lib/derive';
+import { DEFAULT_PAYDAYS, halfBase, livePockets, curCode, moneyScale, curInfo, isMonthly, periodsInMonth, sliderStep, withMonthPlan, weekBase, weeksText, weeksWorth, DAY_LETTERS, DAY_NAMES, catOf, editMove, incomeMoves, moveInPeriod, moveMax, moveMonth, moveTime, undoMove, allStats, monthAhead, byDateDesc, chargeAccount, ctxOf, curSymbol, dayLabel, dayStats, fmt, isHalf, monthExpenses, monthPlanOf, monthStats, num, pctOf, periodAt, pocketCtx, pocketStats, weekdayOf, roundAmt, sortedExpenses, uid, weekExpenses, weeksLeft, type DayStats, myExpenses, plural } from '../lib/derive';
 import { formatNumber } from '../lib/currency';
 import { latestRate } from '../lib/trm';
 import { salaryBills } from '../lib/salary';
@@ -1078,12 +1078,17 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
   // is (a new one: on when every pocket carries), so saving an edit never drops a pocket's own carry over.
   const carryAll = d.settings.carryAll ?? (base ? !!base.carry : livePockets(d).length > 0 && livePockets(d).every(p => !!p.carry));
   const [carry, setCarry] = useState(carryAll);
+  // A quincena pocket fills up on your two paydays: the salary's days when it comes twice a month, else the 1st and the 16th.
+  const sal = salaryBills(d);
+  const [payStr, setPayStr] = useState<string[]>(() => (base?.payDays ?? (sal.length === 2 ? sal.map(b => b.dueDay) : DEFAULT_PAYDAYS)).map(String));
+  const payNums = payStr.map(x => Math.round(num(x))).filter(x => x >= 1 && x <= 31);
+  const payDays = payNums.length === 2 && new Set(payNums.map(x => (x >= 28 ? 1 : x))).size === 2 ? [...payNums].sort((a, b) => a - b) : DEFAULT_PAYDAYS;
   const half = period === 'half', mon = period === 'month';
-  const c = ctxOf(d), [ps, pe] = periodAt({ period }, c.today);
+  const c = ctxOf(d), [ps, pe] = periodAt({ period, payDays }, c.today);
   const spendDays = (a: string, b: string, ds = days) => { let n = 0; for (let x = a; x <= b; x = addDays(x, 1)) if (ds.includes(weekdayOf(x))) n++; return n; };
   const monthEnd = `${c.month}-${String(daysInMonth(c.month)).padStart(2, '0')}`, lastWeek = weekPart(monthEnd)[0];
   // How many spending days a "per day" amount is multiplied by: the week's days, this quincena's, or this month's.
-  const perDays = (p: 'week' | 'half' | 'month', ds: number[]) => (p === 'week' ? ds.length : p === 'month' ? spendDays(`${c.month}-01`, monthEnd, ds) : spendDays(...periodAt({ period: 'half' }, c.today), ds));
+  const perDays = (p: 'week' | 'half' | 'month', ds: number[]) => (p === 'week' ? ds.length : p === 'month' ? spendDays(`${c.month}-01`, monthEnd, ds) : spendDays(...periodAt({ period: 'half', payDays }, c.today), ds));
   const periods = periodsInMonth({ period, days }, monthNow);
   type Unit = 'day' | 'week' | 'period' | 'month';
   // Weeks in one period (a quincena or a month; 1 for a weekly pocket), counted like the app counts a month's weeks.
@@ -1132,7 +1137,7 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
   // Starting partway through a week or quincena: the first period only gets the days that are left.
   const midPeriod = isNew && c.today > ps;
   // This period's full amount: a week cut by the end of the month only gets its days' share.
-  const full = period === 'week' ? weekBase({ weeklyStr: String(w), days }, ps) : w;
+  const full = period === 'week' ? weekBase({ weeklyStr: String(w), days }, ps) : half ? halfBase(payDays, w, ps) : w;
   // A weekly pocket entered per month, created after the month started: ask what's left for the month and share it
   // over the month's remaining weeks (weeks never cross into the next month).
   const midMonth = isNew && perMonth && period === 'week' && c.today > `${c.month}-01`;
@@ -1161,9 +1166,9 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
   };
   // The pocket as Save stores it, for an amount per period `wv`; also used to work out what it takes this month.
   const pocketFor = (wv: number): Pocket => {
-    const fullW = wv === w ? full : period === 'week' ? weekBase({ weeklyStr: String(wv), days }, ps) : wv;
+    const fullW = wv === w ? full : period === 'week' ? weekBase({ weeklyStr: String(wv), days }, ps) : half ? halfBase(payDays, wv, ps) : wv;
     const sAmt = wv === w ? startAmt : midMonth ? roundAmt(wv * periods * (daysBetween(c.today, monthEnd) + 1) / daysInMonth(c.month)) : roundAmt(fullW * spendDays(c.today, pe) / Math.max(1, spendDays(ps, pe)));
-    const patch = { name: name.trim(), weeklyStr: String(wv), emoji, photo, hue, days: days.length === 7 ? undefined : [...days].sort(), period: period === 'week' ? undefined : period, carry: carry ? (base?.carry && !resetCarry ? base.carry : periodAt({ period }, c.today)[0]) : undefined, perMonth: perMonth || undefined, perDay: unit === 'day' || undefined, perWeek: unit === 'week' || undefined };
+    const patch = { name: name.trim(), weeklyStr: String(wv), emoji, photo, hue, days: days.length === 7 ? undefined : [...days].sort(), period: period === 'week' ? undefined : period, payDays: half && payDays.join() !== DEFAULT_PAYDAYS.join() ? payDays : undefined, carry: carry ? (base?.carry && !resetCarry ? base.carry : periodAt({ period, payDays }, c.today)[0]) : undefined, perMonth: perMonth || undefined, perDay: unit === 'day' || undefined, perWeek: unit === 'week' || undefined };
     if (!base) {
       // shortcut: one amount per week, so splitting what's left can drop a peso or two of rounding; store a total if that ever matters.
       // What's left for the month becomes a weekly amount for the weeks left, so they add up to it (cut weeks get their days' share).
@@ -1171,7 +1176,8 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
         : midPeriod && Math.abs(sAmt - fullW) > 0.004 ? { from: ps, amt: Math.max(0, sAmt) } : undefined;
       return { id: '', ...patch, ...(start ? { start } : {}) };
     }
-    return { ...base, ...patch, ...((base.period ?? 'week') !== period ? { start: undefined } : editStart ? { start: Math.abs(sAmt - fullW) > 0.004 ? { from: ps, amt: Math.max(0, sAmt) } : undefined } : {}) };
+    // New paydays move the periods: a smaller first period no longer lines up, so it goes.
+    return { ...base, ...patch, ...((base.period ?? 'week') !== period || (half && (base.payDays ?? DEFAULT_PAYDAYS).join() !== payDays.join()) ? { start: undefined } : editStart ? { start: Math.abs(sAmt - fullW) > 0.004 ? { from: ps, amt: Math.max(0, sAmt) } : undefined } : {}) };
   };
   // What this pocket takes from the rest of this month at an amount per period `wv` (what it would still have to spend).
   const takes = (wv: number) => { const pid = id ?? '_new'; return pocketToSpend({ ...d, pockets: [...d.pockets.filter(q => q.id !== pid), { ...pocketFor(wv), id: pid }] }, pid, c); };
@@ -1249,8 +1255,19 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
     </button>
   </>;
   const PERIODS: ['week' | 'half' | 'month', string, string][] = [
-    ['half', 'Every quincena', 'You get paid twice a month. The pocket fills up on the 1st and the 16th.'],
+    ['half', 'Every quincena', 'You get paid twice a month. The pocket fills up on your two paydays.'],
     ['month', 'Every month', 'You get paid once a month. The pocket fills up on the 1st.']];
+  const dayBox = (i: number) => <input inputMode="numeric" value={payStr[i]} aria-label={i ? 'Second payday' : 'First payday'}
+    onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 2); setPayStr(s => s.map((x, j) => (j === i ? v : x))); setStartStr(null); }}
+    style={{ width: 64, height: 44, borderRadius: 14, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 17, fontWeight: 700, textAlign: 'center', outline: 'none' }} />;
+  // A payday from the 28th on pays for the next month, so it starts on the 1st: 1 and 30 would be one start.
+  const sameDay = payNums.length === 2 && new Set(payNums.map(x => (x >= 28 ? 1 : x))).size < 2;
+  const payPicker = half && <div style={{ display: 'flex', flexDirection: 'column', gap: 6, margin: '12px 4px 0' }}>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600 }}><span>Paid on day</span>{dayBox(0)}<span>and</span>{dayBox(1)}</span>
+    <span style={{ fontSize: 12, lineHeight: 1.4, color: sameDay ? RED : 'var(--color-neutral-700)' }}>
+      {sameDay ? 'Those two days start the same quincena. Pick days about 15 days apart.' : `This quincena: ${shortDate(ps)} to ${shortDate(pe)}`}
+    </span>
+  </div>;
   const periodCards = <div role="radiogroup" aria-label="How often you get paid" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
     {PERIODS.map(([v, t, desc]) => { const on = period === v; return (
       <button key={v} role="radio" aria-checked={on} onClick={() => switchPeriod(v)} style={{ border: 0, borderRadius: 20, padding: 16, display: 'flex', gap: 14, alignItems: 'center', textAlign: 'left', cursor: 'pointer', font: 'inherit', color: TEXT, background: on ? tint(hue) : 'var(--surface)', boxShadow: on ? `inset 0 0 0 2px ${ink(hue)}` : 'none' }}>
@@ -1455,6 +1472,7 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
         {step === 0 && <><FieldLabel m="16px 4px 0">Fills up</FieldLabel><Segmented items={[['half', 'Every 15 days'], ['month', 'Every month']]} value={period} onPick={v => switchPeriod(v as 'half' | 'month')} mt={8} />
           {period === 'week' && <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>Now it fills up every week. Pick one to fill it up the way you get paid.</span>}</>}
         {step === 2 && periodCards}
+        {(step === 0 || step === 2) && payPicker}
         {step === 0 && <FieldLabel m="20px 4px 0">Normally, each month</FieldLabel>}
         {(step === 0 || step === 3) && regularPart}
         {step === 0 && <><FieldLabel m="20px 4px 0">{`This ${monthName(c.month)}`}</FieldLabel>{thisMonthPart}</>}

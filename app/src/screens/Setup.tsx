@@ -391,10 +391,11 @@ function IncomeStep({ onDone }: { onDone: () => void }) {
   const [amt, setAmt] = useKept('inc:amt', num(d.incomeStr) ? d.incomeStr : '');
   const [pay, setPay] = useKept<'month' | 'half'>('inc:pay', 'month');
   const [day, setDay] = useKept('inc:day', '30');
+  const [days, setDays] = useKept('inc:days', ['15', '30']);
   const [acct0, setAcct] = useKept('inc:acct', own[0]?.id ?? '');
   const acct = own.some(a => a.id === acct0) ? acct0 : own[0]?.id ?? '';
   const save = () => {
-    const made = makeIncome(num(amt), pay, num(day), acct);
+    const made = makeIncome(num(amt), pay, num(day), acct, undefined, days.map(num));
     // Saved again after Back: the pay it made before is replaced, not added twice.
     const was = new Set((kept.get('inc:made') as string[] | undefined) ?? []);
     // With no account to land in, the pay is still scheduled: Pockets reminds you on payday and you tick it off.
@@ -412,13 +413,16 @@ function IncomeStep({ onDone }: { onDone: () => void }) {
     <Label>How you're paid</Label>
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
       <Chip on={pay === 'month'} onClick={() => setPay('month')}>Once a month</Chip>
-      <Chip on={pay === 'half'} onClick={() => setPay('half')}>Quincena (15 and 30)</Chip>
+      <Chip on={pay === 'half'} onClick={() => setPay('half')}>Quincena (twice a month)</Chip>
     </div>
+    {pay === 'half' && <><Label>Paydays</Label><div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      {[0, 1].map(i => <input key={i} inputMode="numeric" value={days[i]} onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 2); setDays(days.map((x, j) => (j === i ? v : x))); }} aria-label={i ? 'Second payday' : 'First payday'} style={{ ...field, width: 90 }} />)}
+    </div><Sub>The days your pay arrives, like 15 and 30, or 5 and 20.</Sub></>}
     {pay === 'month' && <><Label>Payday</Label><input inputMode="numeric" value={day} onChange={e => setDay(e.target.value.replace(/\D/g, '').slice(0, 2))} aria-label="Payday" style={{ ...field, width: 110 }} /></>}
     {own.length > 1 && <><Label>It arrives in</Label><div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{own.map(a => <Chip key={a.id} on={acct === a.id} onClick={() => setAcct(a.id)} icon={<Logo src={a.photo ?? null} name={a.name} />}>{a.name}</Chip>)}</div></>}
     {!own.length && <Sub>Add a bank account to have your pay arrive on its own. Until then, Pockets reminds you on payday.</Sub>}
     <Gap />
-    <Dock><Btn onClick={save} disabled={!(num(amt) > 0)}>Continue</Btn></Dock>
+    <Dock><Btn onClick={save} disabled={!(num(amt) > 0) || (pay === 'half' && (days.some(x => !(num(x) >= 1 && num(x) <= 31)) || num(days[0]) === num(days[1])))}>Continue</Btn></Dock>
   </>;
 }
 
