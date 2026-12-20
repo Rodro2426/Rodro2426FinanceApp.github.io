@@ -15,7 +15,8 @@ import * as I from '../ui/icons';
 import { SubPage } from './Reports';
 
 type Span = 'week' | 'month' | 'year';
-let lastSpan: Span = 'month';
+/** Opens on the whole year, like Categories. */
+let lastSpan: Span = 'year';
 /** The tag that was open, so coming back from an expense returns to it. */
 let lastTag: string | null = null;
 /** Opens the Tags page on one tag. */
@@ -39,8 +40,8 @@ export function TagIcon({ size = 30, tone = '#8e4ec6' }: { size?: number; tone?:
 }
 
 export default function TagsPage() {
-  // Leaving Tags and coming back starts at all the tags.
-  useEffect(() => () => { lastTag = null; }, []);
+  // Leaving Tags and coming back starts at all the tags, on the year.
+  useEffect(() => () => { lastTag = null; lastSpan = 'year'; }, []);
   return (
     <SubPage title="Tags" icon={<TagIcon />} back={() => setUI({ page: null })} backLabel="Back to insights">
       <AllTags />

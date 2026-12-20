@@ -22,8 +22,8 @@ let lastKind: 'expense' | 'income' = 'expense';
 export default function CategoriesPage() {
   const [kind, setKindState] = useState(lastKind);
   const setKind = (k: 'expense' | 'income') => { lastKind = k; setKindState(k); };
-  // Leaving Categories and coming back starts at all the folders.
-  useEffect(() => () => { lastFolder = null; }, []);
+  // Leaving Categories and coming back starts at all the folders, on the year.
+  useEffect(() => () => { lastFolder = null; lastSpan = 'year'; }, []);
   return (
     <SubPage title="Categories" icon={<ReportIcon icon="pie" tone="#e5484d" size={30} />} back={() => setUI({ page: null })} backLabel="Back to insights">
       <Segmented items={[['expense', 'Expenses'], ['income', getLang() === 'es' ? 'Ingresos' : 'Income']]} value={kind} onPick={setKind} mt={0} />
@@ -181,7 +181,8 @@ function IncomeCategories() {
 }
 
 type Span = 'week' | 'month' | 'year';
-let lastSpan: Span = 'month';
+/** Opens on the whole year; a tap on the month or the week sticks while you move around inside Categories. */
+let lastSpan: Span = 'year';
 /** The folder you had open (while you stay in Categories). */
 let lastFolder: string | null = null;
 
