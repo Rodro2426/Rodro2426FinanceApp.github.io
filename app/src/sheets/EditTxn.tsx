@@ -87,7 +87,9 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
   // stays as it was while you don't touch its category.
   const orig = e ? catOf(e) : ['', ''];
   const halfCat = !!e && !!cat && !sub && !(cat === orig[0] && !orig[1]);
-  const cant = !(v > 0) || !date || !d.accounts.some(a => a.id === acct);
+  // A purchase you paid all of for friends keeps $0 as your part, so it can still be saved at 0.
+  const lent = !!e && expenseDebts(d, e.id).length > 0;
+  const cant = !(v > 0 || (lent && v === 0 && amt.trim() !== '')) || !date || !d.accounts.some(a => a.id === acct);
   const tagHue = (x: string) => HUES[Math.max(0, d.tags.indexOf(x)) % HUES.length];
 
   const save = () => {
