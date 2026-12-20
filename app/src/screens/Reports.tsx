@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useApp, setUI } from '../lib/store';
 import { TEXT } from '../lib/constants';
 import { ctxOf, fmt } from '../lib/derive';
@@ -143,19 +144,34 @@ export default function ReportPage({ id }: { id: string }) {
 }
 
 /** A full page over the Insights tab, with a back button and a title. */
-export function SubPage({ title, icon, back, backLabel, children }: { title: string; icon?: ReactNode; back: () => void; backLabel: string; children: ReactNode }) {
+export function SubPage({ title, icon, back, backLabel, children, raw }: { title: string; icon?: ReactNode; back: () => void; backLabel: string; children: ReactNode; /** The title is the user's own words (a tag): never translated. */ raw?: boolean }) {
   return (
     <div className="page noscroll scroller" style={{ position: 'absolute', inset: 0, zIndex: 25, background: 'var(--page)' }}>
       <div className="scroll-body" style={{ padding: 'var(--top) 18px calc(var(--tb) + 30px)', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 0 2px' }}>
           <button onClick={back} aria-label={backLabel} data-back className="hv-n200" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.ChevronLeft size={20} /></button>
           {icon}
-          <span style={{ flex: 1, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.15 }}>{title}</span>
+          <span translate={raw ? 'no' : undefined} style={{ flex: 1, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.15 }}>{title}</span>
         </div>
         {children}
       </div>
     </div>
   );
+}
+
+/**
+ * A full screen opened from inside a page (a folder in Categories, a tag in Tags): it sits on top of the page as its
+ * own .page, so a back swipe or its back button closes only this level and shows the one under it.
+ */
+export function SubLayer(p: { title: string; icon?: ReactNode; back: () => void; backLabel: string; children: ReactNode; raw?: boolean }) {
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  // Drawn next to the page it came from (same parent), so it covers the whole screen and is the top page.
+  useLayoutEffect(() => { setHost(anchor.current?.closest('.page')?.parentElement ?? null); }, []);
+  return <>
+    <span ref={anchor} hidden />
+    {host && createPortal(<SubPage {...p} />, host)}
+  </>;
 }
 
 /** Every chart, grouped; opened from the Reports card on Insights. */

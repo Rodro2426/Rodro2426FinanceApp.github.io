@@ -15,7 +15,7 @@ import { addCat, deleteSub, expenseCatClash, incomeCatClash, moveExpenses, moveI
 import { allIncomeCats, incCatOf, incomeCatList, realIncomes } from '../lib/reports';
 import { Bar, ExpRow, Segmented, expView, textInput } from '../ui/bits';
 import * as I from '../ui/icons';
-import { ReportIcon, SubPage } from './Reports';
+import { ReportIcon, SubLayer, SubPage } from './Reports';
 
 /** The side you were looking at, so coming back from a transaction returns to it. */
 let lastKind: 'expense' | 'income' = 'expense';
@@ -210,7 +210,6 @@ function Folders() {
     .sort((a, b) => b.sum - a.sum || names.indexOf(a.f) - names.indexOf(b.f));
   const top = rows[0]?.sum || 1;
   const spanPick = <Segmented items={[['week', 'Week'], ['month', monthName(c.month)], ['year', year]]} value={span} onPick={setSpan} mt={0} />;
-  if (openF && names.includes(openF)) return <>{spanPick}<FolderPage name={openF} exps={exps} total={total} when={when} onBack={() => setOpen(null)} onRenamed={setOpen} /></>;
   const addFolder = () => {
     const n = (adding ?? '').trim();
     if (n && !d.cats.some(k => k.name.toLowerCase() === n.toLowerCase())) { setData(x => addCat(x, n)); flash(`${n} created`); }
@@ -250,6 +249,12 @@ function Folders() {
             <button onClick={addFolder} style={{ ...small, background: TEXT, color: 'var(--on-text)' }}>Add</button>
           </div>}
       </div>
+      {openF && names.includes(openF) && (
+        <SubLayer title={tr(openF)} back={() => setOpen(null)} backLabel="All folders">
+          {spanPick}
+          <FolderPage name={openF} exps={exps} total={total} when={when} onBack={() => setOpen(null)} onRenamed={setOpen} />
+        </SubLayer>
+      )}
     </>
   );
 }
@@ -283,7 +288,6 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
     onBack(); flash(`${name} deleted`);
   };
   const addSub = () => { const n = newSub.trim(); if (n) setData(x => addCat(x, name, n)); setNewSub(''); };
-  const back = (label: string, go: () => void) => <button onClick={go} style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 4, height: 34, padding: '0 12px 0 6px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer', maxWidth: '100%' }}><I.ChevronLeft size={16} /><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span></button>;
   // The total drawn as a folder: a tab and back in the folder's color, papers peeking out (what's inside, or the latest
   // expenses), and the front with a label holding its name and the total, big.
   const hero = (title: string, kicker: string | null, amt: number, line: string, papers: string[], edit?: ReactNode, pct?: number) => {
@@ -326,17 +330,17 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
     </div>
   );
 
+  let subView: ReactNode = null;
   if (sub !== null) {
     const list = mine.filter(e => catOf(e)[1] === sub), sSum = list.reduce((a, e) => a + e.amt, 0);
-    return <>
-      {back(name, () => setSub(null))}
+    subView = <>
       {hero(sub || `Just ${name}`, sub ? `In ${name}` : null, sSum, `${sum ? Math.round(sSum / sum * 100) : 0}% of ${name} · ${plural(list.length, 'expense')}`, [...new Set([...list].sort(byDateDesc).map(e => e.note).filter(Boolean))].slice(0, 3), undefined, sum ? sSum / sum * 100 : 0)}
       <ExpenseList list={list} folder={name} hue={h} unc={unc} when={when} head={head} />
     </>;
   }
   return (
     <>
-      {back('All folders', onBack)}
+      {sub !== null && <SubLayer title={sub || tr(name)} back={() => setSub(null)} backLabel={tr(name)}>{subView}</SubLayer>}
       {hero(name, null, sum, `${total ? Math.round(sum / total * 100) : 0}% of what you spent · ${plural(mine.length, 'expense')}`, subRows.filter(([x]) => x).map(([x]) => x),
         k && <button onClick={() => { setEditing(!editing); setConfirm(false); }} aria-pressed={editing} aria-label="Edit folder" style={{ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: editing ? TEXT : 'var(--surface)', color: editing ? 'var(--on-text)' : TEXT, boxShadow: '0 1px 2px rgba(0,0,0,0.12)', fontSize: 13, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>{editing ? 'Done' : <><I.Pencil size={13} />Edit</>}</button>, total ? sum / total * 100 : 0)}
       {editing && k && (

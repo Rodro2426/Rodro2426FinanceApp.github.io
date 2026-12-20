@@ -12,7 +12,7 @@ import { cleanTag, deleteTag, renameTag } from '../lib/tags';
 import { Bar, Segmented, textInput } from '../ui/bits';
 import { tr } from '../lib/i18n';
 import * as I from '../ui/icons';
-import { SubPage } from './Reports';
+import { SubLayer, SubPage } from './Reports';
 
 type Span = 'week' | 'month' | 'year';
 /** Opens on the whole year, like Categories. */
@@ -69,7 +69,6 @@ function AllTags() {
   const total = tagged.reduce((a, e) => a + e.amt, 0), top = rows[0]?.sum || 1;
   const hue = (t: string) => tagHueOf(d.tags, t);
   const spanPick = <Segmented items={[['week', 'Week'], ['month', monthName(c.month)], ['year', year]]} value={span} onPick={setSpan} mt={0} />;
-  if (openT && sums.has(openT)) return <>{spanPick}<TagPage tag={openT} exps={exps} when={when} onBack={() => setOpen(null)} onRenamed={setOpen} /></>;
   const addTag = () => {
     const t = cleanTag(adding ?? '');
     if (t && !d.tags.includes(t)) { setData(x => ({ tags: [...x.tags, t] })); flash(`#${t} created`); }
@@ -108,6 +107,12 @@ function AllTags() {
           </div>}
       </div>
       {rows.length === 0 && <span style={{ margin: '0 4px', fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>No tags yet. Create one here, or add one when you save an expense.</span>}
+      {openT && sums.has(openT) && (
+        <SubLayer raw title={`#${openT}`} back={() => setOpen(null)} backLabel="All tags">
+          {spanPick}
+          <TagPage tag={openT} exps={exps} when={when} onBack={() => setOpen(null)} onRenamed={setOpen} />
+        </SubLayer>
+      )}
     </>
   );
 }
@@ -144,7 +149,6 @@ function TagPage({ tag, exps, when, onBack, onRenamed }: { tag: string; exps: Ex
   );
   return (
     <>
-      <button onClick={onBack} style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 4, height: 34, padding: '0 12px 0 6px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}><I.ChevronLeft size={16} />All tags</button>
       <div style={{ background: tint(h), color: ink(h), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <span translate="no" style={{ flex: 1, minWidth: 0, fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', overflowWrap: 'anywhere' }}>#{tag}</span>
