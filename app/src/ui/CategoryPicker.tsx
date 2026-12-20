@@ -1,7 +1,7 @@
 // "What was it?": a search box, your recent categories and the folders (open one to see its subcategories).
 // The search finds a folder or subcategory, or creates one (asking which folder it goes in). Once chosen, it shows as one row.
 import { useEffect, useMemo, useState } from 'react';
-import { setData, useApp } from '../lib/store';
+import { getData, setData, useApp } from '../lib/store';
 import { catOf, initialOf } from '../lib/derive';
 import { catLabel, findCat, searchCats } from '../lib/folders';
 import { addCat } from '../lib/categories';
@@ -12,8 +12,8 @@ import { INCOME_CATS } from '../lib/reports';
 
 export type CatPick = [string, string];
 const FOLDER_HUES: Record<string, number> = { Groceries: 150, 'Food & dining': 40, Transport: 235, Entertainment: 300, 'Personal care': 345, Health: 185, Home: 265, Shopping: 320, Education: 85, Pets: 60, Travel: 205, Financial: 120, Other: 255 };
-/** A steady color per category name, so the same category always looks the same (built-in folders have their own). */
-export const catHue = (name: string) => { if (FOLDER_HUES[name] !== undefined) return FOLDER_HUES[name]; let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+/** A steady color per category name, so the same category always looks the same (a folder's picked color first, then built-in folders' own). */
+export const catHue = (name: string) => { const own = getData()?.cats?.find(k => k.name === name)?.hue; if (own !== undefined) return own; if (FOLDER_HUES[name] !== undefined) return FOLDER_HUES[name]; let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
 
 /** The last categories used (newest first, no repeats). */
 export function recentCats(expenses: { ts: number; cat: string; sub: string; p: string }[], n = 3): CatPick[] {

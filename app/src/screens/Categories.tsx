@@ -1,6 +1,6 @@
 // Categories hub: spending by category, and your categories: create, rename (or merge), delete, and move
 // transactions between them.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { getLang, tr } from '../lib/i18n';
 import { SwipeRow } from '../ui/SwipeRow';
 import { useApp, openSheet, setData, setUI, flash } from '../lib/store';
@@ -8,7 +8,8 @@ import { HUES, LINE, RED, TEXT, ink, mid, tint } from '../lib/constants';
 import { byDateDesc, catName, catOf, ctxOf, fmt, initialOf, pctOf, plural, myExpenses } from '../lib/derive';
 import type { Expense } from '../lib/types';
 import { UNCAT } from '../lib/folders';
-import { FolderIcon, catHue } from '../ui/CategoryPicker';
+import { CategoryPicker, FolderIcon, catHue } from '../ui/CategoryPicker';
+import { HuePicker } from '../ui/HuePicker';
 import { inRange, monthKey, relDay, monthName, prevMonthKey, shortDate } from '../lib/dates';
 import { addCat, deleteSub, expenseCatClash, incomeCatClash, moveExpenses, moveIncomes, renameExpenseCat, renameIncomeCat, renameSub, subClash } from '../lib/categories';
 import { allIncomeCats, incCatOf, incomeCatList, realIncomes } from '../lib/reports';
@@ -21,6 +22,8 @@ let lastKind: 'expense' | 'income' = 'expense';
 export default function CategoriesPage() {
   const [kind, setKindState] = useState(lastKind);
   const setKind = (k: 'expense' | 'income') => { lastKind = k; setKindState(k); };
+  // Leaving Categories and coming back starts at all the folders.
+  useEffect(() => () => { lastFolder = null; }, []);
   return (
     <SubPage title="Categories" icon={<ReportIcon icon="pie" tone="#e5484d" size={30} />} back={() => setUI({ page: null })} backLabel="Back to insights">
       <Segmented items={[['expense', 'Expenses'], ['income', getLang() === 'es' ? 'Ingresos' : 'Income']]} value={kind} onPick={setKind} mt={0} />
@@ -179,9 +182,8 @@ function IncomeCategories() {
 
 type Span = 'week' | 'month' | 'year';
 let lastSpan: Span = 'month';
-/** The folder you had open, so coming back from a transaction returns to it. */
+/** The folder you had open (while you stay in Categories). */
 let lastFolder: string | null = null;
-const SEP = '\u0001';
 
 /**
  * Expense categories as folders: a grid of folders with what each one took in the week, month or year. Tapping one
@@ -251,11 +253,12 @@ function Folders() {
   );
 }
 
-/** An opened folder: its total, what's inside, its expenses (a split purchase shows only this folder's part), and its tools. */
+/** An opened folder: its total, what's inside (tap one to see its expenses), its expenses, and editing it (name, color, delete). */
 function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: string; exps: Expense[]; total: number; when: string; onBack: () => void; onRenamed: (to: string) => void }) {
   const { data: d } = useApp();
-  const c = ctxOf(d);
-  const [sel, setSel] = useState<string | null>(null);
+  const [sub, setSubState] = useState<string | null>(null);
+  const setSub = (s: string | null) => { setSubState(s); window.scrollTo?.({ top: 0 }); };
+  const [editSubs, setEditSubs] = useState(false);
   const [editing, setEditing] = useState(false);
   const [newSub, setNewSub] = useState('');
   const [confirm, setConfirm] = useState(false);
@@ -266,110 +269,168 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
   (k?.subs ?? []).forEach(s => bySub.set(s, { sum: 0, n: 0 }));
   mine.forEach(e => { const s = catOf(e)[1], x = bySub.get(s) ?? { sum: 0, n: 0 }; x.sum += e.amt; x.n++; bySub.set(s, x); });
   const subRows = [...bySub].filter(([s, x]) => s || x.n).sort((a, b) => b[1].sum - a[1].sum);
-  const list = mine.filter(e => sel === null || catOf(e)[1] === sel).sort(byDateDesc);
-  const pocketName = (id: string) => d.pockets.find(p => p.id === id)?.name ?? 'No pocket';
-  const allRows = myExpenses(d).filter(e => catOf(e)[0] === name).map(e => ({ id: e.id, date: e.date, ts: e.ts, note: e.note || catName(e), meta: [catOf(e)[1], shortDate(e.date), pocketName(e.p)].filter(Boolean).join(' · '), amt: e.amt }));
-  const targets = d.cats.flatMap(x => [x.name + SEP, ...x.subs.map(s => x.name + SEP + s)]);
   const rename = (to: string) => {
     const into = expenseCatClash(d, name, to), target = into ?? to.trim();
-    setData(x => renameExpenseCat(x, name, to) ?? {});
+    // A folder keeps its color when renamed (the color comes from the name otherwise).
+    setData(x => { const r = renameExpenseCat(x, name, to); return r && !into ? { ...r, cats: r.cats!.map(y => (y.name === target && y.hue === undefined ? { ...y, hue: h } : y)) } : r ?? {}; });
     onRenamed(target); flash(into ? `${name} merged into ${into}` : `Renamed to ${target}`);
   };
+  const recolor = (hue: number) => setData(x => ({ cats: x.cats.map(y => (y.name === name ? { ...y, hue } : y)) }));
   const del = () => {
     if (!confirm) { setConfirm(true); return; }
     setData(x => ({ cats: x.cats.filter(y => y.name !== name) }));
     onBack(); flash(`${name} deleted`);
   };
   const addSub = () => { const n = newSub.trim(); if (n) setData(x => addCat(x, name, n)); setNewSub(''); };
+  const back = (label: string, go: () => void) => <button onClick={go} style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 4, height: 34, padding: '0 12px 0 6px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer', maxWidth: '100%' }}><I.ChevronLeft size={16} /><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span></button>;
+  const hero = (title: string, kicker: string | null, amt: number, line: string, edit?: ReactNode) => (
+    <div style={{ background: unc ? 'var(--surface)' : tint(h), color: unc ? TEXT : ink(h), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        {!unc && <FolderIcon hue={h} letter={initialOf(title)} size={40} />}
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+          {kicker && <span style={{ fontSize: 12.5, fontWeight: 700, opacity: 0.8 }}>{kicker}</span>}
+          <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', overflowWrap: 'anywhere' }}>{title}</span>
+        </span>
+        {edit}
+      </div>
+      <span style={{ marginTop: 8, fontSize: 13, fontWeight: 600, opacity: 0.85 }}>{`Spent in ${when}`}</span>
+      <span style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-0.03em' }}>{fmt(amt)}</span>
+      <span style={{ fontSize: 13, opacity: 0.85 }}>{line}</span>
+    </div>
+  );
   const head = (t: string, right?: ReactNode) => (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '6px 4px 0' }}>
       <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-neutral-700)' }}>{t}</span>{right}
     </div>
   );
+
+  if (sub !== null) {
+    const list = mine.filter(e => catOf(e)[1] === sub), sSum = list.reduce((a, e) => a + e.amt, 0);
+    return <>
+      {back(name, () => setSub(null))}
+      {hero(sub || `Just ${name}`, sub ? `In ${name}` : null, sSum, `${sum ? Math.round(sSum / sum * 100) : 0}% of ${name} · ${plural(list.length, 'expense')}`)}
+      <ExpenseList list={list} folder={name} hue={h} unc={unc} when={when} head={head} />
+    </>;
+  }
   return (
     <>
-      <button onClick={onBack} style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 4, height: 34, padding: '0 12px 0 6px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}><I.ChevronLeft size={16} />All folders</button>
-      <div style={{ background: unc ? 'var(--surface)' : tint(h), color: unc ? TEXT : ink(h), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {!unc && <FolderIcon hue={h} letter={initialOf(name)} size={40} />}
-          <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em' }}>{name}</span>
+      {back('All folders', onBack)}
+      {hero(name, null, sum, `${total ? Math.round(sum / total * 100) : 0}% of what you spent · ${plural(mine.length, 'expense')}`,
+        k && <button onClick={() => { setEditing(!editing); setConfirm(false); }} aria-pressed={editing} aria-label="Edit folder" style={{ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: editing ? ink(h) : 'rgba(255,255,255,0.55)', color: editing ? tint(h) : ink(h), fontSize: 13, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>{editing ? 'Done' : <><I.Pencil size={13} />Edit</>}</button>)}
+      {editing && k && (
+        <div style={{ background: 'var(--surface)', borderRadius: 22, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <span style={{ fontSize: 13, fontWeight: 700 }}>Name</span>
+          <NameEditor key={name} name={name} clash={to => expenseCatClash(d, name, to)} onSave={rename} />
+          <span style={{ fontSize: 13, fontWeight: 700, marginTop: 4 }}>Color</span>
+          <div style={{ margin: '-4px -12px 0' }}><HuePicker value={h} onChange={recolor} label="Folder color" /></div>
+          <button onClick={del} style={{ ...small, alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 6, background: 'var(--color-accent-100)', color: RED }}>
+            <I.Trash size={14} />{confirm ? 'Tap again to delete' : 'Delete folder'}
+          </button>
+          {confirm && <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Its expenses keep their category name and still count; they just won't be offered when you add new ones.</span>}
         </div>
-        <span style={{ marginTop: 8, fontSize: 13, fontWeight: 600, opacity: 0.85 }}>{`Spent in ${when}`}</span>
-        <span style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-0.03em' }}>{fmt(sum)}</span>
-        <span style={{ fontSize: 13, opacity: 0.85 }}>{`${total ? Math.round(sum / total * 100) : 0}% of what you spent · ${plural(mine.length, 'expense')}`}</span>
-      </div>
+      )}
       {unc && mine.length > 0 && <button onClick={() => openSheet({ name: 'sort' })} style={{ ...small, height: 44, alignSelf: 'flex-start', background: 'var(--action)', color: 'var(--action-ink)' }}>Sort them now</button>}
 
       {!unc && <>
-        {head('Inside', <button onClick={() => setEditing(!editing)} style={{ border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 0 }}>{editing ? 'Done' : 'Edit'}</button>)}
+        {head('Inside', <button onClick={() => setEditSubs(!editSubs)} style={{ border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 0 }}>{editSubs ? 'Done' : 'Edit'}</button>)}
         <div style={{ background: 'var(--surface)', borderRadius: 22, padding: '2px 16px' }}>
           {subRows.map(([s, x], i) => (
             <div key={s || '_'} style={{ borderTop: i ? `1px solid ${LINE}` : 0 }}>
-              {editing && s ? (
+              {editSubs && s ? (
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, padding: '10px 0' }}>
                   <div style={{ flex: 1, minWidth: 0 }}><NameEditor key={s} name={s} clash={to => subClash(d, name, s, to)} onSave={to => { setData(y => renameSub(y, name, s, to) ?? {}); flash(`Renamed to ${to.trim()}`); }} /></div>
                   <button onClick={() => { setData(y => deleteSub(y, name, s)); flash(`${s} removed. Its expenses stay in ${name}.`); }} aria-label={`Remove ${s}`} style={{ width: 34, height: 34, borderRadius: 999, border: 0, background: 'var(--color-accent-100)', color: RED, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.Trash size={14} /></button>
                 </div>
               ) : (
-                <button onClick={() => setSel(sel === s ? null : s)} aria-pressed={sel === s} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 0', border: 0, background: 'transparent', color: TEXT, textAlign: 'left', cursor: 'pointer', font: 'inherit' }}>
-                  <span style={{ width: 10, height: 10, borderRadius: 999, background: sel === s ? ink(h) : mid(h), flex: 'none', boxShadow: sel === s ? `0 0 0 3px ${tint(h)}` : 'none' }} />
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: sel === s ? 800 : 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s || `Just ${name}`}</span>
-                  <span style={{ width: 64 }}><Bar h={5} pct={pctOf(x.sum, sum || 1)} track="var(--color-neutral-100)" fill={mid(h)} /></span>
-                  <span style={{ minWidth: 92, textAlign: 'right', display: 'flex', flexDirection: 'column' }}>
+                <button onClick={() => setSub(s)} aria-label={`${s || `Just ${name}`}, ${fmt(x.sum)}`} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 0', border: 0, background: 'transparent', color: TEXT, textAlign: 'left', cursor: 'pointer', font: 'inherit' }}>
+                  <span style={{ width: 10, height: 10, borderRadius: 999, background: mid(h), flex: 'none' }} />
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s || `Just ${name}`}</span>
+                  <span style={{ width: 56 }}><Bar h={5} pct={pctOf(x.sum, sum || 1)} track="var(--color-neutral-100)" fill={mid(h)} /></span>
+                  <span style={{ minWidth: 88, textAlign: 'right', display: 'flex', flexDirection: 'column' }}>
                     <span style={{ fontSize: 15, fontWeight: 700, color: x.sum ? TEXT : 'var(--color-neutral-500)' }}>{fmt(x.sum)}</span>
                     <span style={{ fontSize: 11.5, color: 'var(--color-neutral-700)' }}>{plural(x.n, 'expense')}</span>
                   </span>
+                  <I.Chevron size={15} color="var(--color-neutral-500)" />
                 </button>
               )}
             </div>
           ))}
-          {subRows.length === 0 && !editing && <span style={{ display: 'block', padding: '12px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>Nothing inside yet. Tap Edit to add subcategories.</span>}
-          {editing && <div style={{ display: 'flex', gap: 6, padding: '10px 0', borderTop: subRows.length ? `1px solid ${LINE}` : 0 }}>
+          {subRows.length === 0 && !editSubs && <span style={{ display: 'block', padding: '12px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>Nothing inside yet. Tap Edit to add subcategories.</span>}
+          {editSubs && <div style={{ display: 'flex', gap: 6, padding: '10px 0', borderTop: subRows.length ? `1px solid ${LINE}` : 0 }}>
             <input value={newSub} onChange={e => setNewSub(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addSub(); }} placeholder={`Add inside ${name}`} aria-label={`Add inside ${name}`} style={{ ...textInput, flex: 1, padding: '9px 14px', fontSize: 15, fontWeight: 600, background: 'var(--color-neutral-100)' }} />
             <button onClick={addSub} disabled={!newSub.trim()} style={{ ...small, height: 40, background: TEXT, color: 'var(--on-text)', opacity: newSub.trim() ? 1 : 0.4 }}>Add</button>
           </div>}
         </div>
       </>}
 
-      {head(sel === null ? 'Expenses' : `Expenses in ${sel || `just ${name}`}`)}
-      <div style={{ background: 'var(--surface)', borderRadius: 22, padding: '2px 16px' }}>
-        {list.slice(0, 60).map((e, i) => {
-          const parts = e.split ? d.expenses.filter(x => x.split === e.split) : [];
-          const whole = parts.reduce((a, x) => a + x.amt, 0), others = [...new Set(parts.filter(x => catOf(x)[0] !== name).map(x => catOf(x)[0]))];
-          return (
-            <button key={e.id} onClick={() => openSheet(e.split ? { name: 'splitBuy', id: e.split } : { name: 'txn', kind: 'expense', id: e.id })} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 0', border: 0, borderTop: i ? `1px solid ${LINE}` : 0, background: 'transparent', color: TEXT, textAlign: 'left', cursor: 'pointer', font: 'inherit' }}>
-              {e.split ? <SplitRing parts={parts.map(x => ({ amt: x.amt, hue: catHue(catOf(x)[0]) }))} />
-                : <span aria-hidden="true" style={{ width: 30, height: 30, borderRadius: 10, background: unc ? 'var(--color-neutral-100)' : tint(h), color: unc ? 'var(--color-neutral-700)' : ink(h), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 800, flex: 'none' }}>{initialOf(catName(e))}</span>}
-              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                  <span translate="no" style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.note || catName(e)}</span>
-                  {e.split && <span style={{ flex: 'none', fontSize: 11, fontWeight: 800, padding: '2px 7px', borderRadius: 999, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-700)' }}>In parts</span>}
-                </span>
-                <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[catOf(e)[1], relDay(e.date, c.today), e.split ? `part of ${fmt(whole)}` : pocketName(e.p)].filter(Boolean).join(' · ')}</span>
-                {others.length > 0 && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{`Also in ${others.map(tr).join(', ')}`}</span>}
-              </span>
-              <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(e.amt)}</span>
-            </button>
-          );
-        })}
-        {list.length === 0 && <span style={{ display: 'block', padding: '14px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>{`No expenses here in ${when}.`}</span>}
-        {list.length > 60 && <span style={{ display: 'block', padding: '10px 0', fontSize: 12, color: 'var(--color-neutral-600)' }}>Showing the latest 60.</span>}
-      </div>
-
-      {k && <>
-        {head('Organize')}
-        <div style={{ background: 'var(--surface)', borderRadius: 22, padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <NameEditor key={name} name={name} clash={to => expenseCatClash(d, name, to)} onSave={rename} />
-          <TxnMover rows={allRows} kind="expense" targets={targets.filter(t => t !== name + SEP)} labelOf={t => { const [f, s] = t.split(SEP); return s ? `${f} › ${s}` : f; }}
-            onMove={(ids, to) => { const [f, s] = to.split(SEP); setData(x => moveExpenses(x, ids, [f, s])); flash(ids.length === 1 ? `Moved 1 expense to ${s || f}` : `Moved ${ids.length} expenses to ${s || f}`); }} />
-          <button onClick={del} style={{ ...small, alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 6, background: 'var(--color-accent-100)', color: RED }}>
-            <I.Trash size={14} />{confirm ? 'Tap again to delete' : 'Delete folder'}
-          </button>
-          {confirm && <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Its expenses keep their category name and still count; they just won't be offered when you add new ones.</span>}
-        </div>
-      </>}
+      <ExpenseList list={mine} folder={name} hue={h} unc={unc} when={when} head={head} />
     </>
   );
+}
+
+/** A folder's (or subcategory's) expenses, newest first. "Select" lets you pick several and move them to another folder. */
+function ExpenseList({ list: raw, folder, hue: h, unc, when, head }: { list: Expense[]; folder: string; hue: number; unc: boolean; when: string; head: (t: string, right?: ReactNode) => ReactNode }) {
+  const { data: d } = useApp();
+  const c = ctxOf(d);
+  const [selecting, setSelecting] = useState(false);
+  const [sel, setSel] = useState<string[]>([]);
+  const [moving, setMoving] = useState(false);
+  const [all, setAll] = useState(false);
+  const list = [...raw].sort(byDateDesc), shown = all ? list : list.slice(0, 60);
+  const live = sel.filter(id => list.some(e => e.id === id));
+  const pocketName = (id: string) => d.pockets.find(p => p.id === id)?.name ?? 'No pocket';
+  const stop = () => { setSelecting(false); setSel([]); setMoving(false); };
+  const toggle = (id: string) => setSel(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id]));
+  const move = ([f, s]: [string, string]) => {
+    if (!f) return;
+    setData(x => moveExpenses(x, live, [f, s]));
+    flash(live.length === 1 ? `Moved 1 expense to ${s || f}` : `Moved ${live.length} expenses to ${s || f}`);
+    stop();
+  };
+  const link = { border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 0 } as const;
+  return <>
+    {head('Expenses', list.length > 0 && (selecting
+      ? <span style={{ display: 'flex', gap: 14 }}><button onClick={() => setSel(live.length === list.length ? [] : list.map(e => e.id))} style={link}>{live.length === list.length ? 'Select none' : 'Select all'}</button><button onClick={stop} style={link}>Cancel</button></span>
+      : <button onClick={() => setSelecting(true)} style={link}>Select</button>))}
+    <div style={{ background: 'var(--surface)', borderRadius: 22, padding: '2px 16px' }}>
+      {shown.map((e, i) => {
+        const parts = e.split ? d.expenses.filter(x => x.split === e.split) : [];
+        const whole = parts.reduce((a, x) => a + x.amt, 0), others = [...new Set(parts.filter(x => catOf(x)[0] !== folder).map(x => catOf(x)[0]))];
+        const on = live.includes(e.id);
+        return (
+          <button key={e.id} onClick={() => (selecting ? toggle(e.id) : openSheet(e.split ? { name: 'splitBuy', id: e.split } : { name: 'txn', kind: 'expense', id: e.id }))} aria-pressed={selecting ? on : undefined}
+            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 0', border: 0, borderTop: i ? `1px solid ${LINE}` : 0, background: 'transparent', color: TEXT, textAlign: 'left', cursor: 'pointer', font: 'inherit' }}>
+            {selecting ? <span aria-hidden="true" style={{ width: 26, height: 26, margin: 2, borderRadius: 999, border: `2px solid ${on ? 'var(--brand)' : 'var(--color-neutral-300)'}`, background: on ? 'var(--brand)' : 'transparent', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{on && <I.Check size={13} sw={3} />}</span>
+              : e.split ? <SplitRing parts={parts.map(x => ({ amt: x.amt, hue: catHue(catOf(x)[0]) }))} />
+              : <span aria-hidden="true" style={{ width: 30, height: 30, borderRadius: 10, background: unc ? 'var(--color-neutral-100)' : tint(h), color: unc ? 'var(--color-neutral-700)' : ink(h), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 800, flex: 'none' }}>{initialOf(catName(e))}</span>}
+            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                <span translate="no" style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.note || catName(e)}</span>
+                {e.split && <span style={{ flex: 'none', fontSize: 11, fontWeight: 800, padding: '2px 7px', borderRadius: 999, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-700)' }}>In parts</span>}
+              </span>
+              <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[catOf(e)[1], relDay(e.date, c.today), e.split ? `part of ${fmt(whole)}` : pocketName(e.p)].filter(Boolean).join(' · ')}</span>
+              {others.length > 0 && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{`Also in ${others.map(tr).join(', ')}`}</span>}
+            </span>
+            <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(e.amt)}</span>
+          </button>
+        );
+      })}
+      {list.length === 0 && <span style={{ display: 'block', padding: '14px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>{`No expenses here in ${when}.`}</span>}
+      {list.length > 60 && <button onClick={() => setAll(v => !v)} style={{ ...link, display: 'block', padding: '10px 0' }}>{all ? 'Show less' : `See all ${list.length}`}</button>}
+    </div>
+    {selecting && (
+      <div style={{ position: 'sticky', bottom: 'calc(env(safe-area-inset-bottom, 0px) + 100px)', zIndex: 5, background: 'var(--surface)', borderRadius: 22, padding: 12, display: 'flex', flexDirection: 'column', gap: 10, boxShadow: '0 10px 30px rgba(0,0,0,0.18), 0 0 0 1px var(--color-neutral-200)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ flex: 1, fontSize: 14, fontWeight: 700, paddingLeft: 4 }}>{live.length ? plural(live.length, 'selected', 'selected') : 'Tap expenses to select them'}</span>
+          <button onClick={() => setMoving(!moving)} disabled={!live.length} style={{ ...small, height: 40, background: 'var(--action)', color: 'var(--action-ink)', opacity: live.length ? 1 : 0.4, display: 'flex', alignItems: 'center', gap: 6 }}>{moving ? 'Close' : 'Move to…'}</button>
+        </div>
+      </div>
+    )}
+    {selecting && moving && live.length > 0 && <div ref={el => el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      {head(live.length === 1 ? 'Move 1 expense to' : `Move ${live.length} expenses to`)}
+      <CategoryPicker key={live.join()} value={['', '']} onChange={move} />
+    </div>}
+  </>;
 }
 
 /** A small ring split in the colors of a purchase's parts. */
