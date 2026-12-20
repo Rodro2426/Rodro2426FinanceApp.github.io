@@ -8,10 +8,14 @@ import { closeSheet, flash, getData, replaceData, setData, setUI, useApp } from 
 import { emptyData } from '../lib/seed';
 import { pickPhoto } from '../lib/photo';
 import { findLogo, siteHost } from '../lib/logo';
-import { ctxOf, fmt, monthPlanOf, num, periodsInMonth, sliderStep } from '../lib/derive';
+import { ctxOf, fmt, initialOf, monthPlanOf, num, periodsInMonth, sliderStep } from '../lib/derive';
 import { daysInMonth, monthName } from '../lib/dates';
+import { lumpy } from '../lib/setAside';
+import { whenText, yearAmt } from '../lib/schedule';
+import type { Bill } from '../lib/types';
 import { BILLS, TAG_IDEAS, bankLogo, banksFor, makeAccount, makeCard, makeIncome, suggestPockets, weeklyOf, type BillGroup } from '../lib/setup';
-import { catIdeasFor, catsOfPocket, setCatPocket } from '../lib/pocketCats';
+import { addCat } from '../lib/categories';
+import { FolderIcon, catHue } from '../ui/CategoryPicker';
 import { cleanTag, tagUses } from '../lib/tags';
 import { enablePush, pushOn, pushSupport } from '../lib/push';
 import { pushLegacy } from '../lib/social';
@@ -30,8 +34,8 @@ import { glyph } from '../ui/PocketIcons';
 import { tr } from '../lib/i18n';
 import { Big, Btn, Kicker, Slide } from './MonthChange';
 
-type Step = 'hello' | 'currency' | 'account' | 'card' | 'income' | 'bills' | 'pockets' | 'cats' | 'split' | 'touches' | 'done';
-const STEPS: Step[] = ['hello', 'currency', 'account', 'card', 'income', 'pockets', 'bills', 'cats', 'split', 'touches', 'done'];
+type Step = 'hello' | 'currency' | 'account' | 'card' | 'plan' | 'income' | 'bills' | 'pockets' | 'cats' | 'split' | 'touches' | 'done';
+const STEPS: Step[] = ['hello', 'currency', 'account', 'card', 'plan', 'income', 'pockets', 'bills', 'cats', 'split', 'touches', 'done'];
 
 const INK = '#f2efea', SOFT = '#a9a49e', MINT = '#8ea6ff', DEEP = '#0b1440', RED = '#ef8a8a';
 const COBALT = 'radial-gradient(120% 80% at 20% 10%, #2f4fe0 0%, #0b1440 55%, #070b1a 100%)';
@@ -42,6 +46,7 @@ const SLIDE_BG: Record<Step, string> = {
   currency: 'radial-gradient(120% 70% at 50% 30%, #1a2a6e 0%, #070b1a 70%)',
   account: 'radial-gradient(120% 70% at 30% 15%, #1d5a45 0%, #0f2a22 50%, #070b1a 100%)',
   card: 'radial-gradient(120% 70% at 30% 15%, #6b3434 0%, #2a1616 50%, #070b1a 100%)',
+  plan: 'radial-gradient(120% 70% at 70% 15%, #3a4fb8 0%, #1a2350 50%, #070b1a 100%)',
   income: PURPLE,
   bills: 'radial-gradient(120% 70% at 70% 10%, #6b5a2a 0%, #2a2414 50%, #070b1a 100%)',
   pockets: 'radial-gradient(120% 80% at 20% 15%, #7a68b8 0%, #2a2346 55%, #070b1a 100%)',
@@ -96,6 +101,7 @@ export default function Setup() {
             {step === 'currency' && <CurrencyStep onDone={next} />}
             {step === 'account' && <AccountStep onDone={next} />}
             {step === 'card' && <CardStep onDone={next} />}
+            {step === 'plan' && <PlanStep onDone={next} />}
             {step === 'income' && <IncomeStep onDone={next} />}
             {step === 'bills' && <BillsStep onDone={next} onForm={setForm} />}
             {step === 'pockets' && <PocketsStep onDone={next} onForm={setForm} />}
@@ -453,10 +459,11 @@ const toTop = () => { document.querySelector('.setup.story')?.scrollTo(0, 0); };
  *  saving it comes back here with it in the list. */
 function BillsStep({ onDone, onForm }: { onDone: () => void; onForm: (open: boolean) => void }) {
   const { data: d } = useApp();
-  const [open, setOpen] = useState<null | { id: string | null; kind?: ScheduleKind; seed?: { name: string; cat?: string; sub?: string } }>(null);
+  const [open, setOpen] = useState<null | YearOpen>(null);
   useEffect(toTop, [open]);
   useEffect(() => onForm(!!open), [open]);
   if (open) return <SheetHost.Provider value={{ close: () => setOpen(null) }}><ScheduleSheet id={open.id} kind={open.kind} seed={open.seed} /></SheetHost.Provider>;
+  if (d.settings.planYear) return <YearBills open={setOpen} onDone={onDone} />;
   const made = d.bills.filter(b => b.kind !== 'Income' && !b.salary);
   const names = new Set(made.map(b => b.name.toLowerCase()));
   const ideas = BILLS.filter(b => !names.has(tr(b.name).toLowerCase()));
@@ -472,7 +479,7 @@ function BillsStep({ onDone, onForm }: { onDone: () => void; onForm: (open: bool
       </div>
     </>}
     {groups.map(([g, label]) => {
-      const list = ideas.filter(b => b.group === g);
+      const list = ideas.filter(b => b.group === g && b.group !== 'year');
       return list.length > 0 && <div key={g}>
         <Label>{label}</Label>
         <div style={ideaGrid}>{list.map(b => <IdeaTile key={b.key} icon={glyph(b.icon)} name={b.name} onClick={() => setOpen({ id: null, kind: b.kind, seed: { name: tr(b.name), cat: b.cat, sub: b.sub } })} />)}</div>
@@ -483,6 +490,93 @@ function BillsStep({ onDone, onForm }: { onDone: () => void; onForm: (open: bool
     <Dock><Btn onClick={onDone}>{made.length ? 'Continue' : 'No fixed bills'}</Btn></Dock>
   </>;
 }
+
+/** Month by month, or the whole year: the year plan adds items that fall in some months and amounts that change. */
+function PlanStep({ onDone }: { onDone: () => void }) {
+  const { data: d } = useApp();
+  const year = !!d.settings.planYear;
+  const pick = (y: boolean) => setData(x => ({ settings: { ...x.settings, planYear: y || undefined } }));
+  const bars = (hs: number[], hi: number[]) => <div aria-hidden="true" style={{ display: 'flex', gap: 4, alignItems: 'flex-end', height: 44, marginTop: 12 }}>
+    {hs.map((h, i) => <i key={i} style={{ flex: 1, height: `${h}%`, borderRadius: 4, background: hi.includes(i) ? MINT : 'rgba(255,255,255,0.22)' }} />)}
+  </div>;
+  const choice = (y: boolean, title: string, text: string, art: ReactNode) => (
+    <button onClick={() => pick(y)} aria-pressed={year === y} className="pr97" style={{ marginTop: 14, padding: 18, borderRadius: 22, border: 0, textAlign: 'left', cursor: 'pointer', color: INK,
+      background: year === y ? 'rgba(142,166,255,0.18)' : 'rgba(255,255,255,0.08)', boxShadow: year === y ? `inset 0 0 0 2px ${MINT}` : 'inset 0 0 0 1px rgba(255,255,255,0.07)' }}>
+      <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 19, fontWeight: 800 }}>{title}
+        <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: 99, boxShadow: year === y ? `inset 0 0 0 7px ${MINT}` : 'inset 0 0 0 2px rgba(255,255,255,0.4)' }} /></span>
+      <span style={{ display: 'block', marginTop: 6, fontSize: 14, fontWeight: 600, lineHeight: 1.4, color: 'rgba(255,255,255,0.75)' }}>{text}</span>
+      {art}
+    </button>
+  );
+  return <>
+    <Kicker>Your plan</Kicker>
+    <Big>How do you like to plan?</Big>
+    <Sub>Both use the same pockets. Only how you set up your bills changes.</Sub>
+    {choice(false, 'Month by month', 'Say what you earn each month and share it into pockets. The same every month.', bars(Array(12).fill(60), []))}
+    {choice(true, 'The whole year', 'Plan the 12 months at once: the property tax in February, the SOAT in its month, bonuses in June and December. Each month knows what it has.', bars([45, 100, 70, 45, 45, 50, 45, 62, 52, 45, 45, 50], [1, 2, 7]))}
+    <Gap />
+    <Dock><Btn onClick={onDone}>Continue</Btn></Dock>
+  </>;
+}
+
+type YearOpen = { id: string | null; kind?: ScheduleKind; seed?: { name: string; cat?: string; sub?: string; when?: 'some' } };
+/** The bills step when planning the year: what comes in and goes out in the year, each item with the months it falls in. */
+function YearBills({ open, onDone }: { open: (b: YearOpen) => void; onDone: () => void }) {
+  const { data: d } = useApp();
+  const incomes = d.bills.filter(b => b.kind === 'Income' && !b.notMine), out = d.bills.filter(b => b.kind !== 'Income' && b.kind !== 'CardPayment' && !b.salary);
+  const typed = num(d.incomeStr), salaried = incomes.some(b => b.salary);
+  const inYear = (salaried ? 0 : typed * 12) + incomes.reduce((a, b) => a + (b.salary ? typed * 12 / incomes.filter(x => x.salary).length : yearAmt(b)), 0);
+  const outYear = out.filter(b => !b.notMine).reduce((a, b) => a + yearAmt(b), 0);
+  const names = new Set(d.bills.map(b => b.name.toLowerCase()));
+  const strip = (b: Bill) => {
+    const max = Math.max(...(b.amts ?? [1]));
+    return <span aria-hidden="true" style={{ display: 'flex', gap: 3, alignItems: 'flex-end', height: 16, marginTop: 8 }}>
+      {Array.from({ length: 12 }, (_, i) => { const on = b.amts ? b.amts[i] > 0 : !b.months?.length || b.months.includes(i + 1);
+        return <i key={i} style={{ flex: 1, borderRadius: 9, height: b.amts && on ? Math.max(5, 16 * b.amts[i] / max) : 5, background: on ? MINT : 'rgba(255,255,255,0.14)' }} />; })}
+    </span>;
+  };
+  const row = (b: Bill) => (
+    <button key={b.id} onClick={() => open({ id: b.id })} className="pr97" style={{ padding: '13px 14px', borderRadius: 18, border: 0, background: 'rgba(255,255,255,0.08)', color: INK, cursor: 'pointer', textAlign: 'left', display: 'flex', flexDirection: 'column' }}>
+      <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 16, fontWeight: 700 }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</span><span>{fmt(b.salary ? typed : b.amts ? yearAmt(b) : b.amt)}</span></span>
+      <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12.5, fontWeight: 600, color: SOFT, marginTop: 2 }}>
+        <span>{b.amts ? 'Changes every month · in the year' : whenText(b)}</span>
+        {lumpy(b) && d.goals.some(g => g.bill === b.id) && <span style={{ fontSize: 11, fontWeight: 700, padding: '1px 8px', borderRadius: 99, background: 'rgba(95,209,143,0.16)', color: '#7fe0a6' }}>Saving</span>}
+      </span>
+      {strip(b)}
+    </button>
+  );
+  const ideas = BILLS.filter(b => !names.has(tr(b.name).toLowerCase()) && (b.group === 'year' || b.group === 'home' || b.group === 'services'));
+  return <>
+    <Kicker>Your year</Kicker>
+    <Big>Your year, month by month</Big>
+    <Sub>Add what comes in and what goes out, and in which months.</Sub>
+    <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+      {([['In this year', inYear], ['Out this year', outYear]] as const).map(([l, v]) => <div key={l} style={{ flex: 1, padding: '12px 14px', borderRadius: 18, background: 'rgba(255,255,255,0.08)' }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: SOFT }}>{l}</div><b style={{ fontSize: 19, letterSpacing: '-0.02em' }}>{fmt(v)}</b></div>)}
+    </div>
+    <Label>Income</Label>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {!salaried && typed > 0 && <div style={{ padding: '13px 14px', borderRadius: 18, background: 'rgba(255,255,255,0.08)' }}>
+        <span style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16, fontWeight: 700 }}><span>Your monthly income</span><span>{fmt(typed)}</span></span>
+        <span style={{ fontSize: 12.5, fontWeight: 600, color: SOFT }}>Every month</span>
+      </div>}
+      {incomes.map(row)}
+      <button onClick={() => open({ id: null, kind: 'Income', seed: { name: '', when: 'some' } })} className="pr97" style={addBtn}>+ Add income, like a bonus (prima)</button>
+    </div>
+    <Label>What goes out</Label>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {out.map(row)}
+      <button onClick={() => open({ id: null })} className="pr97" style={addBtn}>+ Add my own</button>
+    </div>
+    {ideas.length > 0 && <>
+      <Label>Ideas</Label>
+      <div style={ideaGrid}>{ideas.map(b => <IdeaTile key={b.key} icon={glyph(b.icon)} name={b.name} sub={b.group === 'year' ? 'Once a year' : undefined} onClick={() => open({ id: null, kind: b.kind, seed: { name: tr(b.name), cat: b.cat, sub: b.sub, when: b.group === 'year' ? 'some' : undefined } })} />)}</div>
+    </>}
+    <Gap />
+    <Dock><Btn onClick={onDone}>Continue</Btn></Dock>
+  </>;
+}
+const addBtn: CSSProperties = { minHeight: 50, borderRadius: 18, border: '1.5px dashed rgba(255,255,255,0.3)', background: 'transparent', color: '#a9bbff', fontSize: 15, fontWeight: 700, cursor: 'pointer' };
 
 /** Pockets: what you spend on each month. Pick an idea or make your own; each opens the app's full new-pocket steps in
  *  the story's look (name and icon, how often, how much, this month), and saving it comes back here for the next one. */
@@ -496,7 +590,7 @@ function PocketsStep({ onDone, onForm }: { onDone: () => void; onForm: (open: bo
   const monthOf = (p: Pocket) => num(p.weeklyStr) * periodsInMonth(p, weeks);
   const names = new Set(d.pockets.map(p => p.name.toLowerCase()));
   const ideas = suggestPockets(income).filter(p => !names.has(p.name.toLowerCase()));
-  const bills = d.bills.filter(b => b.kind !== 'Income' && !b.notMine).reduce((a, b) => a + b.amt, 0);
+  const bills = d.bills.filter(b => b.kind !== 'Income' && !b.notMine).reduce((a, b) => a + yearAmt(b) / 12, 0);
   const free = income - bills - d.pockets.reduce((a, p) => a + monthOf(p), 0);
   return <>
     <Kicker>Your pockets</Kicker>
@@ -522,35 +616,39 @@ function PocketsStep({ onDone, onForm }: { onDone: () => void; onForm: (open: bo
   </>;
 }
 
-/** Categories and hashtags: each pocket with the categories that come out of it (tap one to add or take it out),
- *  then Fixed & other, then the hashtags you'll use. Changes save as you go. */
+/** Folders and hashtags: the folders your spending goes in (tap one to see what's inside, add or take things out), then
+ *  the hashtags you'll use. Changes save as you go. */
 function CatsStep({ onDone }: { onDone: () => void }) {
   const { data: d } = useApp();
+  const [openF, setOpenF] = useState<string | null>(null);
   const tags = [...TAG_IDEAS.map(t => cleanTag(tr(t))), ...d.tags].filter((t, i, a) => t && a.indexOf(t) === i);
   const flipTag = (t: string) => setData(x => x.tags.includes(t) ? (tagUses(x, t) ? {} : { tags: x.tags.filter(y => y !== t) }) : { tags: [...x.tags, t] });
-  const flip = (n: string, pocket: string, on: boolean) => setData(x => setCatPocket(x, n, on ? '' : pocket));
-  const group = (id: string, title: string, icon: ReactNode) => {
-    const mine = catsOfPocket(d, id);
-    const more = id ? catIdeasFor(d, id, title).suggested.filter(n => !mine.includes(n)) : [];
-    return (
-      <div key={id || 'fixed'} style={{ marginTop: 10, padding: 14, borderRadius: 18, background: 'rgba(255,255,255,0.07)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>{icon}<span style={{ fontSize: 15, fontWeight: 800 }}>{title}</span></div>
-        <div style={{ fontSize: 12.5, fontWeight: 600, color: SOFT, marginTop: 4 }}>{id ? 'Comes out of this pocket.' : 'Scheduled bills and things that come out of no pocket.'}</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-          {mine.map(n => <Chip key={n} on onClick={() => (id ? flip(n, id, true) : undefined)}>{n}</Chip>)}
-          {more.map(n => <Chip key={n} onClick={() => flip(n, id, false)}>{n}</Chip>)}
-        </div>
-        <OwnName placeholder="Add a category" label={`New category in ${title}`} onAdd={n => setData(x => setCatPocket(x, n, id))} />
-      </div>
-    );
-  };
+  const dropSub = (f: string, n: string) => setData(x => ({ cats: x.cats.map(k => (k.name === f ? { ...k, subs: k.subs.filter(y => y !== n) } : k)) }));
   return <>
     <Kicker>Organize your spending</Kicker>
     <Big>Where does your money go?</Big>
-    <Sub>Each pocket holds the categories you spend on from it. When you add an expense, picking the category picks the pocket.</Sub>
-    <Label>Categories</Label>
-    {d.pockets.filter(p => !p.off).map(p => group(p.id, p.name, <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 10, position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, background: tint(p.hue), color: ink(p.hue) }}>{glyph(p.emoji || 'pk:pocket')}<Fill src={p.photo} /></span>))}
-    {group('', 'Fixed & other', <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, background: 'rgba(255,255,255,0.08)' }}>📌</span>)}
+    <Sub>Each expense goes in a folder, like Groceries › Supermarket. Pockets say where the money comes from; folders say what it was.</Sub>
+    <Label>Folders</Label>
+    {d.cats.map(k => {
+      const isOpen = openF === k.name;
+      return (
+        <div key={k.name} style={{ marginTop: 8, padding: '10px 12px', borderRadius: 18, background: 'rgba(255,255,255,0.07)' }}>
+          <button onClick={() => setOpenF(isOpen ? null : k.name)} aria-expanded={isOpen} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, border: 0, background: 'transparent', color: 'inherit', padding: 0, cursor: 'pointer', textAlign: 'left', font: 'inherit' }}>
+            <FolderIcon hue={catHue(k.name)} letter={initialOf(k.name)} size={32} />
+            <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 800 }}>{k.name}</span>
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: SOFT }}>{k.subs.length ? `${k.subs.length} inside` : ''}</span>
+          </button>
+          {isOpen && <>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+              {k.subs.map(n => <Chip key={n} on onClick={() => dropSub(k.name, n)}>{n}</Chip>)}
+            </div>
+            <OwnName placeholder={`Add inside ${k.name}`} label={`New in ${k.name}`} onAdd={n => setData(x => addCat(x, k.name, n))} />
+            <button onClick={() => { setData(x => ({ cats: x.cats.filter(y => y.name !== k.name) })); setOpenF(null); }} style={{ marginTop: 8, border: 0, background: 'transparent', color: SOFT, fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 0 }}>Remove this folder</button>
+          </>}
+        </div>
+      );
+    })}
+    <OwnName placeholder="A folder of your own" label="New folder" onAdd={n => setData(x => addCat(x, n))} />
     <Label>Hashtags</Label>
     <span style={{ margin: '0 2px 10px', fontSize: 13.5, fontWeight: 600, lineHeight: 1.45, color: 'rgba(255,255,255,0.75)' }}>A category says what you bought; a hashtag says who with or what for, like everything from one trip. An expense can have several.</span>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -566,7 +664,7 @@ function CatsStep({ onDone }: { onDone: () => void }) {
 function SplitStep({ onDone }: { onDone: () => void }) {
   const { data: d } = useApp();
   const income = num(d.incomeStr), weeks = ctxOf().month, days = daysInMonth(weeks);
-  const bills = d.bills.filter(b => b.kind !== 'Income').reduce((a, b) => a + b.amt, 0);
+  const bills = d.bills.filter(b => b.kind !== 'Income' && !b.notMine).reduce((a, b) => a + yearAmt(b) / 12, 0);
   const [month, setMonth] = useState<Record<string, number>>(() => Object.fromEntries(d.pockets.map(p => [p.id, num(p.weeklyStr) * periodsInMonth(p, weeks)])));
   if (!income || !d.pockets.length) return <>
     <Kicker>Last step</Kicker>

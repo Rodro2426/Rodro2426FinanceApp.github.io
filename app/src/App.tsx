@@ -20,14 +20,16 @@ import { runSchedule, trmNeeded } from './lib/schedule';
 import { ensureTrm } from './lib/trm';
 import { runInterest } from './lib/interest';
 import { runCdts } from './lib/cdt';
+import { runSetAside } from './lib/setAside';
 import type { Data } from './lib/types';
 
-/** Interest first (it uses yesterday's balance), then scheduled items and notifications. */
+/** Interest first (it uses yesterday's balance), then scheduled items and notifications, CDTs, and money set aside for items that fall in some months. */
 function runAutomations(d: Data) {
   const a = runInterest(d), d1 = a ? { ...d, ...a } : d;
   const b = runSchedule(d1), d2 = b ? { ...d1, ...b } : d1;
-  const c = runCdts(d2);
-  return a || b || c ? { ...(a || {}), ...(b || {}), ...(c || {}) } : null;
+  const c = runCdts(d2), d3 = c ? { ...d2, ...c } : d2;
+  const e = runSetAside(d3);
+  return a || b || c || e ? { ...(a || {}), ...(b || {}), ...(c || {}), ...(e || {}) } : null;
 }
 import { todayISO } from './lib/dates';
 import type { Sheet, Tab } from './lib/types';
@@ -69,6 +71,7 @@ import { pullQuickInbox, pushQuickMenu } from './lib/quickaddSync';
 import { quickMenu } from './lib/quickadd';
 import { EditTxnSheet } from './sheets/EditTxn';
 import { SortSheet } from './sheets/SortSheet';
+import { SplitBuySheet } from './sheets/SplitBuySheet';
 import { AddSheet, CoverSheet, RefillSheet, EditPocketSheet, MoveSheet, PocketSheet, SavedSheet, SearchSheet } from './sheets/PocketSheets';
 import { TagsSheet } from './sheets/TagsSheet';
 import { MonthChange } from './screens/MonthChange';
@@ -125,6 +128,7 @@ function SheetRouter({ sheet }: { sheet: Sheet }) {
   switch (sheet.name) {
     case 'search': return <SearchSheet tag={sheet.tag} cat={sheet.cat} />;
     case 'sort': return <SortSheet />;
+    case 'splitBuy': return <SplitBuySheet id={sheet.id} />;
     case 'billAsk': return <BillAskSheet id={sheet.id} month={sheet.month} />;
     case 'tags': return <TagsSheet />;
     case 'add': return <AddSheet pocket={sheet.pocket} mode={sheet.mode} date={sheet.date} />;

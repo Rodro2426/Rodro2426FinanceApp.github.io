@@ -1,25 +1,27 @@
-// "What was it?": a search box and your recent categories; the rest are found by typing (a full list was too long).
-// The search finds a category or creates one (asking which pocket it comes out of). Once chosen, it shows as one row.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+// "What was it?": a search box, your recent categories and the folders (open one to see its subcategories).
+// The search finds a folder or subcategory, or creates one (asking which folder it goes in). Once chosen, it shows as one row.
+import { useEffect, useMemo, useState } from 'react';
 import { setData, useApp } from '../lib/store';
-import { catOf, ctxOf, initialOf, livePockets, pocketStats } from '../lib/derive';
-import { pocketOfCat, setCatPocket } from '../lib/pocketCats';
+import { catOf, initialOf } from '../lib/derive';
+import { catLabel, findCat, searchCats } from '../lib/folders';
+import { addCat } from '../lib/categories';
 import { tr } from '../lib/i18n';
-import { TEXT, ink, tint } from '../lib/constants';
+import { TEXT, ink, mid, tint } from '../lib/constants';
 import * as I from './icons';
 import { INCOME_CATS } from '../lib/reports';
 
 export type CatPick = [string, string];
-/** A steady color per category name, so the same category always looks the same. */
-export const catHue = (name: string) => { let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+const FOLDER_HUES: Record<string, number> = { Groceries: 150, 'Food & dining': 40, Transport: 235, Entertainment: 300, 'Personal care': 345, Health: 185, Home: 265, Shopping: 320, Education: 85, Pets: 60, Travel: 205, Financial: 120, Other: 255 };
+/** A steady color per category name, so the same category always looks the same (built-in folders have their own). */
+export const catHue = (name: string) => { if (FOLDER_HUES[name] !== undefined) return FOLDER_HUES[name]; let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
 
 /** The last categories used (newest first, no repeats). */
 export function recentCats(expenses: { ts: number; cat: string; sub: string; p: string }[], n = 3): CatPick[] {
   const out: CatPick[] = [], seen = new Set<string>();
   for (const e of [...expenses].sort((a, b) => b.ts - a.ts)) {
     const [c, s] = catOf(e as Parameters<typeof catOf>[0]);
-    if (!c || seen.has(c)) continue;
-    seen.add(c); out.push([c, s]);
+    if (!c || seen.has(c + '/' + s)) continue;
+    seen.add(c + '/' + s); out.push([c, s]);
     if (out.length >= n) break;
   }
   return out;
@@ -27,50 +29,44 @@ export function recentCats(expenses: { ts: number; cat: string; sub: string; p: 
 
 export function CategoryPicker({ value, onChange, compact }: { value: CatPick; onChange: (v: CatPick) => void; compact?: boolean }) {
   const { data: d } = useApp();
-  const [cat] = value;
+  const [cat, sub] = value;
   const [editing, setEditing] = useState(!cat);
   // A value set from outside (autofill, undo) shows as chosen, or reopens the list when cleared.
   useEffect(() => setEditing(!cat), [cat]);
   const [q, setQ] = useState('');
   const [making, setMaking] = useState(false);
-  const c = ctxOf(d);
-  const pockets = livePockets(d).map(p => pocketStats(d, p.id, c)!);
-  const recent = useMemo(() => recentCats(d.expenses, 4).map(v => v[0]).filter(n => d.cats.some(k => k.name === n)), [d.expenses, d.cats]);
+  // The folder opened in the list (its subcategories show under it).
+  const [openF, setOpenF] = useState<string | null>(null);
+  // In a small picker (a part of a split purchase) the folders wait behind one button.
+  const [browse, setBrowse] = useState(!compact);
+  const valid = (v: CatPick) => d.cats.some(k => k.name === v[0] && (!v[1] || k.subs.includes(v[1])));
+  const recent = useMemo(() => recentCats(d.expenses, 4).filter(valid), [d.expenses, d.cats]); // eslint-disable-line react-hooks/exhaustive-deps
   const qs = q.trim().toLowerCase();
-  const matches = qs ? d.cats.filter(k => tr(k.name).toLowerCase().includes(qs) || k.name.toLowerCase().includes(qs)).map(k => k.name).slice(0, 12) : [];
-  const exact = d.cats.find(k => k.name.toLowerCase() === qs || tr(k.name).toLowerCase() === qs);
-  const pick = (n: string) => { onChange([n, '']); setEditing(false); setQ(''); setMaking(false); };
-  const create = (pocket: string) => {
+  const matches = searchCats(d, q, tr);
+  const exact = findCat(d, q) ?? matches.find(v => tr(catLabel(v)).toLowerCase() === qs) ?? null;
+  const pick = (v: CatPick) => { onChange(v); setEditing(false); setQ(''); setMaking(false); setOpenF(null); };
+  /** A new name: a subcategory in `folder`, or a folder of its own (folder = ''). */
+  const create = (folder: string) => {
     const n = q.trim(); if (!n) return;
-    setData(x => setCatPocket(x, n, pocket));
-    pick(n);
+    setData(x => (folder ? addCat(x, folder, n) : addCat(x, n)));
+    pick(folder ? [folder, n] : [n, '']);
   };
-  const noPockets = pockets.length === 0;
-  const where = (n: string) => { const id = pocketOfCat(d, n); return id ? pockets.find(x => x.id === id)?.name ?? '' : ''; };
-
-  const chip = (n: string, key: string) => {
-    const on = n === cat;
-    return <button key={key} onClick={() => pick(n)} aria-pressed={on} style={{ height: 34, padding: '0 13px', borderRadius: 999, border: 0, background: on ? 'var(--action)' : 'var(--color-neutral-100)', color: on ? 'var(--action-ink)' : TEXT, fontSize: 14, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}>{n}</button>;
-  };
-  const group = (title: string, note: string, names: string[], icon: ReactNode, key: string) => names.length > 0 && (
-    <div key={key} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 4px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        {icon}
-        <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
-        {note && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{note}</span>}
-      </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{names.map(n => chip(n, key + n))}</div>
-    </div>
+  const on = (v: CatPick) => v[0] === cat && v[1] === sub;
+  const chip = (v: CatPick, key: string, hint?: boolean) => (
+    <button key={key} onClick={() => pick(v)} aria-pressed={on(v)} style={{ height: 34, padding: '0 13px', borderRadius: 999, border: 0, background: on(v) ? 'var(--action)' : 'var(--color-neutral-100)', color: on(v) ? 'var(--action-ink)' : TEXT, fontSize: 14, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
+      {catLabel(v)}{hint && v[1] && <span style={{ fontSize: 12, fontWeight: 500, opacity: 0.7 }}>{v[0]}</span>}
+    </button>
   );
+  const head = (t: string) => <span style={{ margin: '6px 8px 0', fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--color-neutral-600)' }}>{t}</span>;
 
   if (cat && !editing) {
-    const h = catHue(cat), from = where(cat);
+    const h = catHue(cat);
     return (
       <div style={{ background: 'var(--surface)', borderRadius: compact ? 16 : 20, padding: compact ? 8 : 10, display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span style={{ width: 36, height: 36, borderRadius: 14, background: tint(h), color: ink(h), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 800, flex: 'none' }}>{initialOf(cat)}</span>
+        <FolderIcon hue={h} letter={initialOf(cat)} size={compact ? 32 : 36} />
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cat}</span>
-          {!noPockets && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{from ? `From ${from}` : 'Fixed & other · no pocket'}</span>}
+          <span style={{ fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{catLabel(value)}</span>
+          {sub && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{`In ${cat}`}</span>}
         </span>
         <button onClick={() => setEditing(true)} style={{ height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Change</button>
       </div>
@@ -78,34 +74,64 @@ export function CategoryPicker({ value, onChange, compact }: { value: CatPick; o
   }
 
   return (
-    <div style={{ background: 'var(--surface)', borderRadius: compact ? 16 : 20, padding: compact ? 8 : 10, display: 'flex', flexDirection: 'column', gap: 4 }}>
+    <div style={{ background: 'var(--surface)', borderRadius: compact ? 16 : 20, padding: compact ? 8 : 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--color-neutral-100)', borderRadius: 14, padding: '0 12px' }}>
         <I.Search size={16} color="var(--color-neutral-600)" />
-        <input value={q} onChange={e => { setQ(e.target.value); setMaking(false); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (exact) pick(exact.name); else if (matches.length) pick(matches[0]); else if (qs) { if (noPockets) create(''); else setMaking(true); } } }}
+        <input value={q} onChange={e => { setQ(e.target.value); setMaking(false); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (exact) pick(exact); else if (matches.length) pick(matches[0]); else if (qs) setMaking(true); } }}
           placeholder="Search or create a category" aria-label="Search categories" autoFocus={!!cat}
           style={{ flex: 1, minWidth: 0, height: 42, border: 0, background: 'transparent', color: TEXT, fontSize: 17, outline: 'none' }} />
         {cat && <button onClick={() => { setEditing(false); setQ(''); setMaking(false); }} style={{ border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 4 }}>Cancel</button>}
       </div>
       {!qs ? <>
-        {group('Recent', '', recent.length ? recent : d.cats.slice(0, 4).map(k => k.name), null, 'r')}
+        {recent.length > 0 && <>{head('Recent')}<div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '0 4px' }}>{recent.map(v => chip(v, 'r' + v.join('/')))}</div></>}
+        {!browse && <button onClick={() => setBrowse(true)} style={{ alignSelf: 'flex-start', margin: '2px 4px 4px', height: 32, padding: '0 12px', borderRadius: 999, border: '2px dashed var(--color-neutral-300)', background: 'transparent', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>See folders</button>}
+        {browse && head('Folders')}
+        {browse && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '0 4px 4px' }}>
+          {d.cats.map(k => {
+            const isOpen = openF === k.name, h = catHue(k.name);
+            return (
+              <button key={k.name} onClick={() => (k.subs.length ? setOpenF(isOpen ? null : k.name) : pick([k.name, '']))} aria-expanded={k.subs.length ? isOpen : undefined}
+                style={{ height: 34, padding: '0 12px 0 6px', borderRadius: 999, border: 0, background: isOpen ? ink(h) : tint(h), color: isOpen ? 'var(--on-text)' : ink(h), fontSize: 14, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <FolderIcon hue={h} size={22} plain={isOpen} />{k.name}
+              </button>
+            );
+          })}
+        </div>}
+        {browse && openF && (() => { const k = d.cats.find(x => x.name === openF); return k && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: 8, margin: '0 4px', borderRadius: 14, background: tint(catHue(k.name)) }}>
+            {chip([k.name, ''], 'f', false)}
+            {k.subs.map(s => chip([k.name, s], 's' + s))}
+          </div>
+        ); })()}
       </> : <>
-        {matches.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '8px 4px' }}>{matches.map(n => chip(n, 'm' + n))}</div>}
+        {matches.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '8px 4px' }}>{matches.map(v => chip(v, 'm' + v.join('/'), true))}</div>}
         {!exact && (!making ? (
-          <button onClick={() => (noPockets ? create('') : setMaking(true))} className="hv-n100" style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 8px', border: 0, borderRadius: 14, background: 'transparent', color: TEXT, cursor: 'pointer', textAlign: 'left' }}>
+          <button onClick={() => setMaking(true)} className="hv-n100" style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 8px', border: 0, borderRadius: 14, background: 'transparent', color: TEXT, cursor: 'pointer', textAlign: 'left' }}>
             <span style={{ width: 30, height: 30, borderRadius: 10, border: '2px dashed var(--color-neutral-400)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I.Plus size={14} sw={2.5} /></span>
             <span style={{ fontSize: 15, fontWeight: 600 }}>Create “{q.trim()}”</span>
           </button>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 4px' }}>
-            <span style={{ fontSize: 13, fontWeight: 700 }}>{`Which pocket does “${q.trim()}” come out of?`}</span>
+            <span style={{ fontSize: 13, fontWeight: 700 }}>{`Which folder does “${q.trim()}” go in?`}</span>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {pockets.map(st => <button key={st.id} onClick={() => create(st.id)} style={{ height: 34, padding: '0 13px', borderRadius: 999, border: 0, background: tint(st.hue), color: ink(st.hue), fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>{st.name}</button>)}
-              <button onClick={() => create('')} style={{ height: 34, padding: '0 13px', borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Fixed & other</button>
+              {d.cats.map(k => <button key={k.name} onClick={() => create(k.name)} style={{ height: 34, padding: '0 13px', borderRadius: 999, border: 0, background: tint(catHue(k.name)), color: ink(catHue(k.name)), fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>{k.name}</button>)}
+              <button onClick={() => create('')} style={{ height: 34, padding: '0 13px', borderRadius: 999, border: '2px dashed var(--color-neutral-300)', background: 'transparent', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Its own folder</button>
             </div>
           </div>
         ))}
       </>}
     </div>
+  );
+}
+
+/** A small folder drawn in a category's color, with its first letter (or nothing, `plain`, on a dark chip). */
+export function FolderIcon({ hue, letter, size = 36, plain }: { hue: number; letter?: string; size?: number; plain?: boolean }) {
+  const w = size, h = Math.round(size * 0.8);
+  return (
+    <span aria-hidden="true" style={{ position: 'relative', width: w, height: h, flex: 'none', display: 'inline-block' }}>
+      <span style={{ position: 'absolute', left: 0, top: 0, width: w * 0.45, height: h * 0.3, borderRadius: `${h * 0.12}px ${h * 0.12}px 0 0`, background: plain ? 'currentColor' : mid(hue), opacity: 0.6 }} />
+      <span style={{ position: 'absolute', left: 0, right: 0, top: h * 0.18, bottom: 0, borderRadius: `${h * 0.1}px ${h * 0.2}px ${h * 0.2}px ${h * 0.2}px`, background: plain ? 'currentColor' : mid(hue), display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: h * 0.48, fontWeight: 800, lineHeight: 1 }}>{letter}</span>
+    </span>
   );
 }
 

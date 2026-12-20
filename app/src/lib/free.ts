@@ -1,9 +1,9 @@
 import type { Data } from './types';
 import { daysBetween, lastOfMonth, weekPart, type Ctx } from './dates';
 
-const nextMonthKey = (m: string) => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`; };
+export const nextMonthKey = (m: string) => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`; };
 import { livePockets, myAccounts, myExpenses } from './derive';
-import { approxLocal, dueDate, notMine } from './schedule';
+import { approxLocal, dueDate, handledIn, notMine, offIn } from './schedule';
 import { debtsOf, isOpen, leftOf } from './debts';
 import { pocketToSpend } from './plan';
 import { cardCycle, payAfter, payDayOf } from './cards';
@@ -93,6 +93,15 @@ export function freeView(d: Data, c: Ctx): FreeView {
     week: { budget: weekBudget, spent: spentWeek, left: weekBudget - spentWeek, from: wFrom, to: wTo, daysLeft: daysBetween(c.today, wTo) + 1 } };
 }
 
+/**
+ * With next month's pay switched on: how much this month went over without it, so the number is really what's left for
+ * next month. 0 when no next pay is counted or this month alone still isn't negative.
+ */
+export function overWithoutNext(v: FreeView) {
+  const next = v.parts.filter(p => p.kind === 'next' && p.on).reduce((a, p) => a + p.amt, 0);
+  return next > 0.004 && v.left - next < -0.5 ? next - v.left : 0;
+}
+
 /** Switches one line of the summary on or off (a `next` line is kept in freeOn, every other one in freeOff). */
 export const toggleFreePart = (d: Data, key: string): Partial<Data> => {
   const k = onByDefault(key) ? 'freeOff' : 'freeOn', list = d.settings[k] ?? [];
@@ -110,12 +119,14 @@ function billsOf(d: Data, c: Ctx) {
   for (const b of d.bills) {
     if (b.kind === 'Income' || b.kind === 'CardPayment' || notMine(b)) continue;
     const due = dueDate(b, c.month), paid = b.paidMonths.includes(c.month);
-    if (b.start && due < b.start && !paid) continue;
+    if ((b.start && due < b.start && !paid) || (offIn(b, c.month) && !paid)) continue;
     // A paid bill counts what was really charged (a dollar bill's TRM may differ from today's).
     const charged = myExpenses(d).filter(e => e.ruleId === b.id && e.ruleMonth === c.month);
-    const amt = paid && charged.length ? charged.reduce((a, e) => a + e.amt, 0) : approxLocal(d, b);
+    const amt = paid && charged.length ? charged.reduce((a, e) => a + e.amt, 0) : approxLocal(d, b, c.month);
     bills += amt;
-    if (!paid) { billsLeft += amt; unpaid.push({ id: b.id, name: b.name, amt, due, pocket: b.pocket }); }
+    // What a goal already saved for it ("Save for this") is set aside for this bill: only the rest is still to find.
+    const saved = paid ? 0 : Math.max(0, d.goals.find(g => g.bill === b.id)?.saved ?? 0);
+    if (!paid && amt - saved > 0.004) { billsLeft += amt - saved; unpaid.push({ id: b.id, name: b.name, amt: amt - saved, due, pocket: b.pocket }); }
   }
   return { bills, billsLeft, unpaid };
 }
@@ -150,13 +161,13 @@ function moneyParts(d: Data, c: Ctx, pockets = false): FreePart[] {
  */
 function incomeParts(d: Data, c: Ctx): Omit<FreePart, 'on'>[] {
   const next = nextMonthKey(c.month);
-  const amtIn = (b: Data['bills'][number], m: string) => (b.salary ? salaryShare(d, b, m) : approxLocal(d, b));
+  const amtIn = (b: Data['bills'][number], m: string) => (b.salary ? salaryShare(d, b, m) : approxLocal(d, b, m));
   // Income paid into an account that isn't yours never reaches the summary.
   return d.bills.filter(b => b.kind === 'Income' && !d.accounts.some(a => a.id === b.acct && a.notMine)).sort((a, b) => a.dueDay - b.dueDay).flatMap((b): Omit<FreePart, 'on'>[] => {
     const due = dueDate(b, c.month), counts = !b.start || due >= b.start;
-    if (counts && !b.paidMonths.includes(c.month) && !(b.skipMonths || []).includes(c.month)) return [{ key: 'income:' + b.id, kind: 'income', ref: b.id, name: b.name, amt: amtIn(b, c.month), due }];
+    if (counts && !handledIn(b, c.month)) return [{ key: 'income:' + b.id, kind: 'income', ref: b.id, name: b.name, amt: amtIn(b, c.month), due }];
     const nd = dueDate(b, next);
-    return b.start && nd < b.start ? [] : [{ key: 'next:' + b.id, kind: 'next', ref: b.id, name: b.name, amt: amtIn(b, next), due: nd }];
+    return (b.start && nd < b.start) || offIn(b, next) ? [] : [{ key: 'next:' + b.id, kind: 'next', ref: b.id, name: b.name, amt: amtIn(b, next), due: nd }];
   }).filter(x => x.amt > 0.004);
 }
 

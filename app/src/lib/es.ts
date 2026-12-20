@@ -2,6 +2,40 @@
 // Texts with changing parts ({0}, {1}…) are in ES_PATTERNS. Brand, bank and store names stay as they are.
 export const ES_WORDS = `
 Fixed & other|Fijos y otros
+How do you like to plan?|¿Cómo prefieres planear?
+Both use the same pockets. Only how you set up your bills changes.|Los dos usan los mismos bolsillos. Solo cambia cómo organizas tus cuentas por pagar.
+Say what you earn each month and share it into pockets. The same every month.|Di cuánto ganas cada mes y repártelo en bolsillos. Igual todos los meses.
+The whole year|Todo el año
+Plan the 12 months at once: the property tax in February, the SOAT in its month, bonuses in June and December. Each month knows what it has.|Planea los 12 meses de una vez: el predial en febrero, el SOAT en su mes, las primas en junio y diciembre. Cada mes sabe con qué cuenta.
+Your year|Tu año
+Your year, month by month|Tu año, mes a mes
+Add what comes in and what goes out, and in which months.|Agrega lo que entra y lo que sale, y en qué meses.
+In this year|Entra en el año
+Out this year|Sale en el año
+What goes out|Lo que sale
++ Add income, like a bonus (prima)|+ Agregar ingreso, como una prima
+Once a year|Una vez al año
+Changes every month · in the year|Cambia cada mes · en el año
+Changes every month|Cambia cada mes
+Some months|Algunos meses
+Changes|Cambia
+When it falls|¿Cuándo cae?
+It happens every month on its day.|Pasa cada mes en su día.
+Pick the months it falls in, like the predial in February or the SOAT in its month.|Elige los meses en que cae, como el predial en febrero o el SOAT en su mes.
+Type what it costs each month. Leave a month empty if it doesn't happen that month.|Escribe cuánto cuesta cada mes. Deja un mes vacío si ese mes no pasa.
+Save for this|Ahorrar para esto
+Turn on to set aside a little every month instead of paying it all at once.|Actívalo para apartar un poquito cada mes en vez de pagarlo todo de una vez.
+Nothing planned or spent this month yet.|Aún no hay nada planeado ni gastado este mes.
+Next 12 months|Próximos 12 meses
+Not saving for it|Sin ahorro
+Past months: what happened|Meses pasados: lo que pasó
+Red: more than planned|Rojo: más de lo planeado
+Grey: the plan, not here yet|Gris: el plan, aún no llega
+Property tax|Impuesto predial
+SOAT|SOAT
+Vehicle tax|Impuesto vehicular
+Vehicle inspection|Revisión técnico-mecánica
+Taxes|Impuestos
 Scheduled bills and things that come out of no pocket.|Cuentas programadas y cosas que no salen de ningún bolsillo.
 Not part of what's safe to spend|No cuenta en lo que puedes gastar
 Comes out of|Sale de
@@ -2947,9 +2981,67 @@ Go back|Volver
 That file isn't a GIF.|Ese archivo no es un GIF.
 That file isn't a Pockets backup.|Ese archivo no es una copia de Pockets.
 This deletes your account, your cloud copy, your friends list, your messages and photos, your shared debts and your notifications, and clears this phone. It can't be undone. Your email can then be used for a new account. In shared trips, your expenses stay as "Deleted user" so your friends' balances still add up.|Esto borra tu cuenta, tu copia en la nube, tu lista de amigos, tus mensajes y fotos, tus deudas compartidas y tus notificaciones, y limpia este celular. No se puede deshacer. Después podrás usar tu correo para una cuenta nueva. En los viajes compartidos, tus gastos quedan como "Deleted user" para que los saldos de tus amigos sigan cuadrando.
+Folders|Carpetas
+See folders|Ver carpetas
+Its own folder|Su propia carpeta
+All folders|Todas las carpetas
+Inside|Adentro
+Organize|Organizar
+In parts|En partes
+Split purchase|Compra dividida
+Join into one|Unir en una
+Tap again to join into one|Toca otra vez para unir en una
+Sort them now|Ordenarlos ya
+Delete folder|Eliminar carpeta
+New folder|Nueva carpeta
+Name, like Pets|Nombre, como Mascotas
+Joined into one expense|Unida en un solo gasto
+Same as the rest|Igual que el resto
+Parts come out of|Las partes salen de
+See the whole purchase|Ver la compra completa
+Remove this folder|Quitar esta carpeta
+A folder of your own|Una carpeta tuya
+Organize your spending|Organiza tus gastos
+Nothing inside yet. Tap Edit to add subcategories.|Aún no hay nada adentro. Toca Editar para agregar subcategorías.
+This purchase isn't split anymore.|Esta compra ya no está dividida.
+Tap a part to change its category, pocket or amount. Each folder only counts its own part.|Toca una parte para cambiar su categoría, bolsillo o valor. Cada carpeta solo cuenta su parte.
+Each expense goes in a folder, like Groceries › Supermarket. Pockets say where the money comes from; folders say what it was.|Cada gasto va en una carpeta, como Mercado › Supermercado. Los bolsillos dicen de dónde sale la plata; las carpetas, en qué se fue.
+1 folder|1 carpeta
+1 expense|1 gasto
+1 part|1 parte
+Plan vs real|Plan vs. real
+Month over plan|Mes pasado del plan
+This month, so far|Este mes, hasta hoy
+Adding up|Acumulado
+How to see it|Cómo verlo
+Money in|Ingresos
+Real|Real
+Plan ahead|Plan por venir
+Over plan|Pasado del plan
+The year, if the rest goes by plan|El año, si lo que falta va según el plan
+Income for the year, if the rest goes by plan|Ingresos del año, si lo que falta va según el plan
+Spending or income|Gastos o ingresos
 `;
 
 export const ES_PATTERNS = `
+{0} under plan so far|{0} por debajo del plan hasta hoy
+{0} over plan so far|{0} por encima del plan hasta hoy
+{0} more than planned so far|{0} más de lo planeado hasta hoy
+{0} less than planned so far|{0} menos de lo planeado hasta hoy
+You've spent {0}; the plan up to today was {1}.|Llevas {0} gastados; el plan hasta hoy era {1}.
+{0} came in; the plan up to today was {1}.|Han entrado {0}; el plan hasta hoy era {1}.
+{0} of {1} by then|{0} de {1} a esa fecha
+Plan {0} by then|Plan {0} a esa fecha
+{0} of {1} planned|{0} de {1} planeados
+Plan {0}|Plan {0}
+Left for {0}|Queda para {0}
+Only in {0}|Solo en {0}
+{0} spent so far · the months ahead go by your plan|{0} gastados hasta ahora · los meses que vienen van según tu plan
+{0} planned|{0} planeados
+plan {0}|plan {0}
+{0} saved|{0} ahorrados
+Sets aside {0} every month in a goal, so the months it falls in are already covered.|Aparta {0} cada mes en una meta, así los meses en que cae ya quedan cubiertos.
+Saving for {0}|Ahorrando para {0}
 Did you pay {0}?|¿Pagaste {0}?
 Did {0} arrive?|¿Llegó {0}?
 {0}. Tap to answer. You can change the amount.|{0}. Toca para responder. Puedes cambiar el monto.
@@ -3845,6 +3937,7 @@ Month {0}: {1}|Mes {0}: {1}
 in {0}|en {0}
 All {0}|Todo {0}
 {0} of {1}|{0} de {1}
+{0} and {1}|{0} y {1}
 {0} account{1}|{0} cuenta{1}
 {0} pocket{1}|{0} bolsillo{1}
 {0} expense{1}|{0} gasto{1}
@@ -3910,4 +4003,20 @@ Leasing · {0}|Leasing · {0}
 {0} · {1} · {2}% E.A.|{0} · {1} · {2}% E.A.
 {0} · fewer months|{0} · menos meses
 {0} · smaller payment|{0} · cuota más baja
+{0}% of what you spent · {1}|{0}% de lo que gastaste · {1}
+Which folder does “{0}” go in?|¿En qué carpeta va “{0}”?
+Same as the rest ({0})|Igual que el resto ({0})
+Add inside {0}|Agregar en {0}
+New in {0}|Nuevo en {0}
+Pocket for part {0}|Bolsillo de la parte {0}
+{0} after cashback|{0} después del cashback
+Expenses in {0}|Gastos en {0}
+Also in {0}|También en {0}
+part of {0}|parte de {0}
+Just {0}|Solo {0}
+just {0}|solo {0}
+{0} inside|{0} adentro
+{0} parts|{0} partes
+{0} folders|{0} carpetas
+In {0}|En {0}
 `;

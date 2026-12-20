@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Bill, Data, Pocket } from './types';
 import { ctxAt } from './dates';
 import { emptyData, sampleData } from './seed';
-import { coverView, freeMode, freeView, homeMode, livePockets, monthRoom, resetFreeParts, toggleFreePart } from './free';
+import { coverView, freeMode, freeView, homeMode, livePockets, monthRoom, overWithoutNext, resetFreeParts, toggleFreePart, type FreeView } from './free';
 import { applyOccurrence, undoOccurrence } from './schedule';
 import { monthSummary, pocketToSpend, splitAmong } from './plan';
 
@@ -412,5 +412,34 @@ describe('carrying over reaches the month: one switch for all pockets', () => {
     expect(left(on) - left(off)).toBe(55714);
     expect(coverView(off, c).left - coverView(on, c).left).toBe(55714);
     expect(monthRoom(on, c).pockets[0].left - monthRoom(off, c).pockets[0].left).toBe(55714);
+  });
+});
+
+describe('overWithoutNext: next month\'s pay switched on', () => {
+  const view = (left: number, next: number, on = true) => ({ left, parts: [{ key: 'next:pay', kind: 'next', ref: 'pay', name: 'Pay', amt: next, on }] }) as unknown as FreeView;
+  it('is what this month went over when the number only stays up thanks to next month', () => {
+    expect(overWithoutNext(view(300000, 1100000))).toBe(800000);
+  });
+  it('is 0 when this month alone is still fine, or next pay is off', () => {
+    expect(overWithoutNext(view(1300000, 1100000))).toBe(0);
+    expect(overWithoutNext(view(-200000, 1100000, false))).toBe(0);
+  });
+});
+
+describe('overWithoutNext on a real freeView', () => {
+  const inc = (id: string, amt: number, dueDay: number, extra: Partial<Bill> = {}) => bill(id, amt, dueDay, { kind: 'Income', ...extra });
+  it('bank 300k + next pay 1.1M switched on: over by 800k; exactly 0 left alone is not "over"; boundary -0.5', () => {
+    let d = world({ accounts: [acct('bank', 300000)], bills: [inc('q1', 1100000, 1, { paidMonths: ['2026-12'] })] });
+    d = { ...d, ...toggleFreePart(d, 'next:q1') };
+    let v = freeView(d, c);
+    expect(v.left).toBe(1400000);
+    expect(overWithoutNext(v)).toBe(0); // 300k is still positive without next month
+    d = world({ accounts: [acct('bank', -800000)], bills: [inc('q1', 1100000, 1, { paidMonths: ['2026-12'] })] });
+    expect(overWithoutNext(freeView(d, c))).toBe(0); // next pay off
+    d = { ...d, ...toggleFreePart(d, 'next:q1') };
+    v = freeView(d, c);
+    expect(v.left).toBe(300000);
+    expect(overWithoutNext(v)).toBe(800000);
+    expect(overWithoutNext({ ...v, left: 1099999.6 })).toBe(0); // -0.4 rounds to nothing
   });
 });

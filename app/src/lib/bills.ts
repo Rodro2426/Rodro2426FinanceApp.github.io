@@ -1,14 +1,14 @@
 import type { Bill, Data } from './types';
 import { RED } from './constants';
 import { daysBetween, shortDate, type Ctx } from './dates';
-import { approxLocal, dueDate, isAuto, notMine } from './schedule';
+import { approxLocal, dueDate, isAuto, notMine, offIn } from './schedule';
 
 export interface BillRow extends Bill { due: string; inDays: number; paid: boolean; auto: boolean; acctName: string; dueLabel: string; dueColor: string; others: boolean }
 
 /** Bills and subscriptions this month (income is shown on the calendar instead). */
 /** `withCards` adds scheduled credit-card payments (Home's "Coming up" shows them). */
 export function billRows(d: Data, c: Ctx, withIncome = false, withCards = false): BillRow[] {
-  return d.bills.filter(b => (withCards || b.kind !== 'CardPayment') && (withIncome || b.kind !== 'Income')).map(b => {
+  return d.bills.filter(b => (!offIn(b, c.month) || b.paidMonths.includes(c.month)) && (withCards || b.kind !== 'CardPayment') && (withIncome || b.kind !== 'Income')).map(b => {
     const due = dueDate(b, c.month);
     const inDays = daysBetween(c.today, due), paid = b.paidMonths.includes(c.month);
     const auto = isAuto(b, d), acctName = d.accounts.find(a => a.id === b.acct)?.name || '';
@@ -31,7 +31,7 @@ export function monthFixed(d: Data, c: Ctx) {
   const rows = billRows(d, c, true, true).sort((a, b) => a.due.localeCompare(b.due) || a.name.localeCompare(b.name));
   const amt = (r: BillRow) => {
     const paid = r.kind === 'CardPayment' ? d.payments.filter(p => p.ruleId === r.id && p.ruleMonth === c.month) : [];
-    return paid.length ? paid.reduce((a, p) => a + p.amt, 0) : Math.round(approxLocal(d, r));
+    return paid.length ? paid.reduce((a, p) => a + p.amt, 0) : Math.round(approxLocal(d, r, c.month));
   };
   const groups = (['Bill', 'Subscription', 'CardPayment', 'Income'] as const).map(kind => {
     const rs = rows.filter(r => r.kind === kind);

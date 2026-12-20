@@ -19,10 +19,10 @@ import { SwipeRow } from '../ui/SwipeRow';
 import { useDesk } from '../ui/Desk';
 import { DeskFriends, FriendsHomeCard } from './Debts';
 import { monthSummary } from '../lib/plan';
-import { uncategorized } from '../lib/pocketCats';
+import { uncategorized } from '../lib/folders';
 import { billAmount, cardPayAmount, isCardPay } from '../lib/schedule';
 import { bandOf } from '../lib/band';
-import { freeMode, freeView, homeMode } from '../lib/free';
+import { freeMode, freeView, homeMode, nextMonthKey, overWithoutNext } from '../lib/free';
 import { byDay } from '../lib/homeBoxes';
 import { BOX_IDS, HOME_BOXES } from '../ui/HomeBoxes';
 import { arrange, LayoutIcon } from '../ui/Blocks';
@@ -48,7 +48,10 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
   const mode = freeMode(d, c), fv = homeMode(d, c) === 'pockets' ? null : freeView(d, c);
   const fvWhole = fv && { tone: toneOf(fv.budget > 0 ? fv.left / fv.budget : 0, fv.left), spent: fv.spent, budget: fv.budget };
   const fvToday = fv && { tone: toneOf(fv.today.budget > 0 ? fv.today.left / fv.today.budget : fv.today.spent > 0 ? -1 : 1, fv.today.left), spent: fv.today.spent, budget: fv.today.budget };
-  const fvTitle = fv?.kind === 'trip' ? 'Left for the vacation' : `Free in ${monthName(c.month)}`;
+  // Next month's pay switched on and this month already went over: the number is what's left for next month.
+  const over = fv?.kind === 'month' ? overWithoutNext(fv) : 0;
+  const fvTitle = fv?.kind === 'trip' ? 'Left for the vacation' : over ? `Left for ${monthName(nextMonthKey(c.month))}` : `Free in ${monthName(c.month)}`;
+  const fvNote = over ? `${fmt(-over)} in ${monthName(c.month)}` : undefined;
   const fvSub = fv && `of ${fmt(fv.budget)} · ${fv.daysLeft === 1 ? 'last day' : `${fv.daysLeft} days left`}`;
   const fvTodaySub = fv && `${fmt(fv.left)} left until ${shortDate(fv.to)}`;
   const fvWeek = fv && { tone: toneOf(fv.week.budget > 0 ? fv.week.left / fv.week.budget : fv.week.spent > 0 ? -1 : 1, fv.week.left), spent: fv.week.spent, budget: fv.week.budget };
@@ -170,7 +173,7 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
     const safe = fv ? (view === 'day'
       ? { tone: fvToday!.tone, title: 'Free today', left: fv.today.left, budget: fv.today.budget, spent: fv.today.spent, sub: fvTodaySub! }
       : view === 'week' ? { tone: fvWeek!.tone, title: 'Free this week', left: fv.week.left, budget: fv.week.budget, spent: fv.week.spent, sub: fvWeekSub! }
-      : { tone: fvWhole!.tone, title: fvTitle, left: fv.left, budget: fv.budget, spent: fv.spent, sub: fvSub! }) : view === 'day'
+      : { tone: fvWhole!.tone, title: fvTitle, left: fv.left, budget: fv.budget, spent: fv.spent, sub: fvSub!, note: fvNote }) : view === 'day'
       ? { tone: todayTone, title: 'Safe to spend today', left: todayLeft, budget: todayBudget, spent: todaySpent, sub: todayActive.length ? `of ${fmt(todayBudget)} for ${todayActive.length === all.length ? 'all your pockets' : todayActive.length === 1 ? '1 pocket' : `${todayActive.length} pockets`} today` : 'No pocket has today as a spending day' }
       : view === 'week'
         ? { tone, title: 'Safe to spend this week', left: weekLeft, budget: weekBudget, spent: weekSpent, sub: weekSub }
@@ -316,7 +319,7 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
       <div ref={safeBox} className="on-band" style={{ paddingBottom: 26, display: 'flex', flexDirection: 'column', gap: 16, color: '#fff' }}>{fv ? <Pager key={fv.kind === 'trip' ? 'trip' : 'safe'} corner={mode === 'pockets' && <PButton corner />} label="Safe to spend" names={['today', 'this week', fv.kind === 'trip' ? 'the vacation' : 'this month']} tabs={['Today', 'Week', fv.kind === 'trip' ? 'Vacation' : 'Month']} initial={safeFace} pinned={safeFace} onPin={i => pinFace('safe', i)} onPage={setFace} pages={[
         <SafeHero key="d" tour title="Free today" left={fv.today.left} alt={inTrip(fv.today.left)} sub={fvTodaySub!} />,
         <SafeHero key="w" tour title="Free this week" left={fv.week.left} alt={inTrip(fv.week.left)} sub={fvWeekSub!} />,
-        <SafeHero key="m" tour title={fvTitle} left={fv.left} alt={inTrip(fv.left)} sub={fvSub!} />
+        <SafeHero key="m" tour title={fvTitle} left={fv.left} alt={inTrip(fv.left)} sub={fvSub!} note={fvNote} />
       ]} /> : <Pager key="safe" corner={<PButton corner />} label="Safe to spend" names={['today', 'this week', 'this month']} tabs={['Today', 'Week', 'Month']} initial={safeFace} pinned={safeFace} onPin={i => pinFace('safe', i)} onPage={setFace} pages={[
         <SafeHero key="d" tour title="Safe to spend" left={todayLeft}
           sub={todayActive.length ? `of ${fmt(todayBudget)} for ${todayActive.length === all.length ? 'all your pockets' : todayActive.length === 1 ? '1 pocket' : `${todayActive.length} pockets`} today` : 'No pocket has today as a spending day'} />,
@@ -410,7 +413,7 @@ function Pager({ pages, label, names, tabs, initial = 0, onPage, pinned, onPin, 
 }
 
 /** Safe to spend on Home's band (phone): centred and white, no box of its own; its state shows on the band's meter. */
-function SafeHero({ title, left: leftNow, sub, alt, tour, extra }: { title: string; left: number; sub: string; alt?: string; tour?: boolean; extra?: ReactNode }) {
+function SafeHero({ title, left: leftNow, sub, alt, tour, extra, note }: { title: string; left: number; sub: string; alt?: string; tour?: boolean; extra?: ReactNode; /** A small chip under the number. */ note?: string }) {
   const left = useSettled(leftNow);
   return (
     <div data-tour={tour ? 'safe' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 2, padding: '10px 0 2px', color: '#fff' }}>
@@ -418,6 +421,7 @@ function SafeHero({ title, left: leftNow, sub, alt, tour, extra }: { title: stri
       <span style={{ fontSize: 52, fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1.05 }}><RollingMoney value={left} /></span>
       {alt && <span style={{ fontSize: 17, fontWeight: 700 }}>{alt}</span>}
       <span style={{ fontSize: 13.5, color: 'rgba(255,255,255,.82)' }}>{sub}</span>
+      {note && <span style={{ marginTop: 6, fontSize: 12.5, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: 'rgba(255,255,255,.16)', color: '#fff', fontVariantNumeric: 'tabular-nums', border: '1.5px solid var(--meter-bad)', }}>{note}</span>}
       {extra && <div className="band-note" style={{ alignSelf: 'stretch', textAlign: 'left' }}>{extra}</div>}
     </div>
   );
@@ -478,13 +482,14 @@ function SavedNote({ amt, weeks }: { amt: number; weeks: boolean }) {
 
 /** The desktop safe-to-spend panel: the card with the faint p, wide, with a Today / Week / Month switch instead of swiping. */
 /** Safe to spend on the desktop band: centred and white, like the phone; its state shows on the band's meter. */
-function DeskSafe({ title, left: leftNow, sub, extra }: { title: string; left: number; sub: string; extra?: ReactNode }) {
+function DeskSafe({ title, left: leftNow, sub, extra, note }: { title: string; left: number; sub: string; extra?: ReactNode; note?: string }) {
   const left = useSettled(leftNow);
   return (
     <div className="dh-safe">
       <span className="dh-safe-title">{title}</span>
       <div className="dh-safe-num"><RollingMoney value={left} /></div>
       <span className="dh-safe-sub">{sub}</span>
+      {note && <span style={{ marginTop: 6, alignSelf: 'center', fontSize: 12.5, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: 'rgba(255,255,255,.16)', color: '#fff', fontVariantNumeric: 'tabular-nums', border: '1.5px solid var(--meter-bad)', }}>{note}</span>}
       {extra && <div className="band-note dh-safe-extra">{extra}</div>}
     </div>
   );

@@ -1,5 +1,5 @@
 import type { Data } from './types';
-import { FIXED } from './pocketCats';
+import { NO_POCKET } from './folders';
 import { codeOf, infoOf } from './currency';
 import { acctTxns, catOf, monthPlanOf, myExpenses } from './derive';
 import { ctxAt, fmtDay, monthLabel, todayISO } from './dates';
@@ -36,7 +36,7 @@ export function exportData(d: Data, month: string, acctId: string): ExportPayloa
   raw.forEach(x => { const k = x.month + '|' + x.cat; catTot[k] = (catTot[k] || 0) + x.e.amt; });
   raw.sort((x, y) => x.month !== y.month ? (x.month < y.month ? -1 : 1) : (catTot[y.month + '|' + y.cat] - catTot[x.month + '|' + x.cat]) || x.cat.localeCompare(y.cat) || y.e.amt - x.e.amt);
   const details = raw.map((x, i) => ({
-    month: x.month, date: x.date, category: x.cat, group: d.pockets.find(p => p.id === x.e.p)?.name || FIXED, merchant: x.e.note, amount: x.e.amt,
+    month: x.month, date: x.date, category: x.cat, group: d.pockets.find(p => p.id === x.e.p)?.name || NO_POCKET, merchant: x.e.note, amount: x.e.amt,
     pocket: d.pockets.find(p => p.id === x.e.p)?.name || '', account: acc(x.e.a)?.name || '',
     tags: (x.e.tags || []).map(t => '#' + t).join(' '), id: 'G' + String(i + 1).padStart(3, '0')
   }));
