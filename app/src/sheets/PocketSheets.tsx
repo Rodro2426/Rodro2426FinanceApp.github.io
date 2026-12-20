@@ -26,6 +26,7 @@ import { MoneyInput } from '../ui/MoneyInput';
 import { AmountField, padText } from '../ui/AmountPad';
 import { HuePicker } from '../ui/HuePicker';
 import { CategoryPicker, IncomeCategoryPicker, type CatPick } from '../ui/CategoryPicker';
+import { tr } from '../lib/i18n';
 import { SheetFrame, useHosted, useSheetClose } from './Sheet';
 import { SwipeRow } from '../ui/SwipeRow';
 import * as I from '../ui/icons';
@@ -344,8 +345,11 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
   const splitOk = split && parts.length >= 2 && parts.every((_, i) => partNums[i] > 0) && Math.abs(rest) < 0.005;
   // Your part can't go below 0, also after cashback (taken on the whole price).
   const shareOk = !sharing || (fs.mine - cb >= 0 && fs.owed.every(x => x > 0));
-  const cant = !(v > 0 && (addS || p === '') && payA && (split ? splitOk : true) && shareOk);
+  // A category has to be what's inside a folder, not the folder alone (no category at all is still fine).
+  const halfCat = split ? parts.find(x => x.cat[0] && !x.cat[1])?.cat[0] : cat && !sub ? cat : undefined;
+  const cant = !(v > 0 && (addS || p === '') && payA && (split ? splitOk : true) && shareOk && !halfCat);
   if (v > 0 && split && !splitOk) { preview = Math.abs(rest) >= 0.005 ? (rest > 0 ? `${fmt(rest)} still needs a category.` : `The parts add up to ${fmt(-rest)} more than the total.`) : 'Type an amount for each part.'; previewColor = RED; }
+  if (v > 0 && halfCat) { preview = `Choose what it was inside ${tr(halfCat)}.`; previewColor = RED; }
   if (v > 0 && !shareOk) { preview = fs.mine < 0 ? `Their parts add up to ${fmt(-fs.mine)} more than the total.` : 'Type how much each person owes you.'; previewColor = RED; }
   const startSplit = () => {
     setSplit(true);
@@ -413,7 +417,7 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{split ? 'Categories' : 'Category'} {!split && !cat && <span style={{ fontWeight: 500 }}>· optional</span>}</span>
           {!usd && <button onClick={() => (split ? (setSplit(false), setCat(parts[0]?.cat[0] ? parts[0].cat : [cat, sub])) : startSplit())} style={{ border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 0 }}>{split ? 'Use one category' : 'Split into categories'}</button>}
         </div>
-        {!split ? <CategoryPicker value={[cat, sub]} onChange={setCat} /> : (
+        {!split ? <CategoryPicker needSub value={[cat, sub]} onChange={setCat} /> : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {v > 0 && <div aria-hidden="true" style={{ display: 'flex', height: 10, borderRadius: 999, overflow: 'hidden', gap: 2, background: 'var(--color-neutral-100)' }}>
               {parts.map((x, i) => partNums[i] > 0 && <span key={x.id} style={{ flex: `0 0 ${Math.min(100, partNums[i] / v * 100)}%`, background: x.cat[0] ? mid(catHue(x.cat[0])) : 'var(--color-neutral-400)', transition: 'flex-basis .2s ease' }} />)}
@@ -429,7 +433,7 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
                   {rest > 0.004 && <button onClick={() => setParts(ps => ps.map(y => (y.id === x.id ? { ...y, amt: String(roundAmt(num(y.amt) + rest)) } : y)))} style={{ height: 34, padding: '0 10px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>+ rest</button>}
                   {parts.length > 2 && <button onClick={() => setParts(ps => ps.filter(y => y.id !== x.id))} aria-label={`Remove part ${i + 1}`} style={{ width: 32, height: 32, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-neutral-600)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.X size={14} /></button>}
                 </div>
-                <CategoryPicker compact value={x.cat} onChange={cv => setParts(ps => ps.map(y => (y.id === x.id ? { ...y, cat: cv } : y)))} />
+                <CategoryPicker compact needSub value={x.cat} onChange={cv => setParts(ps => ps.map(y => (y.id === x.id ? { ...y, cat: cv } : y)))} />
                 {livePockets(d).length > 0 && <label style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 4px' }}>
                   <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>Comes out of</span>
                   <select value={x.p ?? '='} onChange={ev => { const val = ev.target.value; setParts(ps => ps.map(y => (y.id === x.id ? { ...y, p: val === '=' ? undefined : val } : y))); }} aria-label={`Pocket for part ${i + 1}`}

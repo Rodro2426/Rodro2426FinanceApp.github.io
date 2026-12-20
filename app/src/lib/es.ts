@@ -3031,6 +3031,9 @@ Spending or income|Gastos o ingresos
 `;
 
 export const ES_PATTERNS = `
+Choose what it was inside {0}.|Elige qué fue dentro de {0}.
+What goes in {0}?|¿Qué va en {0}?
+Add in {0}|Agregar en {0}
 {0} selected|{0} seleccionados
 No expenses here in {0}.|No hay gastos aquí en {0}.
 Move {0} expenses to|Mover {0} gastos a
