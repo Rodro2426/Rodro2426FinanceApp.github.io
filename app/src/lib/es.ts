@@ -3011,6 +3011,13 @@ Each expense goes in a folder, like Groceries › Supermarket. Pockets say where
 1 expense|1 gasto
 1 part|1 parte
 Plan vs real|Plan vs. real
+Edit folder|Editar carpeta
+Folder color|Color de la carpeta
+Select|Seleccionar
+Move to…|Mover a…
+Move 1 expense to|Mover 1 gasto a
+Tap expenses to select them|Toca los gastos para elegirlos
+1 selected|1 seleccionado
 Month over plan|Mes pasado del plan
 This month, so far|Este mes, hasta hoy
 Adding up|Acumulado
@@ -3025,6 +3032,13 @@ Spending or income|Gastos o ingresos
 `;
 
 export const ES_PATTERNS = `
+Choose what it was inside {0}.|Elige qué fue dentro de {0}.
+What goes in {0}?|¿Qué va en {0}?
+Add in {0}|Agregar en {0}
+{0} selected|{0} seleccionados
+No expenses here in {0}.|No hay gastos aquí en {0}.
+Move {0} expenses to|Mover {0} gastos a
+{0}% of {1} · {2}|{0}% de {1} · {2}
 {0} under plan so far|{0} por debajo del plan hasta hoy
 {0} over plan so far|{0} por encima del plan hasta hoy
 {0} more than planned so far|{0} más de lo planeado hasta hoy
