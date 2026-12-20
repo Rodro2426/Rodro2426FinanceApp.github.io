@@ -1,6 +1,6 @@
 // Categories hub: spending by category, and your categories: create, rename (or merge), delete, and move
 // transactions between them.
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { getLang, tr } from '../lib/i18n';
 import { SwipeRow } from '../ui/SwipeRow';
 import { useApp, openSheet, setData, setUI, flash } from '../lib/store';
@@ -290,19 +290,19 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
     const top = papers.length ? 60 : 30;
     const shade = 'linear-gradient(180deg, rgba(255,255,255,0.22), rgba(0,0,0,0.12))';
     return (
-      <div style={{ ...LIGHT, position: 'relative', paddingTop: top, filter: 'drop-shadow(0 10px 18px rgba(0,0,0,0.12)) drop-shadow(0 2px 3px rgba(0,0,0,0.08))' }}>
+      <div className="folder-hero" style={{ position: 'relative', paddingTop: top, filter: 'drop-shadow(0 10px 18px rgba(0,0,0,0.12)) drop-shadow(0 2px 3px rgba(0,0,0,0.08))' }}>
         {/* tab and back of the folder */}
         <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: 'min(40%, 230px)', height: 34, borderRadius: '18px 22px 0 0', background: `${shade}, ${back}`, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35)' }} />
         <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: 16, bottom: 30, borderRadius: '0 26px 26px 26px', background: `${shade}, ${back}`, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.3)' }} />
         {/* papers: ruled sheets with a folded corner */}
         {papers.slice(0, 3).map((t, i, all) => (
-          <span key={t + i} aria-hidden="true" translate="no" style={{ position: 'absolute', top: 24 + (all.length - 1 - i) * 5, left: `calc(6% + ${i} * min(${all.length > 1 ? 84 / all.length - 2 : 0}%, 150px))`, width: `min(${all.length > 1 ? 84 / all.length + 6 : 70}%, 180px)`, height: 60, borderRadius: '8px 14px 8px 8px', background: 'repeating-linear-gradient(180deg, transparent 0 25px, rgba(120,130,160,0.16) 25px 26px), #ffffff', boxShadow: '0 2px 6px rgba(0,0,0,0.16), inset 0 0 0 1px rgba(0,0,0,0.04)', transform: `rotate(${[-3.5, 2, -1.2][i]}deg)`, padding: '7px 10px', fontSize: 12.5, fontWeight: 800, color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            <span style={{ position: 'absolute', top: 0, right: 0, width: 12, height: 12, background: 'linear-gradient(225deg, #e1e0d9 50%, transparent 50%)', borderBottomLeftRadius: 4 }} />
+          <span key={t + i} aria-hidden="true" translate="no" style={{ position: 'absolute', top: 24 + (all.length - 1 - i) * 5, left: `calc(6% + ${i} * min(${all.length > 1 ? 84 / all.length - 2 : 0}%, 150px))`, width: `min(${all.length > 1 ? 84 / all.length + 6 : 70}%, 180px)`, height: 60, borderRadius: '8px 14px 8px 8px', background: 'repeating-linear-gradient(180deg, transparent 0 25px, rgba(120,130,160,0.16) 25px 26px), var(--paper)', boxShadow: '0 2px 6px rgba(0,0,0,0.16), inset 0 0 0 1px rgba(0,0,0,0.04)', transform: `rotate(${[-3.5, 2, -1.2][i]}deg)`, padding: '7px 10px', fontSize: 12.5, fontWeight: 800, color: 'var(--paper-ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <span style={{ position: 'absolute', top: 0, right: 0, width: 12, height: 12, background: 'linear-gradient(225deg, var(--paper-fold) 50%, transparent 50%)', borderBottomLeftRadius: 4 }} />
             {tr(t)}
           </span>
         ))}
         {/* front */}
-        <div style={{ position: 'relative', background: `linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0) 40%), ${front}`, color: fg, borderRadius: 26, padding: '16px 18px 18px', display: 'flex', flexDirection: 'column', gap: 2, boxShadow: 'inset 0 1.5px 0 rgba(255,255,255,0.55), 0 -6px 14px rgba(0,0,0,0.10)' }}>
+        <div style={{ position: 'relative', background: `linear-gradient(180deg, rgba(255,255,255,var(--fold-gloss)), rgba(255,255,255,0) 40%), ${front}`, color: fg, borderRadius: 26, padding: '16px 18px 18px', display: 'flex', flexDirection: 'column', gap: 2, boxShadow: 'inset 0 1.5px 0 rgba(255,255,255,0.55), 0 -6px 14px rgba(0,0,0,0.10)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', background: 'var(--surface)', color: TEXT, borderRadius: 10, padding: '6px 12px', boxShadow: '0 1px 2px rgba(0,0,0,0.12), inset 0 0 0 1px rgba(0,0,0,0.05)' }}>
               {kicker && <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-neutral-700)' }}>{kicker}</span>}
@@ -454,8 +454,6 @@ function ExpenseList({ list: raw, folder, hue: h, unc, when, head }: { list: Exp
   </>;
 }
 
-/** The folder drawing stays in light colors in dark mode too (the owner's choice). */
-const LIGHT = { '--tint-l': 0.94, '--tint-c': 0.04, '--ink-l': 0.39, '--ink-c': 0.1, '--mid-l': 0.78, '--surface': '#ffffff', '--color-text': '#0b0b0b', '--on-text': '#ffffff', '--color-neutral-200': '#e1e0d9', '--color-neutral-300': '#c3c2b7', '--color-neutral-400': '#a3a29a', '--color-neutral-500': '#898781', '--color-neutral-700': '#52514e', colorScheme: 'light' } as CSSProperties;
 
 /** A small ring split in the colors of a purchase's parts. */
 function SplitRing({ parts }: { parts: { amt: number; hue: number }[] }) {
