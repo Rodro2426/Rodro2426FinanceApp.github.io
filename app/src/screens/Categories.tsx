@@ -1,6 +1,6 @@
 // Categories hub: spending by category, and your categories: create, rename (or merge), delete, and move
 // transactions between them.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { getLang, tr } from '../lib/i18n';
 import { SwipeRow } from '../ui/SwipeRow';
 import { useApp, openSheet, setData, setUI, flash } from '../lib/store';
@@ -268,7 +268,7 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
   const bySub = new Map<string, { sum: number; n: number }>();
   (k?.subs ?? []).forEach(s => bySub.set(s, { sum: 0, n: 0 }));
   mine.forEach(e => { const s = catOf(e)[1], x = bySub.get(s) ?? { sum: 0, n: 0 }; x.sum += e.amt; x.n++; bySub.set(s, x); });
-  const subRows = [...bySub].filter(([s, x]) => s || x.n).sort((a, b) => b[1].sum - a[1].sum);
+  const subRows = [...bySub].filter(([s]) => s).sort((a, b) => b[1].sum - a[1].sum);
   const rename = (to: string) => {
     const into = expenseCatClash(d, name, to), target = into ?? to.trim();
     // A folder keeps its color when renamed (the color comes from the name otherwise).
@@ -283,21 +283,42 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
   };
   const addSub = () => { const n = newSub.trim(); if (n) setData(x => addCat(x, name, n)); setNewSub(''); };
   const back = (label: string, go: () => void) => <button onClick={go} style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 4, height: 34, padding: '0 12px 0 6px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer', maxWidth: '100%' }}><I.ChevronLeft size={16} /><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span></button>;
-  const hero = (title: string, kicker: string | null, amt: number, line: string, edit?: ReactNode) => (
-    <div style={{ background: unc ? 'var(--surface)' : tint(h), color: unc ? TEXT : ink(h), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        {!unc && <FolderIcon hue={h} letter={initialOf(title)} size={40} />}
-        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          {kicker && <span style={{ fontSize: 12.5, fontWeight: 700, opacity: 0.8 }}>{kicker}</span>}
-          <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', overflowWrap: 'anywhere' }}>{title}</span>
-        </span>
-        {edit}
+  // The total drawn as a folder: a tab and back in the folder's color, papers peeking out (what's inside, or the latest
+  // expenses), and the front with a label holding its name and the total, big.
+  const hero = (title: string, kicker: string | null, amt: number, line: string, papers: string[], edit?: ReactNode, pct?: number) => {
+    const back = unc ? 'var(--color-neutral-400)' : mid(h), front = unc ? 'var(--surface)' : tint(h), fg = unc ? TEXT : ink(h);
+    const top = papers.length ? 60 : 30;
+    const shade = 'linear-gradient(180deg, rgba(255,255,255,0.22), rgba(0,0,0,0.12))';
+    return (
+      <div style={{ ...LIGHT, position: 'relative', paddingTop: top, filter: 'drop-shadow(0 10px 18px rgba(0,0,0,0.12)) drop-shadow(0 2px 3px rgba(0,0,0,0.08))' }}>
+        {/* tab and back of the folder */}
+        <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: 'min(40%, 230px)', height: 34, borderRadius: '18px 22px 0 0', background: `${shade}, ${back}`, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35)' }} />
+        <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: 16, bottom: 30, borderRadius: '0 26px 26px 26px', background: `${shade}, ${back}`, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.3)' }} />
+        {/* papers: ruled sheets with a folded corner */}
+        {papers.slice(0, 3).map((t, i, all) => (
+          <span key={t + i} aria-hidden="true" translate="no" style={{ position: 'absolute', top: 24 + (all.length - 1 - i) * 5, left: `calc(6% + ${i} * min(${all.length > 1 ? 84 / all.length - 2 : 0}%, 150px))`, width: `min(${all.length > 1 ? 84 / all.length + 6 : 70}%, 180px)`, height: 60, borderRadius: '8px 14px 8px 8px', background: 'repeating-linear-gradient(180deg, transparent 0 25px, rgba(120,130,160,0.16) 25px 26px), #ffffff', boxShadow: '0 2px 6px rgba(0,0,0,0.16), inset 0 0 0 1px rgba(0,0,0,0.04)', transform: `rotate(${[-3.5, 2, -1.2][i]}deg)`, padding: '7px 10px', fontSize: 12.5, fontWeight: 800, color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <span style={{ position: 'absolute', top: 0, right: 0, width: 12, height: 12, background: 'linear-gradient(225deg, #e1e0d9 50%, transparent 50%)', borderBottomLeftRadius: 4 }} />
+            {tr(t)}
+          </span>
+        ))}
+        {/* front */}
+        <div style={{ position: 'relative', background: `linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0) 40%), ${front}`, color: fg, borderRadius: 26, padding: '16px 18px 18px', display: 'flex', flexDirection: 'column', gap: 2, boxShadow: 'inset 0 1.5px 0 rgba(255,255,255,0.55), 0 -6px 14px rgba(0,0,0,0.10)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', background: 'var(--surface)', color: TEXT, borderRadius: 10, padding: '6px 12px', boxShadow: '0 1px 2px rgba(0,0,0,0.12), inset 0 0 0 1px rgba(0,0,0,0.05)' }}>
+              {kicker && <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-neutral-700)' }}>{kicker}</span>}
+              <span style={{ fontSize: 15, fontWeight: 800, letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
+            </span>
+            <span style={{ flex: 1 }} />
+            {edit}
+          </div>
+          <span style={{ marginTop: 14, fontSize: 13, fontWeight: 700, opacity: 0.8 }}>{`Spent in ${when}`}</span>
+          <span style={{ fontSize: 46, fontWeight: 800, letterSpacing: '-0.045em', lineHeight: 1.02 }}>{fmt(amt)}</span>
+          <span style={{ marginTop: 8, fontSize: 13, fontWeight: 600, opacity: 0.85 }}>{line}</span>
+          {pct !== undefined && <span aria-hidden="true" style={{ marginTop: 10, height: 6, borderRadius: 999, background: 'rgba(0,0,0,0.08)', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${Math.min(100, Math.max(2, pct))}%`, borderRadius: 999, background: unc ? 'var(--color-neutral-500)' : fg, opacity: 0.75 }} /></span>}
+        </div>
       </div>
-      <span style={{ marginTop: 8, fontSize: 13, fontWeight: 600, opacity: 0.85 }}>{`Spent in ${when}`}</span>
-      <span style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-0.03em' }}>{fmt(amt)}</span>
-      <span style={{ fontSize: 13, opacity: 0.85 }}>{line}</span>
-    </div>
-  );
+    );
+  };
   const head = (t: string, right?: ReactNode) => (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '6px 4px 0' }}>
       <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-neutral-700)' }}>{t}</span>{right}
@@ -308,15 +329,15 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
     const list = mine.filter(e => catOf(e)[1] === sub), sSum = list.reduce((a, e) => a + e.amt, 0);
     return <>
       {back(name, () => setSub(null))}
-      {hero(sub || `Just ${name}`, sub ? `In ${name}` : null, sSum, `${sum ? Math.round(sSum / sum * 100) : 0}% of ${name} · ${plural(list.length, 'expense')}`)}
+      {hero(sub || `Just ${name}`, sub ? `In ${name}` : null, sSum, `${sum ? Math.round(sSum / sum * 100) : 0}% of ${name} · ${plural(list.length, 'expense')}`, [...new Set([...list].sort(byDateDesc).map(e => e.note).filter(Boolean))].slice(0, 3), undefined, sum ? sSum / sum * 100 : 0)}
       <ExpenseList list={list} folder={name} hue={h} unc={unc} when={when} head={head} />
     </>;
   }
   return (
     <>
       {back('All folders', onBack)}
-      {hero(name, null, sum, `${total ? Math.round(sum / total * 100) : 0}% of what you spent · ${plural(mine.length, 'expense')}`,
-        k && <button onClick={() => { setEditing(!editing); setConfirm(false); }} aria-pressed={editing} aria-label="Edit folder" style={{ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: editing ? ink(h) : 'rgba(255,255,255,0.55)', color: editing ? tint(h) : ink(h), fontSize: 13, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>{editing ? 'Done' : <><I.Pencil size={13} />Edit</>}</button>)}
+      {hero(name, null, sum, `${total ? Math.round(sum / total * 100) : 0}% of what you spent · ${plural(mine.length, 'expense')}`, subRows.filter(([x]) => x).map(([x]) => x),
+        k && <button onClick={() => { setEditing(!editing); setConfirm(false); }} aria-pressed={editing} aria-label="Edit folder" style={{ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: editing ? TEXT : 'var(--surface)', color: editing ? 'var(--on-text)' : TEXT, boxShadow: '0 1px 2px rgba(0,0,0,0.12)', fontSize: 13, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>{editing ? 'Done' : <><I.Pencil size={13} />Edit</>}</button>, total ? sum / total * 100 : 0)}
       {editing && k && (
         <div style={{ background: 'var(--surface)', borderRadius: 22, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <span style={{ fontSize: 13, fontWeight: 700 }}>Name</span>
@@ -392,6 +413,18 @@ function ExpenseList({ list: raw, folder, hue: h, unc, when, head }: { list: Exp
     {head('Expenses', list.length > 0 && (selecting
       ? <span style={{ display: 'flex', gap: 14 }}><button onClick={() => setSel(live.length === list.length ? [] : list.map(e => e.id))} style={link}>{live.length === list.length ? 'Select none' : 'Select all'}</button><button onClick={stop} style={link}>Cancel</button></span>
       : <button onClick={() => setSelecting(true)} style={link}>Select</button>))}
+    {selecting && (
+      <div style={{ background: 'var(--surface)', borderRadius: 22, padding: 12, display: 'flex', flexDirection: 'column', gap: 10, boxShadow: 'inset 0 0 0 2px var(--brand)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ flex: 1, fontSize: 14, fontWeight: 700, paddingLeft: 4 }}>{live.length ? plural(live.length, 'selected', 'selected') : 'Tap expenses to select them'}</span>
+          <button onClick={() => setMoving(!moving)} disabled={!live.length} style={{ ...small, height: 40, background: 'var(--action)', color: 'var(--action-ink)', opacity: live.length ? 1 : 0.4, display: 'flex', alignItems: 'center', gap: 6 }}>{moving ? 'Close' : 'Move to…'}</button>
+        </div>
+      </div>
+    )}
+    {selecting && moving && live.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      {head(live.length === 1 ? 'Move 1 expense to' : `Move ${live.length} expenses to`)}
+      <CategoryPicker key={live.join()} needSub value={['', '']} onChange={move} />
+    </div>}
     <div style={{ background: 'var(--surface)', borderRadius: 22, padding: '2px 16px' }}>
       {shown.map((e, i) => {
         const parts = e.split ? d.expenses.filter(x => x.split === e.split) : [];
@@ -418,20 +451,11 @@ function ExpenseList({ list: raw, folder, hue: h, unc, when, head }: { list: Exp
       {list.length === 0 && <span style={{ display: 'block', padding: '14px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>{`No expenses here in ${when}.`}</span>}
       {list.length > 60 && <button onClick={() => setAll(v => !v)} style={{ ...link, display: 'block', padding: '10px 0' }}>{all ? 'Show less' : `See all ${list.length}`}</button>}
     </div>
-    {selecting && (
-      <div style={{ position: 'sticky', bottom: 'calc(env(safe-area-inset-bottom, 0px) + 100px)', zIndex: 5, background: 'var(--surface)', borderRadius: 22, padding: 12, display: 'flex', flexDirection: 'column', gap: 10, boxShadow: '0 10px 30px rgba(0,0,0,0.18), 0 0 0 1px var(--color-neutral-200)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ flex: 1, fontSize: 14, fontWeight: 700, paddingLeft: 4 }}>{live.length ? plural(live.length, 'selected', 'selected') : 'Tap expenses to select them'}</span>
-          <button onClick={() => setMoving(!moving)} disabled={!live.length} style={{ ...small, height: 40, background: 'var(--action)', color: 'var(--action-ink)', opacity: live.length ? 1 : 0.4, display: 'flex', alignItems: 'center', gap: 6 }}>{moving ? 'Close' : 'Move to…'}</button>
-        </div>
-      </div>
-    )}
-    {selecting && moving && live.length > 0 && <div ref={el => el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      {head(live.length === 1 ? 'Move 1 expense to' : `Move ${live.length} expenses to`)}
-      <CategoryPicker key={live.join()} value={['', '']} onChange={move} />
-    </div>}
   </>;
 }
+
+/** The folder drawing stays in light colors in dark mode too (the owner's choice). */
+const LIGHT = { '--tint-l': 0.94, '--tint-c': 0.04, '--ink-l': 0.39, '--ink-c': 0.1, '--mid-l': 0.78, '--surface': '#ffffff', '--color-text': '#0b0b0b', '--on-text': '#ffffff', '--color-neutral-200': '#e1e0d9', '--color-neutral-300': '#c3c2b7', '--color-neutral-400': '#a3a29a', '--color-neutral-500': '#898781', '--color-neutral-700': '#52514e', colorScheme: 'light' } as CSSProperties;
 
 /** A small ring split in the colors of a purchase's parts. */
 function SplitRing({ parts }: { parts: { amt: number; hue: number }[] }) {

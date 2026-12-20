@@ -3052,6 +3052,7 @@ No expenses with this tag in {0}.|No hay gastos con esta etiqueta en {0}.
 #{0} taken off {1} expenses|#{0} quitada de {1} gastos
 #{0} already exists. Joining moves the #{1} expenses into it.|#{0} ya existe. Al unirlas, los gastos de #{1} pasan a esa etiqueta.
 #{0} deleted · its expenses moved to #{1}|#{0} eliminada · sus gastos pasaron a #{1}
+Choose what it was inside {0}, or it goes to Uncategorized.|Elige qué fue dentro de {0}, o quedará sin categoría.
 Choose what it was inside {0}.|Elige qué fue dentro de {0}.
 What goes in {0}?|¿Qué va en {0}?
 Add in {0}|Agregar en {0}

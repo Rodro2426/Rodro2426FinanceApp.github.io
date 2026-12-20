@@ -345,11 +345,10 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
   const splitOk = split && parts.length >= 2 && parts.every((_, i) => partNums[i] > 0) && Math.abs(rest) < 0.005;
   // Your part can't go below 0, also after cashback (taken on the whole price).
   const shareOk = !sharing || (fs.mine - cb >= 0 && fs.owed.every(x => x > 0));
-  // A category has to be what's inside a folder, not the folder alone (no category at all is still fine).
+  // A folder alone isn't a category: with nothing chosen inside it, the expense goes to Uncategorized.
   const halfCat = split ? parts.find(x => x.cat[0] && !x.cat[1])?.cat[0] : cat && !sub ? cat : undefined;
-  const cant = !(v > 0 && (addS || p === '') && payA && (split ? splitOk : true) && shareOk && !halfCat);
+  const cant = !(v > 0 && (addS || p === '') && payA && (split ? splitOk : true) && shareOk);
   if (v > 0 && split && !splitOk) { preview = Math.abs(rest) >= 0.005 ? (rest > 0 ? `${fmt(rest)} still needs a category.` : `The parts add up to ${fmt(-rest)} more than the total.`) : 'Type an amount for each part.'; previewColor = RED; }
-  if (v > 0 && halfCat) { preview = `Choose what it was inside ${tr(halfCat)}.`; previewColor = RED; }
   if (v > 0 && !shareOk) { preview = fs.mine < 0 ? `Their parts add up to ${fmt(-fs.mine)} more than the total.` : 'Type how much each person owes you.'; previewColor = RED; }
   const startSplit = () => {
     setSplit(true);
@@ -371,17 +370,17 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
     const val = roundAmt(v), ts = Date.now();
     if (split) {
       const group = uid('split'), name = note.trim() || parts.map(x => (x.cat[0] ? catLabel(x.cat) : UNCAT)).join(' + ');
-      const rows = parts.map((x, i) => ({ id: uid('e') + i, ts: ts + i, p: x.p ?? p, a, note: name, date: c.today, tags: tagSel, amt: partNums[i] - cbOf(partNums[i]), cat: x.cat[0] || UNCAT, sub: x.cat[0] ? x.cat[1] : '', split: group, ...(cbOf(partNums[i]) > 0 ? { cb: cbOf(partNums[i]) } : {}) }));
+      const rows = parts.map((x, i) => ({ id: uid('e') + i, ts: ts + i, p: x.p ?? p, a, note: name, date: c.today, tags: tagSel, amt: partNums[i] - cbOf(partNums[i]), cat: x.cat[1] ? x.cat[0] : UNCAT, sub: x.cat[1] || '', split: group, ...(cbOf(partNums[i]) > 0 ? { cb: cbOf(partNums[i]) } : {}) }));
       setData(x => ({ expenses: [...rows, ...x.expenses], accounts: chargeAccount(x.accounts, a, rows.reduce((s0, r) => s0 + r.amt, 0)) }));
     } else if (sharing) {
       const id = uid('e'), name = note.trim() || cat || UNCAT;
       setData(x => {
-        let y: Data = { ...x, expenses: [{ id, ts, p, a, amt: fs.mine - cb, note: name, date: c.today, tags: tagSel, cat: cat || UNCAT, sub, ...(cb > 0 ? { cb } : {}) }, ...x.expenses], accounts: chargeAccount(x.accounts, a, fs.mine - cb) };
+        let y: Data = { ...x, expenses: [{ id, ts, p, a, amt: fs.mine - cb, note: name, date: c.today, tags: tagSel, cat: sub ? cat : UNCAT, sub, ...(cb > 0 ? { cb } : {}) }, ...x.expenses], accounts: chargeAccount(x.accounts, a, fs.mine - cb) };
         people.forEach((q, i) => { y = { ...y, ...saveDebt(y, { id: uid('debt'), ts: ts + i, dir: 'owed', name: q.name, friend: q.friend, amt: fs.owed[i], date: c.today, acct: a, note: name, pays: [], exp: id }) }; });
         return y;
       });
     } else setData(x => ({
-      expenses: [{ id: uid('e'), ts, p, a, amt: val - cb, note: note.trim() || cat || UNCAT, date: c.today, tags: tagSel, cat: cat || UNCAT, sub, ...(cb > 0 ? { cb } : {}), ...(usd ? { orig: { amt: Math.round(num(amt) * 100) / 100, cur: 'USD' as const, rate, official: false } } : {}) }, ...x.expenses],
+      expenses: [{ id: uid('e'), ts, p, a, amt: val - cb, note: note.trim() || cat || UNCAT, date: c.today, tags: tagSel, cat: sub ? cat : UNCAT, sub, ...(cb > 0 ? { cb } : {}), ...(usd ? { orig: { amt: Math.round(num(amt) * 100) / 100, cur: 'USD' as const, rate, official: false } } : {}) }, ...x.expenses],
       accounts: chargeAccount(x.accounts, a, val - cb)
     }));
     if (p && !otherWeek) setUI({ sheet: { name: 'saved', id: p }, lastAdd: { pocket: p, acct: a } });
@@ -419,7 +418,7 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{split ? 'Categories' : 'Category'} {!split && !cat && <span style={{ fontWeight: 500 }}>· optional</span>}</span>
           {!usd && <button onClick={() => (split ? (setSplit(false), setCat(parts[0]?.cat[0] ? parts[0].cat : [cat, sub])) : startSplit())} style={{ border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 0 }}>{split ? 'Use one category' : 'Split into categories'}</button>}
         </div>
-        {!split ? <CategoryPicker needSub value={[cat, sub]} onChange={setCat} /> : (
+        {!split ? <><CategoryPicker needSub value={[cat, sub]} onChange={setCat} />{halfCat && <span style={{ margin: '6px 4px 0', fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`Choose what it was inside ${tr(halfCat)}, or it goes to Uncategorized.`}</span>}</> : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {v > 0 && <div aria-hidden="true" style={{ display: 'flex', height: 10, borderRadius: 999, overflow: 'hidden', gap: 2, background: 'var(--color-neutral-100)' }}>
               {parts.map((x, i) => partNums[i] > 0 && <span key={x.id} style={{ flex: `0 0 ${Math.min(100, partNums[i] / v * 100)}%`, background: x.cat[0] ? mid(catHue(x.cat[0])) : 'var(--color-neutral-400)', transition: 'flex-basis .2s ease' }} />)}
@@ -436,6 +435,7 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
                   {parts.length > 2 && <button onClick={() => setParts(ps => ps.filter(y => y.id !== x.id))} aria-label={`Remove part ${i + 1}`} style={{ width: 32, height: 32, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-neutral-600)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.X size={14} /></button>}
                 </div>
                 <CategoryPicker compact needSub value={x.cat} onChange={cv => setParts(ps => ps.map(y => (y.id === x.id ? { ...y, cat: cv } : y)))} />
+                {x.cat[0] && !x.cat[1] && <span style={{ margin: '6px 4px 0', fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`Choose what it was inside ${tr(x.cat[0])}, or it goes to Uncategorized.`}</span>}
                 {livePockets(d).length > 0 && <label style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 4px' }}>
                   <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>Comes out of</span>
                   <select value={x.p ?? '='} onChange={ev => { const val = ev.target.value; setParts(ps => ps.map(y => (y.id === x.id ? { ...y, p: val === '=' ? undefined : val } : y))); }} aria-label={`Pocket for part ${i + 1}`}
