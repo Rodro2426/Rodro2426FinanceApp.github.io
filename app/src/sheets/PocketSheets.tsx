@@ -1,6 +1,6 @@
 import { moneyHidden } from '../lib/privacy';
 import { glyph, lastEmoji, POCKET_ICONS } from '../ui/PocketIcons';
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useApp, setData, setUI, openSheet, closeSheet, flash } from '../lib/store';
 import { UNCAT, catLabel } from '../lib/folders';
 import { catHue } from '../ui/CategoryPicker';
@@ -353,6 +353,8 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
   };
   const tagHue = (t: string) => HUES[Math.max(0, d.tags.indexOf(t)) % HUES.length];
 
+  // Your most used tags first, so the usual ones are one tap away.
+  const tagsByUse = useMemo(() => { const n = new Map<string, number>(); d.expenses.forEach(e => e.tags.forEach(t => n.set(t, (n.get(t) ?? 0) + 1))); return [...d.tags].sort((x, y) => (n.get(y) ?? 0) - (n.get(x) ?? 0)); }, [d.expenses, d.tags]);
   const addTag = () => {
     const t = newTag.trim().toLowerCase().replace(/^#+/, '');
     if (!t) return;
@@ -446,6 +448,18 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
             <span style={{ margin: '0 4px', fontSize: 12, fontWeight: 600, color: Math.abs(rest) < 0.005 ? 'var(--money-in)' : RED }}>{Math.abs(rest) < 0.005 ? `✓ All ${fmt(v)} has a category` : rest > 0 ? `${fmt(rest)} left to assign` : `${fmt(-rest)} more than the total`}</span>
           </div>
         )}
+        <FieldLabel>Tags <span style={{ fontWeight: 500 }}>· optional</span></FieldLabel>
+        <span style={{ margin: '-2px 4px 8px', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>For an occasion, like a night out or a trip. The money still counts once, in its category.</span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          {tagsByUse.map(t => {
+            const on = tagSel.includes(t);
+            return <button key={t} onClick={() => setTagSel(s => (s.includes(t) ? s.filter(y => y !== t) : [...s, t]))} style={{ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: on ? ink(tagHue(t)) : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT, fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', transition: 'background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease' }}>#{t}</button>;
+          })}
+          <div style={{ display: 'flex', alignItems: 'center', height: 34, borderRadius: 999, background: 'var(--surface)', border: '2px dashed var(--color-neutral-300)', padding: '0 4px 0 12px' }}>
+            <input placeholder="New tag" value={newTag} onChange={e => setNewTag(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }} style={{ width: 128, border: 0, background: 'transparent', fontSize: 17, fontWeight: 600, color: TEXT, padding: 0, outline: 'none' }} />
+            <button onClick={addTag} aria-label="Add tag" style={{ width: 24, height: 24, borderRadius: 999, border: 0, background: 'var(--color-accent-100)', color: 'var(--color-accent-700)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}><I.Plus size={13} sw={3} /></button>
+          </div>
+        </div>
         {livePockets(d).length > 0 && <FieldLabel>{split ? 'Parts come out of' : 'Comes out of'}</FieldLabel>}
         {livePockets(d).length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {all.filter(x => x.id === p || !d.pockets.find(y => y.id === x.id)?.off).map(x => <PickChip key={x.id} st={x} on={x.id === p} hue={x.hue} onClick={() => setP(x.id)} />)}
@@ -463,17 +477,6 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
         {!split && <FriendSplitBox on={fsOn} onToggle={setFsOn} people={people} setPeople={setPeople} equal={fsEqual} setEqual={setFsEqual} mine={fs.mine} owed={fs.owed} price={roundAmt(v)} />}
         {payA && cbPct > 0 && <CashbackBox card={payA} ask={!cbAll} on={cbOn} onChange={setCbAsk} price={v} cb={cb} />}
         {d.accounts.find(x => x.id === a)?.notMine && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>This card or account isn't yours: the expense is saved on it, but it isn't counted as your spending or taken from your pockets.</span>}
-        <FieldLabel>Tags</FieldLabel>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-          {d.tags.map(t => {
-            const on = tagSel.includes(t);
-            return <button key={t} onClick={() => setTagSel(s => (s.includes(t) ? s.filter(y => y !== t) : [...s, t]))} style={{ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: on ? ink(tagHue(t)) : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT, fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', transition: 'background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease' }}>#{t}</button>;
-          })}
-          <div style={{ display: 'flex', alignItems: 'center', height: 34, borderRadius: 999, background: 'var(--surface)', border: '2px dashed var(--color-neutral-300)', padding: '0 4px 0 12px' }}>
-            <input placeholder="New tag" value={newTag} onChange={e => setNewTag(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }} style={{ width: 92, border: 0, background: 'transparent', fontSize: 17, fontWeight: 600, color: TEXT, padding: 0, outline: 'none' }} />
-            <button onClick={addTag} aria-label="Add tag" style={{ width: 24, height: 24, borderRadius: 999, border: 0, background: 'var(--color-accent-100)', color: 'var(--color-accent-700)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}><I.Plus size={13} sw={3} /></button>
-          </div>
-        </div>
         <div style={{ margin: '14px 4px 0', fontSize: 13, color: previewColor }}>{preview}</div>
         <PrimaryBtn onClick={save} disabled={cant} fs={17} haptic>Save expense</PrimaryBtn>
       </div>

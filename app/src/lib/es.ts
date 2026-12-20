@@ -1584,6 +1584,7 @@ How you're paid|Cómo te pagan
 In Shortcuts → Automation → +, choose Transaction and your cards, turn Automation on, then add these two actions:|En Atajos → Automatización → +, elige Transacción y tus tarjetas, activa Automatización y agrega estas dos acciones:
 It arrives in|Llega a
 Let's set up your money in 2 minutes: your bank, your income and your pockets. You can skip a question and change anything later.|Organicemos tu plata en 2 minutos: tu banco, tu ingreso y tus bolsillos. Puedes saltar una pregunta y cambiar todo después.
+For an occasion, like a night out or a trip. The money still counts once, in its category.|Para una ocasión, como una salida o un viaje. La plata se cuenta una sola vez, en su categoría.
 Tap the days you spend from this pocket.|Toca los días en que gastas de este bolsillo.
 Optional. Tap the days you spend from this pocket, or leave it for every day.|Opcional. Toca los días en que gastas de este bolsillo, o déjalo para todos los días.
 Let's start|Empecemos
