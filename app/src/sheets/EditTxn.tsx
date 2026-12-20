@@ -83,9 +83,11 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
   // Cashback: the card's % on the price (an expense marked before keeps its amount while the price and card stay the same).
   const payA = d.accounts.find(a => a.id === acct), cbPct = cashbackPct(payA);
   const cb = !e || !cbOn ? 0 : e.cb && acct === e.a && roundAmt(v) === roundAmt(e.amt + e.cb) ? e.cb : cashbackOn(v, cbPct);
-  // Like adding one: a category is what's inside a folder, not the folder alone (none at all is fine).
-  const halfCat = !!e && !!cat && !sub;
-  const cant = !(v > 0) || !date || !d.accounts.some(a => a.id === acct) || halfCat;
+  // Like adding one: a folder chosen with nothing inside it goes to Uncategorized. An old expense left in a folder alone
+  // stays as it was while you don't touch its category.
+  const orig = e ? catOf(e) : ['', ''];
+  const halfCat = !!e && !!cat && !sub && !(cat === orig[0] && !orig[1]);
+  const cant = !(v > 0) || !date || !d.accounts.some(a => a.id === acct);
   const tagHue = (x: string) => HUES[Math.max(0, d.tags.indexOf(x)) % HUES.length];
 
   const save = () => {
@@ -98,7 +100,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
         // An Apple Pay purchase renamed by hand: remember the name for that store's next purchases.
         // The store's earlier purchases that still have the automatic name get the new name too.
         const settings = learnStoreName(x, e, note);
-        const edited = x.expenses.map(y => (y.id === e.id ? { ...y, amt: val - cb, cb: cb || undefined, note: note.trim() || y.note, date, a: acct, p: pocket, cat: cat || UNCAT, sub, tags, orig: val === roundAmt(y.amt + (y.cb || 0)) ? y.orig : undefined } : y));
+        const edited = x.expenses.map(y => (y.id === e.id ? { ...y, amt: val - cb, cb: cb || undefined, note: note.trim() || y.note, date, a: acct, p: pocket, cat: halfCat ? UNCAT : cat || UNCAT, sub, tags, orig: val === roundAmt(y.amt + (y.cb || 0)) ? y.orig : undefined } : y));
         const before = e.store ? x.settings.quickAdd?.names?.[storeKey(e.store)] : undefined;
         return { accounts, expenses: settings ? renameStorePurchases(edited, e, note, before) : edited, ...(settings ? { settings } : {}) };
       });
@@ -130,7 +132,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
         {e && <>
           <FieldLabel>Category</FieldLabel>
           <CategoryPicker needSub value={[cat, sub]} onChange={setCat} />
-          {halfCat && <span style={{ margin: '6px 4px 0', fontSize: 13, fontWeight: 600, color: 'var(--color-accent-700)' }}>{`Choose what it was inside ${tr(cat)}.`}</span>}
+          {halfCat && <span style={{ margin: '6px 4px 0', fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`Choose what it was inside ${tr(cat)}, or it goes to Uncategorized.`}</span>}
           {expenseDebts(d, e.id).length > 0 && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`Split with ${expenseDebts(d, e.id).map(x => x.name).join(', ')}: the amount here is your part. What they owe you is in Debts. Deleting this expense deletes those debts too.`}</span>}
           {e.split && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Part of a purchase split across {d.expenses.filter(x => x.split === e.split).length} categories. Changes here only affect this part.</span>}
           {e.split && <button onClick={() => openSheet({ name: 'splitBuy', id: e.split! })} style={{ alignSelf: 'flex-start', margin: '6px 4px 0', padding: 0, border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>See the whole purchase</button>}
