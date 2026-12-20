@@ -6,6 +6,8 @@ import { acctTxns, catOf, ctxOf, daysOf, isSpan, spanOf, monthStats, pocketStats
 import { cdtView, cdtsOf } from './cdt';
 import { holdings } from './invest';
 import { groupValue } from './networth';
+import { fundsWorthAt } from './funds';
+import { mortgageTotals } from './mortgage';
 
 /* ---------------- Income categories ---------------- */
 export const INCOME_CATS = ['Salary', 'Freelance', 'Business', 'Investments', 'Interest', 'Gift', 'Refund', 'Other income'];
@@ -111,7 +113,8 @@ export const cdtWorthAt = (d: Data, date: string) => cdtsOf(d).filter(c => c.sta
 export const stocksAt = (d: Data, date: string) => holdings({ ...d, investments: { ...d.investments, trades: d.investments.trades.filter(t => t.date <= date) } }).reduce((a, h) => a + h.valueLocal, 0);
 /** Net worth on a date, with the same rules as the Accounts tab: investments unless excluded, and counted groups at today's value. */
 export const netWorthAt = (d: Data, date: string) => d.accounts.filter(a => !a.notMine).reduce((a, x) => a + worthAt(d, x.id, date), 0)
-  + (d.settings.excludeInvestments ? 0 : cdtWorthAt(d, date) + stocksAt(d, date))
+  + (d.settings.excludeInvestments ? 0 : cdtWorthAt(d, date) + stocksAt(d, date) + fundsWorthAt(d, date))
+  + (() => { const h = mortgageTotals(d, date); return h.homes - h.owed; })()
   + (d.groups ?? []).filter(g => g.inNetWorth).reduce((a, g) => a + groupValue(g), 0)
   + debtsWorthAt(d, date);
 export const netWorthSeries = (d: Data, months: string[], c: Ctx) => months.map(m => netWorthAt(d, monthEnd(m, c)));

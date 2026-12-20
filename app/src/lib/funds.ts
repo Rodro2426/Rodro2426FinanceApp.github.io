@@ -68,6 +68,9 @@ const addDaysIso = (iso: string, n: number) => { const [y, m, d] = iso.split('-'
 
 /** Value in your own currency (a dollar fund is converted at the app's dollar rate). */
 export const localValue = (d: Data, f: Fund, v: number) => (f.currency === 'USD' ? convert(d.investments, v, 'USD', d.settings.currency) : v);
+/** What the open funds were worth at the end of `date` (a fund closed by then counts 0; moves after `date` are ignored). */
+export const fundsWorthAt = (d: Data, date: string) => fundsOf(d).filter(f => f.start <= date || f.moves.some(m => m.date <= date))
+  .reduce((a, f) => a + localValue(d, f, fundView({ ...f, closed: f.closed && f.closed <= date ? f.closed : undefined }, date).value), 0);
 export const fundsTotal = (d: Data) => fundsOf(d).filter(f => !f.closed).reduce((a, f) => a + localValue(d, f, fundView(f).value), 0);
 
 /* ---------------- Changes ---------------- */
