@@ -6,7 +6,7 @@ import { catOf, initialOf } from '../lib/derive';
 import { catLabel, findCat, searchCats } from '../lib/folders';
 import { addCat } from '../lib/categories';
 import { tr } from '../lib/i18n';
-import { TEXT, ink, mid, tint } from '../lib/constants';
+import { TEXT, ink, isCustomColor, mid, tint } from '../lib/constants';
 import * as I from './icons';
 import { INCOME_CATS } from '../lib/reports';
 
@@ -153,10 +153,12 @@ function Hit({ text, q }: { text: string; q: string }) {
 /** A small folder drawn in a category's color, with its first letter (or nothing, `plain`, on a dark chip). */
 export function FolderIcon({ hue, letter, size = 36, plain }: { hue: number; letter?: string; size?: number; plain?: boolean }) {
   const w = size, h = Math.round(size * 0.8);
+  // A picked custom color stays as it is; the palette colors take the folder shade (deeper in dark mode).
+  const custom = isCustomColor(hue), body = custom ? mid(hue) : `oklch(var(--folder-l) var(--folder-c) ${hue})`, letterInk = custom ? '#fff' : `oklch(var(--folder-ink-l) var(--folder-ink-c) ${hue})`;
   return (
     <span aria-hidden="true" style={{ position: 'relative', width: w, height: h, flex: 'none', display: 'inline-block' }}>
-      <span style={{ position: 'absolute', left: 0, top: 0, width: w * 0.45, height: h * 0.3, borderRadius: `${h * 0.12}px ${h * 0.12}px 0 0`, background: plain ? 'currentColor' : mid(hue), opacity: 0.6 }} />
-      <span style={{ position: 'absolute', left: 0, right: 0, top: h * 0.18, bottom: 0, borderRadius: `${h * 0.1}px ${h * 0.2}px ${h * 0.2}px ${h * 0.2}px`, background: plain ? 'currentColor' : mid(hue), display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: h * 0.48, fontWeight: 800, lineHeight: 1 }}>{letter}</span>
+      <span style={{ position: 'absolute', left: 0, top: 0, width: w * 0.45, height: h * 0.3, borderRadius: `${h * 0.12}px ${h * 0.12}px 0 0`, background: plain ? 'currentColor' : body, opacity: 0.6 }} />
+      <span style={{ position: 'absolute', left: 0, right: 0, top: h * 0.18, bottom: 0, borderRadius: `${h * 0.1}px ${h * 0.2}px ${h * 0.2}px ${h * 0.2}px`, background: plain ? 'currentColor' : body, display: 'flex', alignItems: 'center', justifyContent: 'center', color: letterInk, fontSize: h * 0.48, fontWeight: 800, lineHeight: 1 }}>{letter}</span>
     </span>
   );
 }
