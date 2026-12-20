@@ -3029,9 +3029,29 @@ Over plan|Pasado del plan
 The year, if the rest goes by plan|El año, si lo que falta va según el plan
 Income for the year, if the rest goes by plan|Ingresos del año, si lo que falta va según el plan
 Spending or income|Gastos o ingresos
+Edit tag|Editar etiqueta
+Name, like night out|Nombre, como salida
+Delete tag|Eliminar etiqueta
+Join|Unir
+1 tag|1 etiqueta
+Categories and tags|Categorías y etiquetas
+Open your categories or your tags|Abre tus categorías o tus etiquetas
+Renaming changes it on every expense, not only the ones you see here.|Al cambiar el nombre cambia en todos los gastos, no solo en los que ves aquí.
+The expenses stay; they just lose this tag. Or move them to another tag:|Los gastos se quedan; solo pierden esta etiqueta. O pásalos a otra etiqueta:
+No tags yet. Create one here, or add one when you save an expense.|Aún no tienes etiquetas. Crea una aquí, o agrégala cuando guardes un gasto.
+Each expense counts once in its category. Tags show it again by occasion, so an expense with two tags is in both.|Cada gasto se cuenta una vez en su categoría. Las etiquetas lo muestran otra vez por ocasión, así que un gasto con dos etiquetas aparece en las dos.
 `;
 
 export const ES_PATTERNS = `
+Tagged in {0}|Con etiqueta en {0}
+{0} tags|{0} etiquetas
+Remove #{0}|Quitar #{0}
+#{0} created|#{0} creada
+No expenses with this tag in {0}.|No hay gastos con esta etiqueta en {0}.
+#{0} taken off 1 expense|#{0} quitada de 1 gasto
+#{0} taken off {1} expenses|#{0} quitada de {1} gastos
+#{0} already exists. Joining moves the #{1} expenses into it.|#{0} ya existe. Al unirlas, los gastos de #{1} pasan a esa etiqueta.
+#{0} deleted · its expenses moved to #{1}|#{0} eliminada · sus gastos pasaron a #{1}
 Choose what it was inside {0}.|Elige qué fue dentro de {0}.
 What goes in {0}?|¿Qué va en {0}?
 Add in {0}|Agregar en {0}

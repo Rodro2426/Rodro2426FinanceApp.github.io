@@ -30,7 +30,7 @@ export function TopBar({ tabs }: { tabs: [Tab, string, (p: { size?: number; sw?:
   const onPage = (p: string) => ui.page === p || (p === 'reports' && !!ui.page?.startsWith('report:'));
   const [more, setMore] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
-  const moreOn = ['investments', 'categories', 'reports'].some(onPage);
+  const moreOn = ['investments', 'categories', 'tags'].some(onPage);
 
   // The "More" menu closes on a click outside or Escape; Cmd/Ctrl+K opens search from anywhere.
   useEffect(() => {
@@ -72,7 +72,7 @@ export function TopBar({ tabs }: { tabs: [Tab, string, (p: { size?: number; sw?:
             {more && <div role="menu" className="top-more">
               {moreItem('investments', 'Investments', <I.TrendUp size={18} />)}
               {moreItem('categories', 'Categories', <I.Target size={18} />)}
-              {moreItem('reports', 'Reports', <I.Chart size={18} />)}
+              {moreItem('tags', 'Tags', <I.Tag size={18} />)}
             </div>}
           </div>
         </nav>

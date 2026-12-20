@@ -47,6 +47,7 @@ import GuidedTour from './screens/GuidedTour';
 import Investments from './screens/Investments';
 import ReportPage, { ReportsIndex } from './screens/Reports';
 import CategoriesPage from './screens/Categories';
+import TagsPage from './screens/Tags';
 import CheckupPage from './screens/Checkup';
 import { StreakShare, StreakStamp, TrophiesPage, startStreakWatch } from './ui/Streak';
 import SocialPage, { FriendAddSheet, PersonPage, TripPage, WhatHappenedSheet } from './screens/Social';
@@ -416,6 +417,7 @@ export default function App() {
       {ui.page === 'investments' && <Investments />}
       {ui.page === 'reports' && <ReportsIndex />}
       {ui.page === 'categories' && <CategoriesPage />}
+      {ui.page === 'tags' && <TagsPage />}
       {ui.page === 'checkup' && <CheckupPage />}
       {ui.page === 'fixed' && <FixedPage />}
       {ui.page === 'autofill' && <AutofillPage />}

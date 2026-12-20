@@ -13,7 +13,8 @@ import type { Ctx } from '../lib/dates';
 import { Bar } from '../ui/bits';
 import { Columns, Donut, VIZ, compactNum, niceTicks, useWidth } from '../ui/charts';
 import * as I from '../ui/icons';
-import { REPORTS, ReportIcon } from './Reports';
+import { ReportIcon } from './Reports';
+import { TagIcon, openTag } from './Tags';
 import { DaySummary } from '../ui/DaySummary';
 import { useDesk } from '../ui/Desk';
 import { comingUp, leftForYear, planVsReal, yearMonths, yearTable, type Group } from '../lib/yearPlan';
@@ -58,7 +59,7 @@ export default function Insights({ only }: { only?: string }) {
     const es = monthExp.filter(e => (e.tags || []).includes(t));
     return { t, n: es.length, sum: es.reduce((a, e) => a + e.amt, 0) };
   }).filter(x => x.n > 0).sort((a, b) => b.sum - a.sum);
-  const maxTag = Math.max(1, ...tagTotals.map(x => x.sum));
+  const maxTag = Math.max(1, ...tagTotals.map(x => x.sum)), topTag = tagTotals[0];
 
   const [allTags, setAllTags] = useState(false);
   const seeAll = { alignSelf: 'flex-start' as const, padding: '10px 0 4px', border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 15, fontWeight: 700, cursor: 'pointer' };
@@ -76,10 +77,10 @@ export default function Insights({ only }: { only?: string }) {
   );
 
   const blocks: Block[] = [
-    { id: 'hubs', name: 'Categories and reports', desc: 'Open the categories hub or the charts', node: (
+    { id: 'hubs', name: 'Categories and tags', desc: 'Open your categories or your tags', node: (
       <div className="hubs" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 12 }}>
         {hubCard('Categories', topCat ? `Top: ${topCat[0]}` : plural(d.cats.length, 'category', 'categories'), <ReportIcon icon="pie" tone="#e5484d" />, () => setUI({ page: 'categories' }))}
-        {hubCard('Reports', `${REPORTS.length} charts`, <ReportIcon icon="bars" tone="#30a46c" />, () => setUI({ page: 'reports' }))}
+        {hubCard('Tags', topTag ? `Top: #${topTag.t}` : plural(d.tags.length, 'tag'), <TagIcon size={34} />, () => setUI({ page: 'tags' }))}
       </div>
     ) },
     ...(best && goal0 ? [{ id: 'tip', name: 'Savings tip', desc: 'Move leftovers to a goal', node: (
@@ -104,12 +105,12 @@ export default function Insights({ only }: { only?: string }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>Spending by tag</span>
           <span style={{ display: 'flex', gap: 14 }}>
-            {d.tags.length > 0 && <span onClick={() => openSheet({ name: 'tags' })} style={{ fontSize: 13, color: 'var(--brand)', fontWeight: 600, cursor: 'pointer' }}>Edit tags</span>}
+            {d.tags.length > 0 && <span onClick={() => setUI({ page: 'tags' })} style={{ fontSize: 13, color: 'var(--brand)', fontWeight: 600, cursor: 'pointer' }}>All tags</span>}
             <span onClick={() => openSheet({ name: 'search' })} style={{ fontSize: 13, color: 'var(--brand)', fontWeight: 600, cursor: 'pointer' }}>Search</span>
           </span>
         </div>
         {tagTotals.slice(0, allTags ? tagTotals.length : 3).map(x => (
-          <div key={x.t} onClick={() => openSheet({ name: 'search', tag: x.t })} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 0', cursor: 'pointer' }}>
+          <div key={x.t} onClick={() => openTag(x.t)} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 0', cursor: 'pointer' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15 }}>
               <span style={{ fontWeight: 700, color: ink(tagHue(x.t)), background: tint(tagHue(x.t)), padding: '4px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>#{x.t}</span>
               <span style={{ flex: 1, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{plural(x.n, 'expense')}</span>
