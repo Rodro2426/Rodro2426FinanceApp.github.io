@@ -11,7 +11,7 @@ import { UNCAT } from '../lib/folders';
 import { FolderIcon, catHue } from '../ui/CategoryPicker';
 import { inRange, monthKey, relDay, monthName, prevMonthKey, shortDate } from '../lib/dates';
 import { addCat, deleteSub, expenseCatClash, incomeCatClash, moveExpenses, moveIncomes, renameExpenseCat, renameIncomeCat, renameSub, subClash } from '../lib/categories';
-import { allIncomeCats, incCatOf, incomeCatList } from '../lib/reports';
+import { allIncomeCats, incCatOf, incomeCatList, realIncomes } from '../lib/reports';
 import { Bar, ExpRow, Segmented, expView, textInput } from '../ui/bits';
 import * as I from '../ui/icons';
 import { ReportIcon, SubPage } from './Reports';
@@ -116,7 +116,7 @@ function IncomeCategories() {
   const [confirm, setConfirm] = useState<string | null>(null);
   const [name, setName] = useState('');
   const list = incomeCatList(d);
-  const got = (k: string) => d.incomes.filter(t => monthKey(t.date) === c.month && incCatOf(d, t) === k).reduce((a, t) => a + t.amt, 0);
+  const got = (k: string) => realIncomes(d).filter(t => monthKey(t.date) === c.month && incCatOf(d, t) === k).reduce((a, t) => a + t.amt, 0);
   const acct = (id: string) => d.accounts.find(a => a.id === id)?.name ?? '';
   const add = () => {
     const n = name.trim();
@@ -391,7 +391,7 @@ export function CategoryTable({ kind = 'expense' }: { kind?: 'expense' | 'income
   const inPeriod = (date: string) => period === 'week' ? inRange(date, c.weekStart, c.weekEnd)
     : period === 'month' ? monthKey(date) === c.month : period === 'last' ? monthKey(date) === prevMonthKey(c.month) : true;
   const exps = inc ? [] : myExpenses(d).filter(e => inPeriod(e.date));
-  const incs = inc ? d.incomes.filter(t => inPeriod(t.date)) : [];
+  const incs = inc ? realIncomes(d).filter(t => inPeriod(t.date)) : [];
   // One shape for both: amount, category and subcategory (incomes have no subcategories).
   const items = inc ? incs.map(t => ({ amt: t.amt, k: incCatOf(d, t), sub: '' })) : exps.map(e => ({ amt: e.amt, k: catOf(e)[0], sub: catOf(e)[1] || '—' }));
   const total = items.reduce((a, e) => a + e.amt, 0);

@@ -7,6 +7,9 @@ import { cdtView, cdtsOf } from './cdt';
 import { holdings } from './invest';
 import { groupValue } from './networth';
 import { fundsWorthAt } from './funds';
+import { isAdjustment } from './plan';
+/** Money that really came in: a balance adjustment only fixes an account's number, so totals leave it out. */
+export const realIncomes = (d: Data) => d.incomes.filter(t => !isAdjustment(t));
 import { mortgageTotals } from './mortgage';
 
 /* ---------------- Income categories ---------------- */
@@ -63,7 +66,7 @@ export function expenseCats(d: Data, c: Ctx, p: Period): CatTotal[] {
 }
 export function incomeCats(d: Data, c: Ctx, p: Period): CatTotal[] {
   const m = new Map<string, CatTotal>();
-  d.incomes.filter(t => inPeriod(p, t.date, c)).forEach(t => { const k = incCatOf(d, t); const x = m.get(k) ?? { name: k, sum: 0, n: 0 }; x.sum += t.amt; x.n++; m.set(k, x); });
+  realIncomes(d).filter(t => inPeriod(p, t.date, c)).forEach(t => { const k = incCatOf(d, t); const x = m.get(k) ?? { name: k, sum: 0, n: 0 }; x.sum += t.amt; x.n++; m.set(k, x); });
   return sortTotals(m);
 }
 export const allExpenseCats = (d: Data) => [...new Set([...d.cats.map(k => k.name), ...d.expenses.map(e => catOf(e)[0])])];
@@ -88,7 +91,7 @@ export function pieSlices(d: Data, rows: CatTotal[], kind: 'expense' | 'income',
 export function catOverTime(d: Data, months: string[], kind: 'expense' | 'income', cat: string | null): number[] {
   return months.map(m => kind === 'expense'
     ? myExpenses(d).filter(e => monthKey(e.date) === m && (!cat || catOf(e)[0] === cat)).reduce((a, e) => a + e.amt, 0)
-    : d.incomes.filter(t => monthKey(t.date) === m && (!cat || incCatOf(d, t) === cat)).reduce((a, t) => a + t.amt, 0));
+    : realIncomes(d).filter(t => monthKey(t.date) === m && (!cat || incCatOf(d, t) === cat)).reduce((a, t) => a + t.amt, 0));
 }
 /** Category × month table, categories with any money in the range, biggest first. */
 export function breakdown(d: Data, months: string[], kind: 'expense' | 'income') {
@@ -120,10 +123,10 @@ export const netWorthAt = (d: Data, date: string) => d.accounts.filter(a => !a.n
 export const netWorthSeries = (d: Data, months: string[], c: Ctx) => months.map(m => netWorthAt(d, monthEnd(m, c)));
 export const balanceSeries = (d: Data, acctId: string, months: string[], c: Ctx) => months.map(m => worthAt(d, acctId, monthEnd(m, c)));
 
-/** Money in and out each month. Card payments, CDT moves and pocket transfers aren't income or spending. */
+/** Money in and out each month. Card payments, CDT moves, pocket transfers and balance adjustments that add money aren't income or spending. */
 export function cashflow(d: Data, months: string[]) {
   return months.map(m => {
-    const income = d.incomes.filter(t => monthKey(t.date) === m).reduce((a, t) => a + t.amt, 0);
+    const income = realIncomes(d).filter(t => monthKey(t.date) === m).reduce((a, t) => a + t.amt, 0);
     const expenses = myExpenses(d).filter(e => monthKey(e.date) === m).reduce((a, e) => a + e.amt, 0);
     return { month: m, income, expenses, net: income - expenses };
   });

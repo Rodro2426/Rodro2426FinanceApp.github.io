@@ -5,7 +5,7 @@ import { emptyData, sampleData } from './seed';
 import { ctxAt, todayISO } from './dates';
 import { addFund, fundsOf } from './funds';
 import { netWorth } from './networth';
-import { cashflow, netWorthAt, incomeCats } from './reports';
+import { cashflow, catOverTime, netWorthAt, incomeCats } from './reports';
 import { adjustBalance } from './adjust';
 import { monthSummary } from './plan';
 import { applyOccurrence, undoOccurrence } from './schedule';
@@ -41,12 +41,20 @@ describe('net worth over time agrees with net worth today', () => {
 });
 
 describe('balance adjustments in the reports', () => {
-  it('Budget leaves a plain adjustment out of extra income; the reports still show it as money in (same as the account)', () => {
+  it('an adjustment that adds money is not income anywhere: not in Budget, not in Insights or Reports', () => {
     const d = world(), c = ctxAt(TODAY);
     const adj = apply(d, adjustBalance(d, c, 'bank', 5_100_000));
     expect(monthSummary(adj, c).extra).toBe(0);
-    expect(cashflow(adj, ['2026-11'])[0].income).toBe(100_000);
-    expect(incomeCats(adj, c, 'month').find(x => x.name === 'Other income')?.sum).toBe(100_000);
+    expect(cashflow(adj, ['2026-11'])[0].income).toBe(cashflow(d, ['2026-11'])[0].income);
+    expect(incomeCats(adj, c, 'month').find(x => x.name === 'Other income')).toBeUndefined();
+    expect(catOverTime(adj, ['2026-11'], 'income', null)[0]).toBe(catOverTime(d, ['2026-11'], 'income', null)[0]);
+    // the account itself still holds the money
+    expect(adj.accounts.find(a => a.id === 'bank')!.bal).toBe(5_100_000);
+  });
+  it("income you didn't log, from the check-up, is real income in the reports", () => {
+    const d = world(), c = ctxAt(TODAY);
+    const got = apply(d, adjustBalance(d, c, 'bank', 5_100_000, { income: true, note: "Income I didn't log" }));
+    expect(cashflow(got, ['2026-11'])[0].income - cashflow(d, ['2026-11'])[0].income).toBe(100_000);
   });
 });
 
