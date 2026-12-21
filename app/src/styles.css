@@ -743,3 +743,11 @@ body:has(.guided) .banner { display: none !important; }
   --tint-l: 0.36; --tint-c: 0.07; --ink-l: 0.92; --ink-c: 0.07; --mid-l: 0.5;
   --paper: #d4d1c8; --paper-ink: #1c1b19; --paper-fold: #a8a59c; --fold-gloss: 0.06;
 }
+
+/* Subcategory cards on an opened folder (SubCard in screens/Categories.tsx): white ruled cards in light mode, dark ones in dark mode. */
+.sub-cards { --sc-paper: #ffffff; --sc-rule: rgba(47,79,224,0.07); --sc-track: #efeee9; --sc-text: #0b0b0b; --sc-sub: #52514e; --sc-mute: #a3a29a; }
+.sub-cards .sc-tab { background: var(--tab-l); }
+.sub-cards .sc-tab.off { background: #c3c2b7; }
+:root[data-theme="dark"] .sub-cards { --sc-paper: var(--surface); --sc-rule: rgba(255,255,255,0.045); --sc-track: rgba(255,255,255,0.09); --sc-text: var(--color-text); --sc-sub: var(--color-neutral-700); --sc-mute: var(--color-neutral-500); }
+:root[data-theme="dark"] .sub-cards .sc-tab { background: var(--tab-d); }
+:root[data-theme="dark"] .sub-cards .sc-tab.off { background: rgba(255,255,255,0.14); }

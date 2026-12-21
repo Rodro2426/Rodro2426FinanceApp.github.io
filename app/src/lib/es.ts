@@ -3043,6 +3043,7 @@ Each expense counts once in its category. Tags show it again by occasion, so an 
 `;
 
 export const ES_PATTERNS = `
+last: {0}, {1}|último: {0}, {1}
 Tagged in {0}|Con etiqueta en {0}
 {0} tags|{0} etiquetas
 Remove #{0}|Quitar #{0}

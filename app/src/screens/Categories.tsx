@@ -1,6 +1,6 @@
 // Categories hub: spending by category, and your categories: create, rename (or merge), delete, and move
 // transactions between them.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { getLang, tr } from '../lib/i18n';
 import { SwipeRow } from '../ui/SwipeRow';
 import { useApp, openSheet, setData, setUI, flash } from '../lib/store';
@@ -271,9 +271,10 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
   const k = d.cats.find(x => x.name === name), unc = name === UNCAT, h = catHue(name);
   const mine = exps.filter(e => catOf(e)[0] === name);
   const sum = mine.reduce((a, e) => a + e.amt, 0);
-  const bySub = new Map<string, { sum: number; n: number }>();
+  const bySub = new Map<string, { sum: number; n: number; last?: Expense }>();
   (k?.subs ?? []).forEach(s => bySub.set(s, { sum: 0, n: 0 }));
-  mine.forEach(e => { const s = catOf(e)[1], x = bySub.get(s) ?? { sum: 0, n: 0 }; x.sum += e.amt; x.n++; bySub.set(s, x); });
+  mine.forEach(e => { const s = catOf(e)[1], x = bySub.get(s) ?? { sum: 0, n: 0 }; x.sum += e.amt; x.n++; if (!x.last || byDateDesc(e, x.last) < 0) x.last = e; bySub.set(s, x); });
+  const today = ctxOf(d).today;
   const subRows = [...bySub].filter(([s]) => s).sort((a, b) => b[1].sum - a[1].sum);
   const rename = (to: string) => {
     const into = expenseCatClash(d, name, to), target = into ?? to.trim();
@@ -359,7 +360,11 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
 
       {!unc && <>
         {head('Inside', <button onClick={() => setEditSubs(!editSubs)} style={{ border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 0 }}>{editSubs ? 'Done' : 'Edit'}</button>)}
-        <div style={{ background: 'var(--surface)', borderRadius: 22, padding: '2px 16px' }}>
+        {!editSubs && <div className="folder-hero sub-cards" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {subRows.map(([s, x]) => <SubCard key={s} name={s} sum={x.sum} n={x.n} pct={sum ? Math.round(x.sum / sum * 100) : 0} last={x.last && `last: ${x.last.note || catName(x.last)}, ${relDay(x.last.date, today).replace(/^Today$/, 'today')}`} hue={h} onOpen={() => setSub(s)} />)}
+          {subRows.length === 0 && <span style={{ display: 'block', padding: '12px 4px', fontSize: 13, color: 'var(--color-neutral-700)' }}>Nothing inside yet. Tap Edit to add subcategories.</span>}
+        </div>}
+        {editSubs && <div style={{ background: 'var(--surface)', borderRadius: 22, padding: '2px 16px' }}>
           {subRows.map(([s, x], i) => (
             <div key={s || '_'} style={{ borderTop: i ? `1px solid ${LINE}` : 0 }}>
               {editSubs && s ? (
@@ -381,12 +386,11 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
               )}
             </div>
           ))}
-          {subRows.length === 0 && !editSubs && <span style={{ display: 'block', padding: '12px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>Nothing inside yet. Tap Edit to add subcategories.</span>}
-          {editSubs && <div style={{ display: 'flex', gap: 6, padding: '10px 0', borderTop: subRows.length ? `1px solid ${LINE}` : 0 }}>
+          {<div style={{ display: 'flex', gap: 6, padding: '10px 0', borderTop: subRows.length ? `1px solid ${LINE}` : 0 }}>
             <input value={newSub} onChange={e => setNewSub(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addSub(); }} placeholder={`Add inside ${name}`} aria-label={`Add inside ${name}`} style={{ ...textInput, flex: 1, padding: '9px 14px', fontSize: 15, fontWeight: 600, background: 'var(--color-neutral-100)' }} />
             <button onClick={addSub} disabled={!newSub.trim()} style={{ ...small, height: 40, background: TEXT, color: 'var(--on-text)', opacity: newSub.trim() ? 1 : 0.4 }}>Add</button>
           </div>}
-        </div>
+        </div>}
       </>}
 
       <ExpenseList list={mine} folder={name} hue={h} unc={unc} when={when} head={head} />
@@ -459,6 +463,28 @@ function ExpenseList({ list: raw, folder, hue: h, unc, when, head }: { list: Exp
   </>;
 }
 
+
+/** One subcategory inside a folder, drawn as a file divider: a tab in the folder's color with its share, and a ruled
+ *  card with a folded corner holding the name, total, how many expenses and the latest one, and a bar. Colors: .sub-cards in styles.css. */
+function SubCard({ name, sum, n, pct, last, hue: h, onOpen }: { name: string; sum: number; n: number; pct: number; last?: string; hue: number; onOpen: () => void }) {
+  const off = !n;
+  return (
+    <button onClick={onOpen} aria-label={`${name}, ${fmt(sum)}`} style={{ display: 'flex', alignItems: 'stretch', padding: 0, border: 0, background: 'transparent', color: 'var(--sc-text)', textAlign: 'left', cursor: 'pointer', font: 'inherit', filter: 'drop-shadow(0 5px 10px rgba(0,0,0,0.08))' }}>
+      <span className={off ? 'sc-tab off' : 'sc-tab'} style={{ '--tab-l': ink(h), '--tab-d': mid(h), width: 40, flex: 'none', borderRadius: '14px 0 0 14px', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' } as CSSProperties}>
+        <span style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', fontSize: 14, fontWeight: 800 }}>{pct}%</span>
+      </span>
+      <span style={{ position: 'relative', flex: 1, minWidth: 0, borderRadius: '0 18px 18px 0', padding: '13px 16px 12px 14px', background: 'repeating-linear-gradient(180deg, transparent 0 23px, var(--sc-rule) 23px 24px) 0 36px, var(--sc-paper)', display: 'flex', flexDirection: 'column' }}>
+        <span aria-hidden="true" style={{ position: 'absolute', right: 0, top: 0, width: 18, height: 18, borderRadius: '0 18px 0 4px', background: `linear-gradient(225deg, var(--page) 50%, ${tint(h)} 50%)` }} />
+        <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
+          <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em', whiteSpace: 'nowrap', color: off ? 'var(--sc-mute)' : 'var(--sc-text)' }}>{fmt(sum)}</span>
+        </span>
+        <span style={{ fontSize: 12.5, color: 'var(--sc-sub)', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{off ? 'No expenses yet' : [plural(n, 'expense'), last].filter(Boolean).join(' · ')}</span>
+        {!off && <span style={{ display: 'block', marginTop: 10 }}><Bar h={6} pct={`${pct}%`} track="var(--sc-track)" fill={ink(h)} /></span>}
+      </span>
+    </button>
+  );
+}
 
 /** A small ring split in the colors of a purchase's parts. */
 function SplitRing({ parts }: { parts: { amt: number; hue: number }[] }) {
