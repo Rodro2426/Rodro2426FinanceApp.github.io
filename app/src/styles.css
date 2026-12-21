@@ -745,9 +745,14 @@ body:has(.guided) .banner { display: none !important; }
 }
 
 /* Subcategory cards on an opened folder (SubCard in screens/Categories.tsx): white ruled cards in light mode, dark ones in dark mode. */
-.sub-cards { --sc-paper: #ffffff; --sc-rule: rgba(47,79,224,0.07); --sc-track: #efeee9; --sc-text: #0b0b0b; --sc-sub: #52514e; --sc-mute: #a3a29a; }
+.sub-cards { --sc-paper: #ffffff; --sc-track: #efeee9; --sc-text: #0b0b0b; --sc-sub: #52514e; --sc-mute: #a3a29a; }
 .sub-cards .sc-tab { background: var(--tab-l); }
 .sub-cards .sc-tab.off { background: #c3c2b7; }
-:root[data-theme="dark"] .sub-cards { --sc-paper: var(--surface); --sc-rule: rgba(255,255,255,0.045); --sc-track: rgba(255,255,255,0.09); --sc-text: var(--color-text); --sc-sub: var(--color-neutral-700); --sc-mute: var(--color-neutral-500); }
+:root[data-theme="dark"] .sub-cards { --sc-paper: var(--surface); --sc-track: rgba(255,255,255,0.09); --sc-text: var(--color-text); --sc-sub: var(--color-neutral-700); --sc-mute: var(--color-neutral-500); }
 :root[data-theme="dark"] .sub-cards .sc-tab { background: var(--tab-d); }
 :root[data-theme="dark"] .sub-cards .sc-tab.off { background: rgba(255,255,255,0.14); }
+/* The coupon cut between a divider's tab and its card: a round notch top and bottom. */
+.sub-cards .sc-cut {
+  --cut: radial-gradient(circle 7px at 41px 0, #0000 6.5px, #000 7px), radial-gradient(circle 7px at 41px 100%, #0000 6.5px, #000 7px);
+  -webkit-mask: var(--cut); -webkit-mask-composite: source-in; mask: var(--cut); mask-composite: intersect;
+}

@@ -13,6 +13,7 @@ import { Bar, Segmented, textInput } from '../ui/bits';
 import { tr } from '../lib/i18n';
 import * as I from '../ui/icons';
 import { SubLayer, SubPage } from './Reports';
+import { SubCard } from './Categories';
 
 type Span = 'week' | 'month' | 'year';
 /** Opens on the whole year, like Categories. */
@@ -62,11 +63,11 @@ function AllTags() {
   const exps = myExpenses(d).filter(e => inSpan(e.date));
   const tagged = exps.filter(e => e.tags?.length);
   const when = { week: 'this week', month: monthName(c.month), year }[span];
-  const sums = new Map<string, { sum: number; n: number }>();
+  const sums = new Map<string, { sum: number; n: number; last?: Expense }>();
   d.tags.forEach(t => sums.set(t, { sum: 0, n: 0 }));
-  tagged.forEach(e => e.tags.forEach(t => { const x = sums.get(t) ?? { sum: 0, n: 0 }; x.sum += e.amt; x.n++; sums.set(t, x); }));
+  tagged.forEach(e => e.tags.forEach(t => { const x = sums.get(t) ?? { sum: 0, n: 0 }; x.sum += e.amt; x.n++; if (!x.last || byDateDesc(e, x.last) < 0) x.last = e; sums.set(t, x); }));
   const rows = [...sums].map(([t, x]) => ({ t, ...x })).sort((a, b) => b.sum - a.sum || a.t.localeCompare(b.t));
-  const total = tagged.reduce((a, e) => a + e.amt, 0), top = rows[0]?.sum || 1;
+  const total = tagged.reduce((a, e) => a + e.amt, 0);
   const hue = (t: string) => tagHueOf(d.tags, t);
   const spanPick = <Segmented items={[['week', 'Week'], ['month', monthName(c.month)], ['year', year]]} value={span} onPick={setSpan} mt={0} />;
   const addTag = () => {
@@ -86,21 +87,10 @@ function AllTags() {
         </div>}
         <span style={{ marginTop: 8, fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Each expense counts once in its category. Tags show it again by occasion, so an expense with two tags is in both.</span>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
-        {rows.map(r => {
-          const h = hue(r.t);
-          return (
-            <button key={r.t} onClick={() => setOpen(r.t)} aria-label={`#${r.t}, ${fmt(r.sum)}`} className="hv-n100"
-              style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: 14, borderRadius: 22, border: 0, background: 'var(--surface)', color: TEXT, textAlign: 'left', cursor: 'pointer', font: 'inherit', opacity: r.n > 0 ? 1 : 0.72, minWidth: 0 }}>
-              <span translate="no" style={{ maxWidth: '100%', padding: '5px 11px', borderRadius: 999, background: tint(h), color: ink(h), fontSize: 14, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>#{r.t}</span>
-              <span style={{ marginTop: 10, fontSize: 18, fontWeight: 800, letterSpacing: '-0.02em' }}>{fmt(r.sum)}</span>
-              <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{plural(r.n, 'expense')}</span>
-              <span style={{ alignSelf: 'stretch', marginTop: 8 }}><Bar h={5} pct={pctOf(r.sum, top)} track="var(--color-neutral-100)" fill={mid(h)} /></span>
-            </button>
-          );
-        })}
+      <div className="folder-hero sub-cards" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {rows.map(r => <SubCard key={r.t} name={`#${r.t}`} sum={r.sum} n={r.n} pct={total ? Math.round(r.sum / total * 100) : 0} last={r.last && `last: ${r.last.note || catName(r.last)}, ${relDay(r.last.date, c.today).replace(/^Today$/, 'today')}`} hue={hue(r.t)} onOpen={() => setOpen(r.t)} />)}
         {adding === null
-          ? <button onClick={() => setAdding('')} style={{ minHeight: 120, borderRadius: 22, border: '2px dashed var(--color-neutral-300)', background: 'transparent', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6 }}><I.Plus size={18} sw={2.5} />New tag</button>
+          ? <button onClick={() => setAdding('')} style={{ minHeight: 64, borderRadius: 22, border: '2px dashed var(--color-neutral-300)', background: 'transparent', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6 }}><I.Plus size={18} sw={2.5} />New tag</button>
           : <div style={{ borderRadius: 22, background: 'var(--surface)', padding: 12, display: 'flex', flexDirection: 'column', gap: 8, justifyContent: 'center' }}>
             <input autoFocus value={adding} onChange={e => setAdding(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addTag(); if (e.key === 'Escape') setAdding(null); }} placeholder="Name, like night out" aria-label="New tag" style={{ ...textInput, padding: '9px 12px', fontSize: 15, fontWeight: 600, background: 'var(--color-neutral-100)' }} />
             <button onClick={addTag} style={{ ...small, background: TEXT, color: 'var(--on-text)' }}>Add</button>

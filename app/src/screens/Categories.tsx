@@ -464,16 +464,18 @@ function ExpenseList({ list: raw, folder, hue: h, unc, when, head }: { list: Exp
 }
 
 
-/** One subcategory inside a folder, drawn as a file divider: a tab in the folder's color with its share, and a ruled
- *  card with a folded corner holding the name, total, how many expenses and the latest one, and a bar. Colors: .sub-cards in styles.css. */
-function SubCard({ name, sum, n, pct, last, hue: h, onOpen }: { name: string; sum: number; n: number; pct: number; last?: string; hue: number; onOpen: () => void }) {
+/** One subcategory inside a folder (or one tag), drawn as a file divider: a tab in its color with its share, cut from the
+ *  card like a coupon (a round notch top and bottom), and a card with a folded corner holding the name, total, how
+ *  many expenses and the latest one, and a bar. Colors: .sub-cards in styles.css. */
+export function SubCard({ name, sum, n, pct, last, hue: h, onOpen }: { name: string; sum: number; n: number; pct: number; last?: string; hue: number; onOpen: () => void }) {
   const off = !n;
   return (
-    <button onClick={onOpen} aria-label={`${name}, ${fmt(sum)}`} style={{ display: 'flex', alignItems: 'stretch', padding: 0, border: 0, background: 'transparent', color: 'var(--sc-text)', textAlign: 'left', cursor: 'pointer', font: 'inherit', filter: 'drop-shadow(0 5px 10px rgba(0,0,0,0.08))' }}>
+    <button onClick={onOpen} aria-label={`${name}, ${fmt(sum)}`} style={{ display: 'block', padding: 0, border: 0, background: 'transparent', color: 'var(--sc-text)', textAlign: 'left', cursor: 'pointer', font: 'inherit', filter: 'drop-shadow(0 5px 10px rgba(0,0,0,0.08))' }}>
+     <span className="sc-cut" style={{ display: 'flex', alignItems: 'stretch' }}>
       <span className={off ? 'sc-tab off' : 'sc-tab'} style={{ '--tab-l': ink(h), '--tab-d': mid(h), width: 40, flex: 'none', borderRadius: '14px 0 0 14px', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' } as CSSProperties}>
         <span style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', fontSize: 14, fontWeight: 800 }}>{pct}%</span>
       </span>
-      <span style={{ position: 'relative', flex: 1, minWidth: 0, borderRadius: '0 18px 18px 0', padding: '13px 16px 12px 14px', background: 'repeating-linear-gradient(180deg, transparent 0 23px, var(--sc-rule) 23px 24px) 0 36px, var(--sc-paper)', display: 'flex', flexDirection: 'column' }}>
+      <span style={{ position: 'relative', flex: 1, minWidth: 0, borderRadius: '0 18px 18px 0', padding: '13px 16px 12px 14px', background: 'var(--sc-paper)', display: 'flex', flexDirection: 'column' }}>
         <span aria-hidden="true" style={{ position: 'absolute', right: 0, top: 0, width: 18, height: 18, borderRadius: '0 18px 0 4px', background: `linear-gradient(225deg, var(--page) 50%, ${tint(h)} 50%)` }} />
         <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
           <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
@@ -482,6 +484,7 @@ function SubCard({ name, sum, n, pct, last, hue: h, onOpen }: { name: string; su
         <span style={{ fontSize: 12.5, color: 'var(--sc-sub)', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{off ? 'No expenses yet' : [plural(n, 'expense'), last].filter(Boolean).join(' · ')}</span>
         {!off && <span style={{ display: 'block', marginTop: 10 }}><Bar h={6} pct={`${pct}%`} track="var(--sc-track)" fill={ink(h)} /></span>}
       </span>
+     </span>
     </button>
   );
 }
