@@ -7,17 +7,17 @@ import { HUES, LINE, RED, TEXT, ink, mid, tint } from '../lib/constants';
 import { byDateDesc, catName, catOf, ctxOf, fmt, initialOf, pctOf, plural, myExpenses } from '../lib/derive';
 import type { Expense } from '../lib/types';
 import { catHue } from '../ui/CategoryPicker';
-import { inRange, monthKey, monthName, relDay } from '../lib/dates';
+import { monthKey, monthName, relDay } from '../lib/dates';
 import { cleanTag, deleteTag, renameTag } from '../lib/tags';
 import { Bar, Segmented, textInput } from '../ui/bits';
 import { tr } from '../lib/i18n';
 import * as I from '../ui/icons';
 import { SubLayer, SubPage } from './Reports';
-import { SubCard } from './Categories';
+import { ALL_TIME, SubCard, inWhen } from './Categories';
 
-type Span = 'week' | 'month' | 'year';
+type Span = 'month' | 'year' | 'all';
 /** Opens on the whole year, like Categories. */
-let lastSpan: Span = 'year';
+let lastSpan: Span = 'all';
 /** The tag that was open, so coming back from an expense returns to it. */
 let lastTag: string | null = null;
 /** Opens the Tags page on one tag. */
@@ -42,7 +42,7 @@ export function TagIcon({ size = 30, tone = '#8e4ec6' }: { size?: number; tone?:
 
 export default function TagsPage() {
   // Leaving Tags and coming back starts at all the tags, on the year.
-  useEffect(() => () => { lastTag = null; lastSpan = 'year'; }, []);
+  useEffect(() => () => { lastTag = null; lastSpan = 'all'; }, []);
   return (
     <SubPage title="Tags" icon={<TagIcon />} back={() => setUI({ page: null })} backLabel="Back to insights">
       <AllTags />
@@ -59,17 +59,17 @@ function AllTags() {
   const setOpen = (t: string | null) => { lastTag = t; setOpenState(t); window.scrollTo?.({ top: 0 }); };
   const [adding, setAdding] = useState<string | null>(null);
   const year = c.month.slice(0, 4);
-  const inSpan = (date: string) => span === 'week' ? inRange(date, c.weekStart, c.weekEnd) : span === 'month' ? monthKey(date) === c.month : date.startsWith(year);
+  const inSpan = (date: string) => span === 'all' || (span === 'month' ? monthKey(date) === c.month : date.startsWith(year));
   const exps = myExpenses(d).filter(e => inSpan(e.date));
   const tagged = exps.filter(e => e.tags?.length);
-  const when = { week: 'this week', month: monthName(c.month), year }[span];
+  const when = { month: monthName(c.month), year, all: ALL_TIME }[span];
   const sums = new Map<string, { sum: number; n: number; last?: Expense }>();
   d.tags.forEach(t => sums.set(t, { sum: 0, n: 0 }));
   tagged.forEach(e => e.tags.forEach(t => { const x = sums.get(t) ?? { sum: 0, n: 0 }; x.sum += e.amt; x.n++; if (!x.last || byDateDesc(e, x.last) < 0) x.last = e; sums.set(t, x); }));
   const rows = [...sums].map(([t, x]) => ({ t, ...x })).sort((a, b) => b.sum - a.sum || a.t.localeCompare(b.t));
   const total = tagged.reduce((a, e) => a + e.amt, 0);
   const hue = (t: string) => tagHueOf(d.tags, t);
-  const spanPick = <Segmented items={[['week', 'Week'], ['month', monthName(c.month)], ['year', year]]} value={span} onPick={setSpan} mt={0} />;
+  const spanPick = <Segmented items={[['month', 'Month'], ['year', 'Year'], ['all', 'All-time']]} value={span} onPick={setSpan} mt={0} />;
   const addTag = () => {
     const t = cleanTag(adding ?? '');
     if (t && !d.tags.includes(t)) { setData(x => ({ tags: [...x.tags, t] })); flash(`#${t} created`); }
@@ -79,7 +79,7 @@ function AllTags() {
     <>
       {spanPick}
       <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{`Tagged in ${when}`}</span>
+        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{inWhen('Tagged', when)}</span>
         <span style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em' }}>{fmt(total)}</span>
         <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{`${plural(rows.filter(r => r.n > 0).length, 'tag')} · ${plural(tagged.length, 'expense')}`}</span>
         {total > 0 && <div aria-hidden="true" style={{ display: 'flex', height: 10, borderRadius: 999, overflow: 'hidden', gap: 2, marginTop: 8 }}>
@@ -144,7 +144,7 @@ function TagPage({ tag, exps, when, onBack, onRenamed }: { tag: string; exps: Ex
           <span translate="no" style={{ flex: 1, minWidth: 0, fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', overflowWrap: 'anywhere' }}>#{tag}</span>
           <button onClick={() => { setEditing(!editing); setConfirm(false); setName(tag); }} aria-pressed={editing} aria-label="Edit tag" style={{ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: editing ? ink(h) : 'rgba(255,255,255,0.55)', color: editing ? tint(h) : ink(h), fontSize: 13, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>{editing ? 'Done' : <><I.Pencil size={13} />Edit</>}</button>
         </div>
-        <span style={{ marginTop: 8, fontSize: 13, fontWeight: 600, opacity: 0.85 }}>{`Spent in ${when}`}</span>
+        <span style={{ marginTop: 8, fontSize: 13, fontWeight: 600, opacity: 0.85 }}>{inWhen('Spent', when)}</span>
         <span style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-0.03em' }}>{fmt(sum)}</span>
         <span style={{ fontSize: 13, opacity: 0.85 }}>{`${plural(mine.length, 'expense')} · ${plural(catRows.length, 'category', 'categories')}`}</span>
       </div>
@@ -227,7 +227,7 @@ function TagExpenses({ list: raw, tag, when, head }: { list: Expense[]; tag: str
           </button>
         );
       })}
-      {list.length === 0 && <span style={{ display: 'block', padding: '14px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>{`No expenses with this tag in ${when}.`}</span>}
+      {list.length === 0 && <span style={{ display: 'block', padding: '14px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>{when === ALL_TIME ? 'No expenses with this tag.' : `No expenses with this tag in ${when}.`}</span>}
       {list.length > 60 && <button onClick={() => setAll(v => !v)} style={{ ...link, display: 'block', padding: '10px 0' }}>{all ? 'Show less' : `See all ${list.length}`}</button>}
     </div>
     {selecting && (

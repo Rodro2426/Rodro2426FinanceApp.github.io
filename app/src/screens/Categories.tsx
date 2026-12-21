@@ -23,7 +23,7 @@ export default function CategoriesPage() {
   const [kind, setKindState] = useState(lastKind);
   const setKind = (k: 'expense' | 'income') => { lastKind = k; setKindState(k); };
   // Leaving Categories and coming back starts at all the folders, on the year.
-  useEffect(() => () => { lastFolder = null; lastSpan = 'year'; }, []);
+  useEffect(() => () => { lastFolder = null; lastSpan = 'all'; }, []);
   return (
     <SubPage title="Categories" icon={<ReportIcon icon="pie" tone="#e5484d" size={30} />} back={() => setUI({ page: null })} backLabel="Back to insights">
       <Segmented items={[['expense', 'Expenses'], ['income', getLang() === 'es' ? 'Ingresos' : 'Income']]} value={kind} onPick={setKind} mt={0} />
@@ -180,9 +180,12 @@ function IncomeCategories() {
   );
 }
 
-type Span = 'week' | 'month' | 'year';
+type Span = 'month' | 'year' | 'all';
+export const ALL_TIME = 'all time';
+/** "Spent in May", or "Spent, all time" when the span has no end. */
+export const inWhen = (what: string, when: string) => when === ALL_TIME ? `${what}, all time` : `${what} in ${when}`;
 /** Opens on the whole year; a tap on the month or the week sticks while you move around inside Categories. */
-let lastSpan: Span = 'year';
+let lastSpan: Span = 'all';
 /** The folder you had open (while you stay in Categories). */
 let lastFolder: string | null = null;
 
@@ -199,9 +202,9 @@ function Folders() {
   const setOpen = (f: string | null) => { lastFolder = f; setOpenState(f); window.scrollTo?.({ top: 0 }); };
   const [adding, setAdding] = useState<string | null>(null);
   const year = c.month.slice(0, 4);
-  const inSpan = (date: string) => span === 'week' ? inRange(date, c.weekStart, c.weekEnd) : span === 'month' ? monthKey(date) === c.month : date.startsWith(year);
+  const inSpan = (date: string) => span === 'all' || (span === 'month' ? monthKey(date) === c.month : date.startsWith(year));
   const exps = myExpenses(d).filter(e => inSpan(e.date) && catOf(e)[1] !== 'Balance adjustment');
-  const when = { week: 'this week', month: monthName(c.month), year }[span];
+  const when = { month: monthName(c.month), year, all: ALL_TIME }[span];
   const sums = new Map<string, { sum: number; n: number }>();
   exps.forEach(e => { const f = catOf(e)[0], x = sums.get(f) ?? { sum: 0, n: 0 }; x.sum += e.amt; x.n++; sums.set(f, x); });
   const names = [...new Set([...d.cats.map(k => k.name), ...sums.keys()])];
@@ -209,7 +212,7 @@ function Folders() {
   const rows = names.map(f => ({ f, ...(sums.get(f) ?? { sum: 0, n: 0 }), subs: d.cats.find(k => k.name === f)?.subs.length ?? 0 }))
     .sort((a, b) => b.sum - a.sum || names.indexOf(a.f) - names.indexOf(b.f));
   const top = rows[0]?.sum || 1;
-  const spanPick = <Segmented items={[['week', 'Week'], ['month', monthName(c.month)], ['year', year]]} value={span} onPick={setSpan} mt={0} />;
+  const spanPick = <Segmented items={[['month', 'Month'], ['year', 'Year'], ['all', 'All-time']]} value={span} onPick={setSpan} mt={0} />;
   const addFolder = () => {
     const n = (adding ?? '').trim();
     if (n && !d.cats.some(k => k.name.toLowerCase() === n.toLowerCase())) { setData(x => addCat(x, n)); flash(`${n} created`); }
@@ -219,7 +222,7 @@ function Folders() {
     <>
       {spanPick}
       <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{`Spent in ${when}`}</span>
+        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{inWhen('Spent', when)}</span>
         <span style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em' }}>{fmt(total)}</span>
         <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{`${plural(rows.filter(r => r.sum > 0).length, 'folder')} · ${plural(exps.length, 'expense')}`}</span>
         {total > 0 && <div aria-hidden="true" style={{ display: 'flex', height: 10, borderRadius: 999, overflow: 'hidden', gap: 2, marginTop: 8 }}>
@@ -317,7 +320,7 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
             <span style={{ flex: 1 }} />
             {edit}
           </div>
-          <span style={{ marginTop: 14, fontSize: 13, fontWeight: 700, opacity: 0.8 }}>{`Spent in ${when}`}</span>
+          <span style={{ marginTop: 14, fontSize: 13, fontWeight: 700, opacity: 0.8 }}>{inWhen('Spent', when)}</span>
           <span style={{ fontSize: 46, fontWeight: 800, letterSpacing: '-0.045em', lineHeight: 1.02 }}>{fmt(amt)}</span>
           <span style={{ marginTop: 8, fontSize: 13, fontWeight: 600, opacity: 0.85 }}>{line}</span>
           {pct !== undefined && <span aria-hidden="true" style={{ marginTop: 10, height: 6, borderRadius: 999, background: 'rgba(0,0,0,0.08)', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${Math.min(100, Math.max(2, pct))}%`, borderRadius: 999, background: unc ? 'var(--color-neutral-500)' : fg, opacity: 0.75 }} /></span>}
@@ -457,7 +460,7 @@ function ExpenseList({ list: raw, folder, hue: h, unc, when, head }: { list: Exp
           </button>
         );
       })}
-      {list.length === 0 && <span style={{ display: 'block', padding: '14px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>{`No expenses here in ${when}.`}</span>}
+      {list.length === 0 && <span style={{ display: 'block', padding: '14px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>{when === ALL_TIME ? 'No expenses here.' : `No expenses here in ${when}.`}</span>}
       {list.length > 60 && <button onClick={() => setAll(v => !v)} style={{ ...link, display: 'block', padding: '10px 0' }}>{all ? 'Show less' : `See all ${list.length}`}</button>}
     </div>
   </>;

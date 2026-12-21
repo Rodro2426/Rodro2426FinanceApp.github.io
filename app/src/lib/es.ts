@@ -2106,6 +2106,7 @@ left of|quedan de
 Back to trip|Volver al viaje
 All-time spending|Gasto total
 All time|Todo el tiempo
+All-time|Todas
 all time|todo el tiempo
 Pick a month|Elegir un mes
 No expenses yet|Aún no hay gastos
@@ -3059,6 +3060,10 @@ What goes in {0}?|¿Qué va en {0}?
 Add in {0}|Agregar en {0}
 {0} selected|{0} seleccionados
 No expenses here in {0}.|No hay gastos aquí en {0}.
+No expenses here.|No hay gastos aquí.
+No expenses with this tag.|No hay gastos con esta etiqueta.
+Spent, all time|Gastado en total
+Tagged, all time|Con etiqueta, en total
 Move {0} expenses to|Mover {0} gastos a
 {0}% of {1} · {2}|{0}% de {1} · {2}
 {0} under plan so far|{0} por debajo del plan hasta hoy
