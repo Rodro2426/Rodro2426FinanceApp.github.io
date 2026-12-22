@@ -1,5 +1,9 @@
 import { boxesOf, heldIn, isInnerBox } from '../lib/boxes';
 import { ScreenBand } from '../ui/ScreenBand';
+import { BandSeg, BandTop } from '../ui/BandTop';
+import { useDesk } from '../ui/Desk';
+import { debtsOf, isOpen } from '../lib/debts';
+import { DebtRow } from './Debts';
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { useLongPress } from '../ui/longPress';
@@ -25,7 +29,8 @@ import { shortDate, todayISO } from '../lib/dates';
 import { cardDueLabel } from '../lib/cards';
 
 export default function Accounts({ only }: { only?: string }) {
-  const { data: d } = useApp();
+  const { data: d, ui } = useApp(), desk = useDesk();
+  const [view, setView] = useState<'all' | 'cash' | 'cards' | 'owe'>('all');
   const nw = netWorth(d), inv = investmentsValue(d);
   const assets = nw.assets, debt = nw.debts;
   const parts = [
@@ -51,27 +56,9 @@ export default function Accounts({ only }: { only?: string }) {
   const hasOpts = inv.total > 0 || inv.stocksCount > 0 || inv.cdtCount > 0 || inv.fundCount > 0 || nw.owedToMe > 0.004 || nw.includeOwed;
   const pos = 'oklch(0.62 0.12 160)', neg = 'oklch(0.9 0.05 25)';
 
-  const blocks: Block[] = [
-        { id: 'networth', name: 'Net worth', desc: 'Total you have and owe', node: <>
-      <div onClick={hasOpts ? () => setNwOpen(o => !o) : undefined} style={{ background: 'var(--surface)', borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column', gap: 6, cursor: hasOpts ? 'pointer' : 'default' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>Net worth</span>
-          {hasOpts && <button onClick={e => { e.stopPropagation(); setNwOpen(o => !o); }} aria-expanded={nwOpen} aria-label="What counts in net worth" style={{ display: 'flex', alignItems: 'center', gap: 4, border: 0, background: 'transparent', color: 'var(--color-neutral-600)', fontSize: 12, fontWeight: 600, padding: '4px 0 4px 10px', cursor: 'pointer' }}>
-            What counts<span style={{ display: 'flex', transform: nwOpen ? 'rotate(90deg)' : 'none', transition: 'transform .25s cubic-bezier(.2,.8,.2,1)' }}><I.Chevron size={13} color="var(--color-neutral-500)" /></span>
-          </button>}
-        </div>
-        <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05 }}><RollingMoney value={assets - debt} chip={false} /></span>
-        <div style={{ marginTop: 12, height: 10, borderRadius: 999, background: neg, overflow: 'hidden' }}>
-          <div style={{ height: 10, borderRadius: 999, width: pctOf(assets, assets + debt), background: pos }} />
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginTop: 4, gap: 8 }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 999, background: pos }} />You have {fmt(assets)}</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 999, background: neg }} />You owe {fmt(debt)}</span>
-        </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-          {parts.map(x => <span key={x.label} style={{ fontSize: 12, fontWeight: 600, padding: '5px 10px', borderRadius: 999, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-800)', whiteSpace: 'nowrap' }}>{x.label} {fmt(x.value)}</span>)}
-        </div>
-        {hasOpts && <div className={nwOpen ? 'fold open' : 'fold'} onClick={e => e.stopPropagation()}><div>
+  const chips = parts.map(x => <span key={x.label} style={{ fontSize: 12, fontWeight: 600, padding: '5px 10px', borderRadius: 999, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-800)', whiteSpace: 'nowrap' }}>{x.label} {fmt(x.value)}</span>);
+  // The switches for what counts in net worth.
+  const opts = <>
         {(inv.total > 0 || inv.stocksCount > 0 || inv.cdtCount > 0 || inv.fundCount > 0) && (
           <div style={{ marginTop: 8, paddingTop: 12, borderTop: `1px solid ${LINE}`, display: 'flex', alignItems: 'center', gap: 12 }}>
             <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
@@ -90,6 +77,30 @@ export default function Accounts({ only }: { only?: string }) {
             <Toggle on={nw.includeOwed} onChange={v => setData(x => ({ settings: { ...x.settings, owedInNetWorth: v || undefined } }))} label="Include what people owe you in net worth" />
           </div>
         )}
+  </>;
+
+  const blocks: Block[] = [
+        { id: 'networth', name: 'Net worth', desc: 'Total you have and owe', node: <>
+      <div onClick={hasOpts ? () => setNwOpen(o => !o) : undefined} style={{ background: 'var(--surface)', borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column', gap: 6, cursor: hasOpts ? 'pointer' : 'default' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>Net worth</span>
+          {hasOpts && <button onClick={e => { e.stopPropagation(); setNwOpen(o => !o); }} aria-expanded={nwOpen} aria-label="What counts in net worth" style={{ display: 'flex', alignItems: 'center', gap: 4, border: 0, background: 'transparent', color: 'var(--color-neutral-600)', fontSize: 12, fontWeight: 600, padding: '4px 0 4px 10px', cursor: 'pointer' }}>
+            What counts<span style={{ display: 'flex', transform: nwOpen ? 'rotate(90deg)' : 'none', transition: 'transform .25s cubic-bezier(.2,.8,.2,1)' }}><I.Chevron size={13} color="var(--color-neutral-500)" /></span>
+          </button>}
+        </div>
+        <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05 }}><RollingMoney value={assets - debt} chip={false} /></span>
+        <div style={{ marginTop: 12, height: 10, borderRadius: 999, background: neg, overflow: 'hidden' }}>
+          <div style={{ height: 10, borderRadius: 999, width: pctOf(assets, assets + debt), background: pos }} />
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginTop: 4, gap: 8 }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 999, background: pos }} />You have {fmt(assets)}</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 999, background: neg }} />You owe {fmt(debt)}</span>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+          {chips}
+        </div>
+        {hasOpts && <div className={nwOpen ? 'fold open' : 'fold'} onClick={e => e.stopPropagation()}><div>
+        {opts}
         </div></div>}
       </div>
       </> },
@@ -174,11 +185,17 @@ export default function Accounts({ only }: { only?: string }) {
   // Another screen shows just this one block (added from the block store).
   if (only) return <>{blocks.find(b => b.id === only)?.node}</>;
 
+  // On the phone the net worth lives on the band, with a switch to look at just one part.
+  const nwBlocks = desk ? blocks : blocks.filter(b => b.id !== 'networth'), v = desk || ui.editLayout === 'accounts' ? 'all' : view;
+  const mine = cash.filter(a => !a.notMine).length, myCards = cards.filter(a => !a.notMine).length, owing = debtsOf(d).filter(x => x.dir === 'owe' && isOpen(x)), owe = nw.iOwe + nw.homeLoans;
+  const top = { all: { l: 'Net worth', a: assets - debt, w: 'net worth' }, cash: { l: 'You have', a: nw.accounts, w: 'in accounts' }, cards: { l: 'You owe on cards', a: nw.cards, w: 'on cards' }, owe: { l: 'You owe in debts', a: owe, w: 'in debts' } }[v];
+  const only1 = (id: string) => blocks.find(b => b.id === id)?.node;
+
   return (
     <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <ScreenBand />
+      <ScreenBand tab="accounts" meter={{ f: assets + debt > 0 ? assets / (assets + debt) : 0 }} pill={{ value: fmt(top.a), word: top.w }} />
       <div style={{ padding: '4px 4px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-        <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Accounts</span>
+        <span className="band-title"><small>What you have and what you owe</small>Accounts</span>
         <div style={{ display: 'flex', gap: 8 }}>
         <EyeToggle size={38} />
         <button data-tour="invest" onClick={() => setUI({ page: 'investments' })} aria-label="Investments" className="hv-n200" style={{ width: 38, height: 38, borderRadius: 999, border: 0, background: 'var(--surface)', color: GREEN_TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
@@ -191,7 +208,16 @@ export default function Accounts({ only }: { only?: string }) {
         </button>
         </div>
       </div>
-      <Blocks page="accounts" title="Accounts" footer={<>
+      {!desk && <BandTop label={top.l} amount={<RollingMoney value={top.a} chip={false} />}
+        nav={<BandSeg label="What to show" value={v} onChange={setView} options={[['all', 'All'], ['cash', 'Accounts'], ['cards', 'Cards'], ['owe', 'Debts']]} />}
+        sub={v === 'all' ? <button onClick={() => setNwOpen(o => !o)} aria-expanded={nwOpen}>What counts<I.Chevron size={12} style={{ transform: nwOpen ? 'rotate(90deg)' : undefined, transition: 'transform .25s var(--ease-out)' }} /></button>
+          : v === 'cash' ? `in ${plural(mine, 'account')}` : v === 'cards' ? `on ${plural(myCards, 'card')}` : owing.length === 1 ? `to ${owing[0].name}` : `in ${plural(owing.length, 'debt')}`}
+        tiles={[{ label: 'You have', value: fmt(assets), onClick: () => setView('cash') }, { label: 'You owe', value: fmt(debt), onClick: () => setView(nw.cards >= owe ? 'cards' : 'owe') }]} />}
+      {!desk && v === 'all' && nwOpen && <div className="nw-counts"><div>{chips}</div>{opts}</div>}
+      {v !== 'all' ? <>
+        {v === 'owe' ? owing.length ? <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '4px 16px', display: 'flex', flexDirection: 'column' }}>{owing.map((x, i) => <DebtRow key={x.id} x={x} d={d} last={i === owing.length - 1} today={todayISO()} />)}</div> : <ListCard><div style={{ padding: '14px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>You don't owe anyone. Debts you add in Friends show up here.</div></ListCard>
+          : only1(v)}
+      </> : <Blocks page="accounts" title="Accounts" footer={<>
       <button data-tour="add-account" onClick={() => openSheet({ name: 'addAcct' })} className="hv-white" style={{ height: 54, borderRadius: 999, border: '2px dashed var(--color-neutral-400)', background: 'transparent', color: 'var(--color-text)', fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         <I.Plus size={18} />
         Add account or card
@@ -200,7 +226,7 @@ export default function Accounts({ only }: { only?: string }) {
         <I.Plus size={18} />
         Create a group (home, car, other assets)
       </button>
-      </>} blocks={blocks} />
+      </>} blocks={nwBlocks} />}
     </div>
   );
 }

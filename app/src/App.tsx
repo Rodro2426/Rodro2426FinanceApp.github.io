@@ -30,10 +30,11 @@ function runAutomations(d: Data) {
   return came ? { ...all, ...offerGoal({ ...d, ...all }, came.id) } : all;
 }
 import { todayISO } from './lib/dates';
-import type { Tab } from './lib/types';
+import type { Notif, Tab } from './lib/types';
 import Home from './screens/Home';
 import { ArrivalVeil } from './ui/ArrivalVeil';
 import InstallGuide, { isInstalled, shouldShowInstallGuide } from './screens/InstallGuide';
+import { BottomBar } from './ui/BottomBar';
 import FirstTip from './ui/FirstTip';
 import { StreakShare, StreakStamp, startStreakWatch } from './ui/Streak';
 import { BackupNowButton, NOTIF_TONE, NotifIcon } from './sheets/ScheduleSheets';
@@ -205,14 +206,17 @@ export default function App() {
     publishPhoto(photo).then(() => { try { localStorage.setItem('pockets-photo-pub', mark); } catch { /* not saved */ } }).catch(() => {});
   }, [sync.uid, photo]);
 
-  // Today's newest notification shows as a banner at the top until dismissed or it times out.
-  const banner = data.notifications.find(n => n.date === todayISO() && !n.dismissed && !n.bannered);
+  // Today's newest notification: a banner at the top on a computer, a strip over the bar on the phone. Paying its bill clears it.
+  const banner = data.notifications.find(n => n.date === todayISO() && !n.dismissed && !n.bannered && !data.bills.some(b => b.id === n.bill && b.paidMonths.includes(n.date.slice(0, 7))));
   useEffect(() => {
-    if (!banner || banner.kind === 'backup') return;
+    // On the phone it waits by the tab bar until you throw it away (ui/BottomBar.tsx).
+    if (!desk || !banner || banner.kind === 'backup') return;
     const t = setTimeout(() => setData(x => ({ notifications: x.notifications.map(n => (n.id === banner.id ? { ...n, bannered: true } : n)) })), 7000);
     return () => clearTimeout(t);
-  }, [banner?.id]);
+  }, [banner?.id, desk]);
   const patchNotif = (id: string, p: { dismissed?: boolean; bannered?: boolean }) => setData(x => ({ notifications: x.notifications.map(n => (n.id === id ? { ...n, ...p } : n)) }));
+
+  const openBanner = (n: Notif) => { if (n.kind === 'reminder') { patchNotif(n.id, { bannered: true, dismissed: true }); openSheet({ name: 'add' }); } else if (n.card) { patchNotif(n.id, { bannered: true }); openSheet({ name: 'cardLink', card: n.card }); } else if (n.bill) { patchNotif(n.id, { bannered: true }); openSheet({ name: 'billAsk', id: n.bill }); } else if (n.txn) { patchNotif(n.id, { bannered: true, dismissed: true }); openSheet({ name: 'txn', kind: 'expense', id: n.txn }); } else if (n.link) { patchNotif(n.id, { bannered: true, dismissed: true }); openTripLink(n.link); } else { patchNotif(n.id, { bannered: true }); openSheet({ name: 'notifications' }); } };
 
   // After a finger swipe the new tab was already on screen (and maybe scrolled by you), so it stays where it is.
   useEffect(() => { if (!bySwipe.current) scroll.current?.scrollTo({ top: 0 }); if (ui.page) setUI({ page: null }); }, [ui.tab]);
@@ -344,8 +348,8 @@ export default function App() {
         </div>
       )}
 
-      {banner && !ui.sheet && (
-        <div className="banner" role="alert" onClick={() => { if (banner.kind === 'reminder') { patchNotif(banner.id, { bannered: true, dismissed: true }); openSheet({ name: 'add' }); } else if (banner.card) { patchNotif(banner.id, { bannered: true }); openSheet({ name: 'cardLink', card: banner.card }); } else if (banner.bill) { patchNotif(banner.id, { bannered: true }); openSheet({ name: 'billAsk', id: banner.bill }); } else if (banner.txn) { patchNotif(banner.id, { bannered: true, dismissed: true }); openSheet({ name: 'txn', kind: 'expense', id: banner.txn }); } else if (banner.link) { patchNotif(banner.id, { bannered: true, dismissed: true }); openTripLink(banner.link); } else { patchNotif(banner.id, { bannered: true }); openSheet({ name: 'notifications' }); } }}
+      {desk && banner && !ui.sheet && (
+        <div className="banner" role="alert" onClick={() => openBanner(banner)}
           style={{ position: 'absolute', left: 12, right: 12, top: 'calc(var(--top) - 10px)', zIndex: 35, background: 'var(--surface)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', borderRadius: 24, padding: '12px 10px 12px 14px', display: 'flex', alignItems: 'center', gap: 12, boxShadow: '0 10px 30px rgba(45,43,43,.18),0 0 0 1px rgba(45,43,43,.05)', cursor: 'pointer' }}>
           <div style={{ width: 38, height: 38, borderRadius: 999, background: NOTIF_TONE[banner.kind].bg, color: NOTIF_TONE[banner.kind].fg, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><NotifIcon kind={banner.kind} /></div>
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
@@ -357,24 +361,7 @@ export default function App() {
         </div>
       )}
 
-      {!desk && <div className="tabbar" style={{ position: 'absolute', left: 14, right: 14, bottom: 'var(--tb)', zIndex: 20, display: 'flex', gap: 10, alignItems: 'center' }}>
-        <nav className="frosted" style={{ flex: 1, display: 'flex', background: 'rgba(255,255,255,.92)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', borderRadius: 999, padding: 5, boxShadow: '0 8px 24px rgba(45,43,43,.12),0 0 0 1px rgba(45,43,43,.04)' }}>
-          {TABS.map(([k, label, Icon]) => {
-            const on = ui.tab === k;
-            return (
-              <button key={k} data-tour={`tab-${k}`} onClick={() => setUI({ tab: k })} aria-label={label} aria-current={on ? 'page' : undefined}
-                style={{ flex: 1, minWidth: 0, height: 52, borderRadius: 999, border: 0, background: on ? 'var(--brand-tint)' : 'transparent', color: on ? 'var(--brand)' : 'var(--color-neutral-600)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer', transition: 'background .2s' }}>
-                <Icon size={21} sw={2} />
-                              </button>
-            );
-          })}
-        </nav>
-        {/* The add button: a teal disc with a + (styles: .add-flower). */}
-        <button data-tour="add" onClick={() => openSheet({ name: 'add' })} aria-label="Add expense" className="add-flower pr92">
-          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.8V16.2M1.8 9H16.2" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /></svg>
-        </button>
-      </div>}
-
+      {!desk && <BottomBar tabs={TABS} notice={ui.sheet ? undefined : banner} onOpen={openBanner} onDrop={id => patchNotif(id, { bannered: true })} />}
 
       {ui.sheet && <SheetSafety key={JSON.stringify(ui.sheet)}><SheetRouter sheet={ui.sheet} /></SheetSafety>}
       {ui.welcome && <Welcome />}

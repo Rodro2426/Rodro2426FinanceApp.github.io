@@ -1,6 +1,45 @@
 // Spanish for every English text in Pockets, one per line: English|Spanish.
 // Texts with changing parts ({0}, {1}…) are in ES_PATTERNS. Brand, bank and store names stay as they are.
 export const ES_WORDS = `
+What you have and what you owe|Lo tuyo y lo que debes
+Your money and your streak|Tu plata y tu racha
+Everyone pays their share|Cuentas claras
+Back to the top|Volver arriba
+Next: name, account and pockets|Después: nombre, cuenta y bolsillos
+Next: category, account and tags|Después: categoría, cuenta y etiquetas
+What to show|Qué mostrar
+You owe on cards|Debes en tarjetas
+You owe in debts|Debes en deudas
+net worth|patrimonio
+in accounts|en cuentas
+on cards|en tarjetas
+in debts|en deudas
+You don't owe anyone. Debts you add in Friends show up here.|No le debes a nadie. Las deudas que agregues en Amigos salen aquí.
+In pockets|Bolsillos
+Tap the number to change it|Toca el número para cambiarlo
+Shared out in pockets|Repartido en bolsillos
+in pockets|en bolsillos
+Over your income|Más de lo que entra
+Not in a pocket|Sin bolsillo
+You shared out more than comes in|Repartiste más de lo que entra
+Free to share out|Libre para repartir
+was different|fue distinto
+Add it|Agrégalo
+Days in a row|Días seguidos al día
+in a row|seguidos
+Left to pay|Falta pagar
+from debts and trips|en deudas y viajes
+in debts and trips|en deudas y viajes
+owed to you|te deben
+You owe overall|Debes en total
+you owe overall|debes en total
+In your favor|Queda a tu favor
+in your favor|a tu favor
+what they owe you minus what you owe|lo que te deben menos lo que debes
+Nobody owes you right now.|Nadie te debe ahora.
+You owe nobody right now.|No le debes a nadie ahora.
+so far this year|en lo que va del año
+Show the tabs|Mostrar las pestañas
 The rest|Las demás
 Like other weeks by now|Como otras semanas a esta altura
 Like other months by now|Como otros meses a esta altura
@@ -4237,4 +4276,12 @@ just {0}|solo {0}
 {0} parts|{0} partes
 {0} folders|{0} carpetas
 In {0}|En {0}
+Spent in {0}|Gastaste en {0}
+on {0} card|en {0} tarjeta
+on {0} cards|en {0} tarjetas
+to {0}|a {0}
+{0} more than usual by now|{0} más de lo normal
+{0} less than usual by now|{0} menos de lo normal
+Days {0} and {1}|Días {0} y {1}
+Day {0}|Día {0}
 `;

@@ -25,6 +25,7 @@ import { bandOf } from '../lib/band';
 import { freeMode, freeView, homeMode, nextMonthKey, overWithoutNext } from '../lib/free';
 import { byDay } from '../lib/homeBoxes';
 import { BOX_IDS, HOME_BOXES } from '../ui/HomeBoxes';
+import { BandPill } from '../ui/BandPill';
 import { arrange, LayoutIcon } from '../ui/Blocks';
 import { foreignBlocks } from '../ui/blockCatalog';
 
@@ -290,6 +291,7 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
           faint p behind the number and the meter along its bottom edge. */}
       <div aria-hidden="true" className="tab-band" data-h={bandH} style={{ position: 'absolute', zIndex: -1, left: -18, right: -18, top: 'calc(-1 * var(--top) - 600px)', height: `calc(${bandH}px + var(--top) + 600px)`, background: 'var(--band)', borderRadius: '0 0 28px 28px', overflow: 'hidden' }}>
         <span className="band-p" />
+        {live && !desk && ui.tab === 'home' && !ui.page && <BandPill value={fmt(fv ? [fv.today.left, fv.week.left, fv.left][face] ?? fv.week.left : [todayLeft, weekLeft, monthLeft][face] ?? weekLeft)} word={['today', 'this week', fv?.kind === 'trip' ? 'the vacation' : 'this month'][face]} />}
         <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 8, background: 'rgba(255,255,255,.18)' }}>
           <span style={{ display: 'block', height: '100%', width: meter.tone.key === 'red' ? '100%' : pctOf(meter.spent, meter.budget), background: METER[meter.tone.key], borderRadius: '0 999px 999px 0', transition: 'width .45s var(--ease-out), background-color .3s ease' }} />
         </span>
@@ -328,11 +330,11 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
       ]} />}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
         <div onClick={() => setUI({ tab: 'accounts' })} className="band-glass">
-          <span style={{ fontSize: 12.5, opacity: 0.8 }}>Net worth</span>
+          <span style={{ fontSize: 12.5, opacity: 0.96 }}>Net worth</span>
           <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}><RollingMoney value={assets - debt} chip={false} /></span>
         </div>
         <div onClick={() => setUI({ tab: 'insights' })} className="band-glass">
-          <span style={{ fontSize: 12.5, opacity: 0.8, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Spent in {monthName(c.month)}</span>
+          <span style={{ fontSize: 12.5, opacity: 0.96, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Spent in {monthName(c.month)}</span>
           <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}><RollingMoney value={spent} chip={false} /></span>
         </div>
       </div></div>

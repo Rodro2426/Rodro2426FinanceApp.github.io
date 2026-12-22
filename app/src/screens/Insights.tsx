@@ -4,7 +4,7 @@ import { Blocks, type Block } from '../ui/Blocks';
 import { useApp, openSheet, setUI } from '../lib/store';
 import { HUES, LINE, RED, ink, mid, tint } from '../lib/constants';
 import { DAY_LETTERS, allStats, catOf, ctxOf, fmt, livePockets, monthExpenses, pctOf, plural, myExpenses } from '../lib/derive';
-import { fmtDay, inRange, monthName, prevMonthKey } from '../lib/dates';
+import { monthLabel, fmtDay, inRange, monthName, prevMonthKey } from '../lib/dates';
 import { cashflow } from '../lib/reports';
 import { goalRoom, spareSoFar } from '../lib/plan';
 import { catDeltas, pocketPace, spendByDay, topStores, weekdayAverages } from '../lib/insights';
@@ -15,7 +15,10 @@ import { Columns, Donut, VIZ, compactNum, niceTicks, useWidth } from '../ui/char
 import * as I from '../ui/icons';
 import { ReportIcon } from './Reports';
 import { TagIcon, openTag } from './Tags';
-import { CatPie } from '../ui/CatPie';
+import { CatPockets } from '../ui/CatPockets';
+import { BandSeg } from '../ui/BandTop';
+import { EyeToggle } from '../ui/EyeToggle';
+import { catPie } from '../lib/insights';
 import { Percents } from '../ui/Percents';
 import { DaySummary } from '../ui/DaySummary';
 import { useDesk } from '../ui/Desk';
@@ -142,15 +145,16 @@ export default function Insights({ only }: { only?: string }) {
   // Another screen shows just this one block (added from the block store).
   if (only) return <>{blocks.find(b => b.id === only)?.node}</>;
 
+  const pie = catPie(d, c, mode);
   const pick = (id: string) => blocks.find(b => b.id === id)?.node;
   return (
     <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <ScreenBand />
+      <ScreenBand tab="insights" meter={pie.usual ? { f: pie.total / pie.usual, tone: pie.total > pie.usual * 1.05 ? 'warn' : 'ok' } : undefined} pill={{ value: fmt(pie.total), word: mode === 'week' ? 'this week' : mode === 'year' ? c.today.slice(0, 4) : monthName(c.month) }} />
       <div style={{ padding: '4px 4px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-        <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Insights</span>
-        <span style={{ fontSize: 13 }}>{mode === 'week' ? `${fmtDay(c.weekStart, { day: 'numeric', month: 'short' })} – ${fmtDay(c.weekEnd, { day: 'numeric', month: 'short' })}` : mode === 'year' ? c.today.slice(0, 4) : monthName(c.month)}</span>
+        <span className="band-title"><small>{mode === 'week' ? `${fmtDay(c.weekStart, { day: 'numeric', month: 'short' })} – ${fmtDay(c.weekEnd, { day: 'numeric', month: 'short' })}` : mode === 'year' ? c.today.slice(0, 4) : monthLabel(c.month)}</small>Insights</span>
+        {!desk && <EyeToggle size={44} />}
       </div>
-      <Hero d={d} c={c} mode={mode} setMode={setMode} desk={desk} />
+      <CatPockets key={mode} d={d} c={c} mode={mode} p={pie} nav={<BandSeg label="Insights period" value={mode} onChange={setMode} options={[['week', 'Week'], ['month', 'Month'], ['year', 'Year']]} />} />
       {mode === 'month' && <Blocks page="insights" title="Insights" blocks={blocks.filter(b => b.id !== 'where')} />}
       {mode === 'week' && <>
         {pick('hubs')}
@@ -166,15 +170,6 @@ export default function Insights({ only }: { only?: string }) {
       </>}
     </div>
   );
-}
-
-/* ---------------- The hero on the band: where the money went ---------------- */
-function Hero({ d, c, mode, setMode, desk }: { d: Data; c: Ctx; mode: Mode; setMode: (m: Mode) => void; desk: boolean }) {
-  return <CatPie key={mode} d={d} c={c} mode={mode} desk={desk} top={(
-    <div className="hero-seg" role="tablist" aria-label="Insights period">
-      {(['week', 'month', 'year'] as const).map((k, i) => <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{['Week', 'Month', 'Year'][i]}</button>)}
-    </div>
-  )} />;
 }
 
 /* ---------------- Year: the plan against what really happened ---------------- */

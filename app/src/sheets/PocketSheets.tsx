@@ -23,6 +23,7 @@ import { COVER, NEXT, goalParts, goalRoom, pocketToSpend, addExtraIncome, borrow
 import { largestRemainder, unitsFor } from '../lib/split';
 import type { Data, Move, Pocket, PocketView } from '../lib/types';
 import { BigAmount, CashbackBox, DateField, Fill, Toggle, Bar, ExpRow, FieldLabel, GhostDanger, PctSlider, PickChip, PocketDot, PrimaryBtn, Segmented, SmallAmount, expView, textInput } from '../ui/bits';
+import { useDesk } from '../ui/Desk';
 import { MoneyInput } from '../ui/MoneyInput';
 import { AmountField, padText } from '../ui/AmountPad';
 import { HuePicker } from '../ui/HuePicker';
@@ -118,7 +119,7 @@ export function AddSheet({ pocket, mode: mode0, date, start }: { pocket?: string
 
 /* ---------------- Register income: save it, or split some of it into pockets ---------------- */
 function IncomeForm({ day }: { day?: string }) {
-  const { data: d } = useApp();
+  const { data: d } = useApp(), desk = useDesk();
   // The income counts on the day picked (today unless changed): its pocket split lands in that week.
   const today = todayISO();
   const [date, setDate] = useState(day ?? today);
@@ -182,7 +183,7 @@ function IncomeForm({ day }: { day?: string }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
-      <BigAmount value={amt} onChange={setAmt} mt={12} title="Income" />
+      <BigAmount value={amt} onChange={setAmt} mt={12} title="Income" autoFocus={!desk} sub={amt ? undefined : 'Next: name, account and pockets'} />
       <FieldLabel m="14px 4px 6px">Name of the transaction</FieldLabel>
       <input placeholder="e.g. Freelance, gift, refund" aria-label="Name of the transaction" value={note} onChange={e => setNote(e.target.value)} style={textInput} />
       <DateField value={date} onChange={setDate} today={today} />
@@ -281,7 +282,8 @@ function IncomeForm({ day }: { day?: string }) {
 /* ---------------- Add expense ---------------- */
 type ExpenseStart = { amt: number; acct?: string; note: string };
 function ExpenseForm({ pocket, day, start }: { pocket?: string; day?: string; start?: ExpenseStart }) {
-  const { data: d, ui } = useApp();
+  // On the phone the amount keypad opens first; the rest of the form waits behind it.
+  const { data: d, ui } = useApp(), desk = useDesk();
   // The expense counts on the day picked (today unless changed), in the pockets' period for that day.
   const today = todayISO();
   const [date, setDate] = useState(day ?? today);
@@ -403,7 +405,7 @@ function ExpenseForm({ pocket, day, start }: { pocket?: string; day?: string; st
   return (
     <>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <BigAmount value={amt} onChange={setAmt} mt={10} {...(usd ? { code: 'USD', symbol: 'US$', title: 'Amount in US dollars' } : { title: 'Expense' })} />
+        <BigAmount value={amt} onChange={setAmt} mt={10} autoFocus={!desk && !start} sub={amt ? undefined : 'Next: category, account and tags'} {...(usd ? { code: 'USD', symbol: 'US$', title: 'Amount in US dollars' } : { title: 'Expense' })} />
         {canUsd && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '8px 4px 0' }}>
             <span style={{ flex: 1, fontSize: 12, color: 'var(--color-neutral-700)' }}>{usd && v > 0 ? `≈ ${fmt(v)} at ${fmt(rate)} per dollar` : usd ? `1 USD ≈ ${fmt(rate)}` : ''}</span>

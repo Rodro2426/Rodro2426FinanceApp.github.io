@@ -149,3 +149,10 @@ The owner found pockets, categories and subcategories confusing. We kept one ide
 - Known limit: money put in a goal and used for its bill in the same month still counts as saved once that month closes.
 - Each goal notes what went in or out this month (`Goal.put`), from 2026-12-22 on. Money set aside earlier that month by hand has no date, so it isn't counted.
 - The advice is plain rules over your own numbers: no AI, no server. The 50/30/20 guide can't be changed yet.
+
+## Glass redesign ("Banda", 2026-12-22)
+
+- Glass only on what floats: the tab bar, the notice and the number pill (`.lg` in `styles.css`), three blurred layers at most. Cards stay without blur. Reduce Transparency and more contrast make it solid.
+- The band is the same height on every tab and always comes first, so on the phone Net worth, Monthly income and who owes whom can't be moved or hidden from Layout. Computers keep them as blocks.
+- A notice takes room only while there is one. On the phone it no longer goes away by itself after 7 seconds: the owner wants to throw it away. Thrown ones stay in the bell.
+- The keypad opens by itself from the + on the phone only, and says what comes next, because on its own it looked as if the other questions were gone.

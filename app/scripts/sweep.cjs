@@ -60,6 +60,7 @@ function look() {
       const c = rgb(bg); if (c[3] > 0) layers.push(c);
       if (s.backgroundImage !== 'none' && !/tex\//.test(s.backgroundImage)) return null;
       if (c[3] === 1) break;
+      if (p.matches('.on-band')) { layers.push([47, 79, 224, 1]); break; } // the cobalt band, drawn by a sibling
       if (/absolute|fixed/.test(s.position) && !layers.length) return null;
     }
     if (!layers.length || layers[layers.length - 1][3] < 1 || op < 1 || !/^(rgb|color\(srgb)/.test(cs.color)) return null;

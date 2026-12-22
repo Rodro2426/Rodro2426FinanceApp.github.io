@@ -36,6 +36,12 @@ describe('monthFixed', () => {
     expect(monthFixed(world([bill('gym', 'Bill', 80000, 20, { start: '2026-12-15' })]), c).fixed).toBe(80000);
   });
 
+  it("left to pay: only yours, started and not paid yet, without income", () => {
+    const f = monthFixed(world([bill('rent', 'Bill', 1400000, 30), bill('net', 'Subscription', 44900, 8, { paidMonths: ['2026-12'] }), bill('late', 'Bill', 95000, 3), bill('sal', 'Income', 4800000, 1),
+      bill('theirs', 'Bill', 900, 6, { notMine: true }), bill('gym', 'Bill', 80000, 1, { start: '2026-12-15' })]), c);
+    expect(f.left).toBe(1495000);
+  });
+
   it('a card payment counts what was actually paid this month', () => {
     const d = world([bill('visa', 'CardPayment', 0, 15, { acct: 'bank', toCard: 'card', payMode: 'fixed', amt: 200000 })], {
       payments: [{ id: 'p', ts: 1, from: 'bank', to: 'card', amt: 350000, date: '2026-12-09', ruleId: 'visa', ruleMonth: '2026-12' }] as Data['payments'] });

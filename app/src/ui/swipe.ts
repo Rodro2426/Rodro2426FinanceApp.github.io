@@ -202,7 +202,7 @@ export function useSwipeNav({ tabs, enabled, scroller, peek, setPeek }: {
       if (e.touches.length === 1) finishNow();
       if (e.touches.length !== 1 || blocked()) { s = null; return; }
       const p = e.touches[0], target = e.target as Element;
-      const nav = target.closest?.('.tabbar nav') as HTMLElement | null;
+      const nav = target.closest?.('.tabbar nav:not([data-mini])') as HTMLElement | null;
       s = { x: p.clientX, y: p.clientY, t: Date.now(), edge: p.clientX <= EDGE, free: !ownsSwipe(target), mode: 'undecided', dx: 0, dy: 0, layer: null, dim: null, side: 1, to: null, nav, pill: null, bar: null };
     };
 

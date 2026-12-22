@@ -88,7 +88,7 @@ function AmountPad({ value, title, sub, code, symbol, unit, onDone, onClose }: {
           <button onClick={onClose} style={{ minWidth: 72, height: 40, padding: 0, border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 15, fontWeight: 700, cursor: 'pointer', textAlign: 'left' }}>Cancel</button>
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
             <b style={{ fontSize: 15, maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</b>
-            {sub && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{sub}</span>}
+            {sub && <span style={{ fontSize: 12, lineHeight: 1.3, textAlign: 'center', textWrap: 'balance', color: 'var(--color-neutral-700)' }}>{sub}</span>}
           </span>
           <button onClick={done} style={{ minWidth: 72, height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Done</button>
         </div>

@@ -91,9 +91,9 @@ export function GhostDanger({ children, onClick }: { children: ReactNode; onClic
 
 /** The big "$ 0" amount field used by add, move, pay and goal sheets. */
 // Tapping it opens the amount keypad (ui/AmountPad.tsx): the old number stays struck through until Done.
-export function BigAmount({ value, onChange, autoFocus, mt = 12, title = 'Amount', code, symbol = curSymbol() }: { value: string; onChange: (v: string) => void; autoFocus?: boolean; mt?: number; title?: string; code?: string; symbol?: string }) {
+export function BigAmount({ value, onChange, autoFocus, mt = 12, title = 'Amount', sub, code, symbol = curSymbol() }: { value: string; onChange: (v: string) => void; autoFocus?: boolean; mt?: number; title?: string; sub?: string; code?: string; symbol?: string }) {
   return (
-    <AmountField value={value} onChange={onChange} title={title} code={code} symbol={symbol} ariaLabel={title} autoOpen={autoFocus}
+    <AmountField value={value} onChange={onChange} title={title} sub={sub} code={code} symbol={symbol} ariaLabel={title} autoOpen={autoFocus}
       style={{ width: '100%', display: 'flex', alignItems: 'baseline', gap: 4, marginTop: mt, background: 'var(--surface)', borderRadius: 24, padding: '16px 20px', textAlign: 'left' }}>
       <span style={{ fontSize: 44, fontWeight: 700, color: 'var(--color-neutral-400)' }}>{symbol}</span>
       <span style={{ flex: 1, minWidth: 0, fontSize: 44, fontWeight: 700, letterSpacing: '-0.03em', color: value ? TEXT : 'var(--color-neutral-400)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{padText(value, code)}</span>

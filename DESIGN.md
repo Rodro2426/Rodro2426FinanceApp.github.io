@@ -258,9 +258,9 @@ Depth comes from colour layers first: the band over the page, glass over the ban
 ### Shadow Vocabulary
 - **Phone** (`0 50px 80px -40px rgba(8, 14, 60, 0.6), 0 0 0 2px #2b3150 inset`): the dark device frame standing on the band.
 - **On-band button** (`0 14px 30px -12px rgba(8, 14, 60, 0.55)`): the white button on cobalt.
-- **Tab bar** (`0 18px 40px -16px rgba(20, 26, 60, 0.4), 0 0 0 1px line`): the floating menu, with an 18px backdrop blur. In the app: `0 8px 24px rgba(45,43,43,.12)` with a 16px blur.
+- **Tab bar** (`0 18px 40px -16px rgba(20, 26, 60, 0.4), 0 0 0 1px line`): the floating menu, with an 18px backdrop blur. In the app: see `.lg` in `styles.css`.
 - **Window** (`0 40px 80px -40px rgba(20, 26, 60, 0.45), 0 0 0 1px line`): the desktop browser window.
-- **Glass edge** (`inset 0 0 0 1px rgba(255,255,255,0.55), 0 0 0 1px rgba(32,30,29,0.07)`): every app card drawn with the glass surface. No live blur on cards (it dropped frames on iPhone); only the tab bar, + button and banner blur.
+- **Glass edge** (`inset 0 0 0 1px rgba(255,255,255,0.55), 0 0 0 1px rgba(32,30,29,0.07)`): every app card drawn with the glass surface. No live blur on cards (it dropped frames on iPhone); only the tab bar, the notice and the number pill blur.
 - App scale: `--shadow-sm/md/lg` (`0 1px 2px`, `0 3px 10px`, `0 12px 32px`).
 
 ### Named Rules
@@ -293,12 +293,14 @@ Everything you tap is a pill (999px): buttons, chips, tabs, segments, the langua
 - **Focus:** the stroke becomes 2px brand ink. **Error:** a red-wash message box with red ink above the button.
 
 ### Navigation
-- **Tab bar (app and website):** a floating white pill (92% opaque, blurred), icons stroked at 2px, labels in Ink 3; the active tab is cobalt on a sliding Brand Tint pill (420ms drawer curve on the site; it follows the finger in the app). On the website the last item is a cobalt "Instalar" pill, and the active tab follows the chapter on screen.
+- **Tab bar (app):** glass (white 70%, dark navy 68%, 18px blur, a bright inner edge); folds to the current tab's circle on scroll down.
+- **Notice (app, phone):** a glass pill over the tab bar, only while there is one; thrown away down or sideways.
+- **Tab bar (website):** a floating white pill (92% opaque, blurred), icons stroked at 2px, labels in Ink 3; the active tab is cobalt on a sliding Brand Tint pill (420ms drawer curve on the site; it follows the finger in the app). On the website the last item is a cobalt "Instalar" pill, and the active tab follows the chapter on screen.
 - **Website nav:** inside the first band: the white p and POCKETS, a theme button and an ES/EN toggle (black 18% track, white selected knob), and a small white "Entrar" button.
 - **Desktop app top bar:** text links, the current one in heavier ink with a 2.5px underline; cobalt "+ Agregar"; search pill, eye, bell, avatar.
 
 ### Segment on the band (signature)
-The Hoy / Semana / Mes switch on Home's band: a black 18% pill track with white labels at 80% opacity; the selected one becomes a white pill with cobalt text. The website's language toggle uses the same form.
+The switch on every tab's band (Hoy / Semana / Mes on Home): a black 18% pill track with white labels at 80% opacity; the selected one becomes a white pill with cobalt text. The website's language toggle uses the same form.
 
 ### Band meter (signature)
 An 8px strip along the band's bottom edge (white 18% track) filled from the left in the meter colour for how much of the period is spent, with a round right end; full and red when over. It animates its width over 450ms ease-out. The website gives each chapter's band a meter at its own fill and fills the hero's in once on load.

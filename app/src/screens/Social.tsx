@@ -1,4 +1,7 @@
 import { ScreenBand } from '../ui/ScreenBand';
+import { BandSeg, BandTop } from '../ui/BandTop';
+import { RollingMoney } from '../ui/RollingMoney';
+import { useDesk } from '../ui/Desk';
 import { useEffect, useState } from 'react';
 import { glyph } from '../ui/PocketIcons';
 import { useApp, setUI, openSheet, closeSheet, flash } from '../lib/store';
@@ -14,8 +17,8 @@ import { balances, personTotals, settleUp, sharesOf } from '../lib/settle';
 import { Skeleton, Wait, textInput } from '../ui/bits';
 import { Blocks, type Block } from '../ui/Blocks';
 import * as I from '../ui/icons';
-import { isOpen } from '../lib/debts';
-import { DebtNotes, DebtRequests, DebtRow, MoneyBetween } from './Debts';
+import { debtTotals, isOpen } from '../lib/debts';
+import { DebtNotes, DebtRequests, DebtRow, MoneyBetween, tripTotals } from './Debts';
 import { SheetFrame } from '../sheets/Sheet';
 import { Avatar, hueOf, myBalance, useSocial } from '../ui/Friend';
 import { isEven, peopleOf, type Person } from '../lib/people';
@@ -45,6 +48,8 @@ export function usePeople() {
 }
 
 export default function SocialPage({ only }: { only?: string }) {
+  const { data: d, ui } = useApp(), desk = useDesk();
+  const [view, setView] = useState<'all' | 'owed' | 'owe'>('all');
   const sync = useSync();
   const so = useSocial();
   useEffect(() => { if (sync.uid) refreshSocial(); }, [sync.uid]);
@@ -61,16 +66,24 @@ export default function SocialPage({ only }: { only?: string }) {
   // Another screen shows just this one block (added from the block store).
   if (only) return <>{blocks.find(b => b.id === only)?.node}</>;
 
+  const dt = debtTotals(d), tt = tripTotals(), owed = dt.owedToMe + tt.owedToMe, owe = dt.iOwe + tt.iOwe, net = owed - owe;
+  const v = desk || ui.editLayout === 'social' ? 'all' : view;
+  const top = v === 'owed' ? { l: 'People owe you', a: owed, s: 'from debts and trips', w: 'owed to you' } : v === 'owe' ? { l: 'You owe', a: owe, s: 'in debts and trips', w: 'you owe' }
+    : { l: net < -0.004 ? 'You owe overall' : 'In your favor', a: Math.abs(net), s: 'what they owe you minus what you owe', w: net < -0.004 ? 'you owe overall' : 'in your favor' };
+
   return <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-    <ScreenBand />
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <span style={{ flex: 1, fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Friends & trips</span>
-      {sync.uid && <button onClick={() => refreshSocial()} className="hv-n200" style={{ height: 40, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: so.loading ? 0.5 : 1 }}>{so.loading ? <Wait>Loading…</Wait> : 'Refresh'}</button>}
-      <button onClick={() => openSheet({ name: 'friendNew' })} aria-label="Add a debt, trip or friend" className="pr97" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.Plus size={20} sw={2.5} /></button>
+    <ScreenBand tab="social" meter={{ f: owed + owe > 0.004 ? owed / (owed + owe) : 0 }} pill={{ value: fmt(top.a), word: top.w }} />
+    <div style={{ padding: '4px 4px 0', display: 'flex', alignItems: 'center', gap: 8 }}>
+      <span className="band-title" style={{ flex: 1 }}><small>Everyone pays their share</small>Friends & trips</span>
+      {sync.uid && <button onClick={() => refreshSocial()} className="hv-n200" style={{ height: 44, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: so.loading ? 0.5 : 1 }}>{so.loading ? <Wait>Loading…</Wait> : 'Refresh'}</button>}
+      <button onClick={() => openSheet({ name: 'friendNew' })} aria-label="Add a debt, trip or friend" className="pr97" style={{ width: 44, height: 44, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.Plus size={20} sw={2.5} /></button>
     </div>
+    {!desk && <BandTop label={top.l} amount={<RollingMoney value={top.a} chip={false} />} sub={top.s}
+      nav={<BandSeg label="What to show" value={v} onChange={setView} options={[['all', 'All'], ['owed', 'Owed to you'], ['owe', 'You owe']]} />}
+      tiles={[{ label: 'People owe you', value: fmt(owed), onClick: () => setView('owed') }, { label: 'You owe', value: fmt(owe), onClick: () => setView('owe') }]} />}
     {sync.uid && <VerifyBanner />}
     {so.error && sync.uid && <div role="alert" style={{ background: 'var(--color-accent-100)', color: 'var(--color-accent-900)', borderRadius: 14, padding: '10px 12px', fontSize: 13 }}>{so.error}</div>}
-    <Blocks page="social" title="Friends & trips" gap={12} blocks={blocks} />
+    {v === 'all' ? <Blocks page="social" title="Friends & trips" gap={12} blocks={desk ? blocks : blocks.filter(b => b.id !== 'totals')} /> : <PeopleList only={v} />}
   </div>;
 }
 
@@ -138,9 +151,10 @@ function NetAmount({ v, big }: { v: number; big?: boolean }) {
   </span>;
 }
 
-function PeopleList() {
-  const people = usePeople();
+function PeopleList({ only }: { only?: 'owed' | 'owe' }) {
+  const everyone = usePeople(), people = only ? everyone.filter(p => (only === 'owed' ? p.net > 0.004 : p.net < -0.004)) : everyone;
   const so = useSocial();
+  if (only && !people.length) return <div style={{ ...card, fontSize: 15, color: 'var(--color-neutral-700)' }}>{only === 'owed' ? 'Nobody owes you right now.' : 'You owe nobody right now.'}</div>;
   if (!people.length) return (
     <div style={{ ...card, alignItems: 'flex-start' }}>
       <span style={{ fontSize: 17, fontWeight: 700 }}>Money between you and other people</span>

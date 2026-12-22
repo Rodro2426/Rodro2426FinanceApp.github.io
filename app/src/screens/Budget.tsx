@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { ADJUST_NOTE } from '../lib/adjust';
 import { ScreenBand } from '../ui/ScreenBand';
+import { BandSeg, BandTop } from '../ui/BandTop';
+import { EyeToggle } from '../ui/EyeToggle';
+import { RollingMoney } from '../ui/RollingMoney';
+import { useDesk } from '../ui/Desk';
 import { salaryBills, withIncome } from '../lib/salary';
 import { glyph } from '../ui/PocketIcons';
 import { Blocks, type Block } from '../ui/Blocks';
@@ -16,7 +20,8 @@ import * as I from '../ui/icons';
 import { AmountField, padText } from '../ui/AmountPad';
 
 export default function Budget({ only }: { only?: string }) {
-  const { data: d } = useApp();
+  const { data: d } = useApp(), desk = useDesk();
+  const [view, setView] = useState<'income' | 'pockets' | 'free'>('income');
   const c = ctxOf(d), cur = curSymbol();
   const all = allStats(d, c), sum = monthSummary(d, c);
   const setOn = (id: string, on: boolean) => setData(x => ({ pockets: x.pockets.map(p => p.id === id ? { ...p, off: on ? undefined : true } : p) }));
@@ -129,14 +134,27 @@ export default function Budget({ only }: { only?: string }) {
   // Another screen shows just this one block (added from the block store).
   if (only) return <>{blocks.find(b => b.id === only)?.node}</>;
 
+  const pays = salaryBills(d), over = sum.planGap < -0.5, different = !!d.monthIncome?.[c.month] && d.monthIncome[c.month].amt !== num(d.incomeStr);
+  const top = view === 'income' ? { l: 'Monthly income', a: num(d.incomeStr), s: 'Tap the number to change it', w: 'income' }
+    : view === 'pockets' ? { l: 'Shared out in pockets', a: sum.plan, s: `of ${fmt(sum.income)}`, w: 'in pockets' }
+    : { l: over ? 'Over your income' : 'Not in a pocket', a: Math.abs(sum.planGap), s: over ? 'You shared out more than comes in' : 'Free to share out', w: over ? 'over' : 'free' };
+
   return (
     <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <ScreenBand />
-      <div style={{ padding: '4px 4px 0', display: 'flex', flexDirection: 'column' }}>
-        <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Budget</span>
-        <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{monthLabel(c.month)}</span>
+      <ScreenBand tab="budget" meter={{ f: over ? 1 : sum.income > 0 ? sum.plan / sum.income : 0, tone: over ? 'bad' : 'ok' }} pill={{ value: fmt(top.a), word: top.w }} />
+      <div style={{ padding: '4px 4px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+        <span className="band-title"><small>{monthLabel(c.month)}</small>Budget</span>
+        {!desk && <EyeToggle size={44} />}
       </div>
-      <Blocks page="budget" title="Budget" blocks={blocks} />
+      {!desk && <BandTop label={top.l} sub={top.s} tour="income"
+        nav={<BandSeg label="What to show" value={view} onChange={setView} options={[['income', 'Income'], ['pockets', 'In pockets'], ['free', 'Free']]} />}
+        amount={view === 'income' ? <AmountField value={d.incomeStr} onChange={v => setData(x => withIncome(x, v))} ariaLabel="Monthly income" title="Monthly income" symbol={cur} style={{ color: '#fff' }}>
+          {cur}<span style={{ textDecoration: 'underline dotted', textDecorationColor: 'rgba(255,255,255,.5)', textDecorationThickness: 2, textUnderlineOffset: 7 }}>{padText(d.incomeStr)}</span>
+        </AmountField> : <RollingMoney value={top.a} chip={false} />}
+        tiles={[{ label: 'Salary', value: pays.length ? pays.length === 2 ? `Days ${pays[0].dueDay} and ${pays[1].dueDay}` : `Day ${pays.map(b => b.dueDay).join(', ')}` : 'Add it', onClick: () => openSheet({ name: 'schedule', id: pays[0]?.id ?? null }) },
+          { label: 'This month', value: different ? fmt(d.monthIncome![c.month].amt) : 'was different', onClick: () => openSheet({ name: 'incomeMonth' }) }]} />}
+      {!desk && sum.extra > 0 && <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '4px 20px' }}><IncomeRows extrasOnly /></div>}
+      <Blocks page="budget" title="Budget" blocks={desk ? blocks : blocks.filter(b => b.id !== 'income')} />
     </div>
   );
 }
@@ -147,7 +165,7 @@ export default function Budget({ only }: { only?: string }) {
  * Under the monthly income: a bar of salary against extra income (when there is some), then rows to tap:
  * the salary (payday and account), the month's extra income (opens a list) and "This month was different".
  */
-function IncomeRows() {
+function IncomeRows({ extrasOnly }: { /** The phone's band already shows the salary and the month. */ extrasOnly?: boolean }) {
   const { data: d } = useApp(), c = ctxOf(d), sum = monthSummary(d, c), extras = extraIncomes(d, c), pays = salaryBills(d);
   const [open, setOpen] = useState(false);
   const thisMonth = d.monthIncome?.[c.month], income = num(d.incomeStr), Month = monthName(c.month).replace(/^./, x => x.toUpperCase());
@@ -157,7 +175,7 @@ function IncomeRows() {
   const sub = { fontSize: 13, color: 'var(--color-neutral-700)' } as const;
   const chev = <I.Chevron size={16} style={{ color: 'var(--color-neutral-500)', flex: 'none', transform: open ? 'rotate(90deg)' : undefined }} />;
   return <>
-    {sum.extra > 0 && <>
+    {sum.extra > 0 && !extrasOnly && <>
       <div role="img" aria-label={`Salary ${Math.round(share * 100)}%, extra ${100 - Math.round(share * 100)}%`} style={{ display: 'flex', gap: 3, height: 10, marginTop: 10 }}>
         {salary > 0 && <span style={{ width: `${share * 100}%`, borderRadius: 999, background: 'var(--action)' }} />}
         <span style={{ flex: 1, borderRadius: 999, background: 'var(--ok-ink)' }} />
@@ -167,12 +185,12 @@ function IncomeRows() {
         <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 999, background: 'var(--ok-ink)' }} />{`Extra ${fmt(sum.extra)}`}</span>
       </div>
     </>}
-    <div style={{ display: 'flex', flexDirection: 'column', marginTop: 8, borderTop: `1px solid ${LINE}` }}>
-      {pays.length > 0 && <button onClick={() => openSheet({ name: 'schedule', id: pays[0].id })} style={{ ...row, borderBottom: `1px solid ${LINE}` }}>
+    <div style={{ display: 'flex', flexDirection: 'column', marginTop: extrasOnly ? 0 : 8, borderTop: extrasOnly ? 0 : `1px solid ${LINE}` }}>
+      {!extrasOnly && pays.length > 0 && <button onClick={() => openSheet({ name: 'schedule', id: pays[0].id })} style={{ ...row, borderBottom: `1px solid ${LINE}` }}>
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 15, fontWeight: 600 }}>Salary</span><span style={sub}>{`Arrives in ${acct} on day ${pays.map(b => b.dueDay).join(' and ')}`}</span></span>
         <I.Chevron size={16} style={{ color: 'var(--color-neutral-500)', flex: 'none' }} />
       </button>}
-      {sum.extra > 0 && <button onClick={() => setOpen(o => !o)} aria-expanded={open} style={{ ...row, borderBottom: `1px solid ${LINE}` }}>
+      {sum.extra > 0 && <button onClick={() => setOpen(o => !o)} aria-expanded={open} style={{ ...row, borderBottom: extrasOnly ? 0 : `1px solid ${LINE}` }}>
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 15, fontWeight: 600 }}>{`Extra in ${monthName(c.month)}`}</span><span style={sub}>{extras.length === 1 ? '1 entry' : `${extras.length} entries`}</span></span>
         <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ok-ink)', whiteSpace: 'nowrap' }}>{`+${fmt(sum.extra)}`}</span>
         {chev}
@@ -182,10 +200,10 @@ function IncomeRows() {
         <span style={{ ...sub, whiteSpace: 'nowrap' }}>{shortDate(t.date)}</span>
         <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>{fmt(t.amt)}</span>
       </button>)}
-      <button onClick={() => openSheet({ name: 'incomeMonth' })} style={row}>
+      {!extrasOnly && <button onClick={() => openSheet({ name: 'incomeMonth' })} style={row}>
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 15, fontWeight: 600 }}>This month was different</span>{thisMonth && thisMonth.amt !== income && <span style={sub}>{`${Month}: ${fmt(thisMonth.amt)} came in (normally ${fmt(income)})`}</span>}</span>
         <I.Chevron size={16} style={{ color: 'var(--color-neutral-500)', flex: 'none' }} />
-      </button>
+      </button>}
     </div>
   </>;
 }

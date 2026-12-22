@@ -1,11 +1,14 @@
 // The cobalt band at the top of a tab (phone): behind the title and the first block(s), joined to the iPhone status bar.
 // Put it first inside a screen whose root has className="has-band"; the title row must come right after it.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import type { Tab } from '../lib/types';
+import { BandPill } from './BandPill';
 import { useApp } from '../lib/store';
 import { holdTopBand } from '../lib/bg';
 import { useDesk } from './Desk';
 
-export function ScreenBand({ take = 1 }: { take?: number }) {
+/** `meter`: how full the band's bottom edge is (0 to 1), and its colour. `pill`: the number that stays on top once the band is gone. */
+export function ScreenBand({ take = 1, tab, meter, pill }: { take?: number; tab: Tab; meter?: { f: number; tone?: 'ok' | 'warn' | 'bad' }; pill?: { value: ReactNode; word: string } }) {
   const { ui } = useApp();
   const desk = useDesk();
   const me = useRef<HTMLDivElement>(null);
@@ -29,6 +32,10 @@ export function ScreenBand({ take = 1 }: { take?: number }) {
   useEffect(() => (desk || ui.page ? undefined : holdTopBand()), [desk, ui.page]);
   return <>
     <div ref={me} aria-hidden="true" className="sb-under" />
-    <div aria-hidden="true" className="sb-band tab-band" data-h={h} style={{ height: `calc(${h}px + var(--top) + 600px)` }} />
+    <div aria-hidden="true" className="sb-band tab-band" data-h={h} style={{ height: `calc(${h}px + var(--top) + 600px)` }}>
+      {!desk && <span className="band-p" />}
+      {meter && !desk && <span className="band-meter"><i style={{ width: `${Math.min(1, Math.max(0, meter.f)) * 100}%`, background: `var(--meter-${meter.tone ?? 'ok'})` }} /></span>}
+      {pill && !desk && ui.tab === tab && !ui.page && <BandPill {...pill} />}
+    </div>
   </>;
 }

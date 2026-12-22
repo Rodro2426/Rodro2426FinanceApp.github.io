@@ -1,7 +1,9 @@
 import { ScreenBand } from '../ui/ScreenBand';
 import { useState } from 'react';
-import { StreakStrip, ZeroDayButton } from '../ui/Streak';
-import { RESTORES_PER_MONTH, canRestore, lateDays, restoresLeft, sealedDays, toggleRestore } from '../lib/achievements';
+import { Seal, StreakStrip, ZeroDayButton } from '../ui/Streak';
+import { BandTop } from '../ui/BandTop';
+import { useDesk } from '../ui/Desk';
+import { ACHIEVEMENTS, RESTORES_PER_MONTH, bestStreak, currentStreak, canRestore, lateDays, restoresLeft, sealedDays, toggleRestore } from '../lib/achievements';
 import { haptic } from '../ui/haptic';
 import { glyph } from '../ui/PocketIcons';
 import { SwipeRow } from '../ui/SwipeRow';
@@ -28,8 +30,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const nextMonth = (m: string) => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? `${y + 1}-01` : `${y}-${pad(mo + 1)}`; };
 
 export default function CalendarScreen() {
-  const { data: d } = useApp();
-  const c = ctxOf(d);
+  const { data: d } = useApp(), desk = useDesk();
+  const c = ctxOf(d), streak = currentStreak(d, c.today), best = bestStreak(d, c.today), earned = Object.keys(d.trophies ?? {}).length;
   const [month, setMonth] = useState(c.month);
   const [sel, setSel] = useState(c.today);
   // Clean view: no streak colours, dots or legend. Remembered on this device only.
@@ -57,25 +59,26 @@ export default function CalendarScreen() {
 
   return (
     <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <ScreenBand />
-      <div style={{ padding: '4px 4px 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Calendar</span>
-          <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>Income, bills, spending and your streak</span>
-        </div>
-        <button onClick={flip} aria-pressed={clean} className="hv-n200" style={{ marginTop: 6, flex: 'none', height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 3, background: clean ? 'transparent' : 'var(--stamp)', border: clean ? '1.5px solid var(--color-neutral-500)' : 0 }} />{clean ? 'Show colors' : 'Hide colors'}
+      <ScreenBand tab="calendar" meter={{ f: earned / ACHIEVEMENTS.length }} pill={{ value: streak === 1 ? '1 day' : `${streak} days`, word: 'in a row' }} />
+      <div style={{ padding: '4px 4px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <span className="band-title"><small>Your money and your streak</small>Calendar</span>
+        <button onClick={flip} aria-pressed={clean} className="hv-n200" style={{ flex: 'none', height: 44, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 3, background: clean ? 'transparent' : desk ? 'var(--stamp)' : '#c9b8ff', border: clean ? '1.5px solid currentColor' : 0 }} />{clean ? 'Show colors' : 'Hide colors'}
         </button>
       </div>
 
-      <StreakStrip />
+      {desk ? <StreakStrip /> : <BandTop label="Days in a row" amount={<button onClick={() => setUI({ page: 'streak' })} aria-label="Show my streak stamp big">{streak === 1 ? '1 day' : `${streak} days`}</button>}
+        sub={best > 0 ? (best === 1 ? 'Best streak: 1 day' : `Best streak: ${best} days`) : 'Log an expense or tap "I spent nothing"'}
+        nav={<div className="hero-seg band-months"><button onClick={() => go(prevMonthKey(month))} aria-label="Previous month"><I.ChevronLeft size={16} /></button><button onClick={() => go(c.month)}>{monthLabel(month)}</button><button onClick={() => go(nextMonth(month))} aria-label="Next month"><I.Chevron size={16} /></button></div>}
+        tiles={[{ label: 'Achievements', value: `${earned} of ${ACHIEVEMENTS.length}`, onClick: () => setUI({ page: 'trophies' }), mark: <span className="band-seal"><Seal n={streak} small /></span> },
+          { label: 'Left to pay', value: fmt(monthFixed(d, c).left), onClick: () => setUI({ page: 'fixed' }) }]} />}
 
       <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '16px 14px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        {desk && <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <button onClick={() => go(prevMonthKey(month))} aria-label="Previous month" className="hv-n200" style={{ width: 36, height: 36, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}><I.ChevronLeft size={18} /></button>
           <span onClick={() => go(c.month)} style={{ fontSize: 17, fontWeight: 700, cursor: 'pointer' }}>{monthLabel(month)}</span>
           <button onClick={() => go(nextMonth(month))} aria-label="Next month" className="hv-n200" style={{ width: 36, height: 36, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}><I.Chevron size={18} /></button>
-        </div>
+        </div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 2 }}>
           {(getLang() === 'es' ? ['L', 'M', 'M', 'J', 'V', 'S', 'D'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S']).map((w, i) => <span key={i} style={{ textAlign: 'center', fontSize: 11, fontWeight: 700, color: 'var(--color-neutral-600)', padding: '2px 0 4px' }}>{w}</span>)}
           {cells.map((date, i) => {
