@@ -9,6 +9,7 @@ import { ctxOf, fmt, liveStats, plural, pocketStats } from '../lib/derive';
 import { monthName, shortDate, todayISO } from '../lib/dates';
 import { LINE, RED, ink, tint } from '../lib/constants';
 import { AcctBadge, BillBadge, PocketDot } from './bits';
+import { hueOf } from './Friend';
 import { IconTile } from './HomeBoxes';
 import * as I from './icons';
 
@@ -51,7 +52,8 @@ function useLine(p: FreePart, today: string): { badge: ReactNode; sub: string; s
     const b = d.bills.find(x => x.id === p.ref);
     return { badge: b ? <BillBadge b={b} size={34} radius={11} /> : null, sub: late ? `Overdue since ${shortDate(p.due!)}` : `Due ${shortDate(p.due!)}`, late };
   }
-  const badge = <AcctBadge initial={p.name.trim().charAt(0).toUpperCase()} size={34} radius={999} bg="var(--color-neutral-100)" color="var(--color-neutral-700)" fs={14} />;
+  // The same colour the person has in Friends.
+  const badge = <AcctBadge initial={p.name.trim().charAt(0).toUpperCase()} size={34} radius={999} bg={tint(hueOf(p.name))} color={ink(hueOf(p.name))} fs={14} />;
   const sub = p.kind === 'owed' ? (p.due ? `Owes you, by ${shortDate(p.due)}` : 'Owes you') : (p.due ? `You owe them, by ${shortDate(p.due)}` : 'You owe them');
   return { badge, sub, late };
 }
@@ -79,7 +81,7 @@ function PartRow({ p, last, today }: { p: FreePart; last: boolean; today: string
 }
 
 /** A folded group: its name, what's in it in plain words, its total (only lines that count) and an arrow. Open, every line. */
-function Group({ title, parts, counts, today, line }: { title: string; parts: FreePart[]; counts: string[]; today: string; line?: boolean }) {
+function Group({ title, parts, counts, today, line, tone }: { title: string; parts: FreePart[]; counts: string[]; today: string; line?: boolean; /** Green for what you have, red for what leaves. */ tone?: string }) {
   const [open, setOpen] = useState(false);
   const body = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
   const total = parts.filter(p => p.on).reduce((a, p) => a + p.amt, 0), off = parts.filter(p => !p.on && onByDefault(p.key)).length;
@@ -110,7 +112,7 @@ function Group({ title, parts, counts, today, line }: { title: string; parts: Fr
         style={{ width: '100%', display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 0', border: 0, background: 'transparent', color: 'var(--color-text)', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-700)' }}>{title}</span>
-          <span style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}>{money(total)}</span>
+          <span style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums', color: total ? tone : undefined }}>{money(total)}</span>
           {/* What's inside, in plain words; each piece is its own text so it translates whole, the dot after it. */}
           <span style={{ display: 'flex', flexWrap: 'wrap', columnGap: 6, fontSize: 12.5, lineHeight: 1.5, color: 'var(--color-neutral-700)' }}>
             {[...counts, ...(off > 0 ? [plural(off, 'line left out', 'lines left out')] : [])].map((c, i, all) => (
@@ -173,8 +175,8 @@ export function FreeBreakdown({ v }: { v: FreeView }) {
   const anyOff = changed(v.parts), month = v.from.slice(0, 7), over = overWithoutNext(v);
   return (
     <div style={card}>
-      <Group title="What you have" parts={have} today={today} line counts={haveCounts(of)} />
-      <Group title="What still goes out" parts={out} today={today} counts={outCounts(of)} />
+      <Group title="What you have" tone="var(--ok-ink)" parts={have} today={today} line counts={haveCounts(of)} />
+      <Group title="What still goes out" tone={RED} parts={out} today={today} counts={outCounts(of)} />
       <Result label={over ? `Left for ${monthName(nextMonthKey(month))}` : `Free in ${monthName(month)}`} sub={freeSub(v)} amt={v.left} note={over ? `${fmt(-over)} in ${monthName(month)}` : undefined} />
       {anyOff && <div style={{ marginTop: 10 }}><ResetButton /></div>}
     </div>
@@ -194,8 +196,8 @@ export function CoverBreakdown() {
   const mm = findMismatches(d, c), issues = mm.orphan.length;
   return (
     <div style={CARD}>
-      <Group title="What you have" parts={have} today={today} line counts={haveCounts(of)} />
-      <Group title="What still goes out" parts={out} today={today} line counts={outCounts(of)} />
+      <Group title="What you have" tone="var(--ok-ink)" parts={have} today={today} line counts={haveCounts(of)} />
+      <Group title="What still goes out" tone={RED} parts={out} today={today} line counts={outCounts(of)} />
       <Group title="What your pockets still spend" parts={pockets} today={today} counts={[...count(pockets.length, 'pocket', 'pockets'), `until ${shortDate(v.to)}`]} />
       <Result label={short ? `Short in ${month}` : `Left over in ${month}`} amt={v.left} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>

@@ -219,7 +219,7 @@ A single saturated cobalt carries the brand; a cool white or navy-black page car
 
 **The Coin Rule.** Gold is the coin: the logo, one headline line on cobalt, and the meter's "careful". If gold appears anywhere else, it's wrong.
 
-**The Red Means Trouble Rule.** Red is never the action colour. It marks money that's over, things that delete, and unread counts.
+**The Red Means Trouble Rule.** Red is never the action colour. It marks money that's over, things that delete, and unread counts. One exception, chosen by the owner (2026-12-22): in the month's breakdown (Budget, "{Month} with your pockets") the total of what still goes out is red and what you have is green.
 
 ## Typography
 
