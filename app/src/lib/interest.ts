@@ -3,6 +3,7 @@ import type { Account, Data, Income } from './types';
 import { addDays, daysBetween, monthKey, todayISO } from './dates';
 import { codeOf } from './currency';
 import { isCOP } from './derive';
+import { goalBoxes } from './boxes';
 
 /** Daily rate equivalent to an effective annual rate: (1 + EA)^(1/365) − 1. */
 export const dailyRate = (ea: number) => Math.pow(1 + ea / 100, 1 / 365) - 1;
@@ -26,9 +27,10 @@ export function dayGain(bal: number, ea: number, day: string, cop: boolean) {
 /** What the balance earns in one day at its current size. */
 export const perDay = (a: Account, cop = isCOP()) => (earnsInterest(a) ? dayGain(a.bal, a.rate!, todayISO(), cop) : 0);
 
-/** Adds interest for every full day since the last run. Idempotent within a day. */
+/** Adds interest for every full day since the last run. Idempotent within a day. What a box earns on a goal's money is the goal's too. */
 export function runInterest(d: Data, today = todayISO()): Partial<Data> | null {
-  let incomes = d.incomes, changed = false;
+  let incomes = d.incomes, goals = d.goals, changed = false;
+  const kept = (d.goals ?? []).map(g => [g.id, goalBoxes(d, g.id)] as const);
   const cop = codeOf(d.settings?.currency) === 'COP';
   const accounts = d.accounts.map(a => {
     if (!earnsInterest(a)) return a;
@@ -41,6 +43,11 @@ export function runInterest(d: Data, today = todayISO()): Partial<Data> | null {
     for (let i = 1; i <= days; i++) bal += dayGain(bal, a.rate!, addDays(a.accruedTo, i), cop);
     const gain = bal - a.bal;
     if (gain > 0) {
+      for (const [id, at] of kept) {
+        const mine = at.find(x => x.box.id === a.id);
+        // Not rounded: a day's interest can be less than a peso.
+        if (mine) { const more = gain * mine.amt / a.bal; goals = goals.map(g => (g.id === id ? { ...g, saved: g.saved + more, at: { ...g.at, [a.id]: (g.at?.[a.id] ?? 0) + more } } : g)); }
+      }
       // One "Interest" entry per account per month, growing each day.
       const id = `int:${a.id}:${monthKey(today)}`;
       const ex = incomes.find(t => t.id === id);
@@ -49,5 +56,5 @@ export function runInterest(d: Data, today = todayISO()): Partial<Data> | null {
     }
     return { ...a, bal: a.bal + gain, earned: (a.earned || 0) + gain, accruedTo: today };
   });
-  return changed ? { accounts, incomes } : null;
+  return changed ? { accounts, incomes, ...(goals !== d.goals ? { goals } : {}) } : null;
 }

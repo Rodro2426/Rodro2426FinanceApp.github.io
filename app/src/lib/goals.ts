@@ -33,8 +33,8 @@ export function goalCut(d: Data, c: Ctx, amt: number): GoalCut {
 
 /** Puts `amt` into goal `id` and takes it out of the pockets for the rest of this month, as goalCut says. */
 export function saveToGoal(d: Data, c: Ctx, id: string, amt: number): Partial<Data> {
-  const k = goalCut(d, c, amt), u = unitsFor(d.settings.currency);
-  const goals = d.goals.map(g => (g.id === id ? { ...g, saved: Math.round((g.saved + k.amt) * u) / u } : g));
+  const k = goalCut(d, c, amt);
+  const goals = d.goals.map(g => (g.id === id ? { ...g, saved: Math.round((g.saved + k.amt) * 1e6) / 1e6 } : g));
   if (!k.fromPockets) return { goals };
   const before = remainingAmounts(d, c), want = Object.fromEntries(Object.keys(before).map(p => [p, before[p] - (k.cuts[p] ?? 0)]));
   // An earlier adjustment this month is spread again from today (applyRestOfMonth), which shifts what each pocket has

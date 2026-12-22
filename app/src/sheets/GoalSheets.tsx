@@ -104,7 +104,7 @@ export function GoalSheet({ id }: { id: string }) {
   const g = d.goals.find(x => x.id === id);
   const [out, setOut] = useState(false), [amt, setAmt] = useState(''), [confirmDel, setConfirmDel] = useState(false);
   if (!g) return null;
-  const at = goalBoxes(d, id), loose = Math.max(0, g.saved - inBoxes(d, id)), v = roundAmt(num(amt)), tooMuch = v > g.saved + 0.004, k = ink(g.hue);
+  const at = goalBoxes(d, id), loose = roundAmt(Math.max(0, g.saved - inBoxes(d, id))), v = roundAmt(num(amt)), tooMuch = v > roundAmt(g.saved) + 0.004, k = ink(g.hue);
   const parentOf = (b: Account) => d.accounts.find(a => a.id === b.box);
   const take = (spend: boolean) => {
     if (!(v > 0) || tooMuch) return;
@@ -141,7 +141,7 @@ export function GoalSheet({ id }: { id: string }) {
         {g.saved > 0.004 && !out && <>
           <FieldLabel>Where it is</FieldLabel>
           <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '4px 16px' }}>
-            {at.map((x, i) => place(<AcctBadge photo={x.box.photo} initial={initialOf(x.box.name)} size={38} radius={12} bg={tint(x.box.hue)} color={ink(x.box.hue)} fs={15} />, x.box.name, parentOf(x.box) ? `Box in ${parentOf(x.box)!.name}` : 'Box', x.amt, i === at.length - 1 && !(loose > 0.004), () => openSheet({ name: 'acct', id: x.box.id })))}
+            {at.map((x, i) => place(<AcctBadge photo={x.box.photo} initial={initialOf(x.box.name)} size={38} radius={12} bg={tint(x.box.hue)} color={ink(x.box.hue)} fs={15} />, x.box.name, [parentOf(x.box) ? `Box in ${parentOf(x.box)!.name}` : 'Box', x.box.rate ? `${String(x.box.rate).replace('.', ',')}% E.A.` : ''].filter(Boolean).join(' · '), x.amt, i === at.length - 1 && !(loose > 0.004), () => openSheet({ name: 'acct', id: x.box.id })))}
             {loose > 0.004 && place(<span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 12, border: '2px dashed var(--color-neutral-300)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I.Plus size={16} /></span>, 'Not in a box yet', 'Tap to choose where it is', loose, true, () => openSheet({ name: 'setAside', goal: id, place: true }))}
           </div>
         </>}
@@ -153,7 +153,7 @@ export function GoalSheet({ id }: { id: string }) {
           <GhostDanger onClick={() => { setOut(false); setAmt(''); }}>Cancel</GhostDanger>
         </> : <>
           <PrimaryBtn onClick={() => openSheet({ name: 'setAside', goal: id })}>Add money</PrimaryBtn>
-          {g.saved > 0.004 && <button onClick={() => { setOut(true); setAmt(String(g.saved)); }} style={{ ...plain, marginTop: 8 }}>Take money out</button>}
+          {g.saved > 0.004 && <button onClick={() => { setOut(true); setAmt(String(roundAmt(g.saved))); }} style={{ ...plain, marginTop: 8 }}>Take money out</button>}
           {confirmDel && at.length > 0 && <span style={note}>The money stays in its box, and stops being kept for this goal.</span>}
           <GhostDanger onClick={remove}>{confirmDel ? 'Tap again to delete' : 'Delete goal'}</GhostDanger>
         </>}

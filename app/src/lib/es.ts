@@ -2124,6 +2124,7 @@ A goal paid for a scheduled item with this. To undo it, undo the payment in the 
 It's money of a goal, so undoing it changes the goal too. If your pockets got smaller to save it, they stay that way.|Es plata de una meta, así que al deshacerlo también cambia la meta. Si tus bolsillos se encogieron para guardarla, se quedan así.
 This can't be undone anymore: some of that money was already moved or used.|Esto ya no se puede deshacer: parte de esa plata ya se movió o se usó.
 Where it is|Dónde está
+What you can spend|Lo que puedes gastar
 Not in a box yet|Todavía no está en una cajita
 Tap to choose where it is|Toca para elegir dónde está
 Take it out|Sacarla

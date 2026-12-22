@@ -8,6 +8,7 @@ import { monthSummary } from './plan';
 import { offerGoal, saveToGoal, setAsideIn } from './goals';
 import { deleteAccount, goalBoxes, goalsUnder, heldIn, inBoxes, payable, takeFromGoal, undoMove } from './boxes';
 import { moneyToDate } from './monthChange';
+import { runInterest } from './interest';
 import { applyOccurrence, undoOccurrence } from './schedule';
 
 const c = makeCtx(4, '2026-11-04');
@@ -60,6 +61,49 @@ describe('goal money in boxes', () => {
     expect(freeView(d, c).left).toBe(freeView(d0, c).left);
     const u = go(d, undoMove(d, d.payments[0].id));
     expect([u.goals[0].saved, inBoxes(u, 'trip'), bal(u, 'bank')]).toEqual([400000, 0, 2000000]);
+  });
+
+  it('interest on goal money is the goal\'s, shared by how much of the box is its, and stays out of what you can spend', () => {
+    const d1 = put(base()), id = d1.accounts[1].id, on = (d: Data) => go(d, { accounts: d.accounts.map(a => (a.id === id ? { ...a, accruedTo: '2026-11-04' } : a)) });
+    const d0 = on(d1), d = go(d0, runInterest(d0, '2026-11-14')!), gain = bal(d, id) - 300000;
+    expect(gain).toBeGreaterThan(700);
+    expect(d.goals[0].saved).toBeCloseTo(300000 + gain, 4);
+    expect(freeView(d, c).left).toBeCloseTo(freeView(d0, c).left, 4);
+    // A third of the box is a goal's: a third of the interest too, and the other goal gets nothing.
+    const s0 = on(go(d1, { accounts: d1.accounts.map(a => (a.id === id ? { ...a, bal: 900000 } : a)) })), s = go(s0, runInterest(s0, '2026-11-14')!);
+    expect(s.goals[0].saved - 300000).toBeCloseTo((bal(s, id) - 900000) / 3, 4);
+    expect(s.goals[1].saved).toBe(0);
+    // Day by day adds the same as all at once: no pesos lost to rounding.
+    let day = d0; for (let i = 5; i <= 14; i++) day = go(day, runInterest(day, `2026-11-${String(i).padStart(2, '0')}`)!);
+    expect(day.goals[0].saved).toBeCloseTo(d.goals[0].saved, 4);
+    // Taking out all of it, as shown, leaves nothing behind.
+    const e = go(d, takeFromGoal(d, 'trip', Math.round(d.goals[0].saved)));
+    expect([e.goals[0].saved, e.goals[0].at]).toEqual([0, {}]);
+    expect(bal(e, id)).toBeCloseTo(0, 1);
+  });
+
+  it('two goals and loose money in one box over a whole month: partial take-out and its undo keep every peso', () => {
+    const d1 = put(base()), id = d1.accounts[1].id;
+    let d = put(go(d1, { accounts: d1.accounts.map(a => (a.id === id ? { ...a, bal: a.bal + 100000 } : a)) }), 200000, 'sos', id);
+    d = go(d, { accounts: d.accounts.map(a => (a.id === id ? { ...a, accruedTo: '2027-01-31' } : a)) });
+    for (let i = 1; i <= 28; i++) d = go(d, runInterest(d, `2027-02-${String(i).padStart(2, '0')}`)!);
+    // 600.000 in the box: 300.000 trip, 200.000 sos, 100.000 free, so 3 : 2 : 1 after February too.
+    const b = bal(d, id), [trip, sos] = d.goals.map(g => g.saved);
+    expect([trip / b, sos / b]).toEqual([expect.closeTo(1 / 2, 8), expect.closeTo(1 / 3, 8)]);
+    expect([inBoxes(d, 'trip'), inBoxes(d, 'sos')]).toEqual([expect.closeTo(trip, 4), expect.closeTo(sos, 4)]);
+    const e = go(d, takeFromGoal(d, 'trip', 1000)), u = go(e, undoMove(e, e.payments[e.payments.length - 1].id));
+    expect([e.goals[0].saved, bal(e, id)]).toEqual([expect.closeTo(trip - 1000, 4), expect.closeTo(b - 1000, 1)]);
+    expect([u.goals[0].saved, bal(u, id)]).toEqual([expect.closeTo(trip, 4), expect.closeTo(b, 1)]);
+  });
+
+  it('paying a linked item with a goal that has fractions, then undoing it, gives back exactly what it had', () => {
+    const bill = { id: 'soat', name: 'SOAT', kind: 'Bill' as const, amt: 500000, dueDay: 5, acct: 'bank', hue: 30, paidMonths: [] as string[], auto: true };
+    const d1 = put(base()), id = d1.accounts[1].id;
+    // Interest left the goal with 300.000,4 and the whole box is its.
+    const d = go(d1, { bills: [bill], accounts: d1.accounts.map(a => (a.id === id ? { ...a, bal: 300000.4 } : a)), goals: d1.goals.map(g => (g.id === 'trip' ? { ...g, bill: 'soat', saved: 300000.4, at: { [id]: 300000.4 } } : g)) });
+    const paid = go(d, applyOccurrence(d, bill, '2026-11', '2026-11-05')), u = go(paid, undoOccurrence(paid, paid.bills[0], '2026-11'));
+    expect(u.goals[0].saved).toBeCloseTo(300000.4, 4);
+    expect(bal(u, id)).toBeCloseTo(300000.4, 4);
   });
 
   it('undoing the move, or deleting the box, takes it out of the goal', () => {

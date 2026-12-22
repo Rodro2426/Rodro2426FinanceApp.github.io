@@ -52,8 +52,10 @@ export const payable = (d: Data, keep?: string) => d.accounts.filter(a => a.id =
 export const freeBal = (d: Data, a: Account) => a.bal - (a.box ? heldIn(d, a.id) : 0);
 /** The goals with money in boxes of account `acct`. */
 export const goalsUnder = (d: Data, acct: string) => d.goals.map(g => ({ g, amt: total(goalBoxes(d, g.id).filter(x => x.box.box === acct)) })).filter(x => x.amt > 0.004);
+/** Goal amounts keep their fractions (daily interest is often under a peso); this only drops floating-point dust. */
+const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
 const addAt = (g: Goal, box: string, amt: number): Goal => {
-  const at = { ...g.at, [box]: roundAmt((g.at?.[box] ?? 0) + amt) };
+  const at = { ...g.at, [box]: tidy((g.at?.[box] ?? 0) + amt) };
   if (!(at[box] > 0)) delete at[box];
   return { ...g, at };
 };
@@ -69,17 +71,18 @@ export function takeFromGoal(d: Data, id: string, amt: number, acct?: string, bi
   const g = d.goals.find(x => x.id === id);
   if (!g) return {};
   const at = goalBoxes(d, id).filter(x => !acct || x.box.box === acct), loose = acct ? 0 : Math.max(0, g.saved - total(at));
-  const all = roundAmt(Math.min(Math.max(0, amt), loose + total(at)));
-  let x = d, rest = roundAmt(Math.max(0, all - loose));
+  // Asking for all of it, as shown, takes the fractions too.
+  const max = loose + total(at), all = amt >= roundAmt(max) ? max : Math.max(0, amt);
+  let x = d, rest = tidy(Math.max(0, all - loose));
   for (const { box, amt: has } of at) {
-    const t = roundAmt(Math.min(rest, has));
+    const t = tidy(Math.min(rest, has));
     if (!(t > 0)) break;
     // A box whose account was deleted has nowhere to go back to: its money just stops being the goal's.
     if (d.accounts.some(a => a.id === box.box)) x = { ...x, ...addTransfer(x, { id: uid('tr'), ts: Date.now(), from: box.id, to: box.box!, amt: t, date: todayISO(), goal: id, ...(billPaid ? { billPaid } : {}) }) };
     x = { ...x, goals: x.goals.map(y => (y.id === id ? addAt(y, box.id, -t) : y)) };
-    rest = roundAmt(rest - t);
+    rest = tidy(rest - t);
   }
-  return { accounts: x.accounts, payments: x.payments, goals: x.goals.map(y => (y.id === id ? { ...y, saved: roundAmt(Math.max(0, y.saved - all)) } : y)) };
+  return { accounts: x.accounts, payments: x.payments, goals: x.goals.map(y => (y.id === id ? { ...y, saved: tidy(Math.max(0, y.saved - all)) } : y)) };
 }
 
 /** Whether a move that touches a box can be undone: the money has to be still there, and what a goal keeps in a box isn't touched by undoing another move. */
@@ -110,11 +113,11 @@ function reverse(d: Data, p: Payment): Partial<Data> {
   const patch = deleteTransfer(d, p.id);
   if (!p.goal) return patch;
   const into = d.accounts.find(a => a.id === p.to)?.box === p.from, box = into ? p.to : p.from, n = into ? -p.amt : p.amt;
-  return { ...patch, goals: d.goals.map(g => (g.id === p.goal ? { ...addAt(g, box, n), saved: p.kept ? g.saved : roundAmt(Math.max(0, g.saved + n)) } : g)) };
+  return { ...patch, goals: d.goals.map(g => (g.id === p.goal ? { ...addAt(g, box, n), saved: p.kept ? g.saved : tidy(Math.max(0, g.saved + n)) } : g)) };
 }
 
 /** Deletes an account. A deleted box takes its goal money with it, so the goal doesn't count money that's gone. */
 export function deleteAccount(d: Data, id: string): Partial<Data> {
   const lost = new Map(d.goals.map(g => [g.id, total(goalBoxes(d, g.id).filter(x => x.box.id === id))]));
-  return { accounts: d.accounts.filter(a => a.id !== id), goals: d.goals.map(g => (lost.get(g.id) ? { ...addAt(g, id, -Infinity), saved: roundAmt(g.saved - lost.get(g.id)!) } : g)) };
+  return { accounts: d.accounts.filter(a => a.id !== id), goals: d.goals.map(g => (lost.get(g.id) ? { ...addAt(g, id, -Infinity), saved: tidy(g.saved - lost.get(g.id)!) } : g)) };
 }

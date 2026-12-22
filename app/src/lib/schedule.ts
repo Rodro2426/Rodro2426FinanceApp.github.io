@@ -106,8 +106,9 @@ function goalPays(d: Data, b: Bill, m: string, patch: Partial<Data>, paid: numbe
   const take = roundAmt(Math.min(Math.max(0, g.saved), Math.max(0, paid)));
   if (!(take > 0)) return patch;
   // What it has in boxes goes back to its account, where the payment comes out.
+  // `used` is what really left the goal: taking all of it includes the fractions its interest left.
   const out = takeFromGoal({ ...d, ...patch }, g.id, take, undefined, { id: b.id, month: m });
-  return { ...patch, ...out, goals: out.goals!.map(x => (x.id !== g.id ? x : { ...x, used: { ...(x.used ?? {}), [m]: take } })) };
+  return { ...patch, ...out, goals: out.goals!.map(x => (x.id !== g.id ? x : { ...x, used: { ...(x.used ?? {}), [m]: g.saved - x.saved } })) };
 }
 
 function occur(d: Data, b: Bill, m: string, date: string, amtNow?: number): Partial<Data> {
@@ -138,7 +139,7 @@ export function undoOccurrence(d: Data, b: Bill, m: string): Partial<Data> {
   if (!g) return p;
   const { [m]: back, ...used } = g.used!;
   const r = refillGoal({ ...d, ...p }, b.id, m);
-  return { ...p, ...r.patch, goals: r.patch.goals!.map(x => (x.id !== g.id ? x : { ...x, saved: roundAmt(x.saved + back - r.amt), used })) };
+  return { ...p, ...r.patch, goals: r.patch.goals!.map(x => (x.id !== g.id ? x : { ...x, saved: x.saved + back - r.amt, used })) };
 }
 function unoccur(d: Data, b: Bill, m: string): Partial<Data> {
   const bills = d.bills.map(x => (x.id !== b.id ? x : { ...x, paidMonths: x.paidMonths.filter(y => y !== m), skipMonths: [...(x.skipMonths || []).filter(y => y !== m), m] }));
