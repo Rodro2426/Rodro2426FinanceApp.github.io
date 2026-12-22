@@ -8,7 +8,7 @@ import { freeView } from './free';
 import { billRows } from './bills';
 import { amtOf, applyOccurrence, handledIn, offIn, runSchedule, undoOccurrence, whenText, yearAmt } from './schedule';
 import { lumpy, monthlyFor, runSetAside, startSaving, stopSaving } from './setAside';
-import { comingUp, leftForYear, planOut, planVsReal, yearMonths, yearTable } from './yearPlan';
+import { comingUp, planOut, planVsReal, yearMonths, yearTable } from './yearPlan';
 
 const apply = (d: Data, p: Partial<Data> | null): Data => ({ ...d, ...(p ?? {}) });
 const predial: Bill = { id: 'pred', name: 'Predial', kind: 'Bill', amt: 1200000, dueDay: 10, hue: 30, paidMonths: [], months: [2], acct: 'bank', auto: true, cat: 'Taxes', start: '2026-01-01' };
@@ -107,14 +107,11 @@ describe('the year', () => {
     const d = base();
     expect(planOut(d, '2026-02')).toBeGreaterThan(planOut(d, '2026-03'));
   });
-  it('left for the year: real months before, plan after', () => {
+  it('past months carry what really went out', () => {
     const d = { ...base(), expenses: [{ id: 'e', ts: 1, p: 'food', a: 'bank', amt: 50000, note: '', date: '2026-01-10', tags: [], cat: 'Supermarket', sub: '' }] };
     const ms = yearMonths(d, '2026', '2026-02-05');
     expect(ms[0]).toMatchObject({ past: true, outReal: 50000 });
     expect(ms[1].now).toBe(true);
-    const left = leftForYear(ms);
-    const expect0 = (0 - 50000) + (ms[1].inPlan - ms[1].outPlan) + ms.slice(2).reduce((a, m) => a + m.inPlan - m.outPlan, 0);
-    expect(left).toBeCloseTo(expect0, 0);
   });
   it('the table plans the bill in its month and greys the months ahead', () => {
     const g = yearTable(base(), '2026', '2026-01-15').find(x => x.id === '_fixed')!;

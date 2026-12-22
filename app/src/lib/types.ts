@@ -202,7 +202,7 @@ export type PocketView = 'day' | 'week' | 'month';
 export type Tab = 'home' | 'accounts' | 'budget' | 'insights' | 'calendar' | 'social';
 
 export type Sheet =
-  | { name: 'search'; tag?: string | null; cat?: string | null }
+  | { name: 'search'; tag?: string | null; cat?: string | null; /** Only spending between these days (from Insights' pie). */ from?: string; to?: string }
   | { name: 'tags' }
   | { name: 'sort' }
   | { name: 'deleteCat'; folder: string; sub?: string }

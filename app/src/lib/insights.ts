@@ -1,43 +1,20 @@
-// Numbers for the Insights screen: how the month is going against last month and the plan, categories against last
-// month at the same point, which weekdays cost most, top stores, pockets against the month's time, and the week day by day.
+// Numbers for the Insights screen: the week, month or year by category against what's usual, categories against last
+// month at the same point, which weekdays cost most, top stores, and pockets against the month's time.
 import type { Data, Expense } from './types';
-import { addDays, daysBetween, daysInMonth, monthKey, prevMonthKey, weekStart, type Ctx } from './dates';
-import { catOf, livePockets, monthStats, myExpenses, weekShare, weekdayOf } from './derive';
-import { monthSummary } from './plan';
-import { monthFixed } from './bills';
+import { addDays, daysInMonth, monthKey, prevMonthKey, type Ctx } from './dates';
+import { catOf, livePockets, monthStats, myExpenses, weekdayOf } from './derive';
 import { ADJUST_NOTE } from './adjust';
 
 const sum = (xs: number[]) => xs.reduce((a, x) => a + x, 0);
 const dayOf = (iso: string) => Number(iso.slice(8, 10));
-const counted = (e: Expense) => e.amt > 0 && e.sub !== ADJUST_NOTE;
+/** Real spending: not a refund, and not a balance adjustment. */
+export const counted = (e: Expense) => e.amt > 0 && e.sub !== ADJUST_NOTE;
 
 /** What was spent on each day of a month (index 0 is the 1st). */
 export function spendByDay(d: Data, month: string): number[] {
   const out = new Array(daysInMonth(month)).fill(0);
   for (const e of myExpenses(d)) if (monthKey(e.date) === month && counted(e)) out[dayOf(e.date) - 1] += e.amt;
   return out;
-}
-const running = (xs: number[]) => { let a = 0; return xs.map(x => (a += x)); };
-
-export interface MonthPace {
-  days: number; today: number;
-  /** Spent so far, added up day by day (up to today). */ cum: number[];
-  /** Last month, added up day by day (all of it). */ last: number[];
-  /** What the month is planned to cost: pockets plus fixed bills and subscriptions. */ plan: number;
-  spent: number; lastSame: number; planToday: number;
-  /** At this pace, the month ends near this (null in the first days, too early to say). */ projected: number | null;
-  hasLast: boolean;
-}
-
-export function monthPace(d: Data, c: Ctx): MonthPace {
-  const days = daysInMonth(c.month), today = dayOf(c.today);
-  const cum = running(spendByDay(d, c.month)).slice(0, today);
-  const prev = prevMonthKey(c.month), last = running(spendByDay(d, prev));
-  const fixed = monthFixed(d, c).groups.filter(g => g.kind === 'Bill' || g.kind === 'Subscription').reduce((a, g) => a + g.total, 0);
-  const plan = Math.max(0, monthSummary(d, c).plan) + fixed;
-  const spent = cum[today - 1] ?? 0;
-  const lastSame = last[Math.min(today, last.length) - 1] ?? 0;
-  return { days, today, cum, last, plan, spent, lastSame, planToday: plan * today / days, projected: today >= 5 ? Math.round(spent / today * days) : null, hasLast: (last[last.length - 1] ?? 0) > 0 };
 }
 
 export interface CatDelta { name: string; sum: number; prev: number; /** Change against last month at the same day, null when last month had none. */ pct: number | null }
@@ -90,18 +67,45 @@ export function pocketPace(d: Data, c: Ctx): { time: number; rows: PocketPace[] 
   return { time, rows };
 }
 
-export interface WeekView { days: string[]; spent: number[]; budget: number; perDay: number; total: number; lastSame: number; todayIdx: number; /** Days of this week's budget still ahead, today included (a week cut by a month's end is shorter than 7). */ daysLeft: number }
-/** This week (Monday to Sunday) day by day, counting what the pockets spent, against their budget for the week.
- *  A week cut by the month's end only has its own days' budget: Mon Nov 30 is a 1-day week, Tue Dec 1 starts a 6-day one. */
-export function weekView(d: Data, c: Ctx): WeekView {
-  const live = new Set(livePockets(d).map(p => p.id));
-  const mon = weekStart(c.today), days = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
-  const mine = myExpenses(d).filter(e => live.has(e.p) && counted(e));
-  const inPart = (x: string) => x >= c.weekStart && x <= c.weekEnd;
-  const spent = days.map(x => sum(mine.filter(e => e.date === x).map(e => e.amt)));
-  const budget = sum(livePockets(d).map(p => weekShare(d, p.id, c).budget));
-  const todayIdx = Math.max(0, days.indexOf(c.today)), partDays = daysBetween(c.weekStart, c.weekEnd) + 1;
-  const lastFrom = addDays(mon, -7), lastTo = addDays(lastFrom, todayIdx);
-  const lastSame = sum(mine.filter(e => e.date >= lastFrom && e.date <= lastTo).map(e => e.amt));
-  return { days, spent, budget, perDay: budget / partDays, total: sum(spent.filter((_, i) => inPart(days[i]) && i <= todayIdx)), lastSame, todayIdx, daysLeft: daysBetween(c.today, c.weekEnd) + 1 };
+export type PieMode = 'week' | 'month' | 'year';
+/** `usual` and `usualN`: money and purchases by this point in a normal period (null with nothing to compare). */
+export interface PieRow { name: string; sum: number; n: number; usual: number | null; usualN: number | null }
+export interface CatPie { from: string; to: string; rows: PieRow[]; /** The category you'd normally have spent the most on by now, with nothing yet. */ missing: PieRow | null; total: number; usual: number | null; /** How many earlier periods the usual comes from. */ periods: number }
+
+/**
+ * What the week, month or year has cost so far, by category, against what's usual by the same day: the average of the
+ * last 4 weeks or 3 months, or last year. An earlier period counts only if you were already using Pockets when it
+ * started (give or take a few days in a month, a month in a year) and spent something in it, so time without notes
+ * doesn't make "usual" look cheap.
+ */
+export function catPie(d: Data, c: Ctx, mode: PieMode): CatPie {
+  const mine = myExpenses(d).filter(counted), to = c.today, y = Number(to.slice(0, 4));
+  const from = mode === 'week' ? c.weekStart : mode === 'month' ? c.month + '-01' : `${y}-01-01`;
+  // Each earlier period: where it starts, the same point as today, and its end.
+  const past: { from: string; to: string; end: string }[] = [];
+  if (mode === 'week') for (let k = 1; k <= 4; k++) past.push({ from: addDays(from, -7 * k), to: addDays(to, -7 * k), end: addDays(c.weekEnd, -7 * k) });
+  else if (mode === 'month') {
+    // On the month's last day the others count whole: a bill paid on the 31st isn't lost in a 30-day month.
+    const day = dayOf(to), last = day === daysInMonth(c.month);
+    for (let k = 0, m = prevMonthKey(c.month); k < 3; k++, m = prevMonthKey(m)) {
+      const len = daysInMonth(m), at = (n: number) => `${m}-${String(n).padStart(2, '0')}`;
+      past.push({ from: at(1), to: at(last ? len : Math.min(day, len)), end: at(len) });
+    }
+  } else past.push({ from: `${y - 1}-01-01`, to: `${y - 1}${to.slice(4)}`, end: `${y - 1}-12-31` });
+
+  const first = mine.reduce((m, e) => (e.date < m ? e.date : m), to);
+  const grace = { week: 0, month: 3, year: 31 }[mode];
+  const used = past.filter(p => first <= addDays(p.from, grace) && first <= p.to && mine.some(e => e.date >= p.from && e.date <= p.end));
+  const now = new Map<string, { sum: number; n: number }>(), before = new Map<string, { sum: number; n: number }>();
+  const add = (m: typeof now, e: Expense) => { const k = catOf(e)[0], t = m.get(k) ?? { sum: 0, n: 0 }; t.sum += e.amt; t.n++; m.set(k, t); };
+  for (const e of mine) {
+    if (e.date >= from && e.date <= to) add(now, e);
+    else if (used.some(p => e.date >= p.from && e.date <= p.to)) add(before, e);
+  }
+  const k = used.length, rows = [...now].map(([name, t]) => ({ name, ...t, usual: k ? (before.get(name)?.sum ?? 0) / k : null, usualN: k ? (before.get(name)?.n ?? 0) / k : null }));
+  const missing = [...before].filter(([name, t]) => !now.has(name) && Math.round(t.n / k) >= 1).sort((a, b) => b[1].sum - a[1].sum)[0];
+  return { from, to, missing: missing ? { name: missing[0], sum: 0, n: 0, usual: missing[1].sum / k, usualN: missing[1].n / k } : null, rows: rows.sort((a, b) => b.sum - a.sum), total: sum(rows.map(r => r.sum)), usual: k ? sum([...before.values()].map(t => t.sum)) / k : null, periods: k };
 }
+
+/** More or less than usual, or null when it's about the same (under 5%) or there's nothing to compare. */
+export const offUsual = (r: { sum: number; usual: number | null }) => (r.usual == null || Math.abs(r.sum - r.usual) < Math.max(1, r.usual * 0.05) ? null : r.sum - r.usual);

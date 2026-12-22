@@ -135,7 +135,7 @@ class PageSafety extends Component<{ children: ReactNode }, { broke: boolean }> 
 
 function SheetRouter({ sheet }: { sheet: Sheet }) {
   switch (sheet.name) {
-    case 'search': return <SearchSheet tag={sheet.tag} cat={sheet.cat} />;
+    case 'search': return <SearchSheet tag={sheet.tag} cat={sheet.cat} from={sheet.from} to={sheet.to} />;
     case 'sort': return <SortSheet />;
     case 'deleteCat': return <DeleteCatSheet key={`${sheet.folder}/${sheet.sub ?? ''}`} folder={sheet.folder} sub={sheet.sub} />;
     case 'splitBuy': return <SplitBuySheet id={sheet.id} />;

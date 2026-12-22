@@ -15,7 +15,8 @@ import { formatNumber } from '../lib/currency';
 import { latestRate } from '../lib/trm';
 import { salaryBills } from '../lib/salary';
 import { refreshUsdRate } from '../lib/invest';
-import { addDays, ctxAt, daysBetween, daysInMonth, monthName, relDay, shortDate, todayISO, weekPart, weekParts } from '../lib/dates';
+import { addDays, ctxAt, daysBetween, daysInMonth, inRange, monthName, relDay, shortDate, todayISO, weekPart, weekParts } from '../lib/dates';
+import { counted } from '../lib/insights';
 import { pickPhoto } from '../lib/photo';
 import { applyRestOfMonth } from '../lib/monthChange';
 import { COVER, NEXT, goalParts, goalRoom, pocketToSpend, addExtraIncome, borrowNext, coverFirst, coverWith, leftovers, monthSummary, overBy, refillFrom, splitAmong, suggestCover, suggestRefill, transferLeftover, type ExtraIncome, type SplitDist, type SplitMode } from '../lib/plan';
@@ -39,18 +40,22 @@ import { GoalStop } from './GoalSheets';
 const pill = (k: string, h: number) => ({ fontSize: 12, fontWeight: 600, color: k, background: glassOn(h), padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }) as const;
 
 /* ---------------- Search ---------------- */
-export function SearchSheet({ tag, cat }: { tag?: string | null; cat?: string | null }) {
+export function SearchSheet({ tag, cat, from, to }: { tag?: string | null; cat?: string | null; from?: string; to?: string }) {
   const { data: d } = useApp();
   const c = ctxOf(d);
   const [q, setQ] = useState('');
   const [filterTag, setFilterTag] = useState<string | null>(tag ?? null);
   const [filterCat, setFilterCat] = useState<string | null>(cat ?? null);
+  const [days, setDays] = useState(from && to ? { from, to } : null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const back = { name: 'search' as const, tag: filterTag, cat: filterCat, ...days };
   // Focus after the sheet has slid in, without letting Safari scroll the page.
-  useEffect(() => { const t = setTimeout(() => searchRef.current?.focus({ preventScroll: true }), 300); return () => clearTimeout(t); }, []);
+  useEffect(() => { if (days) return; const t = setTimeout(() => searchRef.current?.focus({ preventScroll: true }), 300); return () => clearTimeout(t); }, []);
   const stats = new Map(allStats(d, c).map(x => [x.id, x]));
   const qs = q.trim().toLowerCase().replace(/^#/, '');
+  const mine = days && new Set(myExpenses(d).filter(counted).map(e => e.id));
   const matches = sortedExpenses(d).filter(e => {
+    if (days && !(mine!.has(e.id) && inRange(e.date, days.from, days.to))) return false;
     const tg = e.tags || [];
     if (filterTag && !tg.includes(filterTag)) return false;
     if (filterCat && catOf(e)[0] !== filterCat) return false;
@@ -74,6 +79,7 @@ export function SearchSheet({ tag, cat }: { tag?: string | null; cat?: string | 
           <input placeholder="Search by name, category, pocket or #tag" value={q} onChange={e => setQ(e.target.value)} ref={searchRef} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, color: TEXT, padding: 0, outline: 'none' }} />
           {q && <button onClick={() => setQ('')} aria-label="Clear" style={{ width: 24, height: 24, borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}><I.X size={12} sw={3} /></button>}
         </div>
+        {days && <button onClick={() => setDays(null)} aria-label="See every date" style={{ alignSelf: 'flex-start', height: 44, marginTop: 12, padding: '0 14px', borderRadius: 999, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}><span>{days.from === days.to ? shortDate(days.from) : `${shortDate(days.from)} – ${shortDate(days.to)}`}</span><I.X size={12} sw={3} /></button>}
         <div className="noscroll" aria-label="Filter by category" style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '12px -20px 0', padding: '0 20px' }}>
           {[{ k: '', label: 'All categories' }, ...catNames.map(k => ({ k, label: `${k} · ${catCount(k)}` }))].map(g => {
             const on = g.k ? filterCat === g.k : !filterCat;
@@ -90,7 +96,7 @@ export function SearchSheet({ tag, cat }: { tag?: string | null; cat?: string | 
           <span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>−{fmt(matches.reduce((a, e) => a + e.amt, 0))}</span>
         </div>
         <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '4px 16px' }}>
-          {shown.map((v, i) => <SwipeRow key={v.key} kind="expense" id={v.key} back={{ name: 'search', tag: filterTag, cat: filterCat }}><ExpRow v={v} size={38} last={i === shown.length - 1} onClick={() => openSheet({ name: 'txn', kind: 'expense', id: v.key, back: { name: 'search', tag: filterTag, cat: filterCat } })} /></SwipeRow>)}
+          {shown.map((v, i) => <SwipeRow key={v.key} kind="expense" id={v.key} back={back}><ExpRow v={v} size={38} last={i === shown.length - 1} onClick={() => openSheet({ name: 'txn', kind: 'expense', id: v.key, back })} /></SwipeRow>)}
           {matches.length === 0 && <div style={{ padding: '18px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>No transactions match.</div>}
           {matches.length > shown.length && <div style={{ padding: '14px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>Showing the latest {shown.length}. Refine your search to see more.</div>}
         </div>

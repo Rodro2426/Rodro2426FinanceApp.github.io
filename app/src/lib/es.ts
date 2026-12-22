@@ -1,6 +1,30 @@
 // Spanish for every English text in Pockets, one per line: English|Spanish.
 // Texts with changing parts ({0}, {1}…) are in ES_PATTERNS. Brand, bank and store names stay as they are.
 export const ES_WORDS = `
+The rest|Las demás
+Like other weeks by now|Como otras semanas a esta altura
+Like other months by now|Como otros meses a esta altura
+Nothing spent yet.|Aún no hay gastos.
+Your smaller categories together.|Aquí van juntas tus categorías más pequeñas.
+As many purchases as always, but each one cost more.|Las mismas compras de siempre, pero cada una salió más cara.
+As many purchases as always, but each one cost less.|Las mismas compras de siempre, pero cada una salió más barata.
+As many purchases as always.|Las mismas compras de siempre.
+One purchase, as always, but it cost more.|Una compra, como siempre, pero salió más cara.
+One purchase, as always, but it cost less.|Una compra, como siempre, pero salió más barata.
+One purchase, as always.|Una compra, como siempre.
+Arrows: against an earlier week up to this same day.|Flechas: contra una semana anterior hasta este mismo día.
+Arrows: against an earlier month up to this same day.|Flechas: contra un mes anterior hasta este mismo día.
+Each one cost more.|Cada una salió más cara.
+Each one cost less.|Cada una salió más barata.
+Each category is close to what's usual for you.|Cada categoría va cerca de lo normal para ti.
+Once you have a full week before this one, you'll see what changed.|Cuando tengas una semana completa antes de esta, verás aquí qué cambió.
+Once you have a full month before this one, you'll see what changed.|Cuando tengas un mes completo antes de este, verás aquí qué cambió.
+Once you have a full year before this one, you'll see what changed.|Cuando tengas un año completo antes de este, verás aquí qué cambió.
+See all categories|Ver todas las categorías
+See the purchase|Ver la compra
+See every date|Ver todas las fechas
+1 purchase.|1 compra.
+1 purchase|1 compra
 Your percentages|Tus porcentajes
 Needs, wants and savings against the 50/30/20 guide|Necesario, personal y ahorro frente a la guía 50/30/20
 Needs|Necesario
@@ -2987,10 +3011,6 @@ Last 6 months|Últimos 6 meses
 In and out, month by month|Entra y sale, mes a mes
 Pockets this week|Bolsillos esta semana
 Month by month|Mes a mes
-Where it went this year|En qué se fue este año
-Nothing spent yet this year.|Aún no has gastado nada este año.
-Spending so far this month, against last month and your plan|Gasto del mes hasta hoy, contra el mes pasado y tu plan
-The same as last week at this point.|Igual que la semana pasada a esta altura.
 Account check-up|Cuadre de cuentas
 If your pockets don't add up, find and fix it|Si tus bolsillos no cuadran, encuentra el error y arréglalo
 Something doesn't add up? Do a check-up|¿Algo no cuadra? Haz un cuadre
@@ -3138,6 +3158,32 @@ Each expense counts once in its category. Tags show it again by occasion, so an 
 `;
 
 export const ES_PATTERNS = `
+{0}: about the same as always.|{0}: más o menos como siempre.
+{0}: not something you pay every week.|{0}: no es un gasto de todas las semanas.
+{0}: not something you pay every month.|{0}: no es un gasto de todos los meses.
+{0}: nothing by this day in {1}.|{0}: a esta fecha no llevabas nada en {1}.
+{0}: {1} more than usual.|{0}: {1} más de lo normal.
+{0}: {1} less than usual.|{0}: {1} menos de lo normal.
+{0}: {1} more than by this day in {2}.|{0}: {1} más que a esta fecha en {2}.
+{0}: {1} less than by this day in {2}.|{0}: {1} menos que a esta fecha en {2}.
+{0}: nothing yet; by now it's usually {1}.|{0}: nada todavía; a esta altura sueles llevar {1}.
+{0}: nothing yet; by this day in {1} it was {2}.|{0}: nada todavía; a esta fecha en {1} llevabas {2}.
+{0} purchases.|{0} compras.
+{0} purchases|{0} compras
+{0} more|{0} más
+{0} less|{0} menos
+{0}; you usually make {1}.|{0}; sueles hacer {1}.
+{0}; {1} had {2}.|{0}; en {1} fueron {2}.
+{0} more than usual by now|{0} más de lo normal a esta altura
+{0} less than usual by now|{0} menos de lo normal a esta altura
+{0} more than {1} by this day|{0} más que en {1} a esta fecha
+{0} less than {1} by this day|{0} menos que en {1} a esta fecha
+Like {0} by this day|Como en {0} a esta fecha
+{0} of the total|{0} del total
+See the {0} purchases|Ver las {0} compras
+Arrows: against {0} up to this same day.|Flechas: contra {0} hasta este mismo día.
+Arrows: against the average of {0} earlier weeks up to this same day.|Flechas: contra el promedio de {0} semanas anteriores hasta este mismo día.
+Arrows: against the average of {0} earlier months up to this same day.|Flechas: contra el promedio de {0} meses anteriores hasta este mismo día.
 {0} of 3|{0} de 3
 How your month would end, out of {0} of income|Así cerraría tu mes, de {0} de ingreso
 Free: {0} of your income with no use yet. What you don't spend counts as savings when the month ends.|Libre: {0} de tu ingreso que aún no tienen destino. Lo que no gastes cuenta como ahorro al cerrar el mes.
@@ -3213,7 +3259,6 @@ Plan {0} by then|Plan {0} a esa fecha
 Plan {0}|Plan {0}
 Left for {0}|Queda para {0}
 Only in {0}|Solo en {0}
-{0} spent so far · the months ahead go by your plan|{0} gastados hasta ahora · los meses que vienen van según tu plan
 {0} planned|{0} planeados
 plan {0}|plan {0}
 {0} saved|{0} ahorrados
@@ -3245,18 +3290,7 @@ What's wrong? Your report goes to the Pockets team, not to {0}.|¿Qué pasa? Tu 
 You blocked {0}. Unblock them in Friends & trips first.|Bloqueaste a {0}. Primero desbloquéalo en Amigos y viajes.
 Your pockets give up {0} for the rest of the month, so you don't spend it.|Tus bolsillos ceden {0} por el resto del mes, para que no te la gastes.
 Even with every pocket at zero you'd still be {0} short. Check your accounts in step 1, a card balance, or a bill you haven't paid yet.|Aun con todos los bolsillos en cero te faltarían {0}. Revisa tus cuentas en el paso 1, el saldo de una tarjeta o un recibo que aún no has pagado.
-Spent so far in {0}|Gastado hasta hoy en {0}
-{0} less than this point in {1}|{0} menos que a esta altura de {1}
-{0} more than this point in {1}|{0} más que a esta altura de {1}
-You're {0} under your plan for these days.|Vas {0} por debajo de tu plan para estos días.
-You're {0} over your plan for these days.|Vas {0} por encima de tu plan para estos días.
-You're {0} under your plan for these days. At this pace the month ends near {1}.|Vas {0} por debajo de tu plan para estos días. A este ritmo el mes termina cerca de {1}.
-You're {0} over your plan for these days. At this pace the month ends near {1}.|Vas {0} por encima de tu plan para estos días. A este ritmo el mes termina cerca de {1}.
-of {0} · {1} left for {2}|de {0} · te quedan {1} para {2}
 of {0} · {1} over|de {0} · {1} por encima
-The yellow line is what you could spend a day: {0}.|La línea amarilla es lo que podías gastar por día: {0}.
-{0} less than last week at this point.|{0} menos que la semana pasada a esta altura.
-{0} more than last week at this point.|{0} más que la semana pasada a esta altura.
 Spent in {0}|Gastado en {0}
 {0} more came in than went out|Entró {0} más de lo que salió
 {0} more went out than came in|Salió {0} más de lo que entró

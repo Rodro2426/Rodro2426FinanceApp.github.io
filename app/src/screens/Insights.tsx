@@ -5,9 +5,9 @@ import { useApp, openSheet, setUI } from '../lib/store';
 import { HUES, LINE, RED, ink, mid, tint } from '../lib/constants';
 import { DAY_LETTERS, allStats, catOf, ctxOf, fmt, livePockets, monthExpenses, pctOf, plural, myExpenses } from '../lib/derive';
 import { fmtDay, inRange, monthName, prevMonthKey } from '../lib/dates';
-import { cashflow, expenseCats } from '../lib/reports';
+import { cashflow } from '../lib/reports';
 import { goalRoom, spareSoFar } from '../lib/plan';
-import { catDeltas, monthPace, pocketPace, spendByDay, topStores, weekView, weekdayAverages } from '../lib/insights';
+import { catDeltas, pocketPace, spendByDay, topStores, weekdayAverages } from '../lib/insights';
 import type { Data } from '../lib/types';
 import type { Ctx } from '../lib/dates';
 import { Bar } from '../ui/bits';
@@ -15,10 +15,11 @@ import { Columns, Donut, VIZ, compactNum, niceTicks, useWidth } from '../ui/char
 import * as I from '../ui/icons';
 import { ReportIcon } from './Reports';
 import { TagIcon, openTag } from './Tags';
+import { CatPie } from '../ui/CatPie';
 import { Percents } from '../ui/Percents';
 import { DaySummary } from '../ui/DaySummary';
 import { useDesk } from '../ui/Desk';
-import { comingUp, leftForYear, planVsReal, yearMonths, yearTable, type Group } from '../lib/yearPlan';
+import { comingUp, planVsReal, yearMonths, yearTable, type Group } from '../lib/yearPlan';
 
 type Mode = 'week' | 'month' | 'year';
 const MODE_KEY = 'pockets-insights-mode';
@@ -39,7 +40,6 @@ export default function Insights({ only }: { only?: string }) {
   const c = ctxOf(d);
   const [mode, setModeRaw] = useState<Mode>(readMode);
   const desk = useDesk();
-  const [sel, setSel] = useState(c.month);
   const setMode = (m: Mode) => { setModeRaw(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* private mode */ } };
   const all = allStats(d, c);
   const monthExp = monthExpenses(d, c);
@@ -95,6 +95,7 @@ export default function Insights({ only }: { only?: string }) {
       </div>
     ) }] : []),
     { id: 'flow', name: 'Money in and out', desc: 'What came in, went out and is left this month', node: <InOut d={d} c={c} /> },
+    // Only for other screens (block store): here the pie on the band says it already.
     { id: 'where', name: 'Where it went', desc: 'Categories against last month', node: <Where d={d} c={c} /> },
     { id: 'notes', name: 'What we noticed', desc: 'Short notes with your own numbers', node: <Noticed d={d} c={c} /> },
     ...(livePockets(d).length ? [{ id: 'month', name: 'Pockets this month', desc: 'Each pocket against the days gone', node: <PocketsMonth d={d} c={c} /> }] : []),
@@ -149,8 +150,8 @@ export default function Insights({ only }: { only?: string }) {
         <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Insights</span>
         <span style={{ fontSize: 13 }}>{mode === 'week' ? `${fmtDay(c.weekStart, { day: 'numeric', month: 'short' })} – ${fmtDay(c.weekEnd, { day: 'numeric', month: 'short' })}` : mode === 'year' ? c.today.slice(0, 4) : monthName(c.month)}</span>
       </div>
-      <Hero d={d} c={c} mode={mode} setMode={setMode} sel={sel} setSel={setSel} />
-      {mode === 'month' && <Blocks page="insights" title="Insights" blocks={blocks} />}
+      <Hero d={d} c={c} mode={mode} setMode={setMode} desk={desk} />
+      {mode === 'month' && <Blocks page="insights" title="Insights" blocks={blocks.filter(b => b.id !== 'where')} />}
       {mode === 'week' && <>
         {pick('hubs')}
         {livePockets(d).length > 0 && <WeekPockets d={d} c={c} />}
@@ -160,112 +161,23 @@ export default function Insights({ only }: { only?: string }) {
       {mode === 'year' && <>
         {pick('hubs')}
         <YearVsPlan d={d} c={c} />
-        {desk ? <YearTable d={d} c={c} /> : <YearMonth d={d} c={c} month={sel} />}
+        {desk ? <YearTable d={d} c={c} /> : <YearMonth d={d} c={c} />}
         <ComingUp d={d} c={c} />
-        <YearCats d={d} c={c} />
       </>}
     </div>
   );
 }
 
-/* ---------------- The hero on the band: the number and its chart ---------------- */
-function Hero({ d, c, mode, setMode, sel, setSel }: { d: Data; c: Ctx; mode: Mode; setMode: (m: Mode) => void; sel: string; setSel: (m: string) => void }) {
+/* ---------------- The hero on the band: where the money went ---------------- */
+function Hero({ d, c, mode, setMode, desk }: { d: Data; c: Ctx; mode: Mode; setMode: (m: Mode) => void; desk: boolean }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, color: '#fff' }}>
       <div className="hero-seg" role="tablist" aria-label="Insights period" style={{ alignSelf: 'flex-start' }}>
         {(['week', 'month', 'year'] as const).map((k, i) => <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{['Week', 'Month', 'Year'][i]}</button>)}
       </div>
-      <div className="band-glass" style={{ cursor: 'default', padding: '16px 16px 12px', gap: 6 }}>
-        {mode === 'month' ? <MonthHero d={d} c={c} /> : mode === 'week' ? <WeekHero d={d} c={c} /> : <YearHero d={d} c={c} sel={sel} setSel={setSel} />}
-      </div>
+      <CatPie key={mode} d={d} c={c} mode={mode} desk={desk} />
     </div>
   );
-}
-const big = (n: number) => <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.05 }}>{fmt(n)}</span>;
-const chip = (text: string, good: boolean) => <span style={{ alignSelf: 'flex-start', marginTop: 4, fontSize: 13, fontWeight: 700, background: '#fff', color: good ? 'oklch(0.45 0.11 155)' : 'oklch(0.5 0.17 27)', borderRadius: 999, padding: '5px 11px' }}>{text}</span>;
-const dim = { fontSize: 14, color: 'rgba(255,255,255,0.86)' } as const;
-
-function MonthHero({ d, c }: { d: Data; c: Ctx }) {
-  const p = monthPace(d, c), last = monthName(prevMonthKey(c.month));
-  const W = 320, H = 150, padB = 18, top = 8;
-  const max = Math.max(p.plan, p.hasLast ? p.last[p.last.length - 1] : 0, p.spent, 1) * 1.05;
-  const x = (day: number) => 4 + (day - 1) / Math.max(1, p.days - 1) * (W - 8), y = (v: number) => top + (H - padB - top) * (1 - v / max);
-  const pts = (xs: number[]) => xs.map((v, i) => `${x(i + 1).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  const lastPts = p.hasLast ? pts(p.last.slice(0, p.days)) : '';
-  const cur = pts(p.cum), endX = x(p.today), endY = y(p.spent);
-  const diff = p.spent - p.lastSame, vsPlan = p.spent - p.planToday;
-  return <>
-    <span style={dim}>{`Spent so far in ${monthName(c.month)}`}</span>
-    {big(p.spent)}
-    {p.hasLast && chip(diff <= 0 ? `${fmt(-diff)} less than this point in ${last}` : `${fmt(diff)} more than this point in ${last}`, diff <= 0)}
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Spending so far this month, against last month and your plan" style={{ marginTop: 8, overflow: 'visible' }}>
-      <line x1="4" x2={W - 4} y1={H - padB} y2={H - padB} stroke="rgba(255,255,255,.3)" />
-      {p.plan > 0 && <line x1={x(1)} y1={y(0)} x2={x(p.days)} y2={y(p.plan)} stroke="#FCD116" strokeWidth="2" strokeDasharray="2 5" strokeLinecap="round" />}
-      {lastPts && <polyline points={lastPts} fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="2.5" strokeDasharray="6 5" strokeLinecap="round" strokeLinejoin="round" />}
-      {p.cum.length > 0 && <path d={`M${x(1)},${y(0)} L${cur.split(' ').join(' L')} L${endX},${y(0)} Z`} fill="rgba(255,255,255,.18)" />}
-      {p.cum.length > 0 && <polyline points={cur} fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />}
-      <circle cx={endX} cy={endY} r="10" fill="rgba(255,255,255,.25)" /><circle cx={endX} cy={endY} r="5.5" fill="#fff" />
-      <text x="4" y={H - 3} fontSize="11" fill="rgba(255,255,255,.75)">1</text>
-      <text x={Math.min(Math.max(endX - 10, 18), W - 60)} y={H - 3} fontSize="11" fontWeight="700" fill="#fff">today</text>
-      <text x={W - 4} y={H - 3} fontSize="11" fill="rgba(255,255,255,.75)" textAnchor="end">{p.days}</text>
-      <text x={W - 4} y="10" fontSize="10" fill="rgba(255,255,255,.75)" textAnchor="end">{compactNum(max)}</text>
-    </svg>
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', fontSize: 12, color: 'rgba(255,255,255,0.86)' }}>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 14, height: 3, borderRadius: 2, background: '#fff' }} />{monthName(c.month)}</span>
-      {p.hasLast && <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 14, borderTop: '2px dashed rgba(255,255,255,.7)' }} />{last}</span>}
-      {p.plan > 0 && <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 14, borderTop: '2px dotted #FCD116' }} />Your plan</span>}
-    </div>
-    {p.plan > 0 && <span style={{ fontSize: 14, lineHeight: 1.45, marginTop: 4 }}>
-      {(vsPlan <= 0 ? `You're ${fmt(-vsPlan)} under your plan for these days.` : `You're ${fmt(vsPlan)} over your plan for these days.`) + (p.projected != null ? ` At this pace the month ends near ${fmt(p.projected)}.` : '')}
-    </span>}
-  </>;
-}
-
-function WeekHero({ d, c }: { d: Data; c: Ctx }) {
-  const w = weekView(d, c), left = w.budget - w.total, daysLeft = w.daysLeft;
-  const max = Math.max(w.perDay, ...w.spent, 1) * 1.15, H = 120;
-  return <>
-    <span style={dim}>Spent this week</span>
-    {big(w.total)}
-    {w.budget > 0 && <span style={{ fontSize: 14 }}>{left >= 0 ? `of ${fmt(w.budget)} · ${fmt(left)} left for ${plural(daysLeft, 'day')}` : `of ${fmt(w.budget)} · ${fmt(-left)} over`}</span>}
-    <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0,1fr))', gap: 8, alignItems: 'end', height: H + 22, marginTop: 10 }}>
-      {w.perDay > 0 && <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 22 + H * w.perDay / max, borderTop: '2px dashed rgba(252,209,22,.9)' }} />}
-      {w.days.map((day, i) => {
-        const v = w.spent[i], future = i > w.todayIdx;
-        return (
-          <div key={day} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-            <div title={fmt(v)} style={{ width: '100%', height: future ? 4 : Math.max(4, H * v / max), borderRadius: 7, background: future ? 'rgba(255,255,255,.2)' : i === w.todayIdx ? '#fff' : v > w.perDay ? '#ffb4a2' : 'rgba(255,255,255,.6)' }} />
-            <span style={{ fontSize: 11, fontWeight: i === w.todayIdx ? 800 : 500, opacity: future ? 0.6 : 1 }}>{i === w.todayIdx ? 'Today' : DAY_LETTERS[i]}</span>
-          </div>
-        );
-      })}
-    </div>
-    {w.perDay > 0 && <span style={{ fontSize: 12, color: 'rgba(255,255,255,.8)' }}>{`The yellow line is what you could spend a day: ${fmt(w.perDay)}.`}</span>}
-    <span style={{ fontSize: 14, lineHeight: 1.45 }}>{w.lastSame === w.total ? 'The same as last week at this point.' : w.total < w.lastSame ? `${fmt(w.lastSame - w.total)} less than last week at this point.` : `${fmt(w.total - w.lastSame)} more than last week at this point.`}</span>
-  </>;
-}
-
-function YearHero({ d, c, sel, setSel }: { d: Data; c: Ctx; sel: string; setSel: (m: string) => void }) {
-  const y = c.today.slice(0, 4), ms = yearMonths(d, y, c.today), left = leftForYear(ms);
-  const spent = ms.filter(m => m.past || m.now).reduce((a, m) => a + m.outReal, 0);
-  const val = (m: typeof ms[number]) => (m.past || m.now ? m.outReal : m.outPlan);
-  const max = Math.max(1, ...ms.map(m => Math.max(val(m), m.outPlan))), H = 104;
-  return <>
-    <span style={dim}>{`Left for ${y}`}</span>
-    <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.05 }}>{fmt(left)}</span>
-    <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)' }}>{`${fmt(spent)} spent so far · the months ahead go by your plan`}</span>
-    <div role="tablist" aria-label="Months" style={{ display: 'grid', gridTemplateColumns: 'repeat(12, minmax(0,1fr))', gap: 5, alignItems: 'end', height: H + 22, marginTop: 10 }}>
-      {ms.map(m => {
-        const over = (m.past || m.now) && m.outPlan > 0 && m.outReal > m.outPlan * 1.05, on = m.month === sel, fut = !m.past && !m.now;
-        return (
-          <button key={m.month} role="tab" aria-selected={on} aria-label={`${monthName(m.month)}: ${fmt(val(m))}`} onClick={() => setSel(m.month)} style={{ border: 0, background: 'transparent', padding: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 5, height: '100%', color: '#fff', fontFamily: 'inherit' }}>
-            <div style={{ width: '100%', height: Math.max(4, H * val(m) / max), borderRadius: 5, background: fut ? 'transparent' : over ? '#ff8a7a' : 'rgba(255,255,255,0.88)', boxShadow: fut ? 'inset 0 0 0 1.5px rgba(255,255,255,0.45)' : undefined, outline: on ? '2px solid #fff' : undefined, outlineOffset: 2 }} />
-            <span style={{ fontSize: 10, fontWeight: on ? 800 : 600, opacity: on ? 1 : 0.75 }}>{fmtDay(m.month + '-15', { month: 'narrow' })}</span>
-          </button>
-        );
-      })}
-    </div>
-  </>;
 }
 
 /* ---------------- Year: the plan against what really happened ---------------- */
@@ -557,12 +469,26 @@ function WeekPockets({ d, c }: { d: Data; c: Ctx }) {
   );
 }
 
-/** One month of the year (picked on the hero's bars): what each pocket spent against its plan, or the plan ahead. */
-function YearMonth({ d, c, month }: { d: Data; c: Ctx; month: string }) {
+/** The year in bars; tap a month for what each pocket spent against its plan, or the plan ahead. */
+function YearMonth({ d, c }: { d: Data; c: Ctx }) {
+  const [month, setMonth] = useState(c.month);
+  const ms = yearMonths(d, c.today.slice(0, 4), c.today), H = 84;
+  const val = (m: typeof ms[number]) => (m.past || m.now ? m.outReal : m.outPlan), max = Math.max(1, ...ms.map(val));
   const i = Number(month.slice(5)) - 1, groups = yearTable(d, month.slice(0, 4), c.today).filter(g => !g.income && g.total);
   const fut = month > c.month, spent = groups.reduce((a, g) => a + g.total!.cells[i].v, 0), plan = groups.reduce((a, g) => a + g.total!.cells[i].plan, 0);
   return (
     <div style={{ ...card, gap: 2 }}>
+      <div role="tablist" aria-label="Months" style={{ display: 'grid', gridTemplateColumns: 'repeat(12, minmax(0,1fr))', gap: 5, height: H + 24, marginBottom: 14 }}>
+        {ms.map(m => {
+          const ahead = !m.past && !m.now, over = !ahead && m.outPlan > 0 && m.outReal > m.outPlan * 1.05, on = m.month === month;
+          return (
+            <button key={m.month} role="tab" aria-selected={on} aria-label={`${monthName(m.month)}: ${fmt(val(m))}`} onClick={() => setMonth(m.month)} style={{ border: 0, background: 'transparent', padding: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 5, color: 'var(--color-text)', fontFamily: 'inherit' }}>
+              <span style={{ width: '100%', height: Math.max(4, H * val(m) / max), borderRadius: 5, background: ahead ? 'transparent' : over ? VIZ.neg : 'var(--brand)', opacity: on || ahead ? 1 : 0.55, boxShadow: ahead ? 'inset 0 0 0 1.5px var(--color-neutral-400)' : undefined }} />
+              <span style={{ fontSize: 11, lineHeight: '16px', fontWeight: on ? 800 : 500, color: on ? undefined : 'var(--color-neutral-700)' }}>{fmtDay(m.month + '-15', { month: 'narrow' })}</span>
+            </button>
+          );
+        })}
+      </div>
       {head(monthName(month), <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{fut ? `${fmt(plan)} planned` : `${fmt(spent)} of ${fmt(plan)}`}</span>)}
       {groups.length === 0 && note('Nothing planned or spent this month yet.')}
       {groups.map((g, k) => { const x = g.total!.cells[i]; return (
@@ -638,20 +564,3 @@ function YearTable({ d, c }: { d: Data; c: Ctx }) {
     </div>
   );
 }
-
-function YearCats({ d, c }: { d: Data; c: Ctx }) {
-  const rows = expenseCats(d, c, 'year'), top = rows[0]?.sum ?? 0;
-  return (
-    <div style={{ ...card, gap: 4 }}>
-      {head('Where it went this year', <button onClick={() => setUI({ page: 'categories' })} style={linkBtn}>See all</button>)}
-      {rows.length === 0 && note('Nothing spent yet this year.')}
-      {rows.slice(0, 6).map((r, i) => (
-        <div key={r.name} style={{ padding: '10px 0', borderTop: i ? `1px solid ${LINE}` : 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 15 }}><span style={{ fontWeight: 600 }}>{r.name}</span><b>{fmt(r.sum)}</b></div>
-          <Bar pct={pctOf(r.sum, top)} h={6} track="var(--color-neutral-100)" fill="var(--brand)" />
-        </div>
-      ))}
-    </div>
-  );
-}
-

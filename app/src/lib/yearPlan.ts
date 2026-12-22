@@ -40,12 +40,6 @@ export function yearMonths(d: Data, year: string, today: string): YearMonth[] {
     inPlan: planIn(d, m), outPlan: planOut(d, m)
   }));
 }
-/** Money left for the year: what came in minus what went out so far, plus the plan for what's still ahead (this month
- *  counts whichever is bigger, what already happened or the plan). */
-export function leftForYear(ms: YearMonth[]) {
-  return ms.reduce((a, x) => a + (x.past ? x.inReal - x.outReal : x.now ? Math.max(x.inReal, x.inPlan) - Math.max(x.outReal, x.outPlan) : x.inPlan - x.outPlan), 0);
-}
-
 export interface Cell { v: number; future: boolean; over: boolean; /** The plan for that month. */ plan: number }
 export interface Row { name: string; cells: Cell[]; total: number; setAside?: boolean }
 export interface Group { id: string; name: string; hue: number; income?: boolean; rows: Row[]; total?: Row }

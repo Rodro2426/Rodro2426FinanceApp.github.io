@@ -5,7 +5,7 @@ import { makeCtx } from './dates';
 import { sampleData } from './seed';
 import { monthSummary, shortfallNow } from './plan';
 import { applyCut, findings, markOk, restOfMonthCut } from './checkup';
-import { catDeltas, monthPace, topStores, weekView, weekdayAverages } from './insights';
+import { catDeltas, catPie, offUsual, topStores, weekdayAverages } from './insights';
 
 const TODAY = '2026-11-11', c = makeCtx(4, TODAY);
 const base = (): Data => ({ ...sampleData(TODAY), moves: [] });
@@ -68,16 +68,6 @@ describe('check-up: findings', () => {
 });
 
 describe('insights numbers', () => {
-  it('month pace adds up the month day by day and compares with last month at the same day', () => {
-    const d = { ...base(), expenses: [exp({ date: '2026-11-02', amt: 1000 }), exp({ date: '2026-11-10', amt: 2000 }), exp({ date: '2026-10-05', amt: 500 }), exp({ date: '2026-10-25', amt: 9000 })] };
-    const p = monthPace(d, c);
-    expect(p.today).toBe(11);
-    expect(p.cum).toHaveLength(11);
-    expect(p.spent).toBe(3000);
-    expect(p.lastSame).toBe(500);
-    expect(p.last[p.last.length - 1]).toBe(9500);
-    expect(p.projected).toBe(Math.round(3000 / 11 * 30));
-  });
   it('categories compare with last month up to the same day', () => {
     const d = { ...base(), expenses: [exp({ cat: 'Food', amt: 3000 }), exp({ cat: 'Food', date: '2026-10-03', amt: 2000 }), exp({ cat: 'Food', date: '2026-10-28', amt: 50000 }), exp({ cat: 'Taxi', amt: 100 })] };
     const rows = catDeltas(d, c);
@@ -94,15 +84,6 @@ describe('insights numbers', () => {
     const w = weekdayAverages(d, c);
     expect(w.avg[2]).toBe(7000);
     expect(w.avg.filter((x, i) => i !== 2).every(x => x === 0)).toBe(true);
-  });
-  it('the week counts only pocket spending, day by day', () => {
-    const d0 = base(), p = d0.pockets[0].id;
-    const d = { ...d0, expenses: [exp({ p, date: '2026-11-09', amt: 1000 }), exp({ p, amt: 2000 }), exp({ p: '', amt: 99999 })] };
-    const w = weekView(d, c);
-    expect(w.days[0]).toBe('2026-11-09');
-    expect(w.spent.slice(0, 3)).toEqual([1000, 0, 2000]);
-    expect(w.total).toBe(3000);
-    expect(w.budget).toBeGreaterThan(0);
   });
 });
 
@@ -147,26 +128,52 @@ describe('check-up: cut edge cases', () => {
   });
 });
 
-describe('insights: weeks cut by the month end', () => {
-  it('Tue 1 Dec: the chart starts on Monday 30 Nov, the budget is only the 6 days of December', () => {
-    const cc = makeCtx(4, '2026-12-01'), d = { ...base(), expenses: [exp({ p: base().pockets[0].id, date: '2026-11-30', amt: 5000 }), exp({ p: base().pockets[0].id, date: '2026-12-01', amt: 2000 })] };
-    const w = weekView(d, cc);
-    expect(w.days[0]).toBe('2026-11-30');
-    expect(w.days[6]).toBe('2026-12-06');
-    expect(w.todayIdx).toBe(1);
-    expect(w.total).toBe(2000); // 30 Nov belongs to November's week
-    expect(w.daysLeft).toBe(6);
-    expect(w.perDay).toBeCloseTo(w.budget / 6, 6);
+describe('insights: the pie against what is usual', () => {
+  const run = (day: string, mode: 'week' | 'month' | 'year', xs: [string, number, string?][]) =>
+    catPie({ ...base(), expenses: xs.map(([date, amt, cat]) => exp({ date, amt, cat: cat ?? 'Food' })) }, makeCtx(4, day), mode);
+  it('month: the average of the last 3 months up to the same day', () => {
+    const p = run('2026-11-11', 'month', [['2026-08-01', 300], ['2026-09-05', 600], ['2026-10-11', 900], ['2026-10-12', 99999], ['2026-11-02', 1000], ['2026-11-11', 500], ['2026-11-12', 7777]]);
+    expect(p).toMatchObject({ from: '2026-11-01', to: '2026-11-11', total: 1500, usual: 600, periods: 3 });
+    expect(p.rows).toEqual([{ name: 'Food', sum: 1500, n: 2, usual: 600, usualN: 1 }]);
+    expect(offUsual(p.rows[0])).toBe(900);
   });
-  it('Mon 30 Nov is a 1-day week: all its budget is that day', () => {
-    const cc = makeCtx(4, '2026-11-30'), w = weekView(base(), cc);
-    expect(w.todayIdx).toBe(0);
-    expect(w.daysLeft).toBe(1);
-    expect(w.perDay).toBeCloseTo(w.budget, 6);
+  it('month: on its last day the others count whole', () => {
+    expect(run('2026-11-30', 'month', [['2026-10-01', 100], ['2026-10-31', 400], ['2026-11-01', 1]]).usual).toBe(500);
+  });
+  it('months before you started, or with nothing noted, are left out of the usual', () => {
+    expect(run('2026-11-11', 'month', [['2026-09-20', 5000], ['2026-10-05', 800], ['2026-11-01', 1]])).toMatchObject({ usual: 800, periods: 1 });
+    expect(run('2026-11-11', 'month', [['2026-08-01', 400], ['2026-10-05', 800], ['2026-11-01', 1]])).toMatchObject({ usual: 600, periods: 2 });
+    expect(run('2026-11-11', 'month', [['2026-11-01', 1]])).toMatchObject({ usual: null, periods: 0 });
+  });
+  it('the usual counts what you buy normally and have not bought yet', () => {
+    const p = run('2026-11-11', 'month', [['2026-10-01', 700, 'Taxi'], ['2026-10-02', 300], ['2026-11-01', 300]]);
+    expect(p.usual).toBe(1000);
+    expect(p.rows.map(r => r.name)).toEqual(['Food']);
+    expect(p.missing).toMatchObject({ name: 'Taxi', usual: 700 });
+    expect(offUsual(p.rows[0])).toBeNull();
+  });
+  it('week: the same weekdays of the last 4 weeks, also when a month ends mid-week', () => {
+    // Wed 11 Nov: Monday to Wednesday of each week.
+    expect(run('2026-11-11', 'week', [['2026-10-26', 100], ['2026-10-29', 999], ['2026-11-04', 300], ['2026-11-09', 50]])).toMatchObject({ from: '2026-11-09', total: 50, usual: 200, periods: 2 });
+    // Tue 1 Dec starts a week cut by the month: only Tuesdays compare.
+    expect(run('2026-12-01', 'week', [['2026-11-23', 100], ['2026-11-24', 40], ['2026-11-30', 999], ['2026-12-01', 60]])).toMatchObject({ from: '2026-12-01', total: 60, usual: 40, periods: 1 });
+  });
+  it('year: last year up to the same day', () => {
+    expect(run('2026-11-11', 'year', [['2025-01-15', 100], ['2025-11-11', 200], ['2025-11-12', 999], ['2026-03-01', 500]])).toMatchObject({ total: 500, usual: 300, periods: 1 });
+    expect(run('2026-11-11', 'year', [['2025-06-01', 100], ['2026-03-01', 500]]).usual).toBeNull();
+  });
+  it('month: February counts whole on its last day, and 31 March compares with all of it', () => {
+    // 28 Feb 2027: January whole (100 on the 31st) = 100. 31 March: February whole (28th: 40) and January 100 → 70.
+    expect(run('2027-02-28', 'month', [['2027-01-01', 0.5], ['2027-01-31', 99.5], ['2027-02-01', 1]]).usual).toBe(100);
+    expect(run('2027-03-31', 'month', [['2027-01-01', 100], ['2027-02-28', 40], ['2027-03-01', 1]])).toMatchObject({ usual: 70, periods: 2 });
+  });
+  it('year: nothing noted by this day last year is not a usual of 0', () => {
+    // First note 20 Jan 2026; on 10 Jan 2027 there is no 1-10 Jan 2026 to compare with.
+    expect(run('2027-01-10', 'year', [['2026-01-20', 900], ['2027-01-05', 100]]).usual).toBeNull();
   });
   it('balance adjustments and other people\'s accounts are not spending', () => {
     const d0 = base(), mine = d0.accounts.find(a => !a.notMine)!.id;
     const d = { ...d0, accounts: [...d0.accounts.map(a => ({ ...a })), { ...d0.accounts[0], id: 'theirs', notMine: true }], expenses: [exp({ a: mine, amt: 1000 }), exp({ a: mine, amt: 7777, sub: 'Balance adjustment' }), exp({ a: 'theirs', amt: 5555 })] };
-    expect(monthPace(d, c).spent).toBe(1000);
+    expect(catPie(d, c, 'month').total).toBe(1000);
   });
 });
