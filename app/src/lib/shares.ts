@@ -121,10 +121,16 @@ function spentItems(d: Data, month: string): ShareItem[] {
 /** Money put away on purpose this month, less what was taken back out. */
 function savedItems(d: Data, c: Ctx): ShareItem[] {
   const item = (name: string, amt: number): ShareItem => ({ part: 'save', kind: 'var', name, amt });
-  const goals = d.goals.map(g => item(g.name, (g.put?.m === c.month ? g.put.amt : 0) + d.moves.filter(m => m.to === g.id && moveMonth(m) === c.month).reduce((a, m) => a + m.amt, 0)));
   const theirs = new Set(d.accounts.filter(a => a.notMine).map(a => a.id));
-  let boxes = 0, cdts = 0, funds = 0;
   const box = (id: string) => d.accounts.some(a => a.id === id && a.box && !a.notMine);
+  // What really went into the goal's boxes from your accounts this month, less what came back out. It also catches money
+  // the goal already had (made with some saved, or saved before `put` existed) that was only now moved into a box.
+  // Money a box gave to pay a scheduled item isn't taken off: that bill already counts only what the goal didn't cover.
+  const boxed = (id: string) => d.payments.filter(p => p.goal === id && !p.billPaid && monthKey(p.date) === c.month && !theirs.has(p.from) && !theirs.has(p.to))
+    .reduce((a, p) => a + (box(p.to) && !box(p.from) ? p.amt : box(p.from) && !box(p.to) ? -p.amt : 0), 0);
+  // `put` already counts what was saved through the goal (boxes included), so the larger of the two, never both.
+  const goals = d.goals.map(g => item(g.name, Math.max(g.put?.m === c.month ? g.put.amt : 0, boxed(g.id)) + d.moves.filter(m => m.to === g.id && moveMonth(m) === c.month).reduce((a, m) => a + m.amt, 0)));
+  let boxes = 0, cdts = 0, funds = 0;
   for (const p of d.payments) {
     if (monthKey(p.date) !== c.month || theirs.has(p.from) || theirs.has(p.to)) continue;
     if (p.cdt) cdts += p.to.startsWith('cdt:') ? p.amt : -p.amt;

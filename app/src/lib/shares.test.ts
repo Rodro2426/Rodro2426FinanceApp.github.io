@@ -105,6 +105,18 @@ describe('edge cases', () => {
     expect(sharesOf(d1, today)!.save.total).toBe(200000);
     expect(sharesOf({ ...d1, ...undoMove(d1, d1.payments[0].id) }, today)!.save.total).toBe(0);
   });
+  it('goal money moved into its box this month counts once, even when the goal already had it', () => {
+    const today = ctxAt(todayISO()), d0 = base({ goals: [{ id: 'trip', name: 'Trip', saved: 300000, target: 5000000, months: 6, hue: 30 }] }); d0.accounts.push(box);
+    // Created with 300.000 already saved, then put in its box: the money left the account this month.
+    const d1 = { ...d0, ...setAsideIn(d0, today, { goal: 'trip', amt: 300000, acct: 'bank', box: { id: 'box' }, kept: true }) };
+    expect(sharesOf(d1, today)!.save.total).toBe(300000);
+    // Saved through the goal into the box: `put` and the box move are the same money.
+    const d2 = { ...d1, ...setAsideIn(d1, today, { goal: 'trip', amt: 100000, acct: 'bank', box: { id: 'box' } }) };
+    expect(sharesOf(d2, today)!.save.total).toBe(400000);
+    // Put in a box before the goal noted `put` (older data).
+    const d3 = { ...d0, accounts: [...d0.accounts.map(a => a.id === 'box' ? { ...a, bal: 250000 } : a)], goals: [{ ...d0.goals[0], at: { box: 250000 } }], payments: [pay('bank', 'box', 250000, { goal: 'trip', date: today.today })] };
+    expect(sharesOf(d3, today)!.save.total).toBe(250000);
+  });
   it('what was put in a goal last month is not this month’s savings (end of February)', () => {
     const d = base({ goals: [{ id: 'trip', name: 'Trip', saved: 500000, target: 5000000, months: 6, hue: 30, put: { m: '2027-02', amt: 500000 } }] });
     expect(sharesOf(d, makeCtx(4, '2027-02-28'))!.save.total).toBe(500000);
