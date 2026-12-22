@@ -78,6 +78,7 @@ import { pullQuickInbox, pushQuickMenu } from './lib/quickaddSync';
 import { quickMenu } from './lib/quickadd';
 import { EditTxnSheet } from './sheets/EditTxn';
 import { SortSheet } from './sheets/SortSheet';
+import { NeedsSheet, ShareSheet } from './sheets/ShareSheets';
 import { DeleteCatSheet } from './sheets/DeleteCatSheet';
 import { SplitBuySheet } from './sheets/SplitBuySheet';
 import { AddSheet, CoverSheet, RefillSheet, EditPocketSheet, MoveSheet, PocketSheet, SavedSheet, SearchSheet } from './sheets/PocketSheets';
@@ -166,7 +167,9 @@ function SheetRouter({ sheet }: { sheet: Sheet }) {
     case 'acctActions': return <AcctActionsSheet id={sheet.id} />;
     case 'adjust': return <AdjustSheet id={sheet.id} />;
     case 'goal': return <GoalSheet id={sheet.id} />;
-    case 'setAside': return <SetAsideSheet goal={sheet.goal} income={sheet.income} place={sheet.place} />;
+    case 'setAside': return <SetAsideSheet goal={sheet.goal} income={sheet.income} place={sheet.place} amt={sheet.amt} />;
+    case 'share': return <ShareSheet part={sheet.part} month={sheet.month} />;
+    case 'needs': return <NeedsSheet />;
     case 'newGoal': return <NewGoalSheet />;
     case 'vacation': return <VacationSheet />;
     case 'settings': return <SettingsSheet />;

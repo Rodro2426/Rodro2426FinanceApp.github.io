@@ -1,6 +1,54 @@
 // Spanish for every English text in Pockets, one per line: English|Spanish.
 // Texts with changing parts ({0}, {1}…) are in ES_PATTERNS. Brand, bank and store names stay as they are.
 export const ES_WORDS = `
+Your percentages|Tus porcentajes
+Needs, wants and savings against the 50/30/20 guide|Necesario, personal y ahorro frente a la guía 50/30/20
+Needs|Necesario
+Wants|Personal
+Need|Necesario
+Want|Personal
+Free|Libre
+Adjustments|Ajustes
+goals|metas
+✓ Good|✓ Bien
+Add my income|Agregar mi ingreso
+Add what you earn in a month and you'll see how much goes to needs, wants and savings.|Agrega lo que ganas en un mes y verás cuánto va a lo necesario, lo personal y el ahorro.
+Add an expense or a pocket and you'll see how much goes to needs, wants and savings.|Agrega un gasto o un bolsillo y verás cuánto va a lo necesario, lo personal y el ahorro.
+Create a savings goal|Crear una meta de ahorro
+Already used|Ya usado
+Still to spend|Falta por gastar
+Fixed, already paid|Fijo, ya pagado
+Variable, already spent|Variable, ya gastado
+Put away this month|Guardado este mes
+What you kept|Lo que guardaste
+What you didn't spend|Lo que no gastaste
+Money you put in goals, boxes, CDTs, funds or stocks shows here.|Aquí aparece lo que pones en metas, cajitas, CDT, fondos o acciones.
+Nothing here this month.|No hay nada este mes.
+Change what's a need|Cambiar qué es necesario
+What's a need for you?|¿Qué es necesario para ti?
+What you couldn't stop paying, even if the amount changes every month. Tap a folder to choose inside it.|Lo que no podrías dejar de pagar, aunque cambie de valor cada mes. Toca una carpeta para elegir adentro.
+Your scheduled bills always count as needs. Subscriptions go by their category.|Tus recibos programados siempre cuentan como necesarios. Las suscripciones van según su categoría.
+Paying back what you owe|Abonos a lo que debes
+Extra home loan payment|Abono extra al crédito de vivienda
+The rest came from its goal|El resto salió de su meta
+Left in the pocket|Queda en el bolsillo
+What you usually spend|Lo que sueles gastar
+Going by your last months|Según tus últimos meses
+That was good because the basics took half of your income or less.|Estuvo bien porque lo básico usó la mitad de tu ingreso o menos.
+The basics took more than half of your income.|Lo básico usó más de la mitad de tu ingreso.
+The basics take more than half of your income.|Lo básico usa más de la mitad de tu ingreso.
+That was good because no more than 30% went to treats.|Estuvo bien porque a gustos no se fue más del 30%.
+More than 30% went to treats.|Más del 30% se fue en gustos.
+Everything that came in was spent.|Se gastó todo lo que entró.
+That's good because the basics use half of your income or less. If you earn less one month, you have room to adjust.|Está bien porque lo básico usa la mitad de tu ingreso o menos. Si un mes ganas menos, tienes de dónde ajustar.
+That's good: the basics aren't what's squeezing you this month.|Está bien: lo básico no es lo que te aprieta este mes.
+It's what your pockets still plan to spend. Lower one of them to get there.|Es lo que tus bolsillos aún planean gastar. Baja uno de ellos para llegar.
+That's good, and it matters: spending less here makes up for what the basics take.|Está bien, y es clave: gastar menos aquí compensa lo que se lleva lo básico.
+That's good because it stays within 30%. That room is what lets you save more.|Está bien porque no pasa del 30%. Ese espacio es el que te deja ahorrar más.
+That's good because you treat yourself without taking money from your savings.|Está bien porque te das gustos sin quitarle plata al ahorro.
+That's good because you reach the 20%. You put away as much as a month of basics.|Está bien porque llegas al 20%. Guardas lo equivalente a un mes de gastos básicos.
+Lower your wants first: that's where this money can come from.|Baja primero lo personal: de ahí puede salir esta plata.
+Start small: even 1% of what you earn counts.|Empieza con poco: hasta el 1% de lo que ganas cuenta.
 Fixed & other|Fijos y otros
 How do you like to plan?|¿Cómo prefieres planear?
 Both use the same pockets. Only how you set up your bills changes.|Los dos usan los mismos bolsillos. Solo cambia cómo organizas tus cuentas por pagar.
@@ -3089,6 +3137,31 @@ Each expense counts once in its category. Tags show it again by occasion, so an 
 `;
 
 export const ES_PATTERNS = `
+{0} of 3|{0} de 3
+How your month would end, out of {0} of income|Así cerraría tu mes, de {0} de ingreso
+How your month ended, out of {0} of income|Así cerró tu mes, de {0} de ingreso
+Goal: up to {0}%|Meta: máximo {0}%
+Goal: at least {0}%|Meta: mínimo {0}%
+↑ Add {0}|↑ Sube {0}
+↓ Cut {0}|↓ Baja {0}
+Except {0}|Menos {0}
+{0}% by the end of the month: {1} so far and {2} to go.|{0}% al cierre del mes: {1} hasta hoy y {2} que faltan.
+{0}% of your income: {1}.|{0}% de tu ingreso: {1}.
+{0} alone was {1}% of your income.|Solo {0} fue el {1}% de tu ingreso.
+What weighed the most was {0} ({1}).|Lo que más pesó fue {0} ({1}).
+That was good because you kept {0}, the 20% of the guide or more.|Estuvo bien porque guardaste {0}: llegaste al 20% de la guía.
+You kept {0}. {1} more would have reached the guide.|Guardaste {0}. Con {1} más habrías llegado a la guía.
+{0} alone is {1}% of your income, and that doesn't change from one month to the next. Keep it in mind when you can renegotiate it.|Solo {0} es el {1}% de tu ingreso, y eso no cambia de un mes a otro. Tenlo en cuenta cuando puedas renegociarlo.
+What you can still adjust is what's left to spend: {0}.|Lo que aún puedes ajustar es lo que falta por gastar: {0}.
+What weighs the most is {0} ({1}). Start there.|Lo que más pesa es {0} ({1}). Empieza por ahí.
+Most of it goes to {0} ({1}) and {2} ({3}). Start there.|Donde más se va es en {0} ({1}) y {2} ({3}). Empieza por ahí.
+Most of it goes to {0} ({1}). Start there.|Donde más se va es en {0} ({1}). Empieza por ahí.
+That's good because you reach the 20%. At this pace you put away a month of basics every {0} months.|Está bien porque llegas al 20%. A este ritmo guardas un mes de gastos básicos cada {0} meses.
+This month goes {0} past your income. Bring that down first, then save.|Este mes se pasa {0} de tu ingreso. Baja eso primero y luego ahorra.
+You have {0} free this month: enough to reach the guide.|Tienes {0} libres este mes: te alcanza para llegar a la meta.
+You can set aside {0} now. It's a good step toward the guide.|Puedes apartar {0} ahora. Es un buen paso hacia la meta.
+You can set aside {0} now. The rest comes from lowering your wants.|Puedes apartar {0} ahora. Lo demás sale de bajar lo personal.
+You're not there yet, but {0}% is a good step. Try one point more each month.|Aún no llegas, pero el {0}% es un buen paso. Sube un punto cada mes.
 last: {0}, {1}|último: {0}, {1}
 Tagged in {0}|Con etiqueta en {0}
 {0} tags|{0} etiquetas

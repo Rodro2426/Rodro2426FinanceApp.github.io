@@ -77,7 +77,7 @@ describe('saving to a goal', () => {
   it('no pockets: only the goal changes', () => {
     const d = { ...base(500000), pockets: [] };
     const p = saveToGoal(d, c, 'trip', 100000);
-    expect(p).toEqual({ goals: [{ ...d.goals[0], saved: 100000 }] });
+    expect(p).toEqual({ goals: [{ ...d.goals[0], put: { m: '2026-11', amt: 100000 }, saved: 100000 }] });
     expect(freeView(apply(d, p), c).left).toBe(freeView(d, c).left - 100000);
   });
 

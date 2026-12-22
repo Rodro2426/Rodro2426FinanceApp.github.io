@@ -80,7 +80,7 @@ export function freeView(d: Data, c: Ctx): FreeView {
   const cash = accts.filter(a => a.type !== 'card').reduce((x, a) => x + a.bal, 0);
   const cards = accts.filter(a => a.type === 'card').reduce((x, a) => x + Math.max(0, a.bal), 0);
   const income = v ? v.amt : 0;
-  const bl = v ? { bills: 0, billsLeft: 0 } : billsOf(d, c), { bills, billsLeft } = bl;
+  const bl = v ? { bills: 0, billsLeft: 0 } : monthBills(d, c), { bills, billsLeft } = bl;
   const parts: FreePart[] = v ? [] : moneyParts(d, c);
   const left = v ? income - spent : parts.filter(x => x.on).reduce((a, x) => a + x.amt, 0), budget = left + spent;
   const daysLeft = Math.max(1, daysBetween(c.today, to) + 1);
@@ -112,9 +112,9 @@ export const toggleFreePart = (d: Data, key: string): Partial<Data> => {
 export const resetFreeParts = (d: Data): Partial<Data> => ({ settings: { ...d.settings, freeOff: [], freeOn: [] } });
 
 /** This month's unpaid bills tied to a pocket: the summary counts that pocket at least at this much. */
-export const tiedBills = (d: Data, c: Ctx, id: string) => billsOf(d, c).unpaid.filter(b => b.pocket === id).reduce((a, b) => a + b.amt, 0);
+export const tiedBills = (d: Data, c: Ctx, id: string) => monthBills(d, c).unpaid.filter(b => b.pocket === id).reduce((a, b) => a + b.amt, 0);
 /** This month's bills and subscriptions (yours): all of them (paid at what was charged) and the ones still to pay. */
-function billsOf(d: Data, c: Ctx) {
+export function monthBills(d: Data, c: Ctx) {
   let bills = 0, billsLeft = 0;
   const unpaid: { id: string; name: string; amt: number; due: string; pocket?: string }[] = [];
   for (const b of d.bills) {
@@ -139,7 +139,7 @@ function billsOf(d: Data, c: Ctx) {
  */
 function moneyParts(d: Data, c: Ctx, pockets = false): FreePart[] {
   const accts = myAccounts(d), off = new Set(d.settings.freeOff ?? []), on = new Set(d.settings.freeOn ?? []), open = debtsOf(d).filter(isOpen);
-  const live = new Set(pockets ? livePockets(d).map(p => p.id) : []), unpaid = billsOf(d, c).unpaid;
+  const live = new Set(pockets ? livePockets(d).map(p => p.id) : []), unpaid = monthBills(d, c).unpaid;
   // A bill tied to a pocket that's on is paid out of it, but it can be bigger than what the pocket has left: count the bigger.
   const owed = (id: string) => Math.max(pocketToSpend(d, id, c), unpaid.filter(b => b.pocket === id).reduce((a, b) => a + b.amt, 0));
   const debt = (dir: 'owed' | 'owe') => open.filter(x => x.dir === dir).map(x => ({ key: 'debt:' + x.id, kind: dir === 'owed' ? 'owed' as const : 'iowe' as const, ref: x.id, name: x.name, amt: dir === 'owed' ? leftOf(x) : -leftOf(x), due: x.due }));

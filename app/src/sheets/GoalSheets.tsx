@@ -28,7 +28,7 @@ const Row = ({ children }: { children: ReactNode }) => <div className="noscroll"
 
 /* ---------------- Set money aside ---------------- */
 /** Which goal, how much, from which account and into which of its boxes (or a new one, made right here). */
-export function SetAsideSheet({ goal, income, place }: { goal?: string; income?: string; place?: boolean }) {
+export function SetAsideSheet({ goal, income, place, amt: amt0 }: { goal?: string; income?: string; place?: boolean; amt?: number }) {
   const { data: d } = useApp();
   const inc = d.incomes.find(x => x.id === income);
   const accts = boxAccounts(d), goals = goal ? d.goals.filter(g => g.id === goal) : d.goals.filter(g => g.saved < g.target);
@@ -41,7 +41,7 @@ export function SetAsideSheet({ goal, income, place }: { goal?: string; income?:
     return accts.find(a => a.id === inc?.a)?.id ?? accts.find(a => a.id === used)?.id ?? [...accts].sort((x, y) => y.bal - x.bal)[0]?.id ?? '';
   });
   const a = accts.find(x => x.id === aid);
-  const [amt, setAmt] = useState(place ? String(roundAmt(Math.min(loose, Math.max(0, a?.bal ?? 0))) || '') : '');
+  const [amt, setAmt] = useState(place ? String(roundAmt(Math.min(loose, Math.max(0, a?.bal ?? 0))) || '') : amt0 ? String(amt0) : '');
   const [box, setBox] = useState(() => boxFor(gid, aid));
   const [name, setName] = useState(g?.name ?? ''), [rate, setRate] = useState('');
   if (!g || (place && !accts.length)) return <SheetFrame title="Savings goal"><span style={note}>{g ? 'Add a bank or savings account first: boxes live inside one.' : 'This goal was deleted.'}</span></SheetFrame>;

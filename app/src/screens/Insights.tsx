@@ -15,6 +15,7 @@ import { Columns, Donut, VIZ, compactNum, niceTicks, useWidth } from '../ui/char
 import * as I from '../ui/icons';
 import { ReportIcon } from './Reports';
 import { TagIcon, openTag } from './Tags';
+import { Percents } from '../ui/Percents';
 import { DaySummary } from '../ui/DaySummary';
 import { useDesk } from '../ui/Desk';
 import { comingUp, leftForYear, planVsReal, yearMonths, yearTable, type Group } from '../lib/yearPlan';
@@ -83,6 +84,7 @@ export default function Insights({ only }: { only?: string }) {
         {hubCard('Tags', topTag ? `Top: #${topTag.t}` : plural(d.tags.length, 'tag'), <TagIcon size={34} />, () => setUI({ page: 'tags' }))}
       </div>
     ) },
+    { id: 'percent', name: 'Your percentages', desc: 'Needs, wants and savings against the 50/30/20 guide', node: <Percents d={d} c={c} /> },
     ...(best && goal0 ? [{ id: 'tip', name: 'Savings tip', desc: 'Move leftovers to a goal', node: (
       <div style={{ background: 'var(--tip-bg)', borderRadius: 24, padding: 18, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
         <div style={{ width: 38, height: 38, borderRadius: 999, background: 'var(--tip-icon-bg)', color: 'var(--tip-icon)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I.Bulb size={18} /></div>

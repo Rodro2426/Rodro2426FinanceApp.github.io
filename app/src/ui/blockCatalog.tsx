@@ -28,6 +28,7 @@ export const CATALOG: Entry[] = [
   { src: 'budget', id: 'pockets', name: 'Income split', desc: 'How your income is split, and each pocket', wide: true },
   { src: 'budget', id: 'cover', name: 'Your month with pockets', desc: 'What the pockets take from your month' },
   { src: 'budget', id: 'goals', name: 'Savings goals', desc: 'How close you are to each goal', twin: 'goals' },
+  { src: 'insights', id: 'percent', name: 'Your percentages', desc: 'Needs, wants and savings against the 50/30/20 guide', wide: true },
   { src: 'insights', id: 'tip', name: 'Savings tip', desc: 'Move leftovers to a goal' },
   { src: 'insights', id: 'month', name: 'Spent this month', desc: 'Month total by pocket' },
   { src: 'insights', id: 'flow', name: 'Money in and out', desc: 'What came in, went out and is left this month' },

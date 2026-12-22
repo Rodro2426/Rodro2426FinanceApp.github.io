@@ -63,13 +63,14 @@ export interface Notif { id: string; date: string; ts: number; kind: NotifKind; 
 export interface Goal { id: string; name: string; saved: number; target: number; months: number; hue: number;
   /** How much of `saved` sits in each box (box id → amount). Read it with goalBoxes (lib/boxes.ts). */ at?: Record<string, number>;
   /** Saving for a scheduled item ("Save for this"): each month `monthly` is set aside on its own (lib/setAside.ts), and paying the item uses what's saved. */
+  /** What was put in (less what was taken out) in month `m`, the last one with changes; money moved from a pocket is in `moves` instead. */ put?: { m: string; amt: number };
   bill?: string; monthly?: number; /** Months already set aside, "YYYY-MM". */ filled?: string[]; /** What each month's payment of the item took from the goal, so undoing it puts it back. */ used?: Record<string, number> }
 /**
  * A category folder (Groceries) and the subcategories in it (Supermarket, Bakery). An expense has `cat` = the folder
  * and `sub` = one of its subcategories, or '' for the folder itself. Folders don't belong to pockets. `pocket` is left
  * from when they did (2026-12-18 to 2026-12-19) and is no longer read.
  */
-export interface Category { name: string; subs: string[]; pocket?: string; /** The folder's color, when you picked one (else catHue's own). */ hue?: number; /** What the folder wears: one of our icons (`pk:<id>`) or an emoji. Missing = the first letter of its name. */ icon?: string; /** Subcategories kept at the top of the folder. */ pins?: string[] }
+export interface Category { name: string; subs: string[]; pocket?: string; /** The folder's color, when you picked one (else catHue's own). */ hue?: number; /** What the folder wears: one of our icons (`pk:<id>`) or an emoji. Missing = the first letter of its name. */ icon?: string; /** Subcategories kept at the top of the folder. */ pins?: string[]; /** Your choice of what counts as a need (true) or a want (false) in Insights' percentages: by subcategory, '' = the whole folder. Missing = the defaults in lib/shares.ts. */ need?: Record<string, boolean> }
 
 /** Something you own (or owe) that isn't a bank account, valued by hand: an apartment, a car, a mortgage. */
 export interface AssetItem { id: string; name: string; value: number; debt?: boolean; note?: string; updated: string }
@@ -232,7 +233,10 @@ export type Sheet =
   | { name: 'adjust'; id: string }
   | { name: 'goal'; id: string }
   /** Put money in a box for a goal. `income`: the one that just arrived; `place`: money the goal already has. */
-  | { name: 'setAside'; goal?: string; income?: string; place?: boolean }
+  | { name: 'setAside'; goal?: string; income?: string; place?: boolean; /** How much to start with. */ amt?: number }
+  /** Insights' percentages: what's in one group in a month, and choosing what counts as a need. */
+  | { name: 'share'; part: 'need' | 'want' | 'save'; month: string }
+  | { name: 'needs' }
   | { name: 'newGoal' }
   | { name: 'vacation' }
   | { name: 'settings' }

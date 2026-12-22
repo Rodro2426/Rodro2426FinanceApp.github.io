@@ -4,8 +4,10 @@
 // - scheduled bills and subscriptions (`cat`; missing = 'Home' for bills, 'Entertainment' otherwise),
 // - the category list (`cats`), and for incomes: `incomes[].cat` and the income list (`incCats`).
 import type { Bill, Category, Data } from './types';
+import { CATS } from './constants';
 import { catOf } from './derive';
 import { ADJUST, UNCAT } from './folders';
+import { keepNeeds } from './shares';
 import { incCatOf, incomeCatList } from './reports';
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -26,8 +28,10 @@ export function renameExpenseCat(d: Data, from: string, toRaw: string): Partial<
   if (!to0 || to0 === from || !src) return null;
   const into = expenseCatClash(d, from, to0), to = into ?? to0;
   const cats: Category[] = into
-    ? d.cats.filter(k => k.name !== from).map(k => (k.name === into ? { ...k, subs: [...k.subs, ...src.subs.filter(s => !k.subs.some(x => same(x, s)))] } : k))
-    : d.cats.map(k => (k.name === from ? { ...k, name: to } : k));
+    ? d.cats.filter(k => k.name !== from).map(k => (k.name === into ? { ...k, subs: [...k.subs, ...src.subs.filter(s => !k.subs.some(x => same(x, s)))],
+      // What the merged folder counts as (need or want) wins only when it had an opinion: yours, or a built-in one.
+      need: { ...keepNeeds(src), ...(k.need || CATS.some(x => x.name === k.name) ? keepNeeds(k) : {}) } } : k))
+    : d.cats.map(k => (k.name === from ? { ...k, name: to, need: keepNeeds(k) } : k));
   const expenses = d.expenses.map(e => (catOf(e)[0] === from ? { ...e, cat: to } : e));
   const bills = d.bills.map(b => (isSpend(b) && billCat(b) === from ? { ...b, cat: to } : b));
   return { cats, expenses, bills };
@@ -41,7 +45,7 @@ export function renameSub(d: Data, folder: string, from: string, toRaw: string):
   const to0 = toRaw.trim();
   if (!to0 || to0 === from || !d.cats.some(k => k.name === folder && k.subs.includes(from))) return null;
   const to = subClash(d, folder, from, to0) ?? to0;
-  const cats = d.cats.map(k => (k.name === folder ? { ...k, subs: k.subs.includes(to) ? k.subs.filter(s => s !== from) : k.subs.map(s => (s === from ? to : s)), ...(k.pins?.includes(from) ? { pins: [...new Set(k.pins.map(s => (s === from ? to : s)))] } : {}) } : k));
+  const cats = d.cats.map(k => (k.name === folder ? { ...k, subs: k.subs.includes(to) ? k.subs.filter(s => s !== from) : k.subs.map(s => (s === from ? to : s)), need: Object.fromEntries(Object.entries(keepNeeds(k)).map(([s, v]) => [s === from && !k.subs.includes(to) ? to : s, v])), ...(k.pins?.includes(from) ? { pins: [...new Set(k.pins.map(s => (s === from ? to : s)))] } : {}) } : k));
   const expenses = d.expenses.map(e => (e.cat === folder && e.sub === from ? { ...e, sub: to } : e));
   const bills = d.bills.map(b => (isSpend(b) && billCat(b) === folder && b.sub === from ? { ...b, sub: to } : b));
   return { cats, expenses, bills };
@@ -60,7 +64,7 @@ export function catItems(d: Data, folder: string, sub?: string) {
 export function removeCat(d: Data, folder: string, sub: string | undefined, [cat, s]: [string, string]): Partial<Data> {
   const it = catItems(d, folder, sub), exp = new Set(it.expenses), bill = new Set(it.bills), pinned = d.settings.autofill?.pinned;
   const cats = sub === undefined ? d.cats.filter(k => k.name !== folder)
-    : d.cats.map(k => (k.name === folder ? { ...k, subs: k.subs.filter(x => x !== sub), pins: k.pins?.filter(x => x !== sub) } : k));
+    : d.cats.map(k => (k.name === folder ? { ...k, subs: k.subs.filter(x => x !== sub), pins: k.pins?.filter(x => x !== sub), ...(k.need ? { need: Object.fromEntries(Object.entries(k.need).filter(([s]) => s !== sub)) } : {}) } : k));
   if ((exp.size || bill.size) && !cat) return {};
   return {
     cats,

@@ -1,0 +1,152 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import type { Bill, Data, Expense } from './types';
+import { makeCtx, todayISO, ctxAt } from './dates';
+import { emptyData, sampleData } from './seed';
+import { saveToGoal, setAsideIn } from './goals';
+import { takeFromGoal, undoMove } from './boxes';
+import { applyOccurrence } from './schedule';
+import { removeCat, renameExpenseCat, renameSub } from './categories';
+import { advice, isNeed, setNeed, sharesOf, type Shares } from './shares';
+
+const c = makeCtx(4, '2026-11-04');
+const exp = (amt: number, cat: string, sub = '', o: Partial<Expense> = {}): Expense => ({ id: 'e' + Math.random(), ts: 1, p: '', a: 'bank', amt, note: '', date: '2026-11-02', tags: [], cat, sub, ...o });
+const bill = (o: Partial<Bill>): Bill => ({ id: 'b', name: 'Rent', kind: 'Bill', amt: 300000, dueDay: 20, hue: 1, paidMonths: [], cat: 'Home', sub: 'Rent', ...o } as Bill);
+function base(o: Partial<Data> = {}): Data {
+  const e = emptyData(sampleData());
+  return { ...e, settings: { ...e.settings, currency: 'COP' }, incomeStr: '1000000', pockets: [], bills: [], expenses: [], incomes: [], moves: [], payments: [], monthIncome: undefined, debts: [],
+    accounts: [{ id: 'bank', name: 'Bank', kind: 'Checking', type: 'bank', bal: 2000000, hue: 85 }],
+    goals: [{ id: 'trip', name: 'Trip', saved: 0, target: 5000000, months: 6, hue: 30 }], ...o };
+}
+const pcts = (s: Shares) => [s.need.pct, s.want.pct, s.save.pct, s.freePct];
+
+describe('percentages of the month', () => {
+  it('splits spending into needs and wants, adds goals as savings, and the four add up to 100', () => {
+    const d0 = base({ expenses: [exp(333333, 'Groceries'), exp(166667, 'Food & dining', 'Restaurants')] });
+    const d = { ...d0, ...saveToGoal(d0, c, 'trip', 100000) }, s = sharesOf(d, c)!;
+    expect([s.need.total, s.want.total, s.save.total, s.free]).toEqual([333333, 166667, 100000, 400000]);
+    expect(pcts(s).reduce((a, x) => a + x, 0)).toBe(100);
+    expect(s.save).toMatchObject({ ok: false, gap: 100000 });
+    expect(s.can).toBe(100000);
+  });
+  it('a bill still to pay is ahead, and paying it moves it to used without changing the total', () => {
+    const a = sharesOf(base({ bills: [bill({})] }), c)!;
+    const b = sharesOf(base({ bills: [bill({ paidMonths: ['2026-11'] })], expenses: [exp(300000, 'Home', 'Rent', { ruleId: 'b', ruleMonth: '2026-11' })] }), c)!;
+    expect(a.need).toMatchObject({ now: 0, left: 300000, total: 300000 });
+    expect(b.need).toMatchObject({ now: 300000, left: 0, total: 300000 });
+  });
+  it('a bill tied to a pocket is not counted twice, and the pocket follows what it usually pays', () => {
+    const pockets = [{ id: 'food', name: 'Groceries', weeklyStr: '400000', hue: 1, period: 'month' as const }];
+    const s = sharesOf(base({ pockets, bills: [bill({ pocket: 'food', amt: 100000 })] }), c)!;
+    expect(s.need.total).toBe(400000);
+    const half = sharesOf(base({ pockets, expenses: [exp(50000, 'Groceries', '', { p: 'food' }), exp(50000, 'Shopping', '', { p: 'food' })] }), c)!;
+    expect([half.need.left, half.want.left]).toEqual([150000, 150000]);
+  });
+  it('leaves out card payments, moves between accounts, adjustments and accounts that are not yours', () => {
+    const d = base({ expenses: [exp(9, 'Other', 'Balance adjustment'), exp(9, 'Groceries', '', { a: 'mom' })],
+      payments: [{ id: 'p', ts: 1, from: 'bank', to: 'card', amt: 50000, date: '2026-11-03' }] });
+    d.accounts.push({ id: 'card', name: 'Card', kind: 'Card', type: 'card', bal: 0, hue: 1 }, { id: 'mom', name: 'Mom', kind: 'Checking', type: 'bank', bal: 1, hue: 1, notMine: true });
+    expect(pcts(sharesOf(d, c)!)).toEqual([0, 0, 0, 100]);
+  });
+  it('taking money out of a goal takes it off this month’s savings, never below zero', () => {
+    const today = ctxAt(todayISO()), d0 = base({ goals: [{ id: 'trip', name: 'Trip', saved: 500000, target: 5000000, months: 6, hue: 30 }] });
+    const d1 = { ...d0, ...saveToGoal(d0, today, 'trip', 200000) }, d2 = { ...d1, ...takeFromGoal(d1, 'trip', 50000) }, d3 = { ...d2, ...takeFromGoal(d2, 'trip', 400000) };
+    expect([d1, d2, d3].map(d => sharesOf(d, today)!.save.total)).toEqual([200000, 150000, 0]);
+  });
+  it('what a goal paid of a bill is not a need again', () => {
+    const d = base({ bills: [bill({ paidMonths: ['2026-11'] })], expenses: [exp(300000, 'Home', '', { ruleId: 'b', ruleMonth: '2026-11' })], goals: [{ id: 'g', name: 'Rent', saved: 0, target: 1, months: 1, hue: 1, bill: 'b', used: { '2026-11': 200000 } }] });
+    expect(sharesOf(d, c)!.need.total).toBe(100000);
+  });
+  it('a closed month counts what was not spent as savings, less its adjustments', () => {
+    const s = sharesOf(base({ expenses: [exp(600000, 'Home', '', { date: '2026-10-05' }), exp(50000, 'Other', 'Balance adjustment', { date: '2026-10-06' })] }), c, '2026-10')!;
+    expect([s.closed, s.need.total, s.save.total, s.free, s.can]).toEqual([true, 600000, 350000, 50000, 0]);
+  });
+  it('says so when the month goes past the income, and offers nothing to set aside', () => {
+    const s = sharesOf(base({ expenses: [exp(1300000, 'Shopping')] }), c)!;
+    expect([s.over, s.free, s.can, s.want.pct]).toEqual([300000, 0, 0, 130]);
+    expect(advice(s).save).toContain('past your income');
+  });
+  it('never offers more than the accounts have', () => {
+    const d = base(); d.accounts[0].bal = 30000;
+    expect(sharesOf(d, c)!.can).toBe(30000);
+  });
+  it('has nothing to say without an income', () => { expect(sharesOf(base({ incomeStr: '' }), c)).toBeNull(); });
+  it('a rent that takes 30% or more is named instead of asking to cut', () => {
+    const s = sharesOf(base({ bills: [bill({ amt: 600000 })] }), c)!;
+    expect(advice(s).need).toContain('Rent alone is 60%');
+  });
+});
+
+describe('what counts as a need', () => {
+  const d = base();
+  it('goes by the subcategory, then its folder, then the defaults', () => {
+    expect([isNeed(d, 'Groceries'), isNeed(d, 'Health', 'Gym'), isNeed(d, 'Food & dining'), isNeed(d, 'Mine')]).toEqual([true, false, false, false]);
+    const on = { ...d, ...setNeed(d, 'Health', 'Gym', true) };
+    expect(isNeed(on, 'Health', 'Gym')).toBe(true);
+    expect(isNeed({ ...on, ...setNeed(on, 'Health', '', false) }, 'Health', 'Gym')).toBe(false);
+  });
+  it('survives renaming, and a deleted subcategory forgets its choice', () => {
+    const r = { ...d, ...renameExpenseCat(d, 'Groceries', 'Mercado') };
+    expect([isNeed(r, 'Mercado'), isNeed(r, 'Mercado', 'Liquor store')]).toEqual([true, false]);
+    const s = { ...d, ...renameSub(d, 'Health', 'Gym', 'Smartfit') };
+    expect([isNeed(s, 'Health', 'Smartfit'), isNeed(s, 'Health', 'Medical')]).toEqual([false, true]);
+    const x = { ...s, ...removeCat(s, 'Health', 'Smartfit', ['', '']) };
+    expect(x.cats.find(k => k.name === 'Health')!.need).not.toHaveProperty('Smartfit');
+  });
+});
+
+describe('edge cases', () => {
+  const box = { id: 'box', name: 'Box', kind: 'Box', type: 'savings' as const, bal: 0, hue: 1, box: 'bank' };
+  const pay = (from: string, to: string, amt: number, o = {}) => ({ id: from + to, ts: 1, from, to, amt, date: '2026-11-03', ...o });
+
+  it('undoing money set aside in a box takes it off this month’s savings', () => {
+    const today = ctxAt(todayISO()), d0 = base(); d0.accounts.push(box);
+    const d1 = { ...d0, ...setAsideIn(d0, today, { goal: 'trip', amt: 200000, acct: 'bank', box: { id: 'box' } }) };
+    expect(sharesOf(d1, today)!.save.total).toBe(200000);
+    expect(sharesOf({ ...d1, ...undoMove(d1, d1.payments[0].id) }, today)!.save.total).toBe(0);
+  });
+  it('what was put in a goal last month is not this month’s savings (end of February)', () => {
+    const d = base({ goals: [{ id: 'trip', name: 'Trip', saved: 500000, target: 5000000, months: 6, hue: 30, put: { m: '2027-02', amt: 500000 } }] });
+    expect(sharesOf(d, makeCtx(4, '2027-02-28'))!.save.total).toBe(500000);
+    expect(sharesOf(d, makeCtx(4, '2027-03-01'))!.save.total).toBe(0);
+  });
+  it('a bill its goal paid in full neither adds a need nor lowers this month’s savings', () => {
+    const d0 = base({ bills: [bill({ auto: true, acct: 'bank' })], goals: [{ id: 'g', name: 'Rent', saved: 300000, target: 300000, months: 1, hue: 1, bill: 'b' }] });
+    const s = sharesOf({ ...d0, ...applyOccurrence(d0, d0.bills[0], '2026-11', '2026-11-04') }, c)!;
+    expect([s.need.total, s.save.total]).toEqual([0, 0]);
+  });
+  it('a bill marked paid by hand (no automatic expense) is still a need', () => {
+    const s = sharesOf(base({ bills: [bill({ paidMonths: ['2026-11'] })] }), c)!;
+    expect(s.need.total).toBe(300000);
+  });
+  it('moving a box’s money into a CDT is not saving it twice', () => {
+    // 200.000 goes into the box, then from the box into a CDT: 200.000 saved, not 400.000.
+    const d = base({ payments: [pay('bank', 'box', 200000), pay('box', 'cdt:x', 200000, { cdt: 'x' })] }); d.accounts.push(box);
+    expect(sharesOf(d, c)!.save.total).toBe(200000);
+  });
+  it('a closed month keeps the typed salary when only another scheduled income was recorded', () => {
+    const rent = { id: 'i', ts: 1, a: 'bank', amt: 200000, note: 'Room', date: '2026-10-05', ruleId: 'r' };
+    const room = bill({ id: rent.ruleId, kind: 'Income', name: 'Room', amt: 200000, paidMonths: ['2026-10'], acct: 'bank' }), pay = bill({ id: 'pay', kind: 'Income', name: 'Salary', amt: 1000000, salary: true, acct: 'bank' });
+    expect(sharesOf(base({ incomes: [rent], bills: [room, pay] }), c, '2026-10')!.income).toBe(1200000);
+    // This month it hasn't arrived yet, and still counts. With no salary item, the typed income may already include it.
+    expect(sharesOf(base({ incomes: [rent], bills: [room, pay] }), c)!.income).toBe(1200000);
+    expect(sharesOf(base({ incomes: [rent], bills: [room] }), c, '2026-10')!.income).toBe(1000000);
+  });
+  it('merging a folder into one with another name keeps what was a need', () => {
+    const d0 = base(), d1 = { ...d0, cats: [...d0.cats, { name: 'Mercado', subs: [] }] };
+    expect(isNeed({ ...d1, ...renameExpenseCat(d1, 'Groceries', 'Mercado') }, 'Mercado')).toBe(true);
+  });
+  it('a pocket’s need share ignores what was paid with an account that is not yours', () => {
+    const pockets = [{ id: 'food', name: 'Food', weeklyStr: '400000', hue: 1, period: 'month' as const }];
+    const d = base({ pockets, expenses: [exp(100000, 'Groceries', '', { p: 'food' }), exp(300000, 'Shopping', '', { p: 'food', a: 'mom' })] });
+    d.accounts.push({ id: 'mom', name: 'Mom', kind: 'Checking', type: 'bank', bal: 1, hue: 1, notMine: true });
+    expect(sharesOf(d, c)!.want.left).toBe(0);
+  });
+  it('borrowing this month does not erase what you paid back on an older debt', () => {
+    const debts = [
+      { id: 'old', ts: 1, dir: 'owe' as const, name: 'Ana', amt: 500000, date: '2026-09-01', pays: [{ id: 'p', ts: 1, amt: 200000, date: '2026-11-02' }] },
+      { id: 'new', ts: 1, dir: 'owe' as const, name: 'Luis', amt: 1000000, date: '2026-11-01', acct: 'bank', pays: [] }
+    ];
+    expect(sharesOf(base({ debts }), c)!.need.total).toBe(200000);
+  });
+});

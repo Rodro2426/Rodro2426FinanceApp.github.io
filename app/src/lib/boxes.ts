@@ -4,7 +4,7 @@
 import type { Account, Data, Goal, Payment } from './types';
 import { addTransfer, deleteTransfer } from './transfer';
 import { roundAmt, uid } from './derive';
-import { todayISO } from './dates';
+import { monthKey, todayISO } from './dates';
 
 /** Accounts that can hold boxes. */
 export const canHoldBoxes = (a: Account) => !a.box && (a.type === 'savings' || a.type === 'bank');
@@ -54,6 +54,8 @@ export const freeBal = (d: Data, a: Account) => a.bal - (a.box ? heldIn(d, a.id)
 export const goalsUnder = (d: Data, acct: string) => d.goals.map(g => ({ g, amt: total(goalBoxes(d, g.id).filter(x => x.box.box === acct)) })).filter(x => x.amt > 0.004);
 /** Goal amounts keep their fractions (daily interest is often under a peso); this only drops floating-point dust. */
 const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
+/** Notes that `amt` went into (or, negative, out of) a goal in month `m`: Insights' percentages count it as that month's savings. */
+export const logPut = (g: Goal, amt: number, m = monthKey(todayISO())): Goal => ({ ...g, put: { m, amt: tidy((g.put?.m === m ? g.put.amt : 0) + amt) } });
 const addAt = (g: Goal, box: string, amt: number): Goal => {
   const at = { ...g.at, [box]: tidy((g.at?.[box] ?? 0) + amt) };
   if (!(at[box] > 0)) delete at[box];
@@ -82,7 +84,7 @@ export function takeFromGoal(d: Data, id: string, amt: number, acct?: string, bi
     x = { ...x, goals: x.goals.map(y => (y.id === id ? addAt(y, box.id, -t) : y)) };
     rest = tidy(rest - t);
   }
-  return { accounts: x.accounts, payments: x.payments, goals: x.goals.map(y => (y.id === id ? { ...y, saved: tidy(Math.max(0, y.saved - all)) } : y)) };
+  return { accounts: x.accounts, payments: x.payments, goals: x.goals.map(y => (y.id === id ? { ...(billPaid ? y : logPut(y, -all)), saved: tidy(Math.max(0, y.saved - all)) } : y)) };
 }
 
 /** Whether a move that touches a box can be undone: the money has to be still there, and what a goal keeps in a box isn't touched by undoing another move. */
@@ -113,7 +115,7 @@ function reverse(d: Data, p: Payment): Partial<Data> {
   const patch = deleteTransfer(d, p.id);
   if (!p.goal) return patch;
   const into = d.accounts.find(a => a.id === p.to)?.box === p.from, box = into ? p.to : p.from, n = into ? -p.amt : p.amt;
-  return { ...patch, goals: d.goals.map(g => (g.id === p.goal ? { ...addAt(g, box, n), saved: p.kept ? g.saved : tidy(Math.max(0, g.saved + n)) } : g)) };
+  return { ...patch, goals: d.goals.map(g => (g.id === p.goal ? { ...addAt(p.kept || p.billPaid || g.put?.m !== monthKey(p.date) ? g : logPut(g, n, g.put.m), box, n), saved: p.kept ? g.saved : tidy(Math.max(0, g.saved + n)) } : g)) };
 }
 
 /** Deletes an account. A deleted box takes its goal money with it, so the goal doesn't count money that's gone. */
