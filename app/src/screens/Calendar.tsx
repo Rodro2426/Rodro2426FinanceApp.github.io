@@ -216,6 +216,21 @@ function FixedCard({ f, open }: { f: ReturnType<typeof monthFixed>; open?: () =>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: left < 0 ? RED : undefined }}>{dot(left < 0 ? RED : GREEN)}{left < 0 ? `${fmt(-left)} more than comes in` : `${fmt(left)} left over`}</span>
         </div>
       </>}
+      {/* On Calendar the card also says what's next to pay; the page it opens has everything, to tick off. */}
+      {open && f.fixed > 0 && <div style={{ display: 'flex', flexDirection: 'column', marginTop: 2 }}>
+        {f.due.slice(0, 2).map(r => (
+          <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderTop: `1px solid ${LINE}` }}>
+            <BillBadge b={r} />
+            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
+              <span style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: r.dueColor }}>{r.dueLabel}</span>
+            </span>
+            <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{billAmount(r)}</span>
+          </div>
+        ))}
+        {!f.due.length && <span style={{ padding: '12px 0', borderTop: `1px solid ${LINE}`, fontSize: 14, color: 'var(--color-neutral-700)' }}>All paid this month.</span>}
+        <span style={{ paddingTop: 12, borderTop: `1px solid ${LINE}`, textAlign: 'center', fontSize: 15, fontWeight: 700, color: 'var(--brand)' }}>See all</span>
+      </div>}
     </div>
   );
 }

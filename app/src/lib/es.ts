@@ -862,6 +862,9 @@ Reminders|Recordatorios
 A daily nudge makes it easy to log what you spend before you forget.|Un recordatorio diario te ayuda a anotar lo que gastas antes de que se te olvide.
 Remind me every night at 9:00|Recordarme todas las noches a las 9:00
 Lock-screen notifications are off, so reminders only show inside Pockets. Turn them on in Settings.|Las notificaciones en la pantalla de bloqueo están apagadas, así que los recordatorios solo se ven dentro de Pockets. Actívalas en Ajustes.
+All paid this month.|Ya pagaste todo lo de este mes.
+Notification center · 1 new|Centro de notificaciones · 1 nueva
+Notifications, 1 new|Notificaciones, 1 nueva
 Notification center|Centro de notificaciones
 See all|Ver todo
 New|Nueva

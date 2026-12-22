@@ -38,7 +38,8 @@ export function monthFixed(d: Data, c: Ctx) {
     return { kind, rows: rs, total: rs.filter(r => !r.others && startedBy(r)).reduce((a, r) => a + amt(r), 0) };
   }).filter(g => g.rows.length);
   const income = groups.find(g => g.kind === 'Income')?.total ?? 0;
-  /** What you still have to pay this month: yours, started, and not paid yet. */
-  const left = rows.filter(r => r.kind !== 'Income' && !r.others && !r.paid && startedBy(r)).reduce((a, r) => a + Math.round(approxLocal(d, r, c.month)), 0);
-  return { groups, income, left, fixed: groups.filter(g => g.kind !== 'Income').reduce((a, g) => a + g.total, 0) };
+  /** What you still have to pay this month, soonest first (overdue ones lead): yours, started, and not paid yet. */
+  const due = rows.filter(r => r.kind !== 'Income' && !r.others && !r.paid && startedBy(r));
+  const left = due.reduce((a, r) => a + Math.round(approxLocal(d, r, c.month)), 0);
+  return { groups, income, due, left, fixed: groups.filter(g => g.kind !== 'Income').reduce((a, g) => a + g.total, 0) };
 }

@@ -40,6 +40,7 @@ describe('monthFixed', () => {
     const f = monthFixed(world([bill('rent', 'Bill', 1400000, 30), bill('net', 'Subscription', 44900, 8, { paidMonths: ['2026-12'] }), bill('late', 'Bill', 95000, 3), bill('sal', 'Income', 4800000, 1),
       bill('theirs', 'Bill', 900, 6, { notMine: true }), bill('gym', 'Bill', 80000, 1, { start: '2026-12-15' })]), c);
     expect(f.left).toBe(1495000);
+    expect(f.due.map(r => r.id)).toEqual(['late', 'rent']); // overdue first, then by day
   });
 
   it('a card payment counts what was actually paid this month', () => {

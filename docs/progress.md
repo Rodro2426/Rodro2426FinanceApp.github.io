@@ -4,6 +4,7 @@ Last updated: 2026-12-22. Everything in "Done" is deployed to GitHub Pages.
 
 ## Done
 
+- **"Fixed costs" card shows what's next to pay (2026-12-22, third part of the "Banda" redesign).** On Calendar, under the total: the two unpaid items with the nearest date (overdue ones first; never income, someone else's or not started) and "See all". The whole card opens the page with everything split by kind, to tick off (`monthFixed().due`).
 - **Tidier account rows (2026-12-22).** Debit and Cash shows only the name, the type and the balance, plus "+$X for goals" when a box holds money for a goal (that money is not in the big number). Interest, the rate, boxes and the number of transactions are inside the account.
 - **"{Month} with your pockets" in colour (2026-12-22, second part of the "Banda" redesign).** What you have is green, what still goes out is red, and each person has the same colour as in Friends (`ui/FreeCard.tsx`, so also in "without pockets" and on Home). Savings goals stay right below. No numbers changed.
 - **Clearer glass, and buttons on Insights (2026-12-22).** The bar's glass lets you make out what passes behind it, and the mark under the current tab is a drop that stretches to the next one (it follows the finger too). Insights' band shows a button per category with its own emoji, icon or letter and how far you are from your usual (`ui/CatButtons.tsx`); the owner tried pockets there twice and chose plain buttons. Every phone tab's band is now 365px tall, also in English: the small line over the title never wraps.
