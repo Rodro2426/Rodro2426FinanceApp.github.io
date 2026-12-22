@@ -170,14 +170,11 @@ export default function Insights({ only }: { only?: string }) {
 
 /* ---------------- The hero on the band: where the money went ---------------- */
 function Hero({ d, c, mode, setMode, desk }: { d: Data; c: Ctx; mode: Mode; setMode: (m: Mode) => void; desk: boolean }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, color: '#fff' }}>
-      <div className="hero-seg" role="tablist" aria-label="Insights period" style={{ alignSelf: 'flex-start' }}>
-        {(['week', 'month', 'year'] as const).map((k, i) => <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{['Week', 'Month', 'Year'][i]}</button>)}
-      </div>
-      <CatPie key={mode} d={d} c={c} mode={mode} desk={desk} />
+  return <CatPie key={mode} d={d} c={c} mode={mode} desk={desk} top={(
+    <div className="hero-seg" role="tablist" aria-label="Insights period">
+      {(['week', 'month', 'year'] as const).map((k, i) => <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{['Week', 'Month', 'Year'][i]}</button>)}
     </div>
-  );
+  )} />;
 }
 
 /* ---------------- Year: the plan against what really happened ---------------- */

@@ -1,6 +1,7 @@
 // Insights' main chart, on the band: where the week, month or year has gone, as a pie by category. The middle shows the
-// total against what's usual; tapping a slice or its row shows that category and opens its purchases.
-import { useState, type CSSProperties } from 'react';
+// total against what's usual; tapping a slice or its row shows that category and opens its purchases. Two siblings: the
+// pie and its sentence (the band covers only that, see ScreenBand) and, under the band, the card with the list.
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { openSheet, setUI } from '../lib/store';
 import { hexOfColor, isCustomColor } from '../lib/constants';
 import { fmt, plural } from '../lib/derive';
@@ -55,7 +56,7 @@ function why(x: Slice, mode: PieMode, year: string): string[] {
   return out;
 }
 
-export function CatPie({ d, c, mode, desk }: { d: Data; c: Ctx; mode: PieMode; desk?: boolean }) {
+export function CatPie({ d, c, mode, desk, top: tabs }: { d: Data; c: Ctx; mode: PieMode; desk?: boolean; /** Goes over the pie, on the band. */ top: ReactNode }) {
   const [pick, setPick] = useState<string | null | undefined>(undefined); // undefined: nothing picked; null: "The rest"
   const p = catPie(d, c, mode), year = c.today.slice(0, 4);
   const top = p.rows.length > MAX ? p.rows.slice(0, MAX - 1) : p.rows, small = p.rows.slice(top.length);
@@ -82,14 +83,16 @@ export function CatPie({ d, c, mode, desk }: { d: Data; c: Ctx; mode: PieMode; d
 
   if (!slices.length) return (
     <div className="catpie">
+      {tabs}
       <div className="catpie-ring">
         <svg viewBox="0 0 300 300" aria-hidden="true"><path d={slicePath(0, 2 * Math.PI)} fill="rgba(255,255,255,.16)" /></svg>
         <div className="catpie-mid"><span>{title}</span><b>{fmt(0)}</b><small>Nothing spent yet.</small></div>
       </div>
     </div>
   );
-  return (
+  return <>
     <div className={desk ? 'catpie wide' : 'catpie'}>
+      {tabs}
       <div className="catpie-ring">
         <svg viewBox="0 0 300 300" role="img" aria-label={arcs.map(s => `${label(s.x)} ${pct(s.f)}`).join(', ')}>
           {arcs.map(s => (
@@ -105,27 +108,27 @@ export function CatPie({ d, c, mode, desk }: { d: Data; c: Ctx; mode: PieMode; d
           {sel ? <small>{selOff == null ? `${pct(sel.sum / p.total)} of the total` : selOff > 0 ? `${fmt(selOff)} more` : `${fmt(-selOff)} less`}</small> : against && <small>{against}</small>}
         </div>
       </div>
-      <div className="catpie-side">
-        {say.length > 0 && <p className="catpie-say">{say.map((s, i) => <span key={i}>{i ? ' ' : ''}{s}</span>)}</p>}
-        <div className="catpie-rows">
-          {arcs.map(({ x, f, fill }) => {
-            const o = offUsual(x), on = sel === x;
-            return (
-              <div key={x.name ?? ''}>
-                <button onClick={() => tap(x)} aria-pressed={on} className={on ? 'on' : ''}>
-                  <i style={{ background: fill }} />
-                  <span className="t">{label(x)}</span>
-                  {p.usual != null && <span className="c">{o == null ? '=' : o > 0 ? `↑ ${fmt(o)}` : `↓ ${fmt(-o)}`}</span>}
-                  {p.usual == null && f < 0.05 && <span className="c">{pct(f)}</span>}
-                  <b>{fmt(x.sum)}</b>
-                </button>
-                {on && <button className="go" onClick={() => (x.name === null ? setUI({ page: 'categories' }) : openSheet({ name: 'search', cat: x.name, from: p.from, to: p.to }))}>{x.name === null ? 'See all categories' : x.n === 1 ? 'See the purchase' : `See the ${x.n} purchases`}</button>}
-              </div>
-            );
-          })}
-        </div>
-        <span className="catpie-key">{key}</span>
-      </div>
+      {say.length > 0 && <p className="catpie-say">{say.map((s, i) => <span key={i}>{i ? ' ' : ''}{s}</span>)}</p>}
     </div>
-  );
+    <div className="catpie-list">
+      <div className="catpie-rows">
+        {arcs.map(({ x, f, fill }) => {
+          const o = offUsual(x), on = sel === x;
+          return (
+            <div key={x.name ?? ''}>
+              <button onClick={() => tap(x)} aria-pressed={on} className={on ? 'on' : ''}>
+                <i style={{ background: fill }} />
+                <span className="t">{label(x)}</span>
+                {p.usual != null && <span className="c">{o == null ? '=' : o > 0 ? `↑ ${fmt(o)}` : `↓ ${fmt(-o)}`}</span>}
+                {p.usual == null && f < 0.05 && <span className="c">{pct(f)}</span>}
+                <b>{fmt(x.sum)}</b>
+              </button>
+              {on && <button className="go" onClick={() => (x.name === null ? setUI({ page: 'categories' }) : openSheet({ name: 'search', cat: x.name, from: p.from, to: p.to }))}>{x.name === null ? 'See all categories' : x.n === 1 ? 'See the purchase' : `See the ${x.n} purchases`}</button>}
+            </div>
+          );
+        })}
+      </div>
+      <span className="catpie-key">{key}</span>
+    </div>
+  </>;
 }
