@@ -5,11 +5,12 @@
 // - Savings this month is money put away on purpose (goals, boxes, CDTs, funds, stocks). What's simply unspent is `free`
 //   until the month closes; then it counts as saved.
 import type { Bill, Category, Data } from './types';
-import { ctxAt, lastOfMonth, monthKey, prevMonthKey, addDays, type Ctx } from './dates';
-import { catOf, fmt, livePockets, moveMonth, myExpenses } from './derive';
+import { ctxAt, lastOfMonth, monthKey, prevMonthKey, addDays, daysBetween, type Ctx } from './dates';
+import { catOf, fmt, livePockets, myExpenses } from './derive';
 import { ADJUST, UNCAT, allCats, catLabel } from './folders';
 import { POCKET_CAT } from './constants';
-import { coverView, monthBills } from './free';
+import { coverView, freeView, monthBills } from './free';
+import { goalPaid, putIn } from './setAside';
 import { extraIncomes, isAdjustment, pocketToSpend } from './plan';
 import { baseIncome } from './salary';
 import { approxLocal, dueDate, handledIn, notMine } from './schedule';
@@ -97,7 +98,7 @@ function spentItems(d: Data, month: string): ShareItem[] {
     const b = e.ruleId ? d.bills.find(x => x.id === e.ruleId) : undefined, part: Part = (b ? billNeed(d, b) : isNeed(d, cat, sub)) ? 'need' : 'want';
     if (e.ruleId) {
       // What a goal had saved for this bill was already counted as savings when it was put away.
-      const used = (e.ruleMonth && d.goals.find(g => g.bill === e.ruleId)?.used?.[e.ruleMonth]) || 0;
+      const used = e.ruleMonth ? goalPaid(d, e.ruleId, e.ruleMonth) : 0;
       out.push({ part, kind: 'fixed', name: e.note || catLabel([cat, sub]), amt: Math.max(0, e.amt - used), note: used > 0 ? 'The rest came from its goal' : undefined });
       continue;
     }
@@ -106,7 +107,7 @@ function spentItems(d: Data, month: string): ShareItem[] {
     if (was) { was.amt += e.amt; was.n!++; } else byCat.set(key, { part, kind: 'var', name, amt: e.amt, n: 1 });
   }
   for (const { b, amt } of paidByHand(d, month)) {
-    const used = d.goals.find(g => g.bill === b.id)?.used?.[month] ?? 0;
+    const used = goalPaid(d, b.id, month);
     out.push({ part: billNeed(d, b) ? 'need' : 'want', kind: 'fixed', name: b.name, amt: Math.max(0, amt - used), note: used > 0 ? 'The rest came from its goal' : undefined });
   }
   // Paying back what you owe and extra payments on a home loan aren't expenses, but that money is spoken for. A loan that
@@ -121,16 +122,10 @@ function spentItems(d: Data, month: string): ShareItem[] {
 /** Money put away on purpose this month, less what was taken back out. */
 function savedItems(d: Data, c: Ctx): ShareItem[] {
   const item = (name: string, amt: number): ShareItem => ({ part: 'save', kind: 'var', name, amt });
+  const goals = d.goals.map(g => item(g.name, putIn(d, g, c.month)));
   const theirs = new Set(d.accounts.filter(a => a.notMine).map(a => a.id));
-  const box = (id: string) => d.accounts.some(a => a.id === id && a.box && !a.notMine);
-  // What really went into the goal's boxes from your accounts this month, less what came back out. It also catches money
-  // the goal already had (made with some saved, or saved before `put` existed) that was only now moved into a box.
-  // Money a box gave to pay a scheduled item isn't taken off: that bill already counts only what the goal didn't cover.
-  const boxed = (id: string) => d.payments.filter(p => p.goal === id && !p.billPaid && monthKey(p.date) === c.month && !theirs.has(p.from) && !theirs.has(p.to))
-    .reduce((a, p) => a + (box(p.to) && !box(p.from) ? p.amt : box(p.from) && !box(p.to) ? -p.amt : 0), 0);
-  // `put` already counts what was saved through the goal (boxes included), so the larger of the two, never both.
-  const goals = d.goals.map(g => item(g.name, Math.max(g.put?.m === c.month ? g.put.amt : 0, boxed(g.id)) + d.moves.filter(m => m.to === g.id && moveMonth(m) === c.month).reduce((a, m) => a + m.amt, 0)));
   let boxes = 0, cdts = 0, funds = 0;
+  const box = (id: string) => d.accounts.some(a => a.id === id && a.box && !a.notMine);
   for (const p of d.payments) {
     if (monthKey(p.date) !== c.month || theirs.has(p.from) || theirs.has(p.to)) continue;
     if (p.cdt) cdts += p.to.startsWith('cdt:') ? p.amt : -p.amt;
@@ -143,19 +138,33 @@ function savedItems(d: Data, c: Ctx): ShareItem[] {
   return [...goals, item('Boxes', boxes), item('CDTs', cdts), item('Investment funds', funds), item('Stocks', stocks)];
 }
 
-/** What this month still has ahead: bills to pay, debts due, and what each pocket still has (or, without pockets, what you usually spend). */
-// shortcut: a vacation budget isn't looked at; the pockets it pauses count as still to spend. Split them by day if people ask.
-function leftItems(d: Data, c: Ctx, spent: ShareItem[]): ShareItem[] {
+/** A vacation with a budget, running or later this month: what's `left` of it, the part of that for this month's days
+ *  (`month`), and the share of the month's remaining days outside it (`awake`), when pockets don't rest. */
+function tripAhead(d: Data, c: Ctx) {
+  const v = d.settings.vacation, end = lastOfMonth(c.today);
+  if (!v || v.paused || v.to < c.today || v.from > end) return null;
+  const days = (a: string, b: string) => daysBetween(a, b) + 1, from = v.from > c.today ? v.from : c.today, here = days(from, v.to < end ? v.to : end);
+  const left = Math.max(0, v.from > c.today ? v.amt : freeView(d, c).left);
+  return { left, month: left * here / days(from, v.to), awake: 1 - here / days(c.today, end) };
+}
+
+/** What this month still has ahead: bills to pay, debts due, and what each pocket still has (or, without pockets, what
+ *  you usually spend). On vacation days its budget takes the pockets' place; `rested` is what they don't spend then. */
+function leftItems(d: Data, c: Ctx, spent: ShareItem[], trip: ReturnType<typeof tripAhead>): { items: ShareItem[]; rested: number } {
+  const awake = trip?.awake ?? 1;
+  let rested = 0;
   const out: ShareItem[] = [], add = (part: Part, name: string, note: string, amt: number) => out.push({ part, kind: 'left', name, note, amt });
   const unpaid = monthBills(d, c).unpaid, end = lastOfMonth(c.today);
   for (const u of unpaid) add(billNeed(d, d.bills.find(b => b.id === u.id)!) ? 'need' : 'want', u.name, 'Still to pay', u.amt);
   for (const x of debtsOf(d)) if (x.dir === 'owe' && isOpen(x) && x.due && x.due <= end && !cameIn(x, c.month)) add('need', x.name, 'You owe them', leftOf(x));
+  if (trip) add('want', 'Vacation', 'Left for the vacation', trip.month);
   const live = livePockets(d), hand = paidByHand(d, c.month);
   for (const p of live) {
     // A bill tied to the pocket comes out of it, and it's already counted (still to pay, or ticked as paid by hand).
     const rest = Math.max(0, pocketToSpend(d, p.id, c) - unpaid.filter(u => u.pocket === p.id).reduce((a, u) => a + u.amt, 0) - hand.filter(x => x.b.pocket === p.id).reduce((a, x) => a + x.amt, 0)), k = pocketNeed(d, p, c);
-    add('need', p.name, 'Left in the pocket', rest * k);
-    add('want', p.name, 'Left in the pocket', rest * (1 - k));
+    rested += rest * (1 - awake);
+    add('need', p.name, 'Left in the pocket', rest * awake * k);
+    add('want', p.name, 'Left in the pocket', rest * awake * (1 - k));
   }
   if (!live.length) {
     const months: string[] = [];
@@ -163,17 +172,18 @@ function leftItems(d: Data, c: Ctx, spent: ShareItem[]): ShareItem[] {
     const past = months.map(m => spentItems(d, m).filter(x => x.kind === 'var')).filter(x => x.length);
     for (const part of ['need', 'want'] as const) {
       const sum = (xs: ShareItem[]) => xs.filter(x => x.part === part && x.kind === 'var').reduce((a, x) => a + x.amt, 0);
-      if (past.length) add(part, 'What you usually spend', 'Going by your last months', Math.max(0, past.reduce((a, x) => a + sum(x), 0) / past.length - sum(spent)));
+      if (past.length) add(part, 'What you usually spend', 'Going by your last months', Math.max(0, past.reduce((a, x) => a + sum(x), 0) / past.length - sum(spent)) * awake);
     }
   }
-  return out;
+  return { items: out, rested };
 }
 
 /** The month's shares, or null when there's no income to measure against. `month` earlier than today's is a closed month. */
 export function sharesOf(d: Data, today: Ctx, month = today.month): Shares | null {
   const closed = month < today.month, c = closed ? ctxAt(lastOfMonth(month + '-01')) : today, income = incomeOf(d, c, closed);
   if (!(income > 0)) return null;
-  const spent = spentItems(d, month), items = [...spent, ...(closed ? [] : [...savedItems(d, c), ...leftItems(d, c, spent)])].filter(x => Math.abs(x.amt) > 0.004);
+  const trip = closed ? null : tripAhead(d, c), spent = spentItems(d, month), ahead = closed ? { items: [], rested: 0 } : leftItems(d, c, spent, trip);
+  const items = [...spent, ...(closed ? [] : savedItems(d, c)), ...ahead.items].filter(x => Math.abs(x.amt) > 0.004);
   const sum = (part: Part, left: boolean) => Math.max(0, items.filter(x => x.part === part && (x.kind === 'left') === left).reduce((a, x) => a + x.amt, 0));
   const used = sum('need', false) + sum('want', false);
   // A closed month's adjustments are money that left without a reason: neither spending nor savings.
@@ -188,7 +198,9 @@ export function sharesOf(d: Data, today: Ctx, month = today.month): Shares | nul
     return { now: sum(p, false), left: sum(p, true), total: totals[i], pct: pcts[i], ok, gap: ok ? 0 : Math.abs(totals[i] - income * GUIDE[p] / 100) };
   };
   const [need, want, save] = PARTS.map(share), u = unitsFor(d.settings.currency);
-  const can = closed || save.ok ? 0 : Math.max(0, Math.floor(Math.min(save.gap, free, coverView(d, c).left) * u) / u);
+  // Your accounts also hold the vacation's money: what its budget needs beyond what the pockets leave unused.
+  const inHand = () => coverView(d, c).left - Math.max(0, (trip?.left ?? 0) - ahead.rested);
+  const can = closed || save.ok ? 0 : Math.max(0, Math.floor(Math.min(save.gap, free, inHand()) * u) / u);
   return { month, closed, income, items, need, want, save, free, freePct: pcts[3], over, can };
 }
 
@@ -214,7 +226,7 @@ export function advice(s: Shares): Record<Part, string> {
       : big ? `${big.name} alone is ${Math.round(big.amt / s.income * 100)}% of your income, and that doesn't change from one month to the next. Keep it in mind when you can renegotiate it.`
       : need.left > 0 ? `What you can still adjust is what's left to spend: ${fmt(need.left)}.`
       : biggest(s, 'need')[0] ? `What weighs the most is ${biggest(s, 'need')[0].name} (${fmt(biggest(s, 'need')[0].amt)}). Start there.` : 'The basics take more than half of your income.',
-    want: !want.ok ? (wants[1] ? `Most of it goes to ${wants[0].name} (${fmt(wants[0].amt)}) and ${wants[1].name} (${fmt(wants[1].amt)}). Start there.` : wants[0] ? `Most of it goes to ${wants[0].name} (${fmt(wants[0].amt)}). Start there.` : 'It\'s what your pockets still plan to spend. Lower one of them to get there.')
+    want: !want.ok ? (wants[1] ? `Most of it goes to ${wants[0].name} (${fmt(wants[0].amt)}) and ${wants[1].name} (${fmt(wants[1].amt)}). Start there.` : wants[0] ? `Most of it goes to ${wants[0].name} (${fmt(wants[0].amt)}). Start there.` : s.items.some(x => x.note === 'Left for the vacation') ? 'It\'s mostly what your vacation still has to spend. Lower its budget to get there.' : 'It\'s what your pockets still plan to spend. Lower one of them to get there.')
       : !need.ok ? 'That\'s good, and it matters: spending less here makes up for what the basics take.'
       : !save.ok ? 'That\'s good because it stays within 30%. That room is what lets you save more.'
       : 'That\'s good because you treat yourself without taking money from your savings.',

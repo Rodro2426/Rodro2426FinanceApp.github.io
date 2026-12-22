@@ -43,6 +43,7 @@ Everything that came in was spent.|Se gastó todo lo que entró.
 That's good because the basics use half of your income or less. If you earn less one month, you have room to adjust.|Está bien porque lo básico usa la mitad de tu ingreso o menos. Si un mes ganas menos, tienes de dónde ajustar.
 That's good: the basics aren't what's squeezing you this month.|Está bien: lo básico no es lo que te aprieta este mes.
 It's what your pockets still plan to spend. Lower one of them to get there.|Es lo que tus bolsillos aún planean gastar. Baja uno de ellos para llegar.
+It's mostly what your vacation still has to spend. Lower its budget to get there.|Es sobre todo lo que queda para tus vacaciones. Baja ese presupuesto para llegar.
 That's good, and it matters: spending less here makes up for what the basics take.|Está bien, y es clave: gastar menos aquí compensa lo que se lleva lo básico.
 That's good because it stays within 30%. That room is what lets you save more.|Está bien porque no pasa del 30%. Ese espacio es el que te deja ahorrar más.
 That's good because you treat yourself without taking money from your savings.|Está bien porque te das gustos sin quitarle plata al ahorro.

@@ -54,6 +54,8 @@ export interface Bill {
   months?: number[];
   /** A different amount each month (index 0 = January); a month at 0 doesn't happen. `amt` keeps the monthly average. */
   amts?: number[];
+  /** What a goal that no longer saves for it paid of each month, "YYYY-MM" (while it does, that's `Goal.used`). */
+  goalPaid?: Record<string, number>;
 }
 export type NotifKind = 'bill' | 'income' | 'budget' | 'card' | 'backup' | 'trip' | 'dm' | 'reminder' | 'applepay' | 'applecard';
 /** Your own reminder (lib/customReminders.ts). `time` is "HH:MM"; `days` are weekdays, 0 = Monday … 6 = Sunday. */
@@ -63,7 +65,7 @@ export interface Notif { id: string; date: string; ts: number; kind: NotifKind; 
 export interface Goal { id: string; name: string; saved: number; target: number; months: number; hue: number;
   /** How much of `saved` sits in each box (box id → amount). Read it with goalBoxes (lib/boxes.ts). */ at?: Record<string, number>;
   /** Saving for a scheduled item ("Save for this"): each month `monthly` is set aside on its own (lib/setAside.ts), and paying the item uses what's saved. */
-  /** What was put in (less what was taken out) in month `m`, the last one with changes; money moved from a pocket is in `moves` instead. */ put?: { m: string; amt: number };
+  /** What was put in (less what was taken out) in month `m`, the last one with changes; money moved from a pocket is in `moves` instead. */ put?: { m: string; amt: number; /** The part that already went out paying its item, noted when it stops saving for it. */ out?: number };
   bill?: string; monthly?: number; /** Months already set aside, "YYYY-MM". */ filled?: string[]; /** What each month's payment of the item took from the goal, so undoing it puts it back. */ used?: Record<string, number> }
 /**
  * A category folder (Groceries) and the subcategories in it (Supermarket, Bakery). An expense has `cat` = the folder

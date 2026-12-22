@@ -1,11 +1,12 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import type { Bill, Data, Expense } from './types';
-import { makeCtx, todayISO, ctxAt } from './dates';
+import { addDays, makeCtx, todayISO, ctxAt } from './dates';
 import { emptyData, sampleData } from './seed';
 import { saveToGoal, setAsideIn } from './goals';
 import { takeFromGoal, undoMove } from './boxes';
-import { applyOccurrence } from './schedule';
+import { applyOccurrence, undoOccurrence } from './schedule';
+import { removeGoal, stopSaving } from './setAside';
 import { removeCat, renameExpenseCat, renameSub } from './categories';
 import { advice, isNeed, setNeed, sharesOf, type Shares } from './shares';
 
@@ -160,5 +161,86 @@ describe('edge cases', () => {
       { id: 'new', ts: 1, dir: 'owe' as const, name: 'Luis', amt: 1000000, date: '2026-11-01', acct: 'bank', pays: [] }
     ];
     expect(sharesOf(base({ debts }), c)!.need.total).toBe(200000);
+  });
+});
+
+describe('vacation', () => {
+  const pockets = [{ id: 'food', name: 'Groceries', weeklyStr: '270000', hue: 1, period: 'month' as const }];
+  const on = (vacation: Data['settings']['vacation'], o: Partial<Data> = {}) => { const d = base({ pockets, ...o }); return { ...d, settings: { ...d.settings, vacation } }; };
+  const left = (d: Data) => { const s = sharesOf(d, c)!; return [s.need.left, s.want.left].map(Math.round); };
+  // Nov 4: 27 days left in the month, today included.
+  it('its budget takes the place of the pockets on its days, and only there', () => {
+    expect(left(on(undefined))).toEqual([270000, 0]);
+    expect(left(on({ amt: 180000, from: '2026-11-04', to: '2026-11-12' }))).toEqual([180000, 180000]);
+    expect(left(on({ amt: 180000, from: '2026-11-22', to: '2026-11-30' }))).toEqual([180000, 180000]);
+    expect(left(on({ amt: 180000, from: '2026-11-04', to: '2026-11-12' }, { expenses: [exp(80000, 'Food & dining', '', { date: '2026-11-04' })] }))).toEqual([180000, 100000]);
+  });
+  it('one that goes into next month only counts this month’s days', () => {
+    expect(left(on({ amt: 540000, from: '2026-11-04', to: '2026-12-27' }))).toEqual([0, 270000]);
+  });
+  it('on the month’s last day, a trip starting today rests the pockets and counts one day of three', () => {
+    // 300.000 from Nov 30 to Dec 2: 100.000 is November's.
+    const s = sharesOf(on({ amt: 300000, from: '2026-11-30', to: '2026-12-02' }), makeCtx(0, '2026-11-30'))!;
+    expect([s.need.left, s.want.left]).toEqual([0, 100000]);
+  });
+  it('paused, over or next month: the pockets count as always', () => {
+    for (const v of [{ amt: 180000, from: '2026-11-01', to: '2026-11-12', paused: '2026-11-03' }, { amt: 180000, from: '2026-11-01', to: '2026-11-03' }, { amt: 180000, from: '2026-12-01', to: '2026-12-05' }]) expect(left(on(v))).toEqual([270000, 0]);
+  });
+  it('never offers to set aside money the vacation needs', () => {
+    const accounts = [{ id: 'bank', name: 'Bank', kind: 'Checking', type: 'bank' as const, bal: 300000, hue: 85 }];
+    // 300.000 in the bank: 180.000 for the trip and 180.000 for the pocket's other days.
+    expect(sharesOf(on(undefined, { accounts }), c)!.can).toBe(30000);
+    expect(sharesOf(on({ amt: 180000, from: '2026-11-04', to: '2026-11-12' }, { accounts }), c)!.can).toBe(0);
+  });
+});
+
+describe('a goal that stops saving for its bill', () => {
+  const today = ctxAt(todayISO()), m = today.month;
+  // 200.000 saved before and 50.000 this month; the bill of 250.000 takes `saved` of it.
+  const paid = (saved: number) => {
+    const b = bill({ amt: 250000, auto: true, acct: 'bank', dueDay: 1, months: [Number(m.slice(5))] });
+    const d0 = base({ bills: [b], goals: [{ id: 'g', name: 'Rent', saved, target: 250000, months: 1, hue: 1, bill: 'b', monthly: 1 }] });
+    const d1 = { ...d0, ...saveToGoal(d0, today, 'g', 50000) };
+    return { ...d1, ...applyOccurrence(d1, b, m, today.today) };
+  };
+  const now = (d: Data) => { const s = sharesOf(d, today)!; return [s.need.total, s.save.total]; };
+  it('with money left, what it paid still isn’t a need again', () => {
+    const d = paid(300000), after = { ...d, ...stopSaving(d, 'b') };
+    expect(after.goals[0]).toMatchObject({ saved: 100000 });
+    expect(after.goals[0].bill).toBeUndefined();
+    expect([now(d), now(after)]).toEqual([[0, 50000], [0, 50000]]);
+  });
+  it('emptied and gone, what was put in and spent this month is a need, and nothing is lost', () => {
+    const d = paid(200000), after = { ...d, ...stopSaving(d, 'b') };
+    expect(after.goals).toHaveLength(0);
+    expect([now(d), now(after)]).toEqual([[0, 50000], [50000, 0]]);
+    expect(now({ ...d, ...removeGoal(d, 'g') })).toEqual([50000, 0]);
+  });
+  it('counts only what went through it this month, also when stopping first and deleting later', () => {
+    // 220.000 + 50.000 - 250.000 leaves 20.000: of this month's 50.000, 30.000 went to the bill.
+    const d = paid(220000), stop = { ...d, ...stopSaving(d, 'b') };
+    expect(now(stop)).toEqual([30000, 20000]);
+    expect(now({ ...stop, ...removeGoal(stop, 'g') })).toEqual([30000, 0]);
+    expect(now({ ...d, ...removeGoal(d, 'g') })).toEqual([30000, 0]);
+    // It still held more than was put in: deleting only frees that money.
+    const more = paid(300000);
+    expect(now({ ...more, ...removeGoal(more, 'g') })).toEqual([0, 0]);
+    // The same through a box: 220.000 there before and 50.000 more this month.
+    const b = bill({ amt: 250000, auto: true, acct: 'bank' }), e0 = base({ bills: [b], goals: [{ id: 'g', name: 'Rent', saved: 220000, target: 250000, months: 1, hue: 1, bill: 'b', at: { bx: 220000 } }] });
+    e0.accounts.push({ id: 'bx', name: 'Box', kind: 'Box', type: 'savings', bal: 220000, hue: 1, box: 'bank' });
+    const e1 = { ...e0, ...setAsideIn(e0, today, { goal: 'g', amt: 50000, acct: 'bank', box: { id: 'bx' } }) }, e2 = { ...e1, ...applyOccurrence(e1, b, m, today.today) };
+    expect([now(e2), now({ ...e2, ...stopSaving(e2, 'b') })]).toEqual([[0, 50000], [30000, 20000]]);
+  });
+  it('goes by the day it was paid when another month’s bill is paid this month', () => {
+    const last = ctxAt(addDays(m + '-01', -1)).month, b = bill({ amt: 250000, auto: true, acct: 'bank' });
+    const d0 = base({ bills: [b], goals: [{ id: 'g', name: 'Rent', saved: 200000, target: 1, months: 1, hue: 1, bill: 'b' }] });
+    const d1 = { ...d0, ...saveToGoal(d0, today, 'g', 50000) }, d2 = { ...d1, ...applyOccurrence(d1, b, last, today.today) };
+    const after = { ...d2, ...removeGoal(d2, 'g') };
+    expect(after.bills[0].goalPaid).toEqual({ [last]: 200000 });
+  });
+  it('undoing the payment afterwards forgets what the goal had paid', () => {
+    const d = paid(300000), d1 = { ...d, ...stopSaving(d, 'b') }, d2 = { ...d1, ...undoOccurrence(d1, d1.bills[0], m) };
+    expect(d2.bills[0].goalPaid).toEqual({});
+    expect(now({ ...d2, ...applyOccurrence(d2, d2.bills[0], m, today.today) })[0]).toBe(250000);
   });
 });

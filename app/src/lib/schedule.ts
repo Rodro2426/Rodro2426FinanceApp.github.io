@@ -142,7 +142,7 @@ export function undoOccurrence(d: Data, b: Bill, m: string): Partial<Data> {
   return { ...p, ...r.patch, goals: r.patch.goals!.map(x => (x.id !== g.id ? x : { ...x, saved: x.saved + back - r.amt, used })) };
 }
 function unoccur(d: Data, b: Bill, m: string): Partial<Data> {
-  const bills = d.bills.map(x => (x.id !== b.id ? x : { ...x, paidMonths: x.paidMonths.filter(y => y !== m), skipMonths: [...(x.skipMonths || []).filter(y => y !== m), m] }));
+  const bills = d.bills.map(x => (x.id !== b.id ? x : { ...x, paidMonths: x.paidMonths.filter(y => y !== m), skipMonths: [...(x.skipMonths || []).filter(y => y !== m), m], ...(x.goalPaid ? { goalPaid: Object.fromEntries(Object.entries(x.goalPaid).filter(([y]) => y !== m)) } : {}) }));
   const pay = d.payments.find(t => t.ruleId === b.id && t.ruleMonth === m);
   if (pay) return { bills, payments: d.payments.filter(t => t !== pay), accounts: d.accounts.map(a => (a.id === pay.from || a.id === pay.to ? { ...a, bal: a.bal + pay.amt } : a)) };
   const inc = d.incomes.find(t => t.ruleId === b.id && t.ruleMonth === m);

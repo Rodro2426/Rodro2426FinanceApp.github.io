@@ -143,5 +143,8 @@ The owner found pockets, categories and subcategories confusing. We kept one ide
 - "Needs" means what you can't stop paying, not fixed amounts: groceries and transport count even though they change. Scheduled bills are always needs; subscriptions and other expenses go by category.
 - The month is shown as it would end: what's used plus what's still ahead (unpaid bills and what the pockets have left, split by what each pocket usually pays for).
 - Savings during the month is only money put away on purpose (goals, boxes, CDTs, funds, stocks). Unspent income is "Free" until the month closes; then it counts as saved. Moving money to an ordinary savings account doesn't count, because many salaries land in one.
+- On a vacation's days its budget takes the pockets' place in what's still ahead (as a want). Pockets count only for the month's other remaining days, split by day.
+- A goal that stops saving for its bill, or is deleted, leaves what it paid noted on the bill (`Bill.goalPaid`), so that bill doesn't count as a need again.
+- Known limit: money put in a goal and used for its bill in the same month still counts as saved once that month closes.
 - Each goal notes what went in or out this month (`Goal.put`), from 2026-12-22 on. Money set aside earlier that month by hand has no date, so it isn't counted.
 - The advice is plain rules over your own numbers: no AI, no server. The 50/30/20 guide can't be changed yet.

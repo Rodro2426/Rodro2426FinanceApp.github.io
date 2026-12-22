@@ -55,7 +55,7 @@ export const goalsUnder = (d: Data, acct: string) => d.goals.map(g => ({ g, amt:
 /** Goal amounts keep their fractions (daily interest is often under a peso); this only drops floating-point dust. */
 const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
 /** Notes that `amt` went into (or, negative, out of) a goal in month `m`: Insights' percentages count it as that month's savings. */
-export const logPut = (g: Goal, amt: number, m = monthKey(todayISO())): Goal => ({ ...g, put: { m, amt: tidy((g.put?.m === m ? g.put.amt : 0) + amt) } });
+export const logPut = (g: Goal, amt: number, m = monthKey(todayISO())): Goal => ({ ...g, put: { ...(g.put?.m === m ? g.put : {}), m, amt: tidy((g.put?.m === m ? g.put.amt : 0) + amt) } });
 const addAt = (g: Goal, box: string, amt: number): Goal => {
   const at = { ...g.at, [box]: tidy((g.at?.[box] ?? 0) + amt) };
   if (!(at[box] > 0)) delete at[box];

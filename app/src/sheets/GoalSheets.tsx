@@ -6,6 +6,7 @@ import { ctxOf, fmt, initialOf, livePockets, num, pctOf, roundAmt } from '../lib
 import { infoOf } from '../lib/currency';
 import { boxesOf, goalBoxes, inBoxes, takeFromGoal } from '../lib/boxes';
 import { boxAccounts, goalCut, saveToGoal, setAsideIn } from '../lib/goals';
+import { removeGoal } from '../lib/setAside';
 import type { Account, Goal } from '../lib/types';
 import { AcctBadge, Bar, BigAmount, FieldLabel, GhostDanger, PrimaryBtn } from '../ui/bits';
 import * as I from '../ui/icons';
@@ -115,7 +116,7 @@ export function GoalSheet({ id }: { id: string }) {
   };
   const remove = () => {
     if (!confirmDel) return setConfirmDel(true);
-    setData(x => ({ goals: x.goals.filter(y => y.id !== id) }));
+    setData(x => removeGoal(x, id));
     closeSheet(); flash(`${g.name} deleted`);
   };
   const place = (badge: ReactNode, title: string, sub: string, n: number, last: boolean, go: () => void) => (
