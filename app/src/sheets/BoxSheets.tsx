@@ -27,7 +27,7 @@ export function BoxesSection({ a }: { a: Account }) {
       </div>
       <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '4px 16px' }}>
         {boxes.length > 0 && <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: `1px solid ${LINE}` }}>
-          <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 12, background: tint(a.hue), color: ink(a.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I.Wallet size={18} /></span>
+          <AcctBadge bank={a.name} photo={a.photo} initial={a.name.trim().charAt(0).toUpperCase()} size={38} radius={12} bg={tint(a.hue)} color={ink(a.hue)} fs={15} />
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: 15, fontWeight: 600 }}>Available</span>
             <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>What you can spend</span>

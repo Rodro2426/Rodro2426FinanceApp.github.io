@@ -122,7 +122,7 @@ export default function Accounts({ only }: { only?: string }) {
           {boxes.length > 0 && <div className={open ? 'fold open' : 'fold'}><div>
             <div style={{ margin: '0 0 12px 20px', paddingLeft: 12, borderLeft: `2px solid ${tint(a.hue)}`, display: 'flex', flexDirection: 'column' }}>
               <button onClick={() => openSheet({ name: 'acct', id: a.id })} style={sub}>
-                <span aria-hidden="true" style={{ width: 30, height: 30, borderRadius: 10, background: tint(a.hue), color: ink(a.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I.Wallet size={15} /></span>
+                <AcctBadge bank={a.name} photo={a.photo} initial={initialOf(a.name)} size={30} radius={10} bg={tint(a.hue)} color={ink(a.hue)} fs={13} />
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                   <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Available</span>
                   <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>What you can spend</span>
