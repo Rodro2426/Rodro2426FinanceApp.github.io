@@ -3,11 +3,11 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Blocks, type Block } from '../ui/Blocks';
 import { useApp, openSheet, setUI } from '../lib/store';
 import { HUES, LINE, RED, ink, mid, tint } from '../lib/constants';
-import { DAY_LETTERS, allStats, catOf, ctxOf, fmt, livePockets, monthExpenses, pctOf, plural, myExpenses } from '../lib/derive';
+import { allStats, catOf, ctxOf, fmt, livePockets, monthExpenses, pctOf, plural, myExpenses } from '../lib/derive';
 import { monthLabel, fmtDay, inRange, monthName, prevMonthKey } from '../lib/dates';
 import { cashflow } from '../lib/reports';
 import { goalRoom, spareSoFar } from '../lib/plan';
-import { catDeltas, pocketPace, spendByDay, topStores, weekdayAverages } from '../lib/insights';
+import { catDeltas, pocketPace, topStores, weekdayAverages } from '../lib/insights';
 import type { Data } from '../lib/types';
 import type { Ctx } from '../lib/dates';
 import { Bar } from '../ui/bits';
@@ -102,7 +102,6 @@ export default function Insights({ only }: { only?: string }) {
     { id: 'where', name: 'Where it went', desc: 'Categories against last month', node: <Where d={d} c={c} /> },
     { id: 'notes', name: 'What we noticed', desc: 'Short notes with your own numbers', node: <Noticed d={d} c={c} /> },
     ...(livePockets(d).length ? [{ id: 'month', name: 'Pockets this month', desc: 'Each pocket against the days gone', node: <PocketsMonth d={d} c={c} /> }] : []),
-    { id: 'when', name: 'When you spend', desc: 'Days of the month and of the week', node: <WhenYouSpend d={d} c={c} /> },
     { id: 'stores', name: 'Where you spend most', desc: 'Top places this month', node: <Stores d={d} c={c} /> },
     { id: 'months', name: 'Last 6 months', desc: 'In and out, month by month', node: <SixMonths d={d} c={c} /> },
     ...(d.pockets.length ? [{ id: 'weekcheck', name: 'How this week is going', desc: 'Pick any day to see how its week went', node: <DaySummary /> }] : []),
@@ -359,43 +358,6 @@ function PocketsMonth({ d, c }: { d: Data; c: Ctx }) {
           </div>
         </div>
       ))}
-    </div>
-  );
-}
-
-function WhenYouSpend({ d, c }: { d: Data; c: Ctx }) {
-  const days = spendByDay(d, c.month), today = Number(c.today.slice(8)), max = Math.max(1, ...days);
-  const lead = (new Date(Number(c.month.slice(0, 4)), Number(c.month.slice(5)) - 1, 1).getDay() + 6) % 7;
-  const wd = weekdayAverages(d, c), wmax = Math.max(1, ...wd.avg), top = wd.avg.indexOf(Math.max(...wd.avg));
-  const shade = (v: number) => (v <= 0 ? 'var(--color-neutral-100)' : VIZ.seq[Math.min(8, 1 + Math.floor(v / max * 7.99))]);
-  const letters = DAY_LETTERS;
-  return (
-    <div style={{ ...card, gap: 12 }}>
-      {head('When you spend', <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{monthName(c.month)}</span>)}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0,1fr))', gap: 5, textAlign: 'center' }}>
-        {letters.map((l, i) => <span key={i} style={{ fontSize: 11, color: 'var(--color-neutral-700)' }}>{l}</span>)}
-        {Array.from({ length: lead }, (_, i) => <span key={'b' + i} />)}
-        {days.map((v, i) => {
-          const day = i + 1, future = day > today, strong = v / max > 0.55;
-          return (
-            <button key={day} disabled={future} onClick={() => openSheet({ name: 'search' })} aria-label={`${day}: ${fmt(v)}`} title={fmt(v)}
-              style={{ aspectRatio: '1', border: 0, borderRadius: 9, padding: 0, fontFamily: 'inherit', fontSize: 12, fontWeight: day === today ? 800 : 500, cursor: future ? 'default' : 'pointer',
-                background: future ? 'transparent' : shade(v), color: future ? 'var(--color-neutral-600)' : strong ? '#fff' : 'var(--color-text)', boxShadow: day === today ? 'inset 0 0 0 2px var(--color-text)' : 'none' }}>{day}</button>
-          );
-        })}
-      </div>
-      {note('Darker means more spent.')}
-      {wd.weeks >= 2 && <>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0,1fr))', gap: 8, alignItems: 'end', height: 92, paddingTop: 10, borderTop: `1px solid ${LINE}` }}>
-          {wd.avg.map((v, i) => (
-            <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-              <div title={fmt(v)} style={{ width: '100%', height: Math.max(3, 62 * v / wmax), borderRadius: 6, background: i === top ? 'var(--brand)' : VIZ.seq[1] }} />
-              <span style={{ fontSize: 11, fontWeight: i === top ? 700 : 500, color: i === top ? 'var(--color-text)' : 'var(--color-neutral-700)' }}>{letters[i]}</span>
-            </div>
-          ))}
-        </div>
-        {note(`On average a day, over the last ${plural(Math.min(12, wd.weeks), 'week')}.`)}
-      </>}
     </div>
   );
 }

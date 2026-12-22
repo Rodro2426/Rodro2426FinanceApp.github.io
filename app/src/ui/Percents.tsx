@@ -50,7 +50,7 @@ const arrow = { width: 44, height: 44, margin: '-12px 0', border: 0, background:
 export function Percents({ d, c }: { d: Data; c: Ctx }) {
   const [month, setMonth] = useState(c.month);
   const s = sharesOf(d, c, month), empty = !s || (!s.items.length && !s.closed), back = hasBefore(d, month), now = month === c.month;
-  const say = s && advice(s), top = Math.min(100, Math.max(70, ...(s ? PARTS.map(p => s[p].pct) : []))), big = s && !s.need.ok && heavy(s);
+  const say = s && advice(s), big = s && !s.need.ok && heavy(s);
   const canGoal = boxAccounts(d).length > 0 && d.goals.some(g => g.saved < g.target);
   return (
     <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column' }}>
@@ -68,7 +68,7 @@ export function Percents({ d, c }: { d: Data; c: Ctx }) {
         <Pie s={s} />
         {!s.closed && s.freePct > 0 && <span style={{ fontSize: 13, lineHeight: 1.45, color: SUB, margin: '0 0 14px' }}>{`Free: ${fmt(s.free)} of your income with no use yet. What you don't spend counts as savings when the month ends.`}</span>}
         {PARTS.map(p => {
-          const x = s[p], w = (n: number) => `${Math.min(100, n / s.income * 10000 / top)}%`, at = `${GUIDE[p] / top * 100}%`;
+          const x = s[p];
           const chip = x.ok ? '✓ Good' : p === 'save' ? (s.closed ? `${fmt(x.gap)} short` : `↑ Add ${fmt(x.gap)}`) : s.closed || (p === 'need' && big) ? `+${fmt(x.gap)}` : `↓ Cut ${fmt(x.gap)}`;
           return (
             <div key={p} style={{ borderTop: `1px solid ${LINE}`, padding: '6px 0 14px' }}>
@@ -79,22 +79,11 @@ export function Percents({ d, c }: { d: Data; c: Ctx }) {
                 <span style={{ marginLeft: 'auto', fontSize: 20, fontWeight: 800, letterSpacing: '-0.03em' }}>{`${x.pct}%`}</span>
                 <I.Chevron size={14} color="var(--color-neutral-500)" />
               </button>
-              <div style={{ position: 'relative', display: 'flex', gap: 2, height: 10, borderRadius: 5, background: 'var(--color-neutral-200)' }}>
-                {x.now > 0 && <span style={{ width: w(x.now), background: partColor(p), borderRadius: x.left > 0 ? '5px 0 0 5px' : 5 }} />}
-                {x.left > 0 && <span style={{ width: w(x.left), background: softColor(p), borderRadius: x.now > 0 ? '0 5px 5px 0' : 5 }} />}
-                <span style={{ position: 'absolute', left: at, top: -4, width: 3, height: 18, marginLeft: -1.5, borderRadius: 2, background: TEXT, boxShadow: '0 0 0 2px var(--surface-solid)' }} />
-              </div>
-              <div style={{ position: 'relative', height: 22, fontSize: 12, fontWeight: 700 }}>
-                <span style={{ position: 'absolute', top: 5, left: at, transform: 'translateX(-50%)', whiteSpace: 'nowrap' }}>{p === 'save' ? `Goal: at least ${GUIDE[p]}%` : `Goal: up to ${GUIDE[p]}%`}</span>
-              </div>
-              <div style={{ fontSize: 13.5, lineHeight: 1.45, color: SUB, marginTop: 2 }}>{say[p]}</div>
+              <div style={{ fontSize: 13.5, lineHeight: 1.45, color: SUB }}><b style={{ display: 'block', fontSize: 12.5, color: TEXT }}>{p === 'save' ? `Goal: at least ${GUIDE[p]}%` : `Goal: up to ${GUIDE[p]}%`}</b>{say[p]}</div>
               {p === 'save' && s.can > 0 && <button onClick={() => openSheet(canGoal ? { name: 'setAside', amt: s.can } : { name: 'newGoal' })} style={{ ...btn, marginTop: 11 }}>{canGoal ? `Set aside ${fmt(s.can)}` : 'Create a savings goal'}</button>}
             </div>
           );
         })}
-        {PARTS.some(p => s[p].left > 0) && <div style={{ display: 'flex', gap: 16, borderTop: `1px solid ${LINE}`, paddingTop: 12, fontSize: 12, color: SUB }}>
-          {([['Already used', 1], ['Still to spend', 0.38]] as const).map(([t, o]) => <span key={t} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 14, height: 8, borderRadius: 3, background: 'currentColor', opacity: o }} />{t}</span>)}
-        </div>}
       </>}
     </div>
   );

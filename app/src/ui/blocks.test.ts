@@ -51,7 +51,7 @@ describe('block store', async () => {
     // Blocks that start in the store: off on a fresh screen, still on for someone who had arranged it.
     expect(isShown(d(), 'insights', 'notes')).toBe(false);
     for (const [s, ids] of Object.entries(STARTS_OFF)) for (const id of ids!) expect(CATALOG.some(e => e.src === s && e.id === id), `${s}:${id} in the store`).toBe(true);
-    expect(isShown(d(), 'insights', 'when')).toBe(true);
+    expect(isShown(d(), 'insights', 'percent')).toBe(true);
     expect(isShown(d(), 'accounts', 'investments')).toBe(true);
     expect(isShown(d({ insights: { order: ['where', 'notes'], hidden: [] } }), 'insights', 'notes')).toBe(true);
     expect(isShown(d({ budget: { order: ['from:social:totals'], hidden: [] } }), 'budget', 'from:social:totals')).toBe(true);

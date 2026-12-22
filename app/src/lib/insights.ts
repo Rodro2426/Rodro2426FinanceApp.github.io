@@ -10,13 +10,6 @@ const dayOf = (iso: string) => Number(iso.slice(8, 10));
 /** Real spending: not a refund, and not a balance adjustment. */
 export const counted = (e: Expense) => e.amt > 0 && e.sub !== ADJUST_NOTE;
 
-/** What was spent on each day of a month (index 0 is the 1st). */
-export function spendByDay(d: Data, month: string): number[] {
-  const out = new Array(daysInMonth(month)).fill(0);
-  for (const e of myExpenses(d)) if (monthKey(e.date) === month && counted(e)) out[dayOf(e.date) - 1] += e.amt;
-  return out;
-}
-
 export interface CatDelta { name: string; sum: number; prev: number; /** Change against last month at the same day, null when last month had none. */ pct: number | null }
 /** This month's categories, biggest first, each against last month up to the same day. */
 export function catDeltas(d: Data, c: Ctx): CatDelta[] {

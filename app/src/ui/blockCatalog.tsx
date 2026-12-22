@@ -33,7 +33,6 @@ export const CATALOG: Entry[] = [
   { src: 'insights', id: 'month', name: 'Spent this month', desc: 'Month total by pocket' },
   { src: 'insights', id: 'flow', name: 'Money in and out', desc: 'What came in, went out and is left this month' },
   { src: 'insights', id: 'notes', name: 'What we noticed', desc: 'Short notes with your own numbers' },
-  { src: 'insights', id: 'when', name: 'When you spend', desc: 'Days of the month and of the week', wide: true },
   { src: 'insights', id: 'stores', name: 'Where you spend most', desc: 'Top places this month' },
   { src: 'insights', id: 'months', name: 'Last 6 months', desc: 'In and out, month by month', wide: true },
   { src: 'insights', id: 'where', name: 'Where it went', desc: 'This month by category', wide: true },

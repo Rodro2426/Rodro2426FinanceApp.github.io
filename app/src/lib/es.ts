@@ -3045,9 +3045,6 @@ Each pocket against the days gone|Cada bolsillo contra los días que van
 going fast|vas rápido
 on time|a tiempo
 room to spare|te sobra
-When you spend|Cuándo gastas
-Days of the month and of the week|Días del mes y de la semana
-Darker means more spent.|Más oscuro, más gasto.
 Where you spend most|Dónde más gastas
 Top places this month|Los lugares top del mes
 Name your expenses (Rappi, Éxito, Uber…) to see your top places here.|Ponle nombre a tus gastos (Rappi, Éxito, Uber…) para ver aquí dónde más gastas.
@@ -3346,7 +3343,6 @@ Your priciest day is {0}: {1} on average, the other days {2}.|Tu día más caro 
 {0} has used {1}% of its month and {2}% of the month has gone.|{0} ya usó el {1}% de su mes y va el {2}% del mes.
 {0} is going slow: {1}% used with {2}% of the month gone.|{0} va despacio: usó el {1}% y va el {2}% del mes.
 The line is today: {0}% of the month has gone. A bar past it is spending faster than planned.|La raya es hoy: va el {0}% del mes. Si la barra pasa la raya, vas más rápido de lo planeado.
-On average a day, over the last {0}.|Promedio por día, en las últimas {0}.
 More came in than went out in {0} of the last {1}.|Entró más de lo que salió en {0} de los últimos {1}.
 {0} over|{0} por encima
 Step {0} of 3|Paso {0} de 3
