@@ -203,7 +203,7 @@ function IncomeForm({ day }: { day?: string }) {
       <FieldLabel m="16px 4px 6px">How much goes to pockets?</FieldLabel>
       <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '12px 12px 10px', display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--color-neutral-100)', borderRadius: 14, padding: '10px 14px', opacity: dist === 'manual' ? 0.6 : 1 }}>
-          <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-500)' }}>{curSymbol()}</span>
+          <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{curSymbol()}</span>
           {dist === 'manual'
             ? <span aria-label="To pockets" style={{ flex: 1, fontSize: 20, fontWeight: 700 }}>{fmt(A).replace(curSymbol(), '')}</span>
             : <MoneyInput value={toP} onChange={setToP} ariaLabel="To pockets" style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 20, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />}
@@ -440,7 +440,7 @@ function ExpenseForm({ pocket, day, start }: { pocket?: string; day?: string; st
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-neutral-700)', padding: '0 4px', whiteSpace: 'nowrap', flex: 'none' }}>Part {i + 1}</span>
                   <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 2, background: 'var(--surface)', borderRadius: 14, padding: '8px 12px' }}>
-                    <span style={{ fontSize: 15, color: 'var(--color-neutral-500)', fontWeight: 700 }}>{curSymbol()}</span>
+                    <span style={{ fontSize: 15, color: 'var(--color-neutral-600)', fontWeight: 700 }}>{curSymbol()}</span>
                     <MoneyInput value={x.amt} onChange={val => setParts(ps => ps.map(y => (y.id === x.id ? { ...y, amt: val } : y)))} ariaLabel={`Part ${i + 1} amount`} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
                   </div>
                   {rest > 0.004 && <button onClick={() => setParts(ps => ps.map(y => (y.id === x.id ? { ...y, amt: String(roundAmt(num(y.amt) + rest)) } : y)))} style={{ height: 34, padding: '0 10px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>+ rest</button>}
@@ -714,7 +714,7 @@ function MovesCard({ id }: { id: string }) {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 12 }}>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <div style={{ ...textInput, flex: 1, display: 'flex', alignItems: 'baseline', gap: 4, padding: '11px 14px', background: 'var(--color-neutral-100)' }}>
-                    <span style={{ fontWeight: 700, color: 'var(--color-neutral-500)' }}>{curSymbol()}</span>
+                    <span style={{ fontWeight: 700, color: 'var(--color-neutral-600)' }}>{curSymbol()}</span>
                     <MoneyInput value={amt} onChange={setAmt} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
                   </div>
                   <button onClick={() => save(m)} style={{ height: 46, padding: '0 16px', borderRadius: 14, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Save</button>
@@ -758,7 +758,7 @@ function DayPlanner({ id, hue, ds }: { id: string; hue: number; ds: DayStats }) 
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${ds.week.length > 7 ? 8 : 7},minmax(0,1fr))`, gap: 4 }}>
         {ds.week.map(x => (
           <button key={x.date} onClick={() => toggle(x.wd)} aria-pressed={x.active} aria-label={`${DAY_NAMES[x.wd]}: ${x.active ? 'spending day' : 'no spending'}`}
-            style={{ border: 0, borderRadius: 14, padding: '8px 0 7px', cursor: 'pointer', background: x.active ? tint(hue) : 'var(--color-neutral-100)', boxShadow: x.today ? `inset 0 0 0 2px ${k}` : 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, color: x.active ? k : 'var(--color-neutral-500)', opacity: x.past ? 0.6 : 1, minWidth: 0 }}>
+            style={{ border: 0, borderRadius: 14, padding: '8px 0 7px', cursor: 'pointer', background: x.active ? tint(hue) : 'var(--color-neutral-100)', boxShadow: x.today ? `inset 0 0 0 2px ${k}` : 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, color: x.active ? k : 'var(--color-neutral-600)', opacity: x.past ? 0.6 : 1, minWidth: 0 }}>
             <span style={{ fontSize: 13, fontWeight: 800 }}>{DAY_LETTERS[x.wd]}</span>
             {ds.week.length > 7 && <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.75 }}>{Number(x.date.slice(8))}</span>}
             <span style={{ fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>{x.past ? (x.spent ? compactAmt(x.spent) : '–') : x.active ? compactAmt(x.amount) : '0'}</span>
@@ -1349,7 +1349,7 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
     <div style={{ ...card, marginTop: 10 }}>
       {/* Tapping the amount opens the keypad (ui/AmountPad.tsx): nothing is lost until Done. */}
       <AmountField value={val} onChange={setVal} ariaLabel="Amount" title={name.trim() || 'New pocket'} sub={unitWord} symbol={curSymbol()}
-        style={{ width: '100%', display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 2 }}>
+        style={{ width: '100%', display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'center', gap: 2 }}>
         <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: '-0.04em', color: 'var(--color-neutral-400)' }}>{curSymbol()}</span>
         <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: '-0.04em', color: TEXT, textDecoration: 'underline dotted', textDecorationColor: 'var(--color-neutral-400)', textDecorationThickness: 2, textUnderlineOffset: 8 }}>{padText(val)}</span>
         <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-neutral-700)', marginLeft: 6 }}>{unitWord}</span>
@@ -1365,7 +1365,7 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
       {DAY_LETTERS.map((l, wd) => {
         const on = pickDays.includes(wd);
         return <button key={wd} aria-pressed={on} aria-label={DAY_NAMES[wd]} onClick={() => setDays(on ? (pickDays.length > 1 || isNew ? pickDays.filter(x => x !== wd) : pickDays) : [...pickDays, wd])}
-          style={{ height: 44, borderRadius: 14, border: 0, background: on ? tint(hue) : 'var(--surface)', color: on ? ink(hue) : 'var(--color-neutral-500)', fontSize: 15, fontWeight: 800, cursor: 'pointer' }}>{l}</button>;
+          style={{ height: 44, borderRadius: 14, border: 0, background: on ? tint(hue) : 'var(--surface)', color: on ? ink(hue) : 'var(--color-neutral-600)', fontSize: 15, fontWeight: 800, cursor: 'pointer' }}>{l}</button>;
       })}
     </div>
     <div style={{ ...card, marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>

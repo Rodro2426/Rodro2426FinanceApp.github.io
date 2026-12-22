@@ -11,7 +11,7 @@ import type { Account, Data, Debt } from '../lib/types';
 import { BigAmount, Bar, FieldLabel, GhostDanger, PrimaryBtn, Segmented, Toggle, textInput } from '../ui/bits';
 import { SheetFrame } from './Sheet';
 import { MoneyInput } from '../ui/MoneyInput';
-import { Avatar, useSocial } from '../screens/Social';
+import { Avatar, useSocial } from '../ui/Friend';
 import { myUid, unshareDebt } from '../lib/social';
 
 export const GREEN = 'var(--money-in)';

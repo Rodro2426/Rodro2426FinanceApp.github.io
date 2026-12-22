@@ -28,5 +28,9 @@ export default defineConfig({
   base: './',
   define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
   plugins: [react(), versionFile(), cspHashes()],
-  build: { chunkSizeWarningLimit: 1000 }
+  build: {
+    chunkSizeWarningLimit: 1000,
+    // Libraries change far less often than the app: in files of their own, an update doesn't download them again.
+    rollupOptions: { output: { manualChunks: id => (/node_modules\/(@firebase|firebase|idb\/|tslib)/.test(id) ? 'firebase' : /node_modules\/(react|react-dom|scheduler)\//.test(id) ? 'react' : undefined) } }
+  }
 });

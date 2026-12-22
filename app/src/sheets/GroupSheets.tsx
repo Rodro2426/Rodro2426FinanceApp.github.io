@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApp, setData, closeSheet, openSheet, flash } from '../lib/store';
 import { HUES, TEXT, ink, tint } from '../lib/constants';
-import { fmt, num, roundAmt, uid } from '../lib/derive';
+import { curSymbol, fmt, num, roundAmt, uid } from '../lib/derive';
 import { todayISO } from '../lib/dates';
 import { groupValue } from '../lib/networth';
 import type { AssetGroup, AssetItem } from '../lib/types';
@@ -97,7 +97,7 @@ export function GroupItemSheet({ group, id }: { group: string; id: string | null
         <input value={name} onChange={e => setName(e.target.value)} placeholder={debt ? 'Mortgage with Bancolombia' : 'Apartment in Chapinero'} aria-label="Item name" style={textInput} />
         <FieldLabel m="14px 4px 6px">{debt ? 'How much you still owe' : 'What it is worth today'}</FieldLabel>
         <div style={{ ...textInput, display: 'flex', alignItems: 'baseline', gap: 4 }}>
-          <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>$</span>
+          <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{curSymbol()}</span>
           <MoneyInput value={value} onChange={setValue} ariaLabel="Value" style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
         </div>
         <FieldLabel m="14px 4px 6px">Note (optional)</FieldLabel>

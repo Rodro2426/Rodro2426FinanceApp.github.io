@@ -236,7 +236,7 @@ function Folders() {
         {rows.map(r => {
           const h = catHue(r.f), unc = r.f === UNCAT;
           return (
-            <button key={r.f} onClick={() => setOpen(r.f)} aria-label={`${r.f}, ${fmt(r.sum)}`} className="hv-n100"
+            <button key={r.f} onClick={() => setOpen(r.f)} aria-label={`${tr(r.f)}, ${fmt(r.sum)}`} className="hv-n100"
               style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: 14, borderRadius: 22, border: 0, background: 'var(--surface)', color: TEXT, textAlign: 'left', cursor: 'pointer', font: 'inherit', opacity: r.sum > 0 ? 1 : 0.72 }}>
               {unc ? <span aria-hidden="true" style={{ width: 44, height: 35, borderRadius: 10, border: '2px dashed var(--color-neutral-400)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-neutral-600)', fontSize: 16, fontWeight: 800 }}>?</span>
                 : <FolderIcon hue={h} name={r.f} size={44} />}
@@ -510,7 +510,7 @@ function ExpenseList({ list: raw, folder, hue: h, unc, when, head }: { list: Exp
 export function SubCard({ pinned, name, sum, n, pct, last, hue: h, onOpen }: { name: string; sum: number; n: number; pct: number; last?: string; hue: number; onOpen: () => void; pinned?: boolean }) {
   const off = !n;
   return (
-    <button onClick={onOpen} aria-label={`${name}, ${fmt(sum)}`} style={{ display: 'block', width: '100%', padding: 0, border: 0, background: 'transparent', color: 'var(--sc-text)', textAlign: 'left', cursor: 'pointer', font: 'inherit', filter: 'drop-shadow(0 5px 10px rgba(0,0,0,0.08))' }}>
+    <button onClick={onOpen} aria-label={`${tr(name)}, ${fmt(sum)}`} style={{ display: 'block', width: '100%', padding: 0, border: 0, background: 'transparent', color: 'var(--sc-text)', textAlign: 'left', cursor: 'pointer', font: 'inherit', filter: 'drop-shadow(0 5px 10px rgba(0,0,0,0.08))' }}>
      <span className="sc-cut" style={{ display: 'flex', alignItems: 'stretch' }}>
       <span className={off ? 'sc-tab off' : 'sc-tab'} style={{ '--tab-l': ink(h), '--tab-d': mid(h), width: 40, flex: 'none', borderRadius: '14px 0 0 14px', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' } as CSSProperties}>
         <span style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', fontSize: 14, fontWeight: 800 }}>{pct}%</span>

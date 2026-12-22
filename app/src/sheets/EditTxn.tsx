@@ -125,7 +125,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
         <FieldLabel m="14px 4px 6px">Name of the transaction</FieldLabel>
         <input value={note} onChange={x => setNote(x.target.value)} aria-label="Name of the transaction" style={textInput} />
         <FieldLabel m="14px 4px 6px">Date</FieldLabel>
-        <input type="date" value={date} onChange={x => setDate(x.target.value)} style={{ ...textInput, fontWeight: 600, minHeight: 52, WebkitAppearance: 'none', appearance: 'none' }} />
+        <input type="date" aria-label="Date" value={date} onChange={x => setDate(x.target.value)} style={{ ...textInput, fontWeight: 600, minHeight: 52, WebkitAppearance: 'none', appearance: 'none' }} />
 
         {inc && <>
           <FieldLabel>Category</FieldLabel>

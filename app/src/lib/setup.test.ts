@@ -1,3 +1,4 @@
+import { setData } from './store';
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { emptyData, sampleData } from './seed';
@@ -127,5 +128,13 @@ describe('first-time setup', () => {
     // the next payday arrives normally
     const dec = { ...x, ...(runSchedule(x, '2026-12-15') || {}) };
     expect(dec.accounts[0].bal).toBe(1_100_000);
+  });
+});
+
+describe("cents in setup", () => {
+  it("keeps cents in dollars and drops them in pesos", () => {
+    const at = (currency: 'USD' | 'COP') => { const x = { ...d, settings: { ...d.settings, currency } }; setData(() => x); return [makeAccount(x, "Cash", 1250.755).bal, makeCard(x, "Visa", 99.99, 1500.5).bal, makeCard(x, "Visa", 99.99, 1500.5).limit]; };
+    expect(at("USD")).toEqual([1250.76, 99.99, 1500.5]);
+    expect(at("COP")).toEqual([1251, 100, 1501]);
   });
 });

@@ -43,8 +43,11 @@ function lookup(s: string): string | null {
   if (/[A-Za-z]{2}/.test(s) && !outputs.has(s)) {
     for (const [re, es] of patterns) {
       const m = re.exec(s); if (!m) continue;
+      // "Add In and out": a line whose only blank is a phrase we know beats one that cuts that phrase in two ("{0} and {1}").
+      const known = m.groups && Object.keys(m.groups).length === 1 && dict.has(m.groups[Object.keys(m.groups)[0]].trim());
+      if (out != null && !known) continue;
       out = es.replace(/\{(\d)\}/g, (_, k) => { const v = m.groups?.['g' + k] ?? ''; return dict.get(v.trim()) ?? lookup(v.trim()) ?? v; });
-      break;
+      if (known) break;
     }
     // Lines put together with " · " ("Groceries · Bancolombia · Today"): translate each part on its own.
     if (out == null && s.includes(' · ')) {

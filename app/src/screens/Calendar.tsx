@@ -77,7 +77,7 @@ export default function CalendarScreen() {
           <button onClick={() => go(nextMonth(month))} aria-label="Next month" className="hv-n200" style={{ width: 36, height: 36, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}><I.Chevron size={18} /></button>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 2 }}>
-          {(getLang() === 'es' ? ['L', 'M', 'M', 'J', 'V', 'S', 'D'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S']).map((w, i) => <span key={i} style={{ textAlign: 'center', fontSize: 11, fontWeight: 700, color: 'var(--color-neutral-500)', padding: '2px 0 4px' }}>{w}</span>)}
+          {(getLang() === 'es' ? ['L', 'M', 'M', 'J', 'V', 'S', 'D'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S']).map((w, i) => <span key={i} style={{ textAlign: 'center', fontSize: 11, fontWeight: 700, color: 'var(--color-neutral-600)', padding: '2px 0 4px' }}>{w}</span>)}
           {cells.map((date, i) => {
             if (!date) return <span key={i} />;
             const ev = eventsOn(d, date), on = date === sel, isToday = date === c.today;
@@ -137,7 +137,7 @@ export default function CalendarScreen() {
                 <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</span>
                 <span style={{ fontSize: 12, color: paid ? GREEN_TEXT : 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[status, acct].filter(Boolean).join(' · ')}</span>
               </div>
-              <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: inc ? GREEN_TEXT : b.notMine ? 'var(--color-neutral-500)' : TEXT }}>{amountText(b)}</span>
+              <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: inc ? GREEN_TEXT : b.notMine ? 'var(--color-neutral-600)' : TEXT }}>{amountText(b)}</span>
             </div>
           );
         })}
@@ -242,7 +242,7 @@ export function FixedPage() {
           <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: quiet ? 'var(--color-neutral-600)' : TEXT }}>{r.name}</span>
           <span style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: tick && !r.paid ? r.dueColor : 'var(--color-neutral-700)' }}>{sub}</span>
         </div>
-        <span style={{ ...num, fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: inc ? GREEN_TEXT : quiet ? 'var(--color-neutral-500)' : TEXT }}>{inc ? '+' : ''}{billAmount(r)}</span>
+        <span style={{ ...num, fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: inc ? GREEN_TEXT : quiet ? 'var(--color-neutral-600)' : TEXT }}>{inc ? '+' : ''}{billAmount(r)}</span>
         {tick && <button onClick={e => { e.stopPropagation(); toggle(r.id); }} aria-label={r.paid ? 'Mark unpaid' : 'Mark paid'} aria-pressed={r.paid} style={{ width: 44, height: 44, margin: '-6px -8px -6px -4px', border: 0, background: 'transparent', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
           <span style={{ width: 28, height: 28, borderRadius: 999, boxSizing: 'border-box', border: r.paid ? 0 : '2px solid var(--color-neutral-300)', background: r.paid ? GREEN : 'transparent', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{r.paid && <I.Check size={15} />}</span>
         </button>}
@@ -334,7 +334,7 @@ function NotificationCenter() {
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: 15, fontWeight: n.read ? 600 : 800 }}>{n.title}</span>
             <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', lineHeight: 1.35 }}>{n.body}</span>
-            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-neutral-500)', marginTop: 2 }}>{relDay(n.date, today)}</span>
+            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-neutral-600)', marginTop: 2 }}>{relDay(n.date, today)}</span>
           </span>
           {!n.read && <span aria-label="New" style={{ width: 8, height: 8, borderRadius: 99, background: 'var(--color-accent)', marginTop: 6, flex: 'none' }} />}
         </button>

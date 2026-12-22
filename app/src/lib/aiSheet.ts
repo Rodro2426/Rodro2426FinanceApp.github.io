@@ -5,7 +5,7 @@ import { codeOf, infoOf } from './currency';
 import { cardDueLabel } from './cards';
 import { debtsOf, isOpen, leftOf, paidOf } from './debts';
 import type { Data } from './types';
-import { catOf, monthPlanOf, num, myExpenses, isHalf, isMonthly, periodAt, pocketStats, roundAmt, periodsInMonth } from './derive';
+import { catOf, monthPlanOf, myAccounts, num, myExpenses, isHalf, isMonthly, periodAt, pocketStats, roundAmt, periodsInMonth } from './derive';
 import { addDays, ctxAt, daysInMonth, fmtDay, inRange, monthLabel, shortDate, todayISO, weekStart } from './dates';
 
 export type Cell = string | number | { v: number; fmt: 'money' | 'pct' };
@@ -119,12 +119,12 @@ export function buildAiSheet(d: Data, months: string[], acctId: string): AiSheet
     title: 'Accounts and credit cards (current)', note: 'For credit cards, the balance is the amount owed.',
     header: ['Account', 'Type', 'Balance', 'Credit limit', 'Available credit', 'Payment due'],
     rows: d.accounts.map(a => a.type === 'card'
-      ? [a.name, 'Credit card', money(a.bal), money(a.limit || 0), money((a.limit || 0) - a.bal), cardDueLabel(d, a, new Date().toISOString().slice(0, 10))]
+      ? [a.name, 'Credit card', money(a.bal), money(a.limit || 0), money((a.limit || 0) - a.bal), cardDueLabel(d, a, today)]
       : [a.name, a.kind, money(a.bal), '', '', ''])
   });
-  const assets = d.accounts.filter(a => a.type !== 'card').reduce((x, a) => x + a.bal, 0);
-  const debt = d.accounts.filter(a => a.type === 'card').reduce((x, a) => x + a.bal, 0);
-  sections[sections.length - 1].rows.push(['Net worth (accounts minus card debt)', '', money(assets - debt), '', '', '']);
+  const assets = myAccounts(d).filter(a => a.type !== 'card').reduce((x, a) => x + a.bal, 0);
+  const debt = myAccounts(d).filter(a => a.type === 'card').reduce((x, a) => x + a.bal, 0);
+  sections[sections.length - 1].rows.push([d.accounts.some(a => a.notMine) ? 'Net worth (your accounts minus your card debt; the ones that are not yours are left out)' : 'Net worth (accounts minus card debt)', '', money(assets - debt), '', '', '']);
 
   // Friends & trips → Debts: what's still open today, each person on a line. Shared-trip balances live elsewhere.
   const open = debtsOf(d).filter(isOpen).sort((a, b) => (a.dir === b.dir ? (a.date < b.date ? -1 : 1) : a.dir === 'owed' ? -1 : 1));

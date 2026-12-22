@@ -25,7 +25,7 @@ const money = (sym: string, n: number) => (moneyHidden() ? (sym === 'US$' ? 'US$
 function Money({ value, onChange, sym, label }: { value: string; onChange: (v: string) => void; sym: string; label: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 16px' }}>
-      <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>{sym}</span>
+      <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{sym}</span>
       <MoneyInput value={value} onChange={onChange} ariaLabel={label} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
     </div>
   );
@@ -35,7 +35,7 @@ function Pct({ value, onChange, label, ph }: { value: string; onChange: (v: stri
     <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 16px' }}>
       <input type="text" inputMode="decimal" placeholder={ph} value={value} aria-label={label} onChange={e => onChange(e.target.value.replace(/[^\d.,-]/g, ''))}
         style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
-      <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-400)' }}>%</span>
+      <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-600)' }}>%</span>
     </div>
   );
 }

@@ -7,7 +7,8 @@ Key choices, with the reason behind each one. Newest topics are near the end of 
 - **A PWA on GitHub Pages, not a native app.** It's free, installs from Safari to the home screen, and the same code serves the desktop website. `useDesk()` switches to the sidebar layout at `(min-width:1024px) and (min-height:560px)`.
 - **Vite `base: './'`**, because the site lives under a sub-path on Pages.
 - **New versions load automatically.** iPhone home-screen apps can keep old builds, so every build writes `version.json` (`vite.config.ts`). `update.ts` checks it on open and on returning to the foreground, then reloads with `?v=<id>`.
-- **The service worker (`public/sw.js`) caches nothing.** It only handles push and taps on notifications, so updates are never stuck behind a cache.
+- **The service worker (`public/sw.js`) keeps a copy of the app's own files** (since 2026-12-22; before, it cached nothing). The app opens faster and works with no signal. Updates still can't get stuck: the page is always asked for first (the copy is only for no signal, or 4 seconds without an answer), `version.json` and the website are never copied, and files in `assets/` change name when they change. It never stores data, photos or messages.
+- **Only the first screen loads first** (2026-12-22). Other tabs, sheets, pages and setup come in their own files 0.3 s later (`ui/later.tsx`); Firebase and React have files of their own, so an update doesn't download them again. Measured on a simulated mid-range phone: first open after an update 796 → 654 ms on 4G and 3.7 → 2.7 s on slow 3G; a normal open 249 → 135 ms.
 
 ## Data and sync
 

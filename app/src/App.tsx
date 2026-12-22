@@ -1,8 +1,4 @@
-import { MoneyCheckSheet } from './sheets/MoneyCheckSheet';
-import { PrivacySheet } from './sheets/PrivacySheet';
-import { PocketManager } from './screens/PocketManager';
 import { SheetFrame } from './sheets/Sheet';
-import { IncomeMonthSheet } from './sheets/IncomeMonthSheet';
 import { Component, memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useApp, setUI, openSheet, setData, getData, getState, replaceData, isPersisting, onPersist } from './lib/store';
 import { markDirty, startCloud, syncNow } from './lib/cloud';
@@ -13,9 +9,7 @@ import { LockGate } from './ui/LockScreen';
 import { openTripLink, pollTrips } from './lib/tripNotify';
 import { publishPhoto, pushLegacy, refreshSocial, syncDebts } from './lib/social';
 import { haptic } from './ui/haptic';
-import { ReminderSheet } from './sheets/ReminderSheet';
-import { useSync } from './sheets/CloudSheet';
-import { CloudSheet, ConflictChoice } from './sheets/CloudSheet';
+import { ConflictChoice, useSync } from './sheets/CloudSheet';
 import { runSchedule, trmNeeded } from './lib/schedule';
 import { ensureTrm } from './lib/trm';
 import { runInterest } from './lib/interest';
@@ -36,61 +30,39 @@ function runAutomations(d: Data) {
   return came ? { ...all, ...offerGoal({ ...d, ...all }, came.id) } : all;
 }
 import { todayISO } from './lib/dates';
-import type { Sheet, Tab } from './lib/types';
+import type { Tab } from './lib/types';
 import Home from './screens/Home';
-import Accounts from './screens/Accounts';
-import Budget from './screens/Budget';
-import Insights from './screens/Insights';
-import CalendarScreen, { FixedPage } from './screens/Calendar';
-import Welcome from './screens/Welcome';
 import { ArrivalVeil } from './ui/ArrivalVeil';
 import InstallGuide, { isInstalled, shouldShowInstallGuide } from './screens/InstallGuide';
-import Setup from './screens/Setup';
 import FirstTip from './ui/FirstTip';
-import GuidedTour from './screens/GuidedTour';
-import Investments from './screens/Investments';
-import ReportPage, { ReportsIndex } from './screens/Reports';
-import CategoriesPage from './screens/Categories';
-import TagsPage from './screens/Tags';
-import CheckupPage from './screens/Checkup';
-import { StreakShare, StreakStamp, TrophiesPage, startStreakWatch } from './ui/Streak';
-import SocialPage, { FriendAddSheet, PersonPage, TripPage, WhatHappenedSheet } from './screens/Social';
-// Any screen can show another screen's blocks (the block store); the catalog asks these for just one block.
-registerScreens({ home: Home, accounts: Accounts, budget: Budget, insights: Insights, social: SocialPage });
-import { DmPage, TripChatPage, TripStatsPage } from './screens/TripExtras';
-import { TripItemSheet, TripNewSheet, TripPeopleSheet } from './sheets/TripSheets';
-import { HoldingSheet, PriceSettingsSheet, TradeSheet } from './sheets/InvestSheets';
-import { CdtInfoSheet, CdtSheet } from './sheets/CdtSheets';
-import { FundInfoSheet, FundMoveSheet, FundSheet } from './sheets/FundSheets';
-import { MortgageInfoSheet, MortgageSheet } from './sheets/MortgageSheets';
-import { ReconcileSheet } from './sheets/ReconcileSheet';
-import { DebtPaySheet, DebtSheet } from './sheets/DebtSheets';
-import { GroupItemSheet, GroupSheet } from './sheets/GroupSheets';
-import { BackupNowButton, BillAskSheet, NOTIF_TONE, NotifIcon, NotificationsSheet, ScheduleSheet } from './sheets/ScheduleSheets';
+import { StreakShare, StreakStamp, startStreakWatch } from './ui/Streak';
+import { BackupNowButton, NOTIF_TONE, NotifIcon } from './sheets/ScheduleSheets';
 import { CropperHost } from './ui/Cropper';
 import { tookSwipe, useSwipeNav, type Peek } from './ui/swipe';
-import { CardLinkSheet, QuickAddSheet } from './sheets/QuickAddSheet';
-import AutofillPage from './screens/AutofillPage';
-import { NewBoxSheet } from './sheets/BoxSheets';
-import { GoalSheet, SetAsideSheet } from './sheets/GoalSheets';
 import { offerGoal } from './lib/goals';
 import { pullQuickInbox, pushQuickMenu } from './lib/quickaddSync';
 import { quickMenu } from './lib/quickadd';
-import { EditTxnSheet } from './sheets/EditTxn';
-import { SortSheet } from './sheets/SortSheet';
-import { NeedsSheet, ShareSheet } from './sheets/ShareSheets';
-import { DeleteCatSheet } from './sheets/DeleteCatSheet';
-import { SplitBuySheet } from './sheets/SplitBuySheet';
-import { AddSheet, CoverSheet, RefillSheet, EditPocketSheet, MoveSheet, PocketSheet, SavedSheet, SearchSheet } from './sheets/PocketSheets';
-import { TagsSheet } from './sheets/TagsSheet';
-import { MonthChange } from './screens/MonthChange';
 import { needsMonthChange } from './lib/monthChange';
-import { AdjustSheet } from './sheets/AdjustSheet';
-import { VacationSheet } from './sheets/VacationSheet';
-import BlockStore from './screens/BlockStore';
-import { registerScreens, type Screen } from './ui/blockCatalog';
-import { AcctActionsSheet, AcctSheet, AddAcctSheet, EditAcctSheet, ExportSheet, NewGoalSheet, PaySheet, SettingsSheet, AppSettingsSheet, TransferSheet } from './sheets/MoneySheets';
+import { registerScreens } from './ui/blockCatalog';
 import * as I from './ui/icons';
+import { later } from './ui/later';
+import { PageSafety } from './ui/PageSafety';
+
+// Everything the first screen doesn't need, in files of its own. They're fetched as soon as the app is up (see `rest` below).
+const Accounts = later(() => import('./screens/Accounts').then(m => m.default));
+const Budget = later(() => import('./screens/Budget').then(m => m.default));
+const CalendarScreen = later(() => import('./screens/Calendar').then(m => m.default));
+const Insights = later(() => import('./screens/Insights').then(m => m.default));
+const SocialPage = later(() => import('./screens/Social').then(m => m.default));
+// Any screen can show another screen's blocks (the block store); the catalog asks these for just one block.
+registerScreens({ home: Home, accounts: Accounts, budget: Budget, insights: Insights, social: SocialPage });
+const SheetRouter = later(() => import('./Sheets').then(m => m.default));
+const Pages = later(() => import('./Pages').then(m => m.default));
+const Welcome = later(() => import('./screens/Welcome').then(m => m.default));
+const Setup = later(() => import('./screens/Setup').then(m => m.default));
+const GuidedTour = later(() => import('./screens/GuidedTour').then(m => m.default));
+const MonthChange = later(() => import('./screens/MonthChange').then(m => m.MonthChange));
+const rest = [Accounts, Budget, CalendarScreen, Insights, SocialPage, SheetRouter, Pages, Setup, GuidedTour, MonthChange];
 
 const TABS: [Tab, string, (p: { size?: number; sw?: number }) => ReactNode][] = [
   ['home', 'Home', I.Home], ['accounts', 'Accounts', I.Wallet], ['budget', 'Budget', I.Pocket], ['calendar', 'Calendar', I.Calendar], ['insights', 'Insights', I.Chart], ['social', 'Friends', People]
@@ -118,91 +90,13 @@ class SheetSafety extends Component<{ children: ReactNode }, { broke: boolean }>
   }
 }
 
-/** The same for a page, mainly the ones showing what friends wrote: a broken one shows a message and a way back. */
-class PageSafety extends Component<{ children: ReactNode }, { broke: boolean }> {
-  state = { broke: false };
-  static getDerivedStateFromError() { return { broke: true }; }
-  componentDidCatch(e: unknown) { console.error('Page failed', e); }
-  render() {
-    if (!this.state.broke) return this.props.children;
-    return <div role="alert" style={{ position: 'absolute', inset: 0, zIndex: 40, background: 'var(--bg, var(--color-neutral-100))', padding: 'calc(var(--top) + 20px) 22px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <span style={{ fontSize: 20, fontWeight: 800 }}>Something went wrong</span>
-      <span style={{ fontSize: 15, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>This screen couldn't open. Your data is safe.</span>
-      <button onClick={() => { setUI({ page: null }); this.setState({ broke: false }); }} style={{ alignSelf: 'flex-start', height: 44, padding: '0 18px', borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Go back</button>
-    </div>;
-  }
-}
-
-function SheetRouter({ sheet }: { sheet: Sheet }) {
-  switch (sheet.name) {
-    case 'search': return <SearchSheet tag={sheet.tag} cat={sheet.cat} from={sheet.from} to={sheet.to} />;
-    case 'sort': return <SortSheet />;
-    case 'deleteCat': return <DeleteCatSheet key={`${sheet.folder}/${sheet.sub ?? ''}`} folder={sheet.folder} sub={sheet.sub} />;
-    case 'splitBuy': return <SplitBuySheet id={sheet.id} />;
-    case 'billAsk': return <BillAskSheet id={sheet.id} month={sheet.month} />;
-    case 'tags': return <TagsSheet />;
-    case 'add': return <AddSheet pocket={sheet.pocket} mode={sheet.mode} date={sheet.date} start={sheet.start} />;
-    case 'pocket': return <PocketSheet id={sheet.id} view={sheet.view} />;
-    case 'saved': return <SavedSheet id={sheet.id} />;
-    case 'move': return <MoveSheet id={sheet.id} to={sheet.to} amt={sheet.amt} />;
-    case 'cover': return <CoverSheet />;
-    case 'moneyCheck': return <MoneyCheckSheet />;
-    case 'refill': return <RefillSheet id={sheet.id} />;
-    case 'fund': return <FundSheet id={sheet.id} />;
-    case 'fundInfo': return <FundInfoSheet id={sheet.id} />;
-    case 'fundMove': return <FundMoveSheet id={sheet.id} kind={sheet.kind} />;
-    case 'editPocket': return <EditPocketSheet id={sheet.id} />;
-    case 'export': return <ExportSheet acct={sheet.acct} />;
-    case 'acct': return <AcctSheet id={sheet.id} />;
-    case 'editAcct': return <EditAcctSheet id={sheet.id} />;
-    case 'addAcct': return <AddAcctSheet name0={sheet.name0} type0={sheet.type0} linkCard={sheet.linkCard} />;
-    case 'cardLink': return <CardLinkSheet card={sheet.card} />;
-    case 'debt': return <DebtSheet id={sheet.id} dir={sheet.dir} friend={sheet.friend} name={sheet.person} />;
-    case 'friendNew': return <WhatHappenedSheet />;
-    case 'friendAdd': return <FriendAddSheet />;
-    case 'debtPay': return <DebtPaySheet id={sheet.id} />;
-    case 'pay': return <PaySheet id={sheet.id} />;
-    case 'transfer': return <TransferSheet from={sheet.from} to={sheet.to} id={sheet.id} />;
-    case 'newBox': return <NewBoxSheet acct={sheet.acct} />;
-    case 'acctActions': return <AcctActionsSheet id={sheet.id} />;
-    case 'adjust': return <AdjustSheet id={sheet.id} />;
-    case 'goal': return <GoalSheet id={sheet.id} />;
-    case 'setAside': return <SetAsideSheet goal={sheet.goal} income={sheet.income} place={sheet.place} amt={sheet.amt} />;
-    case 'share': return <ShareSheet part={sheet.part} month={sheet.month} />;
-    case 'needs': return <NeedsSheet />;
-    case 'newGoal': return <NewGoalSheet />;
-    case 'vacation': return <VacationSheet />;
-    case 'settings': return <SettingsSheet />;
-    case 'appSettings': return <AppSettingsSheet />;
-    case 'reminder': return <ReminderSheet id={sheet.id} />;
-    case 'quickAdd': return <QuickAddSheet />;
-    case 'privacy': return <PrivacySheet />;
-    case 'incomeMonth': return <IncomeMonthSheet />;
-    case 'schedule': return <ScheduleSheet id={sheet.id} day={sheet.day} kind={sheet.kind} />;
-    case 'notifications': return <NotificationsSheet />;
-    case 'trade': return <TradeSheet ticker={sheet.ticker} side={sheet.side} />;
-    case 'holding': return <HoldingSheet ticker={sheet.ticker} />;
-    case 'cdt': return <CdtSheet id={sheet.id ?? null} />;
-    case 'cdtInfo': return <CdtInfoSheet id={sheet.id} />;
-    case 'mortgage': return <MortgageSheet id={sheet.id} />;
-    case 'mortgageInfo': return <MortgageInfoSheet id={sheet.id} />;
-    case 'reconcile': return <ReconcileSheet />;
-    case 'cloud': return <CloudSheet />;
-    case 'tripNew': return <TripNewSheet />;
-    case 'tripPeople': return <TripPeopleSheet trip={sheet.trip} />;
-    case 'tripItem': return <TripItemSheet trip={sheet.trip} id={sheet.id} payment={sheet.payment} />;
-    case 'group': return <GroupSheet id={sheet.id} />;
-    case 'groupItem': return <GroupItemSheet group={sheet.group} id={sheet.id} />;
-    case 'priceSettings': return <PriceSettingsSheet />;
-    case 'txn': return <EditTxnSheet kind={sheet.kind} id={sheet.id} back={sheet.back} />;
-  }
-}
-
 /** How old the last full read of shared debts can be before opening the app reads them again. */
 const DEBT_MAX_AGE = 6 * 3600e3;
 
 export default function App() {
   const { ui, data } = useApp();
+  // The first screen is up: bring the rest now, so it's there before you tap (a miss is asked for again on opening).
+  useEffect(() => { const t = setTimeout(() => rest.forEach(x => { x.load().catch(() => {}); }), 300); return () => clearTimeout(t); }, []);
   const scroll = useRef<HTMLDivElement>(null);
   const brand = useRef<HTMLDivElement>(null);
   // Friends only: pull down at the top (iPhone rubber-band) to reveal the logo, and let go past it to reload.
@@ -290,7 +184,6 @@ export default function App() {
   // Each check only looks inside trips that changed. It runs when the app opens or comes back (at most every
   // 5 minutes), and every 90 seconds only while a trip, its chat or a conversation is on screen.
   const onTrip = !!ui.page && /^(trip|tripchat|tripstats|dm):/.test(ui.page);
-  const tripUnder = ui.page?.match(/^(?:trip|tripchat|tripstats):(.+)$/)?.[1] ?? null;
   useEffect(() => {
     if (!sync.uid) return;
     let last = 0;
@@ -437,24 +330,7 @@ export default function App() {
             <div className="scroll-body" style={{ padding: `var(--top) 18px calc(var(--tb) + 100px)`, boxSizing: 'border-box' }}><TabView tab={t} /></div>
           </div>)}
 
-      {ui.page === 'investments' && <Investments />}
-      {ui.page === 'reports' && <ReportsIndex />}
-      {ui.page === 'categories' && <CategoriesPage />}
-      {ui.page === 'tags' && <TagsPage />}
-      {ui.page === 'checkup' && <CheckupPage />}
-      {ui.page === 'fixed' && <FixedPage />}
-      {ui.page === 'autofill' && <AutofillPage />}
-      {ui.page?.startsWith('blocks:') && <BlockStore key={ui.page} page={ui.page.slice(7) as Screen} />}
-      {ui.page === 'trophies' && <TrophiesPage />}
-      {ui.page?.startsWith('pockets:') && <PocketManager id={ui.page.slice(8)} />}
-      {ui.page?.startsWith('report:') && <ReportPage id={ui.page.slice(7)} />}
-      {/* A trip stays drawn under its chat and its spending, so going back (button or swipe) lands on it at once
-          instead of showing Friends & trips for a moment while it comes back. */}
-      {tripUnder && <PageSafety key={tripUnder}><TripPage key={tripUnder} id={tripUnder} /></PageSafety>}
-      {ui.page?.startsWith('tripstats:') && <PageSafety key={ui.page}><TripStatsPage id={ui.page.slice(10)} /></PageSafety>}
-      {ui.page?.startsWith('tripchat:') && <PageSafety key={ui.page}><TripChatPage id={ui.page.slice(9)} /></PageSafety>}
-      {ui.page?.startsWith('dm:') && <PageSafety key={ui.page}><DmPage uid={ui.page.slice(3)} /></PageSafety>}
-      {ui.page?.startsWith('person:') && <PageSafety key={ui.page}><PersonPage k={ui.page.slice(7)} /></PageSafety>}
+      {ui.page && ui.page !== 'streak' && <PageSafety><Pages page={ui.page} /></PageSafety>}
       </div>
 
       {!ui.sheet && <div className="conflict-slot" style={{ position: 'absolute', left: 14, right: 14, top: 'calc(var(--top) - 6px)', zIndex: 32 }}><ConflictChoice /></div>}

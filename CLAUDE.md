@@ -51,6 +51,17 @@ The root `README.md` is the original Claude Design handoff note (`chats/` and `p
   - open.er-api.com for the dollar rate used with investments, in `lib/invest.ts`.
   - xlsx-js-style for Excel files.
 
+## How to work here
+
+- **Say the plan first**, in a sentence or two, then keep going until it's done. Stop to ask only when the choice is the owner's (a look, money, publishing, anything that can't be undone), not for small side effects: report those at the end.
+- **Do it yourself by default.** Hand work to an agent only for the jobs in the Agents table. A task of one or two files never needs `/pockets-flow`.
+- **Run what doesn't depend on each other at the same time**: typecheck, tests, build and the sweep in one go. A check should take about a minute.
+- **A design rule in the docs may be the reason something looks wrong.** Before "fixing" money logic, run its tests and search `docs/decisions.md`: some odd-looking numbers are the owner's choice.
+- **Fix the cause once.** The same bug usually sits in several screens: search for the pattern and fix all of them.
+- **Look at a picture** of what changed before saying it's done. Scripts don't notice wrong Spanish or an ugly screen.
+- **Say numbers you measured**, before and after, never "x times faster" from memory.
+- Answer in the language of the owner's last message, short, in plain words.
+
 ## Layout of `app/src`
 
 - `lib/`: logic with no UI. The most important files:
@@ -58,8 +69,9 @@ The root `README.md` is the original Claude Design handoff note (`chats/` and `p
   - `plan.ts`: month plan, income splits, moving leftovers, covering the shortfall.
   - `store.ts`, `cloud.ts`, `social.ts`, `schedule.ts`, `reminders.ts`, `push.ts`.
   - `i18n.ts` and `es.ts`: Spanish.
+- `App.tsx` draws the first screen. Everything else comes in separate files right after (`ui/later.tsx`): the other tabs, `Sheets.tsx` (sheet `name → component`), `Pages.tsx` (full pages), setup and tour. Don't import a screen or a sheet from `lib/`, `ui/` or `Home.tsx`: it drags the whole file back into the first load.
 - `screens/`: the tabs and full pages (Home, Budget, Accounts, Calendar, Insights, Investments, Social, Welcome, Tour…).
-- `sheets/`: bottom sheets, opened with `openSheet({ name, ... })`. The `name → component` switch is in `App.tsx`.
+- `sheets/`: bottom sheets, opened with `openSheet({ name, ... })`. The `name → component` switch is in `Sheets.tsx`.
 - `ui/`: shared pieces such as `bits.tsx` (PocketDot, BillBadge, Fill, Toggle…), `Desk.tsx` (desktop sidebar plus `useDesk`), Cropper, CategoryPicker, LockScreen and `charts.tsx`.
 
 ## Run and test
@@ -69,11 +81,13 @@ cd app
 npm ci
 npm run dev -- --port 5199        # dev server
 npx tsc --noEmit -p .              # typecheck (also part of npm run build)
-npx vitest run                     # unit tests (lib/*.test.ts, ui/*.test.ts), currently 737
+npx vitest run                     # unit tests (lib/*.test.ts, ui/*.test.ts), currently 744
 npm run build                      # what CI runs
 ```
 
-**Browser checks:** use Playwright against the dev server. There is no Playwright test suite; write a throwaway script in the scratchpad.
+**Whole-app check:** `node scripts/sweep.cjs` (dev server running, about a minute). It opens every screen and sheet in 7 setups (phone, desktop, dark, Spanish, a small phone with huge numbers, an empty app, month end and start), then taps at random. It reports crashes, NaN, text out of its box or hard to read, English left in Spanish, and buttons with no name. It must say `0 problem(s)` before shipping. GitHub also runs it with the tests after every push and every Monday (`.github/workflows/check.yml`) and emails the owner if it fails. New sheet or page: add it to the lists at the top of the script.
+
+**Browser checks:** for one screen, use Playwright against the dev server with a throwaway script in the scratchpad.
 - Start from the welcome screen: dismiss the install dialog, tap "More ways to start", then "Try it with sample data".
 - Block outside hosts with `page.route(...)`: github.io, finnhub, er-api, datos.gov, googleapis, firebaseapp, giphy, workers.dev.
 - DEV-only hooks:
@@ -95,7 +109,7 @@ Use them to save tokens on repeated work. Each one returns a short report.
 |---|---|---|
 | `money-logic-reviewer` | Before shipping any change to money math: `lib/derive.ts`, `plan.ts`, `reports.ts`, `networth.ts`, `schedule.ts`, `reminders.ts`, `funds.ts`, `cdt.ts`, or screens that compute totals. Skip for design or text-only changes. | Checks the diff against the money rules in `docs/` and writes the missing vitest cases. |
 | `spanish-gaps` | After a change adds or changes user-facing text. | Runs `es-gaps.cjs` and adds lines to `lib/es.ts`. Lists sentences that need a code change. |
-| `ship-check` | When the code is done. Pass `places`, `sizes` and the full commit message with its footer. | Typecheck, tests, build, screenshots, commit, push, watch the deploy. Never fixes code. |
+| `ship-check` | When the code is done. Pass `places`, `sizes`, the `files` to commit and the full commit message with its footer. | Typecheck, tests, build, the whole-app sweep, screenshots, commit, push, watch the deploy. Never fixes code. |
 | `security-auditor` | Before inviting people beyond friends, or after changes to auth, sync, social, push, the service worker, backup, lock or logout. | Writes `docs/security-review.md`, covering Firestore rules, Auth settings, the Worker, XSS, device data, privacy law and dependencies. |
 | `pockets-quick` / `pockets-builder` / `pockets-heavy` | Only inside `/pockets-flow`. | Worker agents on Haiku / Sonnet / Opus that implement one planned task and report without committing. |
 
@@ -105,12 +119,13 @@ Usual order for a feature: build it → `money-logic-reviewer` (if money changed
 
 ## Rules
 
-- **Every change:** build, test (typecheck, vitest, and a Playwright look at the screen in light/dark and phone/desktop as relevant), commit, push to `main`, then watch the Pages deploy (`gh run list -L 1`, `gh run watch`).
+- **Every change:** build, test (typecheck, vitest, `scripts/sweep.cjs`, and a Playwright look at the screen in light/dark and phone/desktop as relevant), commit, push to `main`, then watch the Pages deploy (`gh run list -L 1`, `gh run watch`).
 - **Commit message footer** (no model names anywhere in commits or code):
   ```
-  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+  Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
   Claude-Session: <session link>
   ```
+- **Commit only the files of this change**, by name. Never `git add -A`: the folder holds the owner's own drafts (`marketing/`, `mocks/`, `excel-draft/`), and the repo is public.
 - **Never commit the VAPID private key.** It exists only as the Cloudflare secret `VAPID_JWK`. The public key in `push.ts` is fine.
 - The Firebase web config, the GIPHY key (`chatMedia.ts`) and the Finnhub key are meant to be public in the app; the owner chose this.
 - **User-facing text:**

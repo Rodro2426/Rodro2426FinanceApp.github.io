@@ -100,7 +100,7 @@ export function GifPanel({ onPick, onClose, onFile }: { onPick: (g: GifHit) => v
           ))}
         </div>
       )}
-      {key && <span style={{ alignSelf: 'flex-end', fontSize: 11, fontWeight: 700, color: 'var(--color-neutral-500)', padding: '0 4px 6px' }}>Powered by GIPHY</span>}
+      {key && <span style={{ alignSelf: 'flex-end', fontSize: 11, fontWeight: 700, color: 'var(--color-neutral-600)', padding: '0 4px 6px' }}>Powered by GIPHY</span>}
     </div>
   );
 }

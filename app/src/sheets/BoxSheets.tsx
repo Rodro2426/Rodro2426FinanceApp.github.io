@@ -78,7 +78,7 @@ export function BoxFields({ name, setName, rate, setRate, autoFocus }: { name: s
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 18px' }}>
         <input type="text" inputMode="decimal" placeholder="0" value={rate} onChange={e => setRate(e.target.value.replace(/[^\d.,]/g, ''))} aria-label="Annual return"
           style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
-        <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>% E.A.</span>
+        <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>% E.A.</span>
       </div>
     </>
   );

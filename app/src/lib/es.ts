@@ -2416,6 +2416,8 @@ sh ·|acc. ·
 Portfolio by holding|Portafolio por posición
 Amount to save|Valor a ahorrar
 Annual return|Rentabilidad anual
+Time of day|Hora
+Turned on|Activado
 Time|Tiempo
 months|meses
 Monthly deposit (optional)|Aporte mensual (opcional)
@@ -3573,6 +3575,8 @@ Chosen: {0} of {1}|Elegido: {0} de {1}
 Spread over the weeks left in {0}. Next month goes back to normal.|Repartido en las semanas que quedan de {0}. El próximo mes vuelve a lo normal.
 {0} is back to your normal income|{0} volvió a tu ingreso normal
 {0}: {1} · pockets updated|{0}: {1} · bolsillos actualizados
+{0}% · on time|{0}% · a tiempo
+Arrives in your account on day {0}|Llega a tu cuenta el día {0}
 Arrives in {0} on day {1}|Llega a {0} el día {1}
 Arrives {0}|Llega el {0}
 {0}: {1} came in (normally {2})|{0}: te llegaron {1} (normalmente {2})

@@ -12,7 +12,7 @@ import type { DebtDoc } from '../lib/debtShare';
 import type { Data, Debt } from '../lib/types';
 import * as I from '../ui/icons';
 import { SectionHead } from '../ui/bits';
-import { Avatar, myBalance, useSocial } from './Social';
+import { Avatar, myBalance, useSocial } from '../ui/Friend';
 import { GREEN } from '../sheets/DebtSheets';
 
 const card = { background: 'var(--surface)', borderRadius: 24, padding: 16, display: 'flex', flexDirection: 'column' as const, gap: 10 };

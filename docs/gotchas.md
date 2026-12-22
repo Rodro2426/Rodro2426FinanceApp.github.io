@@ -89,6 +89,10 @@ Bugs already hit, approaches that failed, and fragile areas. Read this before to
 
 ## Testing
 
+- **An expense from "Adjust balance" counts as spending on purpose** (the account had less, so something went unlogged), while an adjustment that adds money isn't income. `adjust.test.ts` protects it. It looks like a bug in `cashflow`; it isn't.
+- **`new Date().toISOString().slice(0, 10)` is the date in London**: after 7 pm in Colombia it's already tomorrow. Use `todayISO()` or `iso(date)`.
+- **`npm audit fix` with `--package-lock-only` on a Mac removes the Linux pieces** the deploy needs from `package-lock.json`. The warnings about `websocket-driver` and `@grpc/grpc-js` are server-only parts of Firebase that never reach the app.
+
 - **To find text still in English**, run the app with `pockets-lang=es`. Walk through the tabs and sheets with `__setUI`, collect every text node that isn't inside `[translate=no]`, and list the ones that still look English. That's how the Spanish gaps were found.
 - **Playwright scripts live in the scratchpad**, not the repo.
   - Text selectors change in Spanish; for example the placeholder "Gym" becomes "Gimnasio".

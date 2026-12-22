@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { useApp, setData, closeSheet, flash } from '../lib/store';
 import { addDays, daysBetween, monthName, shortDate, todayISO } from '../lib/dates';
 import { ctxOf, curCode, curInfo, curSymbol, fmt, fmtIn, num, roundAmt, sliderStep } from '../lib/derive';
-import { CURRENCIES, CURRENCY_LIST, type CurrencyCode } from '../lib/currency';
+import { CURRENCIES, CURRENCY_LIST, unitsOf, type CurrencyCode } from '../lib/currency';
 import { monthRoom } from '../lib/free';
 import { latestRate } from '../lib/trm';
 import { perUsd, refreshUsdRate } from '../lib/invest';
@@ -17,6 +17,7 @@ import { SheetFrame } from './Sheet';
  * can be planned in its own currency: the budget is kept in yours (`amt`), with the currency and rate to show it back.
  */
 export function VacationSheet() {
+  const roundIn = (n: number, k: string) => Math.round(n * unitsOf(k)) / unitsOf(k); // cents only where the currency has them
   const { data: d } = useApp();
   const today = todayISO(), cur = d.settings.vacation, c = ctxOf(d), app = curCode();
   const room = Math.max(0, monthRoom(d, c).available);
@@ -30,7 +31,7 @@ export function VacationSheet() {
   const abroad = code !== app;
   const [rateStr, setRateStr] = useState<string | null>(cur?.cur && cur.rate ? showRate(cur.rate) : null);
   const rate = abroad ? (rateStr === null ? liveRate(code) : readRate(rateStr)) : 1;
-  const [amt, setAmt] = useState(cur ? String(cur.cur && cur.rate ? Math.round(cur.amt / cur.rate) : cur.amt) : room > 0 ? String(roundAmt(room)) : '');
+  const [amt, setAmt] = useState(cur ? String(cur.cur && cur.rate ? roundIn(cur.amt / cur.rate, cur.cur) : cur.amt) : room > 0 ? String(roundAmt(room)) : '');
   const [from, setFrom] = useState(cur?.from ?? today);
   const [to, setTo] = useState(cur?.to ?? addDays(today, 14));
   useEffect(() => { if (abroad) void refreshUsdRate(false, code); }, [abroad, code]);
@@ -41,7 +42,7 @@ export function VacationSheet() {
   const stepAmt = sliderStep(code);
   const cant = !(v > 0) || days < 1 || !(rate > 0);
   // Changing the currency keeps the same money.
-  const pick = (k: string) => { if (k === code) return; setAmt(v > 0 ? String(k === app ? roundAmt(inYours) : Math.round(inYours / liveRate(k))) : ''); setCode(k); setRateStr(null); };
+  const pick = (k: string) => { if (k === code) return; setAmt(v > 0 ? String(k === app ? roundAmt(inYours) : roundIn(inYours / liveRate(k), k)) : ''); setCode(k); setRateStr(null); };
   const save = () => {
     if (cant) return;
     // A pause stays with the same trip (same first day).
@@ -78,7 +79,7 @@ export function VacationSheet() {
           <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{`1 ${code} =`}</span>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface-solid)', borderRadius: 14, padding: '10px 14px' }}>
-              <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--color-neutral-400)' }}>{curSymbol()}</span>
+              <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{curSymbol()}</span>
               <input inputMode="decimal" aria-label={`1 ${code} in ${app}`} value={rateStr ?? showRate(rate)} onChange={e => setRateStr(e.target.value.replace(/[^\d.,]/g, ''))}
                 style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 16, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
             </span>

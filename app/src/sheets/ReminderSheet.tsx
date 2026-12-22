@@ -45,12 +45,12 @@ export function ReminderSheet({ id }: { id: string | null }) {
         <input value={title} onChange={e => setTitle(e.target.value)} maxLength={80} aria-label="Title" style={textInput} />
         <FieldLabel m="14px 4px 6px">Message</FieldLabel>
         <input value={body} onChange={e => setBody(e.target.value)} maxLength={160} aria-label="Message" placeholder="Optional" style={textInput} />
-        <FieldLabel m="14px 4px 6px">Time</FieldLabel>
+        <FieldLabel m="14px 4px 6px">Time of day</FieldLabel>
         <input type="time" value={time} onChange={e => setTime(e.target.value)} aria-label="Time" style={{ ...textInput, fontSize: 20, fontWeight: 700, minHeight: 56, WebkitAppearance: 'none', appearance: 'none' }} />
         <FieldLabel m="14px 4px 6px">Repeat on</FieldLabel>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 4 }}>
           {DAY_LETTERS.map((l, k) => (
-            <button key={k} onClick={() => toggleDay(k)} aria-pressed={days.includes(k)} style={{ height: 44, borderRadius: 14, border: 0, background: days.includes(k) ? 'var(--color-accent)' : 'var(--surface)', color: days.includes(k) ? '#fff' : TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>{l}</button>
+            <button key={k} onClick={() => toggleDay(k)} aria-pressed={days.includes(k)} style={{ height: 44, borderRadius: 14, border: 0, background: days.includes(k) ? 'var(--action)' : 'var(--surface)', color: days.includes(k) ? 'var(--action-ink)' : TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>{l}</button>
           ))}
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
@@ -58,7 +58,7 @@ export function ReminderSheet({ id }: { id: string | null }) {
         </div>
         {!days.length && <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-accent-700)' }}>Pick at least one day.</span>}
         <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 24, padding: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ flex: 1, fontSize: 15, fontWeight: 700 }}>On</span>
+          <span style={{ flex: 1, fontSize: 15, fontWeight: 700 }}>Turned on</span>
           <Toggle on={on} onChange={setOn} label="Reminder on" />
         </div>
         <span style={{ margin: '8px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>It arrives on your lock screen (with notifications on) and in the notification center. Tapping it opens New expense.</span>

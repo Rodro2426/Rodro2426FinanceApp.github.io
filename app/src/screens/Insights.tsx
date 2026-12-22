@@ -385,7 +385,7 @@ function WhenYouSpend({ d, c }: { d: Data; c: Ctx }) {
           return (
             <button key={day} disabled={future} onClick={() => openSheet({ name: 'search' })} aria-label={`${day}: ${fmt(v)}`} title={fmt(v)}
               style={{ aspectRatio: '1', border: 0, borderRadius: 9, padding: 0, fontFamily: 'inherit', fontSize: 12, fontWeight: day === today ? 800 : 500, cursor: future ? 'default' : 'pointer',
-                background: future ? 'transparent' : shade(v), color: future ? 'var(--color-neutral-500)' : strong ? '#fff' : 'var(--color-text)', boxShadow: day === today ? 'inset 0 0 0 2px var(--color-text)' : 'none' }}>{day}</button>
+                background: future ? 'transparent' : shade(v), color: future ? 'var(--color-neutral-600)' : strong ? '#fff' : 'var(--color-text)', boxShadow: day === today ? 'inset 0 0 0 2px var(--color-text)' : 'none' }}>{day}</button>
           );
         })}
       </div>
@@ -445,7 +445,7 @@ function WeekPockets({ d, c }: { d: Data; c: Ctx }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <span style={{ padding: '6px 4px 0', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Pockets this week</span>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
         {rows.map(s => {
           const used = Math.max(0, Math.min(1, s.spent / s.budget));
           return (
@@ -456,7 +456,7 @@ function WeekPockets({ d, c }: { d: Data; c: Ctx }) {
               </svg>
               <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                 <b style={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.name}</b>
-                <span style={{ fontSize: 12, color: s.left < 0 ? BAD : 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{s.left < 0 ? `${fmt(-s.left)} over` : `${fmt(s.left)} left`}</span>
+                <span style={{ fontSize: 12, color: s.left < 0 ? BAD : 'var(--color-neutral-700)' }}>{s.left < 0 ? `${fmt(-s.left)} over` : `${fmt(s.left)} left`}</span>
               </span>
             </button>
           );
@@ -534,7 +534,7 @@ function YearTable({ d, c }: { d: Data; c: Ctx }) {
   const line = (r: Group['rows'][number], key: string, bold?: boolean, green?: boolean) => (
     <tr key={key} style={{ fontWeight: bold ? 800 : 500, background: bold ? 'var(--color-neutral-100)' : undefined }}>
       <td style={{ ...td(-1), textAlign: 'left', paddingLeft: 18, color: green ? GOOD : undefined }}>{r.name}</td>
-      {r.cells.map((x, i) => <td key={i} style={td(i, { color: x.over ? BAD : x.future ? 'var(--color-neutral-500)' : undefined })}>{n(x.v)}</td>)}
+      {r.cells.map((x, i) => <td key={i} style={td(i, { color: x.over ? BAD : x.future ? 'var(--color-neutral-600)' : undefined })}>{n(x.v)}</td>)}
       <td style={td(-1, { fontWeight: 800 })}>{n(r.total)}</td>
       <td style={td(-1, { paddingRight: 18 })}>{!bold && spark(r.cells)}</td>
     </tr>
@@ -556,7 +556,7 @@ function YearTable({ d, c }: { d: Data; c: Ctx }) {
         </tbody>
       </table>
       <div style={{ display: 'flex', gap: 18, padding: '12px 18px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>
-        <span>Past months: what happened</span><span style={{ color: BAD }}>Red: more than planned</span><span style={{ color: 'var(--color-neutral-500)' }}>Grey: the plan, not here yet</span>
+        <span>Past months: what happened</span><span style={{ color: BAD }}>Red: more than planned</span><span style={{ color: 'var(--color-neutral-600)' }}>Grey: the plan, not here yet</span>
       </div>
     </div>
   );

@@ -60,7 +60,7 @@
   --color-neutral-300: #cbd3e6;
   --color-neutral-400: #b3bcd0;
   --color-neutral-500: #8e97ab;
-  --color-neutral-600: #727b90;
+  --color-neutral-600: #666f84;
   --color-neutral-700: #565f74;
   --color-neutral-800: #3f4659;
   --color-neutral-900: #262c3d;
@@ -283,7 +283,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   color-scheme: light;
   --brand: #2f4fe0; --action: #2f4fe0; --action-press: #2440c4; --action-ink: #fff;
   --surface: #fff; --surface-solid: #fff; --surface-row: #fff; --on-text: #fff; --color-text: #201e1d;
-  --color-neutral-100: #eef1fb; --color-neutral-200: #e1e6f5; --color-neutral-300: #cbd3ea; --color-neutral-500: #8f9b98; --color-neutral-600: #6f7b78; --color-neutral-700: #55605d;
+  --color-neutral-100: #eef1fb; --color-neutral-200: #e1e6f5; --color-neutral-300: #cbd3ea; --color-neutral-500: #8f9b98; --color-neutral-600: #65706d; --color-neutral-700: #55605d;
   --color-accent-700: #ae1800;
   color: var(--color-text);
 }
@@ -690,8 +690,8 @@ body:has(.guided) .banner { display: none !important; }
   .top-tab { color: rgba(255,255,255,.78); }
   .top-tab.on { color: #fff; }
   .top-tab.on::after { background: #fff; }
-  .top-search { background: rgba(255,255,255,.16); color: rgba(255,255,255,.9); box-shadow: none; }
-  .top-search kbd { background: rgba(255,255,255,.18); color: #fff; }
+  .top-search { background: rgba(255,255,255,.1); color: #fff; box-shadow: none; }
+  .top-search kbd { background: rgba(11,20,64,.25); color: #fff; }
   .top-icon { color: #fff; }
   .top-badge { box-shadow: 0 0 0 2px var(--band); }
   .top-add { background: #fff; color: var(--band); }

@@ -93,7 +93,7 @@ export function TradeSheet({ ticker: t0, side: s0 }: { ticker?: string; side?: '
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
             <span style={{ margin: '0 4px', fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Date</span>
-            <input type="date" value={date} max={todayISO()} onChange={e => setDate(e.target.value || todayISO())} style={{ ...textInput, fontWeight: 600, width: '100%', fontSize: 17, minHeight: 52, WebkitAppearance: 'none', appearance: 'none' }} />
+            <input type="date" aria-label="Date" value={date} max={todayISO()} onChange={e => setDate(e.target.value || todayISO())} style={{ ...textInput, fontWeight: 600, width: '100%', fontSize: 17, minHeight: 52, WebkitAppearance: 'none', appearance: 'none' }} />
           </div>
         </div>
         <div style={{ margin: '14px 4px 0', fontSize: 13, color: tooMany ? RED : 'var(--color-neutral-700)' }}>

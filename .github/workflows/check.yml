@@ -1,0 +1,39 @@
+name: Check the whole app
+
+# After every push, and every Monday at 7:00 in Colombia: month ends, new weeks and new browsers can break things
+# without anyone touching the code. GitHub emails the owner when it fails. It never deploys or changes anything.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 12 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: America/Bogota
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: npx vitest run
+      - run: npm i --no-save --package-lock=false playwright@1.65.0 && npx playwright install --with-deps chromium
+      - name: Open every screen
+        run: |
+          npx vite --port 5199 > /tmp/vite.log 2>&1 &
+          sleep 8
+          node scripts/sweep.cjs --atonce=2

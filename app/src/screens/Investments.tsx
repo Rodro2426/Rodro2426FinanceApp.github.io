@@ -15,7 +15,7 @@ import { HomeBadge, mortgageLine } from '../sheets/MortgageSheets';
 import { mortgagesOf } from '../lib/mortgage';
 import { STARS, moneyHidden } from '../lib/privacy';
 import { KIND_LABEL, RISK_LABEL, fundView, fundsOf, localValue, type FundView } from '../lib/funds';
-import { fmtDay } from '../lib/dates';
+import { fmtDay, todayISO } from '../lib/dates';
 import { AcctBadge, ListCard, Segmented, Toggle } from '../ui/bits';
 import { SwipeRow } from '../ui/SwipeRow';
 import { fitFont } from '../ui/charts';
@@ -330,7 +330,7 @@ const ACCT_COLOR = '#eda100';
 /** One investment fund: its value today (estimated between statements) and the return so far. */
 function FundRow({ v, local, last }: { v: FundView; local: (n: number) => number; last: boolean }) {
   const f = v.f, closed = !!f.closed;
-  const sub = closed ? 'Closed' : [KIND_LABEL[f.kind], RISK_LABEL[f.risk], f.rate ? `${pctCdt(f.rate)} E.A.` : '', f.liquidity === 'lock' && v.freeFrom && v.freeFrom > new Date().toISOString().slice(0, 10) ? `locked until ${fmtDay(v.freeFrom, { month: 'short', day: 'numeric' })}` : ''].filter(Boolean).join(' · ');
+  const sub = closed ? 'Closed' : [KIND_LABEL[f.kind], RISK_LABEL[f.risk], f.rate ? `${pctCdt(f.rate)} E.A.` : '', f.liquidity === 'lock' && v.freeFrom && v.freeFrom > todayISO() ? `locked until ${fmtDay(v.freeFrom, { month: 'short', day: 'numeric' })}` : ''].filter(Boolean).join(' · ');
   return (
     <div onClick={() => openSheet({ name: 'fundInfo', id: f.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: `1px solid ${last ? 'transparent' : LINE}`, cursor: 'pointer', opacity: closed ? 0.55 : 1 }}>
       <span style={{ width: 42, height: 42, borderRadius: 14, background: tint(f.hue), color: ink(f.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 800, flex: 'none' }}>{f.name.trim().charAt(0).toUpperCase() || 'F'}</span>
@@ -481,9 +481,9 @@ function Simulator() {
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 8 }}>
         <label style={{ ...field, gridColumn: '1 / -1' }}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Amount to save</span>
-          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><span style={{ ...inp, width: 'auto', color: 'var(--color-neutral-400)' }}>$</span><MoneyInput value={sim.amt} onChange={set('amt')} ariaLabel="Amount to save" style={inp} /></div></label>
+          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><span style={{ ...inp, width: 'auto', color: 'var(--color-neutral-600)' }}>{curSymbol()}</span><MoneyInput value={sim.amt} onChange={set('amt')} ariaLabel="Amount to save" style={inp} /></div></label>
         <label style={field}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Annual return</span>
-          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><AmountField value={sim.rate.replace(',', '.')} onChange={set('rate')} title="Annual return" ariaLabel="Annual return" symbol="" unit={{ steps: [0.25, 0.5, 1], decimals: true, suffix: '% E.A.' }} style={inp}>{padText(sim.rate.replace(',', '.'), undefined, false)}</AmountField><span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-400)', whiteSpace: 'nowrap' }}>% E.A.</span></div></label>
+          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><AmountField value={sim.rate.replace(',', '.')} onChange={set('rate')} title="Annual return" ariaLabel="Annual return" symbol="" unit={{ steps: [0.25, 0.5, 1], decimals: true, suffix: '% E.A.' }} style={inp}>{padText(sim.rate.replace(',', '.'), undefined, false)}</AmountField><span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>% E.A.</span></div></label>
         <label style={field}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Time</span>
           <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><AmountField value={years ? String(yrs) : sim.months} onChange={v => set('months')(years ? String(Math.round(num(v) * 12)) : v)} title="Time" ariaLabel={years ? 'Time in years' : 'Time in months'} symbol="" unit={years ? { steps: [1, 5, 10], decimals: false, suffix: 'years' } : { steps: [1, 6, 12], decimals: false, suffix: 'months' }} style={inp}>{padText(years ? String(yrs) : sim.months, undefined, false)}</AmountField>
             {/* Months or years: two quiet words where the unit was, the one in use darker. */}
@@ -491,7 +491,7 @@ function Simulator() {
               {([[false, 'months'], [true, 'years']] as const).map(([y, w]) => <button key={w} type="button" role="radio" aria-checked={years === y} onClick={() => setUnit(y)} style={{ border: 0, padding: '6px 0', margin: '-6px 0', background: 'transparent', font: 'inherit', fontSize: 14, fontWeight: 700, color: years === y ? 'var(--color-neutral-700)' : 'var(--color-neutral-300)', cursor: 'pointer', transition: 'color .15s' }}>{w}</button>)}
             </span></div></label>
         <label style={{ ...field, gridColumn: '1 / -1' }}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Monthly deposit (optional)</span>
-          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><span style={{ ...inp, width: 'auto', color: 'var(--color-neutral-400)' }}>$</span><MoneyInput value={sim.deposit} onChange={set('deposit')} ariaLabel="Monthly deposit" style={inp} /></div></label>
+          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><span style={{ ...inp, width: 'auto', color: 'var(--color-neutral-600)' }}>{curSymbol()}</span><MoneyInput value={sim.deposit} onChange={set('deposit')} ariaLabel="Monthly deposit" style={inp} /></div></label>
       </div>
 
       <div style={{ background: 'oklch(0.95 0.045 155)', borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>

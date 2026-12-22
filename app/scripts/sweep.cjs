@@ -1,0 +1,166 @@
+// Opens every screen and sheet and looks for bugs a person would notice: crashes, broken numbers (NaN, undefined…),
+// text that runs out of its box or off the screen, and buttons a screen reader can't name. Then it taps around at random.
+//   node scripts/sweep.cjs                        everything (about 1 minute)
+//   node scripts/sweep.cjs --only=phone-es        one setup (see SETUPS)
+//   node scripts/sweep.cjs --places=tab:home,sheet:add --taps=0
+// Prints each problem once with where it was seen. Exit code 1 if anything was found. Needs the dev server (see lib.cjs).
+const { args, openApp, go, englishLeft } = require('./lib.cjs');
+
+/** Each setup is one way of using the app; together they cover size, theme, language, data and the calendar's edges. */
+const SETUPS = {
+  'phone-en': {},
+  'phone-es': { lang: 'es', theme: 'dark' },
+  'desktop-es': { size: 'desktop', lang: 'es' },
+  'small-big-numbers': { lang: 'es', width: 320, data: 'big' },
+  'empty': { lang: 'es', data: 'empty' },
+  'month-end': { date: '2026-12-31' },
+  'month-start': { date: '2027-03-01', lang: 'es' }
+};
+const TABS = ['home', 'accounts', 'budget', 'calendar', 'insights', 'social'].map(t => 'tab:' + t);
+const PAGES = ['investments', 'autofill', 'categories', 'tags', 'reports', 'fixed', 'trophies', 'streak', 'checkup', 'blocks:home', 'blocks:accounts', 'blocks:budget', 'blocks:insights'].map(t => 'page:' + t);
+const PLAIN = ['search', 'tags', 'sort', 'add', 'cover', 'moneyCheck', 'fund', 'editPocket', 'addAcct', 'debt', 'friendNew', 'friendAdd', 'transfer', 'setAside', 'needs', 'newGoal', 'vacation', 'settings', 'appSettings', 'reminder', 'quickAdd', 'privacy', 'incomeMonth', 'schedule', 'notifications', 'trade', 'cdt', 'mortgage', 'reconcile', 'cloud', 'tripNew', 'group', 'priceSettings'];
+
+/** Every place worth opening with the data that is loaded: each kind of account, pocket, bill, goal… gets its own sheets. */
+const placesOf = d => {
+  const one = (list, key) => { const seen = new Set(); return (list ?? []).filter(x => { const k = key(x); if (seen.has(k)) return false; seen.add(k); return true; }); };
+  const out = [...TABS, ...PAGES, ...PLAIN.map(n => ({ name: n, id: null }))];
+  const add = (names, id, more = {}) => names.forEach(name => out.push({ name, id, ...more }));
+  one(d.pockets, p => `${p.period}${p.kind ?? ''}${!!p.start}`).forEach(p => { add(['pocket', 'editPocket', 'move', 'refill'], p.id); out.push(`page:pockets:${p.id}`); });
+  one(d.accounts, a => `${a.type}${!!a.notMine}`).forEach(a => { add(['acct', 'editAcct', 'acctActions', 'adjust', 'pay'], a.id); out.push({ name: 'export', acct: a.id }, { name: 'newBox', acct: a.id }, { name: 'cardLink', card: a.name }); });
+  one(d.goals, g => !!g.date).forEach(g => add(['goal', 'saved'], g.id));
+  one(d.debts, x => x.dir).forEach(x => add(['debt', 'debtPay'], x.id));
+  one(d.schedule, r => r.kind).forEach(r => add(['schedule', 'billAsk'], r.id));
+  one(d.expenses, e => `${!!e.split}${!!e.ruleId}`).forEach(e => { add(['txn'], e.id, { kind: 'expense' }); add(['splitBuy'], e.id); });
+  one(d.incomes, i => !!i.ruleId).forEach(i => { add(['txn'], i.id, { kind: 'income' }); out.push({ name: 'setAside', income: i.id }); });
+  (d.investments?.funds ?? []).slice(0, 2).forEach(f => { add(['fund', 'fundInfo'], f.id); add(['fundMove'], f.id, { kind: 'in' }); });
+  (d.investments?.cdts ?? d.cdts ?? []).slice(0, 1).forEach(c => add(['cdt', 'cdtInfo'], c.id));
+  one(d.investments?.trades, t => t.ticker).slice(0, 2).forEach(t => out.push({ name: 'holding', ticker: t.ticker }));
+  const month = new Date().toISOString().slice(0, 7);
+  ['need', 'want', 'save'].forEach(part => out.push({ name: 'share', part, month }));
+  return out;
+};
+const label = p => (typeof p === 'string' ? p : `sheet:${Object.values(p).filter(v => v != null).join(':')}`);
+
+/** Runs inside the page: what looks wrong on the screen right now. */
+function look() {
+  const out = [], W = innerWidth;
+  const nm = el => (el.innerText || el.getAttribute('aria-label') || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 60);
+  const sheet = document.querySelector('.sheet-panel'), page = [...document.querySelectorAll('.page')].pop();
+  const root = sheet ?? page ?? document.querySelector('.shell') ?? document.body;
+  if (/Something went wrong|Algo salió mal/.test(document.body.innerText)) out.push('CRASH: "Something went wrong"');
+  const rgb = v => { const m = v.match(/[\d.]+/g).map(Number), f = /^color\(srgb/.test(v) ? 255 : 1; return [m[0] * f, m[1] * f, m[2] * f, m[3] ?? 1]; };
+  const lum = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  /** Text against the solid colours (under 1.3 the real background is a picture or a band this can't see) behind it; null when there is a picture, a gradient or something unusual. */
+  const contrast = (el, cs) => {
+    const layers = []; let op = 1;
+    for (let p = el; p; p = p.parentElement) {
+      const s = getComputedStyle(p); op *= +s.opacity;
+      if (p.querySelector(':scope > img,:scope > svg[aria-hidden]') && p !== el.parentElement && p !== el) return null;
+      const bg = s.backgroundColor; if (!/^(rgb|color\(srgb)/.test(bg)) return null;
+      const c = rgb(bg); if (c[3] > 0) layers.push(c);
+      if (s.backgroundImage !== 'none' && !/tex\//.test(s.backgroundImage)) return null;
+      if (c[3] === 1) break;
+      if (/absolute|fixed/.test(s.position) && !layers.length) return null;
+    }
+    if (!layers.length || layers[layers.length - 1][3] < 1 || op < 1 || !/^(rgb|color\(srgb)/.test(cs.color)) return null;
+    const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3]));
+    let bg = layers.pop(); while (layers.length) bg = [...over(layers.pop(), bg), 1];
+    const a = lum(over(rgb(cs.color), bg)), b = lum(bg.slice(0, 3)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  };
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const t = n.nodeValue.trim(), el = n.parentElement; if (!t || !el || el.closest('script,style,select,svg')) continue;
+    if (/\bNaN\b|\bundefined\b|\bInfinity\b|Invalid Date|\[object |\bnull\b|\$\{|\{0\}/.test(t)) out.push(`BROKEN TEXT: ${t.slice(0, 80)}`);
+    const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+    const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); if (b.width < 2 || b.height < 2) continue;
+    // Climb to the box that holds the text: is the text wider than a box with an edge you can see, or than the screen?
+    let scrolls = false, cut = false;
+    for (let p = el; p && p !== document.body; p = p.parentElement) {
+      const s = getComputedStyle(p), q = p.getBoundingClientRect();
+      if (p.closest('[aria-hidden=true]')) { scrolls = true; break; }
+      if (/auto|scroll/.test(s.overflowX) && p.scrollWidth > p.clientWidth + 1 && q.height < 260) { scrolls = true; break; }
+      if (s.textOverflow === 'ellipsis' || (s.webkitLineClamp && s.webkitLineClamp !== 'none')) { cut = true; break; }
+      if (s.position === 'fixed' || q.width < 3) { scrolls = q.width < 3; break; }
+      const edge = parseFloat(s.borderRadius) > 0 && (s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.backgroundImage !== 'none' || parseFloat(s.borderWidth) > 0);
+      if (edge && q.width > 20 && (b.right > q.right + 1.5 || b.left < q.left - 1.5)) { out.push(`TEXT OUT OF ITS BOX by ${Math.round(Math.max(b.right - q.right, q.left - b.left))}px: ${t.slice(0, 60)}`); cut = true; break; }
+    }
+    // Text cut in half by its own box, with no "…" to say so.
+    if (!scrolls && !cut && /hidden|clip/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 3) out.push(`TEXT CUT OFF: ${t.slice(0, 60)}`);
+    if (!scrolls && !el.closest('[disabled],[aria-disabled=true]')) { const c = contrast(el, cs); const big = parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.6 && +cs.fontWeight >= 700); if (!/^(0|[$€£]|US\$)$/.test(t) && c > 1.3 && c < (big ? 3 : 4.5) - 0.05) out.push(`HARD TO READ (${c.toFixed(1)}:1, ${cs.color} ${cs.fontSize}): ${t.slice(0, 40)}`); }
+    if (!scrolls && !cut && (b.right > W + 1.5 || b.left < -1.5)) out.push(`TEXT OFF THE SCREEN: ${t.slice(0, 60)}`);
+  }
+  root.querySelectorAll('button,a[href],[role=button]').forEach(el => {
+    const r = el.getBoundingClientRect(); if (!r.width || el.closest('[aria-hidden=true]')) return;
+    if (!(el.innerText.trim() || el.getAttribute('aria-label') || el.title || el.closest('details:not([open])') || el.querySelector('img[alt]:not([alt=""]),[aria-label],svg title'))) out.push(`BUTTON WITH NO NAME: ${el.outerHTML.slice(0, 110)}`);
+  });
+  root.querySelectorAll('input:not([type=hidden]),select,textarea').forEach(el => {
+    if (!el.getBoundingClientRect().width || el.type === 'file' || el.closest('[aria-hidden=true],details:not([open])')) return;
+    if (!(el.getAttribute('aria-label') || el.placeholder || el.labels?.length || el.title || el.getAttribute('aria-labelledby'))) out.push(`FIELD WITH NO NAME: ${el.outerHTML.slice(0, 110)}`);
+  });
+  return [...new Set(out)];
+}
+
+/** Long names and huge amounts, or a person who just started. */
+const DATA = {
+  big: x => ({
+    accounts: x.accounts.map((a, i) => ({ ...a, bal: (a.bal || 1) * 100, name: i % 2 ? a.name : `${a.name} de la familia Rodríguez Santamaría` })),
+    pockets: x.pockets.map((p, i) => ({ ...p, weeklyStr: String((parseInt(p.weeklyStr) || 1) * 10), name: i % 2 ? p.name : `${p.name} y otras cosas del apartamento` })),
+    expenses: x.expenses.map(e => ({ ...e, amt: e.amt * 10 })), incomes: x.incomes.map(e => ({ ...e, amt: e.amt * 10 }))
+  }),
+  empty: () => ({ accounts: [], pockets: [], expenses: [], incomes: [], moves: [], goals: [], debts: [], schedule: [], notifications: [] })
+};
+
+(async () => {
+  const a = args({ only: Object.keys(SETUPS).join(','), places: '', taps: '120', url: 'http://localhost:5199/', seed: '7', atonce: '7' });
+  const found = new Map();
+  const note = (what, where) => { if (!found.has(what)) found.set(what, new Set()); found.get(what).add(where); };
+  const run = async name => {
+    const s = SETUPS[name]; if (!s) throw new Error('Unknown setup: ' + name);
+    const { browser, page, errors } = await openApp({ url: a.url, ...s });
+    try {
+      page.on('dialog', d => d.dismiss().catch(() => {}));
+      page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|ERR_FAILED|FirebaseError|blocked by CORS/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
+      if (s.width) await page.setViewportSize({ width: s.width, height: 640 });
+      if (s.data) { await page.evaluate(`window.__setData(${DATA[s.data]})`); await page.waitForTimeout(400); }
+      const d = await page.evaluate(() => { let y; window.__setData(x => { y = x; return {}; }); return JSON.parse(JSON.stringify(y)); });
+      const places = a.places ? a.places.split(',') : placesOf(d);
+      const flushErrors = where => { errors.splice(0).forEach(e => note('ERROR: ' + e.split('\n')[0].slice(0, 220), `${name} ${where}`)); };
+      flushErrors('opening');
+      const open = async p => (typeof p === 'string' ? go(page, p, 380) : (await page.evaluate(x => window.__setUI({ sheet: x }), p), page.waitForTimeout(380)));
+      for (const p of places) {
+        if (typeof p !== 'string') await page.evaluate(() => window.__setUI({ sheet: null, page: null, tab: 'home' }));
+        await open(p);
+        const check = async at => {
+          (await page.evaluate(look)).forEach(x => note(x, `${name} ${at}`));
+          if (s.lang === 'es') (await englishLeft(page)).forEach(x => note('STILL IN ENGLISH: ' + x.slice(0, 110), `${name} ${at}`));
+          flushErrors(at);
+        };
+        await check(label(p));
+        // Insights has three views.
+        if (p === 'tab:insights') for (const w of [/^(Week|Semana)$/, /^(Year|Año)$/, /^(Month|Mes)$/]) { await page.getByText(w).first().click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(400); await check(`${label(p)} ${w.source.slice(2, 6)}`); }
+      }
+      // Tap around: the same random path every time for a given seed, so a crash can be repeated.
+      let r = +a.seed; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+      let trail = [];
+      for (let i = 0; i < +a.taps; i++) {
+        if (i % 12 === 0) { const p = places[Math.floor(rnd() * places.length)]; await page.evaluate(() => window.__setUI({ sheet: null, page: null })); await open(p); trail = [label(p)]; }
+        const hit = await page.evaluate(x => {
+          const top = document.querySelector('.sheet-panel') ?? [...document.querySelectorAll('.page')].pop() ?? document;
+          const all = [...top.querySelectorAll('button:not([disabled]),[role=button],[role=switch]')].filter(e => { const b = e.getBoundingClientRect(); return b.width && b.top >= 0 && b.bottom <= innerHeight && !/log out|cerrar sesión|google|language|idioma|español|english|file|archivo/i.test(e.innerText + (e.getAttribute('aria-label') ?? '')); });
+          const e = all[Math.floor(x * all.length)]; if (!e) return null; const n = (e.innerText || e.getAttribute('aria-label') || '?').trim().slice(0, 30); e.click(); return n;
+        }, rnd());
+        trail.push(hit ?? '-');
+        await page.waitForTimeout(120);
+        if (errors.length) flushErrors('tapping ' + trail.join(' > '));
+        const bad = await page.evaluate(look); bad.filter(x => /^(CRASH|BROKEN)/.test(x)).forEach(x => note(x, `${name} tapping ${trail.join(' > ')}`));
+      }
+      console.log(`${name}: ${places.length} places, ${a.taps} taps`);
+    } catch (e) { note('SWEEP STOPPED: ' + e.message.split('\n')[0], name); }
+    await browser.close();
+  };
+  const queue = a.only.split(',');
+  await Promise.all(Array.from({ length: +a.atonce }, async () => { for (let n = queue.shift(); n; n = queue.shift()) await run(n).catch(e => note('SWEEP STOPPED: ' + e.message.split('\n')[0], n)); }));
+  for (const [what, where] of [...found].sort()) { const w = [...where]; console.log(`${what}\n    ${w.slice(0, 3).join(' | ')}${w.length > 3 ? ` (+${w.length - 3})` : ''}`); }
+  console.log(`\n${found.size} problem(s).`);
+  process.exit(found.size ? 1 : 0);
+})();

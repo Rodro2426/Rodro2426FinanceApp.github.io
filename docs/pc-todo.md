@@ -55,5 +55,6 @@ the SIC (RNBD) only if you become a company with more than 100,000 UVT in assets
 ## 2. App Store (needs a Mac)
 
 - Apple Developer account (about 99 USD a year).
+  - **Decide first: in your name or a company's.** Apple's rule 5.1.1(ix) says apps in regulated fields, banking and financial services included, should be sent by the company that gives the service, not a person. POCKETS doesn't hold or move money, so a person's account may be fine, but ask Apple before paying (developer.apple.com/contact).
 - Sign in with Apple: set up in Apple Developer and in Firebase Auth (AS-2).
 - Building the native app (Capacitor) needs Xcode on a Mac (AS-3, `docs/native-app.md`).

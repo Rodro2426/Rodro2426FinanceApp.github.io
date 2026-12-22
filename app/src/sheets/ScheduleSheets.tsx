@@ -176,7 +176,7 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
     </div>}
     {usd ? (
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--color-neutral-100)', borderRadius: 14, padding: '13px 18px' }}>
-        <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>US$</span>
+        <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>US$</span>
         <input type="text" inputMode="decimal" placeholder="0,00" aria-label="Amount in dollars" value={amt.replace('.', ',')} onChange={e => setAmt(e.target.value.replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d{2}).+/, '$1'))}
           style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
       </div>
@@ -385,7 +385,7 @@ export function NotificationsSheet() {
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{n.title}</span>
                 <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', lineHeight: 1.35 }}>{n.body}</span>
-                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-neutral-500)', marginTop: 2 }}>{relDay(n.date, today)}{n.link ? (n.link.chat || n.link.dm ? ' · Tap to open the chat' : ' · Tap to see it') : ''}</span>
+                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-neutral-600)', marginTop: 2 }}>{relDay(n.date, today)}{n.link ? (n.link.chat || n.link.dm ? ' · Tap to open the chat' : ' · Tap to see it') : ''}</span>
                 {n.kind === 'backup' && <BackupNowButton id={n.id} />}
               </div>
               <button onClick={e => { e.stopPropagation(); dismiss(n.id); }} aria-label="Dismiss" style={{ width: 30, height: 30, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-600)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.X size={14} /></button>

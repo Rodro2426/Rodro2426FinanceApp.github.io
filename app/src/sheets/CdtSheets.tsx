@@ -2,7 +2,7 @@ import { payable } from '../lib/boxes';
 import { useState } from 'react';
 import { useApp, setData, closeSheet, openSheet, flash, getData } from '../lib/store';
 import { LINE, RED, TEXT, ink, tint } from '../lib/constants';
-import { fmt, num, roundAmt } from '../lib/derive';
+import { curSymbol, fmt, num, roundAmt } from '../lib/derive';
 import { addDays, fmtDay, todayISO } from '../lib/dates';
 import { OFFERS, OFFERS_AS_OF, PAYOUT_LABEL, WITHHOLD, addCdt, cashOutCdt, cdtView, cdtsOf, deleteCdt, hueFor, newCdtId, payouts, renewCdt, updateCdt, type Term } from '../lib/cdt';
 import type { Cdt, CdtPayout } from '../lib/types';
@@ -107,13 +107,13 @@ export function CdtSheet({ id }: { id: string | null }) {
             <datalist id="cdt-banks">{OFFERS.map(o => <option key={o.bank} value={o.bank} />)}</datalist>
             <FieldLabel m="14px 4px 6px">Amount</FieldLabel>
             <div style={{ ...textInput, display: 'flex', alignItems: 'baseline', gap: 4 }}>
-              <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>$</span>
+              <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{curSymbol()}</span>
               <MoneyInput value={amt} onChange={setAmt} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
             </div>
             <FieldLabel m="14px 4px 6px">Annual rate</FieldLabel>
             <div style={{ ...textInput, display: 'flex', alignItems: 'baseline', gap: 6 }}>
               <input type="text" inputMode="decimal" placeholder="11,8" value={rate} onChange={e => setRate(rateInput(e.target.value))} aria-label="Annual rate" style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
-              <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-400)' }}>% E.A.</span>
+              <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-600)' }}>% E.A.</span>
             </div>
             <FieldLabel m="14px 4px 6px">Term</FieldLabel>
             <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>
@@ -257,7 +257,7 @@ export function CdtInfoSheet({ id }: { id: string }) {
               <div style={{ ...textInput, display: 'flex', alignItems: 'baseline', gap: 6, padding: '12px 16px' }}>
                 <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>New rate</span>
                 <input type="text" inputMode="decimal" value={rRate} onChange={e => setRRate(rateInput(e.target.value))} aria-label="New rate" style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none', textAlign: 'right' }} />
-                <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-400)' }}>% E.A.</span>
+                <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-600)' }}>% E.A.</span>
               </div>
               <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>
                 {TERMS.map(t => <button key={t} onClick={() => setRDays(t)} style={chip(rDays === t)}>{t} days</button>)}

@@ -104,7 +104,7 @@ export function BigAmount({ value, onChange, autoFocus, mt = 12, title = 'Amount
 export function SmallAmount({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
     <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 18px' }}>
-      <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>{curSymbol()}</span>
+      <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{curSymbol()}</span>
       <MoneyInput value={value} onChange={onChange}
         style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
     </div>

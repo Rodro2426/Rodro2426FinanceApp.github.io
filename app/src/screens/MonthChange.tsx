@@ -6,7 +6,7 @@
 import { freeBal } from '../lib/boxes';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flash, openSheet, setData, setUI, useApp } from '../lib/store';
-import { ctxOf, fmt, num } from '../lib/derive';
+import { ctxOf, curSymbol, fmt, num } from '../lib/derive';
 import { addDays, daysInMonth, fmtDay, monthName } from '../lib/dates';
 import { allDebts, applyMonthChange, applyRestOfMonth, daysLeft, moneyToDate, monthAmounts, owedToYou, perDayWeek, prevMonth, recapOf, recommend, remainingAmounts, sliderStep, startIncome } from '../lib/monthChange';
 import { baseIncome } from '../lib/salary';
@@ -404,7 +404,7 @@ export function Slide({ name, note, color, value, max, step, days, onChange, mar
             style={{ flex: 1, height: 32, borderRadius: 999, border: 0, background: unit === u ? INK : 'transparent', color: unit === u ? BG : SOFT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>{label}</button>)}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, height: 46, padding: '0 14px', borderRadius: 14, background: 'rgba(255,255,255,0.1)' }}>
-          <span style={{ fontSize: 17, fontWeight: 800, color: SOFT }}>$</span>
+          <span style={{ fontSize: 17, fontWeight: 800, color: SOFT }}>{curSymbol()}</span>
           <MoneyInput value={str ?? String(per(value, unit))} ariaLabel={`${name} per ${unit}`} onChange={s => { setStr(s); onChange(Math.round(from(num(s), unit))); }}
             style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', color: INK, fontSize: 17, fontWeight: 800, outline: 'none', padding: 0 }} />
         </div>

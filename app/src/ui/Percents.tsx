@@ -72,7 +72,7 @@ export function Percents({ d, c }: { d: Data; c: Ctx }) {
           const chip = x.ok ? '✓ Good' : p === 'save' ? (s.closed ? `${fmt(x.gap)} short` : `↑ Add ${fmt(x.gap)}`) : s.closed || (p === 'need' && big) ? `+${fmt(x.gap)}` : `↓ Cut ${fmt(x.gap)}`;
           return (
             <div key={p} style={{ borderTop: `1px solid ${LINE}`, padding: '6px 0 14px' }}>
-              <button onClick={() => openSheet({ name: 'share', part: p, month })} style={{ width: '100%', minHeight: 44, display: 'flex', alignItems: 'center', gap: 8, padding: 0, border: 0, background: 'transparent', color: TEXT, font: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
+              <button onClick={() => openSheet({ name: 'share', part: p, month })} style={{ width: '100%', minHeight: 44, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: 0, border: 0, background: 'transparent', color: TEXT, font: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
                 <span style={{ width: 12, height: 12, borderRadius: 4, background: partColor(p), flex: 'none' }} />
                 <span style={{ fontSize: 15.5, fontWeight: 700 }}>{PART_NAME[p]}</span>
                 <span style={{ fontSize: 12.5, fontWeight: 700, padding: '4px 9px', borderRadius: 999, whiteSpace: 'nowrap', background: x.ok ? 'var(--tip-bg)' : 'var(--guide-bg)', color: x.ok ? 'var(--tip-ink)' : 'var(--guide-ink)' }}>{chip}</span>

@@ -41,7 +41,7 @@ Copy rules from CLAUDE.md apply: warm, simple, Colombian context, one whole sent
 | `pockets-builder` | Sonnet | standard feature work and bugs with a known cause, a few files |
 | `pockets-heavy` | Opus | hard bugs with unclear cause, tricky money logic, multi-file refactors. Use rarely. |
 
-Run independent tasks in parallel only when they touch different files.
+Run independent tasks in parallel only when they touch different files. A worker's warning is something to check, not a reason to stop: look at it and decide.
 
 ## 4. Delegate
 Each brief includes: the task paragraph, the files, the design spec if any, the relevant rules from CLAUDE.md and docs (quote the lines, don't say "read the docs"), and "Do not commit. Report changed files, what you ran and the results in under 10 lines." If `mcp__savvy-progress__step` is among your tools, add: "Before other work, call `mcp__savvy-progress__step` with `total` (your plan in 3-8 steps) and `done: 0`, then again with `done` and a short `note` after each step."
@@ -49,7 +49,7 @@ Each brief includes: the task paragraph, the files, the design spec if any, the 
 ## 5. Review (you)
 For each returned task:
 1. Read the diff (`git diff`). Check it does exactly the brief, follows CLAUDE.md rules and gotchas, and breaks nothing nearby.
-2. Run `cd app && npx tsc --noEmit -p . && npx vitest run 2>&1 | tail -15`.
+2. From `app/`, run `npx tsc --noEmit -p .` and `npx vitest run 2>&1 | tail -15` at the same time.
 3. If it's wrong, send it back to the same tier once with precise feedback. If it fails twice, move it up one tier.
 
 ## 6. Checks and ship
@@ -57,7 +57,7 @@ After all tasks are accepted, use the project's agents in this order:
 1. `money-logic-reviewer` if anything touched money math (the files listed in CLAUDE.md).
 2. `spanish-gaps` if user-facing text changed.
 3. `security-auditor` only if auth, sync, social, push, the service worker, backup, lock or logout changed.
-4. `ship-check` with the places to photograph and the full commit message with its footer.
+4. `ship-check` with the places to photograph, the list of files and the full commit message with its footer. It also runs the whole-app sweep.
 Look at the screenshots ship-check lists before telling the owner it's done.
 
 ## 7. Close

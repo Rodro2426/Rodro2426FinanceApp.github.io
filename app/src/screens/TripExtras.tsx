@@ -3,14 +3,14 @@ import { dateLocale } from '../lib/i18n';
 import { setUI, flash } from '../lib/store';
 import { LINE, TEXT } from '../lib/constants';
 import { fmt, moneyScale } from '../lib/derive';
-import { fmtDay, monthLabel, shortDate } from '../lib/dates';
+import { fmtDay, iso, monthLabel, shortDate } from '../lib/dates';
 import { deleteMessage, dmKey, loadItems, loadMessages, loadTrips, loadPhotos, markRead, myUid, sendMessage, tripMembers, type Attachment, type Message } from '../lib/social';
 import { prepGifFile, prepPhoto, type GifHit } from '../lib/chatMedia';
 import { AttachPreview, BubbleMedia, GifPanel, MediaViewer } from './ChatMedia';
 import { tripMonths, tripSpending, type TripItem } from '../lib/settle';
 import { VIZ } from '../ui/charts';
 import * as I from '../ui/icons';
-import { Avatar, useSocial } from './Social';
+import { Avatar, useSocial } from '../ui/Friend';
 
 const backBtn = (onClick: () => void, label = 'Back to trip') => <button onClick={onClick} aria-label={label} data-back className="hv-n200" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.ChevronLeft size={20} /></button>;
 
@@ -183,7 +183,7 @@ function ChatPage({ id, friend }: { id: string; friend?: string }) {
         {!rows.length && <span style={{ margin: 'auto', textAlign: 'center', fontSize: 15, color: 'var(--color-neutral-700)', maxWidth: 260 }}>{t ? 'Say hi 👋 Messages are only seen by the people in this trip.' : `Say hi to ${friendName} 👋 Only the two of you can see this chat.`}</span>}
         {rows.map((r, i) => {
           const at = r.kind === 'msg' ? r.m.createdAt : r.at, day = new Date(at).toDateString();
-          const sep = day !== lastDay ? <div key={`d${i}`} style={{ alignSelf: 'center', margin: '8px 0 4px', fontSize: 11, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{fmtDay(new Date(at).toISOString().slice(0, 10), { weekday: 'short', month: 'short', day: 'numeric' })}</div> : null;
+          const sep = day !== lastDay ? <div key={`d${i}`} style={{ alignSelf: 'center', margin: '8px 0 4px', fontSize: 11, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{fmtDay(iso(new Date(at)), { weekday: 'short', month: 'short', day: 'numeric' })}</div> : null;
           lastDay = day;
           if (r.kind === 'event') {
             const it = r.it;
@@ -202,7 +202,7 @@ function ChatPage({ id, friend }: { id: string; friend?: string }) {
                   style={{ background: mine ? TEXT : 'var(--surface)', color: mine ? 'var(--on-text)' : TEXT, borderRadius: 24, borderBottomRightRadius: mine ? 6 : 20, borderBottomLeftRadius: mine ? 20 : 6, padding: '9px 13px', fontSize: 15, lineHeight: 1.35, whiteSpace: 'pre-wrap', wordBreak: 'break-word', cursor: mine ? 'pointer' : 'default' }}>
                   <span translate="no">{m.text}</span>
                 </div>}
-                <span style={{ fontSize: 11, color: 'var(--color-neutral-500)', margin: '2px 8px 0' }}>{new Date(m.createdAt).toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })}</span>
+                <span style={{ fontSize: 11, color: 'var(--color-neutral-600)', margin: '2px 8px 0' }}>{new Date(m.createdAt).toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })}</span>
               </div>
               </div>
             </div>

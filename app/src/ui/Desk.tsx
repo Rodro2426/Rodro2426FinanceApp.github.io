@@ -5,7 +5,7 @@ import { EyeIcon } from './EyeToggle';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { openSheet, setUI, useApp } from '../lib/store';
 import { syncLabel, useSync } from '../sheets/CloudSheet';
-import { useSocial } from '../screens/Social';
+import { useSocial } from './Friend';
 import { hasUnread } from '../lib/social';
 import type { Tab } from '../lib/types';
 import * as I from './icons';

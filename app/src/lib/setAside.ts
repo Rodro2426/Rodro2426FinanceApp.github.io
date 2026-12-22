@@ -21,7 +21,7 @@ export const goalFor = (d: Data, id: string) => d.goals.find(g => g.bill === id)
 
 /** Starts saving for item `b` (or updates what's set aside each month if it already is). */
 export function startSaving(d: Data, b: Bill): Partial<Data> {
-  const g = goalFor(d, b.id), monthly = monthlyFor(d, b), target = Math.round(Math.max(...(b.amts ?? [b.amt])) * rateOf(d, b));
+  const g = goalFor(d, b.id), monthly = monthlyFor(d, b), u = unitsFor(d.settings.currency), target = Math.round(Math.max(...(b.amts ?? [b.amt])) * rateOf(d, b) * u) / u;
   if (g) return { goals: d.goals.map(x => (x.id === g.id ? { ...x, name: b.name, monthly, target } : x)) };
   const goal: Goal = { id: uid('g'), name: b.name, saved: 0, target, months: 12, hue: b.hue, bill: b.id, monthly, filled: [] };
   return { goals: [...d.goals, goal] };

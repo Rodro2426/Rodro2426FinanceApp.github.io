@@ -7,7 +7,7 @@ model: sonnet
 
 You keep Pockets fully translated into Spanish. Read `docs/gotchas.md` (section "Spanish translator") and the top of `app/src/lib/i18n.ts` first, so you know how the translator works:
 - It swaps whole text nodes and the `placeholder`, `aria-label`, `title` and `alt` attributes, using `ES_WORDS` (exact `English|Spanish` lines).
-- `ES_PATTERNS` holds lines with `{0}`, `{1}`… for changing parts. The first matching pattern wins, and captured parts are translated again.
+- `ES_PATTERNS` holds lines with `{0}`, `{1}`… for changing parts. The pattern with the most fixed text wins, wherever it sits, and captured parts are translated again.
 - Parts joined by `" · "` are translated one by one.
 - Single letters are ignored.
 
@@ -17,10 +17,10 @@ Steps:
 3. For each text, find where it comes from with Grep in `app/src`, then decide:
    - **A whole sentence or label:** add `English|Spanish` to `ES_WORDS`, in the block near related lines.
    - **A sentence with numbers, names or dates inside** (built with `${…}` in a template string): add a pattern to `ES_PATTERNS`.
-     - Put specific patterns near the **top** of `ES_PATTERNS`. Generic ones like `{0} of {1}` stay at the end, so they don't catch text a specific pattern should handle.
-     - Check that no existing generic pattern already grabs it wrongly. A half-translated line like "this semana" means a generic pattern matched first; add a more specific pattern above it.
+     - Keep it next to related patterns. Use each `{n}` only once in the English part, or the app crashes in Spanish.
+     - Check that no existing generic pattern already grabs it wrongly. A half-translated line like "this semana" means a generic pattern matched; add a more specific one.
    - **JSX that splits one sentence into several pieces** (`Text {value} more text`): don't translate the fragments. Put it in "needs a code change", with file and line, and say how to rewrite it as one template string.
-   - **A name that is right in both languages** (brands, banks, people, sample merchants): skip it. If it is a stable brand, add it to `KEEP` in `scripts/es-gaps.cjs`.
+   - **A name that is right in both languages** (brands, banks, people, sample merchants): skip it. If it is a stable brand, add it to `KEEP` in `scripts/lib.cjs`.
 4. Spanish style:
    - Colombian Spanish, "tú", short and warm.
    - Use the app's vocabulary: pocket = "bolsillo", rent = "arriendo", credit limit = "cupo", snacks = "mecato", "quincena", account = "cuenta", card = "tarjeta", "gasto", "ingreso", "patrimonio".
@@ -29,7 +29,7 @@ Steps:
 5. Run `node scripts/es-gaps.cjs` again on the same places. Repeat until only the "needs a code change" items remain.
 6. From `app/`, run `npx vitest run 2>&1 | tail -3` to make sure nothing broke. `es.ts` is a TypeScript file: never put a backtick or `${` inside it.
 
-Don't change any file other than `app/src/lib/es.ts` and `app/scripts/es-gaps.cjs` (`KEEP` only). Don't commit.
+Don't change any file other than `app/src/lib/es.ts` and `app/scripts/lib.cjs` (`KEEP` only). Don't commit.
 
 Final report:
 - The lines added, as `English → Spanish`.

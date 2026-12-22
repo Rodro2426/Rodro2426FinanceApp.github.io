@@ -53,7 +53,7 @@ async function openApp({ url = 'http://localhost:5199/', size = 'phone', theme =
  *   sheet:<name>:<id>  e.g. sheet:pocket:groc, sheet:acct:<accountId>
  *   setup:<step>  the first-time setup at hello | currency | account | card | income | pockets | bills | cats | split | touches | done
  */
-async function go(page, where) {
+async function go(page, where, wait = 700) {
   const [kind, name, id] = where.split(':');
   if (kind === 'tab') await page.evaluate(n => window.__setUI({ tab: n, page: null, sheet: null }), name);
   else if (kind === 'page') await page.evaluate(n => window.__setUI({ page: n, sheet: null }), where.slice(5));
@@ -64,7 +64,28 @@ async function go(page, where) {
     await page.evaluate(() => window.__setUI({ setup: true }));
   }
   else throw new Error('Unknown place: ' + where);
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(wait);
 }
 
-module.exports = { args, openApp, go };
+/** Names that are right as they are in Spanish too. */
+const KEEP = /^(Pockets|Excel|English|Español|Netflix|Spotify|Internet|Bancolombia|Nu Cajita|Visa Gold|Mastercard Black|Sofía|Uber|Rappi|DiDi|Cabify|TuLlave recarga|Terpel gas|Éxito|Carulla|Juan Valdez|GIPHY|Finnhub|TRM|CDT|CDTs|COP|USD|E\.A\.|Fiducuenta|Trii|iPhone|Face ID|Touch ID|Google|OK|Total|General|Manual|Chat|GIF|Gas|Color|Normal)$/;
+const ENGLISH = /(?<!\p{L})(the|and|of|to|for|your|you|this|that|with|from|in|on|is|are|it|an|not|add|new|edit|save|delete|left|spent|week|month|day|days|pocket|pockets|account|accounts|card|cards|income|expense|expenses|tap|pay|paid|budget|move|back|done|cancel|close|search|open|set|more|less|all|none|other|today|tomorrow)(?!\p{L})/iu;
+
+/** Text on screen that is still in English (run it with the app in Spanish). */
+async function englishLeft(page) {
+  const found = await page.evaluate(() => {
+    const out = [];
+    const skip = n => n.closest('[translate=no],script,style');
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.nodeValue.trim(); if (t && !skip(n.parentElement)) out.push(t); }
+    document.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el => {
+      if (skip(el)) return;
+      for (const k of ['placeholder', 'aria-label', 'title']) { const v = el.getAttribute(k); if (v) out.push(`[${k}] ${v}`); }
+    });
+    return out;
+  });
+  // Looks English: has an English-only word, and isn't a name, number, amount or date.
+  return [...new Set(found)].filter(t => { const bare = t.replace(/^\[[\w-]+\] /, ''); return !KEEP.test(bare) && /[A-Za-z]{2}/.test(bare) && ENGLISH.test(bare.replace(/Pockets|Apple Pay/gi, '')); });
+}
+
+module.exports = { args, openApp, go, englishLeft };

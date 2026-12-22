@@ -4,7 +4,7 @@ import { payable } from '../lib/boxes';
 import { useState } from 'react';
 import { useApp, setData, closeSheet, openSheet, flash } from '../lib/store';
 import { LINE, RED, TEXT, ink, tint } from '../lib/constants';
-import { fmt, num, roundAmt, uid } from '../lib/derive';
+import { curSymbol, fmt, num, roundAmt, uid } from '../lib/derive';
 import { addMonthsISO, fmtDay, monthKey, todayISO } from '../lib/dates';
 import { INTEREST_CAP_UVT, SUBSIDY_MONTHS, UVT_2026, mortgageView, mortgagesOf, payShare, simulateExtra } from '../lib/mortgage';
 import { baseIncome } from '../lib/salary';
@@ -26,7 +26,7 @@ const pnum = (s: string) => { const n = parseFloat(s.replace(',', '.')); return 
 function Money({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 16px' }}>
-      <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>$</span>
+      <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{curSymbol()}</span>
       <MoneyInput value={value} onChange={onChange} ariaLabel={label} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
     </div>
   );
@@ -36,7 +36,7 @@ function Unit({ value, onChange, label, ph, unit }: { value: string; onChange: (
     <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 16px' }}>
       <input type="text" inputMode="decimal" placeholder={ph} value={value} aria-label={label} onChange={e => onChange(e.target.value.replace(/[^\d.,]/g, ''))}
         style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
-      <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-400)', whiteSpace: 'nowrap' }}>{unit}</span>
+      <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>{unit}</span>
     </div>
   );
 }

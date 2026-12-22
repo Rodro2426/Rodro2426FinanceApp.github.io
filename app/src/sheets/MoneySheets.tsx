@@ -172,7 +172,7 @@ export function AcctSheet({ id }: { id: string }) {
           {card && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10 }}>
               <Bar pct={pctOf(a.bal, lim)} track={glassOn(a.hue)} fill={k} ease="0s" />
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12, color: k }}><span style={{ whiteSpace: 'nowrap' }}>Limit {fmt(lim)}</span><span style={{ whiteSpace: 'nowrap' }}>{fmt(lim - a.bal)} available</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '2px 8px', fontSize: 12, color: k }}><span style={{ whiteSpace: 'nowrap' }}>Limit {fmt(lim)}</span><span style={{ whiteSpace: 'nowrap' }}>{fmt(lim - a.bal)} available</span></div>
             </div>
           )}
         </div>
@@ -341,7 +341,7 @@ function AcctForm({ title, initial, isNew, onSave, onDelete }: {
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 18px' }}>
             <input type="text" inputMode="decimal" placeholder="0" value={f.rate} onChange={e => set('rate')(e.target.value.replace(/[^\d.,]/g, ''))}
               style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
-            <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>% E.A.</span>
+            <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>% E.A.</span>
           </div>
           <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>
             {num(f.rate) > 0 ? `Like a Cajita: interest is added every day. ${fmt(dayGain(num(f.bal), num(f.rate), todayISO(), isCOP()))} a day on this balance.` : 'Leave at 0 if this account earns no interest.'}
@@ -362,7 +362,7 @@ function AcctForm({ title, initial, isNew, onSave, onDelete }: {
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--color-neutral-100)', borderRadius: 14, padding: '11px 16px' }}>
               <input type="text" inputMode="decimal" placeholder="1" aria-label="Cashback %" value={f.cashback.pct} onChange={e => setF(x => ({ ...x, cashback: { ...x.cashback!, pct: e.target.value.replace(/[^\d.,]/g, '') } }))}
                 style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
-              <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>% back</span>
+              <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>% back</span>
             </div>
             <span style={{ margin: '0 4px', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{f.cashback.all ? 'Taken off every expense you add with this card.' : 'When you add an expense with this card, we ask if it had cashback.'} The cashback is taken off the purchase price.</span>
           </>}
@@ -555,7 +555,7 @@ export function SettingsSheet() {
           </div>
         </div>
         <FieldLabel m="14px 4px 6px">Your name</FieldLabel>
-        <input value={st.name} onChange={e => setS({ name: e.target.value })} style={textInput} />
+        <input aria-label="Your name" value={st.name} onChange={e => setS({ name: e.target.value })} style={textInput} />
         <FieldLabel m="18px 4px 0">Appearance</FieldLabel>
         <Segmented items={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} value={st.theme ?? 'system'} onPick={v => setS({ theme: v as 'system' | 'light' | 'dark' })} mt={8} />
         <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>System follows your iPhone's light or dark mode.</span>
@@ -675,7 +675,7 @@ export function NewGoalSheet() {
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 8, marginTop: 14 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <span style={{ margin: '0 4px', fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Months to reach it</span>
-            <input type="number" inputMode="numeric" value={months} onChange={e => setMonths(e.target.value)} style={{ ...textInput, fontWeight: 600 }} />
+            <input type="number" aria-label="Months to reach it" inputMode="numeric" value={months} onChange={e => setMonths(e.target.value)} style={{ ...textInput, fontWeight: 600 }} />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <span style={{ margin: '0 4px', fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Already saved</span>

@@ -105,13 +105,13 @@ const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
 export function makeAccount(d: Data, name: string, bal: number, photo?: string | null, country?: string): Account {
   const cash = name === 'Cash';
   const type = cash ? 'cash' : 'bank';
-  return { id: uid('x'), name: tr(clean(name)), kind: ACCT_KIND[type], type, bal: Math.max(0, Math.round(bal)), hue: hueAt(d.accounts.length), photo: photo ?? bankLogo(name, country) };
+  return { id: uid('x'), name: tr(clean(name)), kind: ACCT_KIND[type], type, bal: Math.max(0, roundAmt(bal)), hue: hueAt(d.accounts.length), photo: photo ?? bankLogo(name, country) };
 }
 
 /** A credit card: what's owed now, the limit, and the cutoff and pay-by days. */
 export function makeCard(d: Data, name: string, owed: number, limit: number, cutDay?: number, payDay?: number): Account {
   const day = (n?: number) => (n && n >= 1 && n <= 31 ? Math.round(n) : undefined);
-  return { id: uid('x'), name: clean(name), kind: ACCT_KIND.card, type: 'card', bal: Math.max(0, Math.round(owed)), limit: Math.max(0, Math.round(limit)), cutDay: day(cutDay), payDay: day(payDay), hue: hueAt(d.accounts.length) };
+  return { id: uid('x'), name: clean(name), kind: ACCT_KIND.card, type: 'card', bal: Math.max(0, roundAmt(owed)), limit: Math.max(0, roundAmt(limit)), cutDay: day(cutDay), payDay: day(payDay), hue: hueAt(d.accounts.length) };
 }
 
 /**

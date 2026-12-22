@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { haptic } from '../ui/haptic';
 import { useApp, setData, closeSheet, setUI, flash } from '../lib/store';
 import { RED, TEXT } from '../lib/constants';
-import { chargeAccount, fmt, moneyScale, num, roundAmt, uid as newId } from '../lib/derive';
+import { chargeAccount, curSymbol, fmt, moneyScale, num, roundAmt, uid as newId } from '../lib/derive';
 import { todayISO } from '../lib/dates';
 import { addPeople, createTrip, deleteItem, getSocial, myUid, saveItem, tripMembers } from '../lib/social';
 import { groupWideItems, personTotals, relinkPerson, sharesOf, splitProblem, withMorePeople, type SplitMode, type TripItem } from '../lib/settle';
 import { BigAmount, FieldLabel, GhostDanger, PrimaryBtn, Segmented, Toggle, textInput, Wait } from '../ui/bits';
 import { MoneyInput } from '../ui/MoneyInput';
 import { SheetFrame } from './Sheet';
-import { useSocial } from '../screens/Social';
+import { useSocial } from '../ui/Friend';
 
 const EMOJI = ['✈️', '🏖️', '🏔️', '🍽️', '🎉', '🏠', '🚗', '⚽', '🎁', '🛒'];
 const chip = (on: boolean) => ({ height: 36, padding: '0 13px', borderRadius: 999, border: 0, background: on ? TEXT : 'var(--surface)', color: on ? 'var(--surface)' : TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' as const, boxShadow: on ? 'none' : 'inset 0 0 0 1px var(--color-neutral-200)' });
@@ -219,7 +219,7 @@ export function TripItemSheet({ trip, id, payment }: { trip: string; id: string 
                   <button onClick={() => setAmong(s => (on ? s.filter(x => x !== m.id) : [...s, m.id]))} aria-pressed={on} aria-label={`Include ${nameOf(m.id)}`} style={{ width: 26, height: 26, borderRadius: 10, border: on ? 0 : '2px solid var(--color-neutral-300)', background: on ? TEXT : 'transparent', color: 'var(--surface)', fontSize: 15, fontWeight: 800, cursor: 'pointer', flex: 'none' }}>{on ? '✓' : ''}</button>
                   <span style={{ flex: 1, fontSize: 15, fontWeight: 600, opacity: on ? 1 : 0.5 }}>{nameOf(m.id)}</span>
                   {on && mode !== 'equal' && <div style={{ display: 'flex', alignItems: 'baseline', gap: 2, background: 'var(--color-neutral-100)', borderRadius: 14, padding: '6px 10px', width: 110 }}>
-                    {mode === 'amounts' && <span style={{ fontSize: 13, color: 'var(--color-neutral-600)' }}>$</span>}
+                    {mode === 'amounts' && <span style={{ fontSize: 13, color: 'var(--color-neutral-600)' }}>{curSymbol()}</span>}
                     {mode === 'amounts'
                       ? <MoneyInput value={vals[m.id] ?? ''} onChange={x => setVals(s => ({ ...s, [m.id]: x }))} ariaLabel={`${nameOf(m.id)} amount`} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 15, fontWeight: 700, color: TEXT, padding: 0, outline: 'none', textAlign: 'right' }} />
                       : <input inputMode="decimal" value={vals[m.id] ?? ''} onChange={e => setVals(s => ({ ...s, [m.id]: e.target.value.replace(',', '.').replace(/[^\d.]/g, '') }))} aria-label={`${nameOf(m.id)} percent`} style={{ width: '100%', minWidth: 0, border: 0, background: 'transparent', fontSize: 15, fontWeight: 700, color: TEXT, padding: 0, outline: 'none', textAlign: 'right' }} />}

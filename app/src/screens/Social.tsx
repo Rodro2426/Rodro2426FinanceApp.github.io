@@ -1,5 +1,5 @@
 import { ScreenBand } from '../ui/ScreenBand';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import { glyph } from '../ui/PocketIcons';
 import { useApp, setUI, openSheet, closeSheet, flash } from '../lib/store';
 import { LINE, RED, TEXT, ink, tint } from '../lib/constants';
@@ -8,31 +8,20 @@ import { shortDate } from '../lib/dates';
 import { auth, checkVerified, resendVerification } from '../lib/cloud';
 import { useSync } from '../sheets/CloudSheet';
 import {
-  acceptFriend, addFriendByEmail, blockUser, deleteTrip, ensureProfile, isBlocked, leaveTrip, reportUser, unblockUser, getSocial, hasUnread, myUid, refreshSocial, removeFriend, saveItem, subscribeSocial, tripMembers,
-  type Trip
+  acceptFriend, addFriendByEmail, blockUser, deleteTrip, ensureProfile, isBlocked, leaveTrip, reportUser, unblockUser, hasUnread, myUid, refreshSocial, removeFriend, saveItem, tripMembers
 } from '../lib/social';
 import { balances, personTotals, settleUp, sharesOf } from '../lib/settle';
-import { Fill, Skeleton, Wait, textInput } from '../ui/bits';
+import { Skeleton, Wait, textInput } from '../ui/bits';
 import { Blocks, type Block } from '../ui/Blocks';
 import * as I from '../ui/icons';
 import { isOpen } from '../lib/debts';
 import { DebtNotes, DebtRequests, DebtRow, MoneyBetween } from './Debts';
 import { SheetFrame } from '../sheets/Sheet';
+import { Avatar, hueOf, myBalance, useSocial } from '../ui/Friend';
 import { isEven, peopleOf, type Person } from '../lib/people';
 import { todayISO } from '../lib/dates';
 
-export const useSocial = () => useSyncExternalStore(subscribeSocial, getSocial);
 const GREEN = 'var(--money-in)';
-const hueOf = (s: string) => [20, 60, 150, 220, 280, 320, 100, 190][[...s].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 8];
-/** A person's round picture: their profile photo if they shared one, otherwise their initial on a color. */
-export function Avatar({ name, size = 34, uid }: { name: string; size?: number; uid?: string }) {
-  const so = useSocial();
-  const { data: d } = useApp();
-  const photo = uid ? (uid === myUid() ? d.settings.profilePhoto : so.photos[uid]) : null;
-  const h = hueOf(name);
-  if (photo) return <span role="img" aria-label={name} style={{ display: 'inline-block', width: size, height: size, borderRadius: 999, flex: 'none', backgroundColor: tint(h), position: 'relative', overflow: 'hidden' }}><Fill src={photo} /></span>;
-  return <span aria-hidden="true" style={{ width: size, height: size, borderRadius: 999, background: tint(h), color: ink(h), display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: size * 0.42, flex: 'none' }}>{name.trim().charAt(0).toUpperCase() || '?'}</span>;
-}
 const page = (children: React.ReactNode, title: string, back: () => void, right?: React.ReactNode) => (
   <div className="page noscroll scroller" style={{ position: 'absolute', inset: 0, zIndex: 25, background: 'var(--page)' }}>
     <div className="scroll-body" style={{ padding: 'var(--top) 18px calc(var(--tb) + 30px)', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -318,12 +307,6 @@ function VerifyBanner() {
       </div>
     </div>
   );
-}
-
-/** Your balance in a trip, in words. */
-export function myBalance(t: Trip, items = getSocial().items[t.id] ?? []) {
-  const b = balances(tripMembers(t), items, moneyScale())[myUid()] ?? 0;
-  return { value: b, text: b > 0.004 ? `You're owed ${fmt(b)}` : b < -0.004 ? `You owe ${fmt(-b)}` : 'You\'re even', color: b > 0.004 ? GREEN : b < -0.004 ? RED : 'var(--color-neutral-700)' };
 }
 
 /* ---------------- One trip ---------------- */
