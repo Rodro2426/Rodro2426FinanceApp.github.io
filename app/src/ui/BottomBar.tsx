@@ -12,6 +12,8 @@ export function BottomBar({ tabs, notice, onOpen, onDrop }: { tabs: TabDef[]; no
   const { ui } = useApp();
   const [down, setDown] = useState(false);
   const mini = down && !ui.guide;
+  const at = tabs.findIndex(t => t[0] === ui.tab), was = useRef(at), to = useRef<'left' | 'right'>('right');
+  if (at !== was.current) { to.current = at > was.current ? 'right' : 'left'; was.current = at; }
   useEffect(() => {
     let last = 0, el: HTMLElement | null = null;
     const shell = () => document.querySelector<HTMLElement>('.shell');
@@ -36,11 +38,12 @@ export function BottomBar({ tabs, notice, onOpen, onDrop }: { tabs: TabDef[]; no
     {notice && <Notice key={notice.id} n={notice} mini={mini} onOpen={onOpen} onDrop={onDrop} />}
     <div className="tabbar" data-mini={mini || undefined}>
       <nav className="lg" data-mini={mini || undefined}>
+        <span className="drop" aria-hidden="true" data-to={to.current} style={{ ['--l' as string]: mini ? 0 : at / tabs.length, ['--r' as string]: mini ? 0 : 1 - (at + 1) / tabs.length }} />
         {tabs.map(([k, label, Icon]) => {
           const on = ui.tab === k, off = mini && !on;
           return (
             <button key={k} data-tour={`tab-${k}`} onClick={() => (mini ? setDown(false) : setUI({ tab: k }))} aria-label={mini && on ? 'Show the tabs' : label} aria-current={on ? 'page' : undefined} aria-hidden={off || undefined} tabIndex={off ? -1 : undefined}
-              style={{ background: on ? 'var(--brand-tint)' : 'transparent', color: on ? 'var(--brand)' : 'var(--color-neutral-700)' }}>
+              style={{ color: on ? 'var(--brand)' : 'var(--color-text)' }}>
               <Icon size={21} sw={2} />
             </button>
           );

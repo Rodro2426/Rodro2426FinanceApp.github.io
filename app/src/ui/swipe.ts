@@ -59,26 +59,32 @@ const slide = (el: HTMLElement | null, x: string, animate: boolean, ms = MS, eas
   el.style.transition = animate ? `transform ${ms}ms ${ease}` : 'none';
   el.style.transform = x;
 };
-/** The tab bar keeping pace with a tab swipe: the current tab's highlight fades out and the next one's fades in, in step with the page. */
-type Bar = { a: HTMLElement; b: HTMLElement; saved: [string, string]; tr: string } | null;
+/** The tab bar keeping pace with a tab swipe: the drop under the current tab stretches over to the next one, in step with the page. */
+type Bar = { a: HTMLElement; b: HTMLElement; drop: HTMLElement; saved: [string, string, string]; tr: string } | null;
 const barBtn = (t: Tab) => document.querySelector<HTMLElement>(`.tabbar nav button[data-tour="tab-${t}"]`);
 function barStart(from: Tab, to: Tab): Bar {
-  const a = barBtn(from), b = barBtn(to);
-  return a && b ? { a, b, saved: [a.style.cssText, b.style.cssText], tr: a.style.transition } : null;
+  const a = barBtn(from), b = barBtn(to), drop = document.querySelector<HTMLElement>('.tabbar nav:not([data-mini]) .drop');
+  return a && b && drop ? { a, b, drop, saved: [a.style.cssText, b.style.cssText, drop.style.cssText], tr: a.style.transition } : null;
 }
 /** p: 0 = the current tab is selected, 1 = the next one is. ms > 0 glides there. */
 function barAt(bar: Bar, p: number, ms = 0) {
   if (!bar) return;
   const pct = Math.round(p * 100), set = (el: HTMLElement, on: number) => {
-    el.style.transition = ms ? `background-color ${ms}ms ${EASE}, color ${ms}ms ${EASE}` : 'none';
-    el.style.background = `color-mix(in srgb, var(--brand-tint) ${on}%, transparent)`;
-    el.style.color = `color-mix(in srgb, var(--brand) ${on}%, var(--color-neutral-600))`;
+    el.style.transition = ms ? `color ${ms}ms ${EASE}` : 'none';
+    el.style.color = `color-mix(in srgb, var(--brand) ${on}%, var(--color-text))`;
   };
   set(bar.a, 100 - pct);
   set(bar.b, pct);
+  // The front edge runs ahead and the back one follows.
+  const w = bar.a.parentElement!.clientWidth, at = (x: number, y: number, q: number) => x + (y - x) * q, fwd = bar.b.offsetLeft > bar.a.offsetLeft;
+  const lead = Math.min(1, p * 1.7), tail = Math.max(0, (p - 0.4) / 0.6), end = (el: HTMLElement) => w - el.offsetLeft - el.offsetWidth;
+  const st = bar.drop.style;
+  st.transition = ms ? `left ${ms}ms ${EASE}, right ${ms}ms ${EASE}` : 'none';
+  st.left = `${at(bar.a.offsetLeft, bar.b.offsetLeft, fwd ? tail : lead)}px`;
+  st.right = `${at(end(bar.a), end(bar.b), fwd ? lead : tail)}px`;
 }
 /** Back to exactly what React drew (after a swipe that sprang back). */
-const barReset = (bar: Bar) => { if (bar) { bar.a.style.cssText = bar.saved[0]; bar.b.style.cssText = bar.saved[1]; } };
+const barReset = (bar: Bar) => { if (bar) { bar.a.style.cssText = bar.saved[0]; bar.b.style.cssText = bar.saved[1]; bar.drop.style.cssText = bar.saved[2]; } };
 
 /* ---- The cobalt band at the top of each tab (Home's, and ui/ScreenBand's): `.tab-band`, its own height in data-h.
    While you swipe, both tabs' bands end at the same spot on screen, moving from the height of the tab you leave to the
@@ -299,7 +305,7 @@ export function useSwipeNav({ tabs, enabled, scroller, peek, setPeek }: {
         // The tab only becomes official once the glide is over: that redraw is heavy, and doing it on release made the
         // start of the glide stutter. The App keeps both screens (keyed by tab), so the one under your finger stays put.
         // React then draws the bar the same way, so only its normal transition is handed back.
-        later(() => { bandsReset(sc, inc); swiped = true; setUI({ tab: g.to! }); setPeek(null); clear(scroller.current); if (g.bar) g.bar.a.style.transition = g.bar.b.style.transition = g.bar.tr; busy = false; }, tabDur);
+        later(() => { bandsReset(sc, inc); swiped = true; setUI({ tab: g.to! }); setPeek(null); clear(scroller.current); if (g.bar) { g.bar.a.style.transition = g.bar.b.style.transition = g.bar.tr; const st = g.bar.drop.style; requestAnimationFrame(() => { st.left = st.right = ''; requestAnimationFrame(() => { st.transition = ''; }); }); } busy = false; }, tabDur);
       } else {
         slide(scroller.current, 'translateX(0) scale(1)', true, dur);
         slide(peek.current, `translateX(${g.side * 100}%)`, true, dur);

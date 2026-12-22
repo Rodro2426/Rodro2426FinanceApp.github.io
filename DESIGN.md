@@ -293,7 +293,7 @@ Everything you tap is a pill (999px): buttons, chips, tabs, segments, the langua
 - **Focus:** the stroke becomes 2px brand ink. **Error:** a red-wash message box with red ink above the button.
 
 ### Navigation
-- **Tab bar (app):** glass (white 70%, dark navy 68%, 18px blur, a bright inner edge); folds to the current tab's circle on scroll down.
+- **Tab bar (app):** clear glass (white 20%, dark navy 34%, 2.5px blur, a lit rim), with a drop under the current tab that stretches to the next one; notices and the number pill are more solid because they carry words. To be replaced by Apple's own glass in the native app (`docs/native-app.md`). It folds to the current tab's circle on scroll down.
 - **Notice (app, phone):** a glass pill over the tab bar, only while there is one; thrown away down or sideways.
 - **Tab bar (website):** a floating white pill (92% opaque, blurred), icons stroked at 2px, labels in Ink 3; the active tab is cobalt on a sliding Brand Tint pill (420ms drawer curve on the site; it follows the finger in the app). On the website the last item is a cobalt "Instalar" pill, and the active tab follows the chapter on screen.
 - **Website nav:** inside the first band: the white p and POCKETS, a theme button and an ES/EN toggle (black 18% track, white selected knob), and a small white "Entrar" button.

@@ -1,5 +1,5 @@
-// Insights' main chart, on the band: each category is a little pocket that fills up to what you usually spend on it by now
-// (the white line), and overflows when it's above. Tapping one (or its row) shows that category and opens its purchases.
+// Insights' main chart, on the band: each category is a little sewn pocket with money in it: the bills rise with how much of
+// your usual you've spent by now, and spill out with a coin when it's above. Tapping one (or its row) shows that category and opens its purchases.
 // Two siblings: the pockets (on the band, see ScreenBand) and, under the band, the card with the list.
 import { useState, type ReactNode } from 'react';
 import { openSheet, setUI } from '../lib/store';
@@ -50,6 +50,32 @@ function why(x: Slice, mode: PieMode, year: string): string[] {
   return out;
 }
 
+const FRONT = 'M5 17Q28 22 51 17V30C51 42 41 49 28 49S5 42 5 30Z';
+const Bill = ({ x = 0, up, turn = 0 }: { x?: number; up: number; turn?: number }) => (
+  <g className="bill" style={{ transform: `translate(${x}px, ${18 - up}px) rotate(${turn}deg)`, transformOrigin: '28px 28px' }}>
+    <rect x="15" y="0" width="26" height="28" rx="2.5" fill="#c9f2d6" stroke="#3f9b6b" strokeWidth=".8" />
+    <rect x="17.5" y="2.5" width="21" height="23" rx="1.2" fill="none" stroke="#3f9b6b" strokeWidth=".8" opacity=".55" />
+    <circle cx="28" cy="9.5" r="3.6" fill="#7fd0a0" />
+  </g>
+);
+/** The pocket. r: spent against usual (1 = the usual); over: it's above. */
+function Pocket({ r, over, fill, ink }: { r: number; over: boolean; fill: string; ink: string }) {
+  const lots = over && r > 1.15;
+  return (
+    <svg viewBox="0 0 56 50">
+      <path d="M5 17Q28 12 51 17Q28 22 5 17Z" fill={ink} />
+      {over && <Bill x={-8} up={12} turn={-13} />}
+      {lots && <Bill x={8} up={13} turn={12} />}
+      <Bill up={over ? 17 : 5 + 8 * Math.min(1, r)} />
+      {lots && <g><circle cx="42" cy="13" r="6.5" fill="#ffcf1a" stroke="#c98f00" strokeWidth=".9" /><circle cx="42" cy="13" r="4.2" fill="none" stroke="#c98f00" strokeWidth=".9" opacity=".7" /></g>}
+      <path d={FRONT} fill={fill} />
+      <path d={FRONT} fill="url(#pk-cloth)" />
+      <path d="M5 17Q28 22 51 17V21.5Q28 26.5 5 21.5Z" fill="#fff" opacity=".28" />
+      <path d="M7.5 23.2Q28 27.6 48.5 23.2M7.8 27V30C7.8 40.2 16.8 46.4 28 46.4S48.2 40.2 48.2 30V27" fill="none" stroke={ink} strokeWidth="1" strokeDasharray="2.6 1.9" strokeLinecap="round" opacity=".5" />
+    </svg>
+  );
+}
+
 /** Pockets that fit side by side on the band; the rest are in the list below. */
 const SHOWN = 5;
 
@@ -81,6 +107,7 @@ export function CatPockets({ d, c, mode, p, nav }: { d: Data; c: Ctx; mode: PieM
     <BandTop nav={nav} label={sel ? label(sel) : title} amount={<RollingMoney value={sel ? sel.sum : p.total} chip={false} />}
       sub={sel ? (selOff == null ? `${pct(sel.sum / p.total)} of the total` : selOff > 0 ? `${fmt(selOff)} more than usual by now` : `${fmt(-selOff)} less than usual by now`) : against || (mode === 'year' ? 'so far this year' : 'so far')}>
       <div className="cat-pockets">
+        <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true"><linearGradient id="pk-cloth" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#fff" stopOpacity=".16" /><stop offset=".5" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#10183a" stopOpacity=".2" /></linearGradient></svg>
         {pockets.map(({ x, f, fill, ink }) => {
           // Nothing to compare with yet: each one fills against the biggest, and says its share.
           const r = p.usual == null ? x.sum / most : x.usual ? x.sum / x.usual : 1.2, over = p.usual != null && r > 1.05, off = Math.round(Math.abs(r - 1) * 100);
@@ -89,8 +116,8 @@ export function CatPockets({ d, c, mode, p, nav }: { d: Data; c: Ctx; mode: PieM
           return (
             <button key={x.name} onClick={() => tap(x)} aria-pressed={sel === x} aria-label={`${x.name}: ${fmt(x.sum)}`} className={(over ? 'over' : '') + (sel && sel !== x ? ' dim' : '')}>
               <span className="pk" aria-hidden="true">
-                <span className="i">{icon}</span>
-                <span className="f" style={{ height: over ? `calc(100% + ${Math.min(7, 3 + (r - 1) * 12)}px)` : `${Math.max(8, Math.min(1, r) * 100)}%`, background: fill, color: ink }}><span className="i">{icon}</span></span>
+                <Pocket r={r} over={over} fill={fill} ink={ink} />
+                <span className="i" style={{ color: ink }}>{icon}</span>
               </span>
               <small>{says}</small>
             </button>

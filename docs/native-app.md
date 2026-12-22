@@ -19,6 +19,7 @@ Add to it whenever the iPhone stops a web app from doing something.
 | **Installing takes several steps** (Safari, Share, Add to Home Screen) with our own guide, and Safari always gets the website first. | `screens/InstallGuide.tsx`, `lib/handoff.ts` | One tap in the App Store. Delete the install guide and most of `handoff.ts`. |
 | **New versions load by checking `version.json`** and reloading, because home-screen apps can keep old builds. | `lib/update.ts`, `vite.config.ts` | App Store updates (and maybe a "new version" notice). |
 | **Data lives in IndexedDB**, which iOS can wipe if the phone runs out of space. That's why backup to file and cloud sync matter. | `lib/store.ts` | The app's own storage, which iOS doesn't wipe, plus iCloud backup. |
+| **Liquid Glass is imitated: TO REPLACE with Apple's** (owner's request, 2026-12-22). The owner wants the clear, see-through version. A web page can blur and tint what's behind it, but on the iPhone it can't bend it like a lens, so ours is only for now. | `.lg` and `.drop` in `styles.css`, `ui/BottomBar.tsx`, `ui/BandPill.tsx` | Delete ours and use the real one, in its clear variant where the text stays readable: Apple's own tab bar, buttons and sheets come with it; the notice and the number pill ask for it (`glassEffect`). In a shell around this code (Capacitor), only the parts made native get it. |
 | **Pull to refresh is hand-made.** | `App.tsx` (`ptr`), `styles.css` `.brand-coin` | The system's pull to refresh, or keep the coin. |
 
 ## Things only possible in a real app (ideas)
