@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useApp, setData, openSheet, flash } from '../lib/store';
 import { LINE, RED, TEXT, ink, mid, tint } from '../lib/constants';
-import { catOf, fmt, initialOf } from '../lib/derive';
+import { catOf, fmt } from '../lib/derive';
 import { shortDate } from '../lib/dates';
 import { joinSplit, splitParts } from '../lib/categories';
 import { catLabel } from '../lib/folders';
@@ -45,7 +45,7 @@ export function SplitBuySheet({ id }: { id: string }) {
             const [f, s] = catOf(e), p = pocketOf(e.p);
             return (
               <button key={e.id} onClick={() => openSheet({ name: 'txn', kind: 'expense', id: e.id })} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', border: 0, borderTop: i ? `1px solid ${LINE}` : 0, background: 'transparent', color: TEXT, textAlign: 'left', cursor: 'pointer', font: 'inherit' }}>
-                <FolderIcon hue={catHue(f)} letter={initialOf(f)} size={32} />
+                <FolderIcon hue={catHue(f)} name={f} size={32} />
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
                   <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s ? <><span>{f}</span><span>{' › '}</span><span>{s}</span></> : catLabel([f, s])}</span>
                   <span style={{ alignSelf: 'flex-start', fontSize: 11.5, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: p ? tint(p.hue) : 'var(--color-neutral-100)', color: p ? ink(p.hue) : 'var(--color-neutral-700)' }}>{p ? p.name : 'No pocket'}</span>

@@ -1,6 +1,7 @@
 // Categories hub: spending by category, and your categories: create, rename (or merge), delete, and move
 // transactions between them.
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { getLang, tr } from '../lib/i18n';
 import { SwipeRow } from '../ui/SwipeRow';
 import { useApp, openSheet, setData, setUI, flash } from '../lib/store';
@@ -10,6 +11,8 @@ import type { Expense } from '../lib/types';
 import { UNCAT } from '../lib/folders';
 import { CategoryPicker, FolderIcon, catHue } from '../ui/CategoryPicker';
 import { HuePicker } from '../ui/HuePicker';
+import { POCKET_ICONS, glyph, lastEmoji } from '../ui/PocketIcons';
+import { useDesk } from '../ui/Desk';
 import { inRange, monthKey, relDay, monthName, prevMonthKey, shortDate } from '../lib/dates';
 import { addCat, deleteSub, expenseCatClash, incomeCatClash, moveExpenses, moveIncomes, renameExpenseCat, renameIncomeCat, renameSub, subClash } from '../lib/categories';
 import { allIncomeCats, incCatOf, incomeCatList, realIncomes } from '../lib/reports';
@@ -236,7 +239,7 @@ function Folders() {
             <button key={r.f} onClick={() => setOpen(r.f)} aria-label={`${r.f}, ${fmt(r.sum)}`} className="hv-n100"
               style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: 14, borderRadius: 22, border: 0, background: 'var(--surface)', color: TEXT, textAlign: 'left', cursor: 'pointer', font: 'inherit', opacity: r.sum > 0 ? 1 : 0.72 }}>
               {unc ? <span aria-hidden="true" style={{ width: 44, height: 35, borderRadius: 10, border: '2px dashed var(--color-neutral-400)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-neutral-600)', fontSize: 16, fontWeight: 800 }}>?</span>
-                : <FolderIcon hue={h} letter={initialOf(r.f)} size={44} />}
+                : <FolderIcon hue={h} name={r.f} size={44} />}
               {r.subs > 0 && <span style={{ position: 'absolute', top: 16, right: 14, fontSize: 11.5, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{`${r.subs} inside`}</span>}
               <span style={{ marginTop: 8, fontSize: 15, fontWeight: 700, maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.f}</span>
               <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.02em' }}>{fmt(r.sum)}</span>
@@ -258,6 +261,42 @@ function Folders() {
           <FolderPage name={openF} exps={exps} total={total} when={when} onBack={() => setOpen(null)} onRenamed={setOpen} />
         </SubLayer>
       )}
+    </>
+  );
+}
+
+/** What a folder shows: the first letter of its name, one of our icons, or any emoji. Three folders to choose from, each drawn as it would look. */
+function FolderIconPicker({ name, hue, value, onChange }: { name: string; hue: number; value?: string; onChange: (icon?: string) => void }) {
+  const desk = useDesk();
+  const saved = !value ? 'letter' : value.startsWith('pk:') ? 'icon' : 'emoji';
+  const [mode, setMode] = useState<'letter' | 'icon' | 'emoji'>(saved);
+  const box = useRef<HTMLInputElement>(null);
+  const pick = (m: typeof mode) => {
+    // Shown right away so the phone's keyboard opens with this same tap.
+    flushSync(() => setMode(m));
+    if (m === 'letter') onChange(undefined);
+    if (m === 'emoji') box.current?.focus();
+  };
+  const opts: [typeof mode, string, string][] = [['letter', 'Letter', ''], ['icon', 'Icon', saved === 'icon' ? value! : 'pk:cart'], ['emoji', 'Emoji', saved === 'emoji' ? value! : '😀']];
+  return (
+    <>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8 }}>
+        {opts.map(([m, label, icon]) => (
+          <button key={m} onClick={() => pick(m)} aria-pressed={mode === m} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '12px 6px 10px', borderRadius: 18, border: 0, boxShadow: mode === m ? `inset 0 0 0 2px ${mid(hue)}` : 'none', background: mode === m ? tint(hue) : 'var(--color-neutral-100)', color: mode === m ? ink(hue) : TEXT, font: 'inherit', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
+            <FolderIcon hue={hue} name={name} icon={icon} size={44} />{label}
+          </button>
+        ))}
+      </div>
+      {mode === 'letter' && <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>The first letter of its name. It's what a folder shows if you don't pick anything.</span>}
+      {mode === 'icon' && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(38px,1fr))', gap: 4 }}>
+        {POCKET_ICONS.map(i => <button key={i.code} aria-label={i.name} aria-pressed={value === i.code} onClick={() => onChange(i.code)} style={{ height: 40, borderRadius: 14, border: 0, background: value === i.code ? tint(hue) : 'transparent', color: value === i.code ? ink(hue) : 'var(--brand)', fontSize: 21, cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{glyph(i.code)}</button>)}
+      </div>}
+      {mode === 'emoji' && <>
+        <input ref={box} aria-label="Type or choose an emoji" placeholder="Type or choose an emoji" autoComplete="off" enterKeyHint="done" value={saved === 'emoji' ? value : ''}
+          onChange={e => { const m = lastEmoji(e.target.value); if (m) { onChange(m); e.target.blur(); } }}
+          style={{ ...textInput, padding: '9px 14px', fontSize: 17, background: 'var(--color-neutral-100)' }} />
+        <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{desk ? 'To open the emojis: Control + Command + Space on a Mac, or Windows + period on Windows.' : "Pick any emoji from your phone's keyboard."}</span>
+      </>}
     </>
   );
 }
@@ -286,6 +325,7 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
     onRenamed(target); flash(into ? `${name} merged into ${into}` : `Renamed to ${target}`);
   };
   const recolor = (hue: number) => setData(x => ({ cats: x.cats.map(y => (y.name === name ? { ...y, hue } : y)) }));
+  const reicon = (icon?: string) => setData(x => ({ cats: x.cats.map(y => (y.name === name ? { ...y, icon } : y)) }));
   const del = () => {
     if (!confirm) { setConfirm(true); return; }
     setData(x => ({ cats: x.cats.filter(y => y.name !== name) }));
@@ -317,6 +357,7 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
               {kicker && <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-neutral-700)' }}>{kicker}</span>}
               <span style={{ fontSize: 15, fontWeight: 800, letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
             </span>
+            {!kicker && k?.icon && <span aria-hidden="true" style={{ fontSize: 24, lineHeight: 1, display: 'flex', flex: 'none' }}>{glyph(k.icon)}</span>}
             <span style={{ flex: 1 }} />
             {edit}
           </div>
@@ -351,6 +392,8 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
         <div style={{ background: 'var(--surface)', borderRadius: 22, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <span style={{ fontSize: 13, fontWeight: 700 }}>Name</span>
           <NameEditor key={name} name={name} clash={to => expenseCatClash(d, name, to)} onSave={rename} />
+          <span style={{ fontSize: 13, fontWeight: 700, marginTop: 4 }}>What the folder shows</span>
+          <FolderIconPicker name={name} hue={h} value={k.icon} onChange={reicon} />
           <span style={{ fontSize: 13, fontWeight: 700, marginTop: 4 }}>Color</span>
           <div style={{ margin: '-4px -12px 0' }}><HuePicker value={h} onChange={recolor} label="Folder color" /></div>
           <button onClick={del} style={{ ...small, alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 6, background: 'var(--color-accent-100)', color: RED }}>

@@ -1,5 +1,6 @@
 // "What was it?": a search box, your recent categories and the folders (open one to see its subcategories).
 // The search finds a folder or subcategory, or creates one (asking which folder it goes in). Once chosen, it shows as one row.
+import { glyph } from './PocketIcons';
 import { useEffect, useMemo, useState } from 'react';
 import { getData, setData, useApp } from '../lib/store';
 import { catOf, initialOf } from '../lib/derive';
@@ -67,7 +68,7 @@ export function CategoryPicker({ value, onChange, compact, needSub }: { value: C
     const h = catHue(cat);
     return (
       <div style={{ background: 'var(--surface)', borderRadius: compact ? 16 : 20, padding: compact ? 8 : 10, display: 'flex', alignItems: 'center', gap: 10 }}>
-        <FolderIcon hue={h} letter={initialOf(cat)} size={compact ? 32 : 36} />
+        <FolderIcon hue={h} name={cat} size={compact ? 32 : 36} />
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           {sub && <span translate="no" style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{`${tr(cat)} ›`}</span>}
           <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{catLabel(value)}</span>
@@ -96,7 +97,7 @@ export function CategoryPicker({ value, onChange, compact, needSub }: { value: C
             return (
               <button key={k.name} onClick={() => (k.subs.length || needSub ? setOpenF(isOpen ? null : k.name) : pick([k.name, '']))} aria-expanded={k.subs.length || needSub ? isOpen : undefined}
                 style={{ height: 34, padding: '0 12px 0 6px', borderRadius: 999, border: 0, background: isOpen ? ink(h) : tint(h), color: isOpen ? 'var(--on-text)' : ink(h), fontSize: 14, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <FolderIcon hue={h} size={22} plain={isOpen} />{k.name}
+                <FolderIcon hue={h} name={k.icon ? k.name : undefined} size={k.icon ? 28 : 22} plain={isOpen} />{k.name}
               </button>
             );
           })}
@@ -116,7 +117,7 @@ export function CategoryPicker({ value, onChange, compact, needSub }: { value: C
           const h = catHue(v[0]), first = v === matches[0];
           return (
             <button key={'m' + v.join('/')} onClick={() => pick(v)} aria-label={tr(catLabel(v))} className="hv-n100" style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '8px', border: 0, borderRadius: 12, background: first ? 'var(--color-accent-50, rgba(47,79,224,0.08))' : 'transparent', color: TEXT, cursor: 'pointer', textAlign: 'left', font: 'inherit', minWidth: 0 }}>
-              <FolderIcon hue={h} letter={initialOf(v[0])} size={24} />
+              <FolderIcon hue={h} name={v[0]} size={24} />
               <span translate="no" style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 6, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden' }}>
                 {v[1] ? <><span style={{ color: 'var(--color-neutral-700)', fontWeight: 500, flex: 'none' }}>{tr(v[0])}</span><span style={{ color: 'var(--color-neutral-500)', fontWeight: 700, flex: 'none' }}>›</span><Hit text={tr(v[1])} q={qs} /></> : <Hit text={tr(v[0])} q={qs} />}
               </span>
@@ -150,15 +151,19 @@ function Hit({ text, q }: { text: string; q: string }) {
   return <span style={st}>{text.slice(0, i)}<span style={{ color: 'var(--brand)', fontWeight: 800 }}>{text.slice(i, i + q.length)}</span>{text.slice(i + q.length)}</span>;
 }
 
-/** A small folder drawn in a category's color, with its first letter (or nothing, `plain`, on a dark chip). */
-export function FolderIcon({ hue, letter, size = 36, plain }: { hue: number; letter?: string; size?: number; plain?: boolean }) {
+/** The icon or emoji picked for a folder, if any. */
+export const catIcon = (name: string) => getData()?.cats?.find(k => k.name === name)?.icon;
+
+/** A small folder drawn in a category's color, with its icon or emoji, or else its first letter (nothing without `name`; `plain`, on a dark chip). `icon` shows another one instead ('' = the letter). */
+export function FolderIcon({ hue, name, icon, size = 36, plain }: { hue: number; name?: string; icon?: string; size?: number; plain?: boolean }) {
+  const own = icon ?? (name ? catIcon(name) : ''), mark = own ? glyph(own) : name ? initialOf(name) : null;
   const w = size, h = Math.round(size * 0.8);
   // A picked custom color stays as it is; the palette colors take the folder shade (deeper in dark mode).
   const custom = isCustomColor(hue), body = custom ? mid(hue) : `oklch(var(--folder-l) var(--folder-c) ${hue})`, letterInk = custom ? '#fff' : `oklch(var(--folder-ink-l) var(--folder-ink-c) ${hue})`;
   return (
     <span aria-hidden="true" style={{ position: 'relative', width: w, height: h, flex: 'none', display: 'inline-block' }}>
       <span style={{ position: 'absolute', left: 0, top: 0, width: w * 0.45, height: h * 0.3, borderRadius: `${h * 0.12}px ${h * 0.12}px 0 0`, background: plain ? 'currentColor' : body, opacity: 0.6 }} />
-      <span style={{ position: 'absolute', left: 0, right: 0, top: h * 0.18, bottom: 0, borderRadius: `${h * 0.1}px ${h * 0.2}px ${h * 0.2}px ${h * 0.2}px`, background: plain ? 'currentColor' : body, display: 'flex', alignItems: 'center', justifyContent: 'center', color: letterInk, fontSize: h * 0.48, fontWeight: 800, lineHeight: 1 }}>{letter}</span>
+      <span style={{ position: 'absolute', left: 0, right: 0, top: h * 0.18, bottom: 0, borderRadius: `${h * 0.1}px ${h * 0.2}px ${h * 0.2}px ${h * 0.2}px`, background: plain ? 'currentColor' : body, display: 'flex', alignItems: 'center', justifyContent: 'center', color: letterInk, fontSize: h * (own ? 0.58 : 0.48), fontWeight: 800, lineHeight: 1 }}>{mark}</span>
     </span>
   );
 }

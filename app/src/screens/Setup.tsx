@@ -8,7 +8,7 @@ import { closeSheet, flash, getData, replaceData, setData, setUI, useApp } from 
 import { emptyData } from '../lib/seed';
 import { pickPhoto } from '../lib/photo';
 import { findLogo, siteHost } from '../lib/logo';
-import { ctxOf, fmt, initialOf, monthPlanOf, num, periodsInMonth, sliderStep } from '../lib/derive';
+import { ctxOf, fmt, monthPlanOf, num, periodsInMonth, sliderStep } from '../lib/derive';
 import { daysInMonth, monthName } from '../lib/dates';
 import { lumpy } from '../lib/setAside';
 import { whenText, yearAmt } from '../lib/schedule';
@@ -634,7 +634,7 @@ function CatsStep({ onDone }: { onDone: () => void }) {
       return (
         <div key={k.name} style={{ marginTop: 8, padding: '10px 12px', borderRadius: 18, background: 'rgba(255,255,255,0.07)' }}>
           <button onClick={() => setOpenF(isOpen ? null : k.name)} aria-expanded={isOpen} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, border: 0, background: 'transparent', color: 'inherit', padding: 0, cursor: 'pointer', textAlign: 'left', font: 'inherit' }}>
-            <FolderIcon hue={catHue(k.name)} letter={initialOf(k.name)} size={32} />
+            <FolderIcon hue={catHue(k.name)} name={k.name} size={32} />
             <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 800 }}>{k.name}</span>
             <span style={{ fontSize: 12.5, fontWeight: 600, color: SOFT }}>{k.subs.length ? `${k.subs.length} inside` : ''}</span>
           </button>

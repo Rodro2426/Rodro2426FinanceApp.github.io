@@ -2125,6 +2125,11 @@ It's money of a goal, so undoing it changes the goal too. If your pockets got sm
 This can't be undone anymore: some of that money was already moved or used.|Esto ya no se puede deshacer: parte de esa plata ya se movió o se usó.
 Where it is|Dónde está
 What you can spend|Lo que puedes gastar
+What the folder shows|Qué muestra la carpeta
+Letter|Letra
+The first letter of its name. It's what a folder shows if you don't pick anything.|La primera letra del nombre. Es lo que muestra la carpeta si no eliges nada.
+Pick any emoji from your phone's keyboard.|Elige cualquier emoji del teclado de tu teléfono.
+To open the emojis: Control + Command + Space on a Mac, or Windows + period on Windows.|Para abrir los emojis: Control + Comando + Espacio en Mac, o Windows + punto en Windows.
 Not in a box yet|Todavía no está en una cajita
 Tap to choose where it is|Toca para elegir dónde está
 Take it out|Sacarla

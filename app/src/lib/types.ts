@@ -69,7 +69,7 @@ export interface Goal { id: string; name: string; saved: number; target: number;
  * and `sub` = one of its subcategories, or '' for the folder itself. Folders don't belong to pockets. `pocket` is left
  * from when they did (2026-12-18 to 2026-12-19) and is no longer read.
  */
-export interface Category { name: string; subs: string[]; pocket?: string; /** The folder's color, when you picked one (else catHue's own). */ hue?: number }
+export interface Category { name: string; subs: string[]; pocket?: string; /** The folder's color, when you picked one (else catHue's own). */ hue?: number; /** What the folder wears: one of our icons (`pk:<id>`) or an emoji. Missing = the first letter of its name. */ icon?: string }
 
 /** Something you own (or owe) that isn't a bank account, valued by hand: an apartment, a car, a mortgage. */
 export interface AssetItem { id: string; name: string; value: number; debt?: boolean; note?: string; updated: string }
