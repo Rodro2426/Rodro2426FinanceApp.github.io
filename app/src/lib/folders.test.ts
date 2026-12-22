@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Data, Expense } from './types';
 import { sampleData } from './seed';
 import { UNCAT, nestCats, searchCats } from './folders';
-import { addCat, deleteSub, joinSplit, renameExpenseCat, renameSub } from './categories';
+import { addCat, catItems, joinSplit, removeCat, togglePin, renameExpenseCat, renameSub } from './categories';
 import { catOf } from './derive';
 
 const exp = (id: string, cat: string, p = 'p1', amt = 100, x: Partial<Expense> = {}): Expense => ({ id, ts: 1, p, a: 'a1', amt, note: id, date: '2026-12-10', tags: [], cat, sub: '', ...x });
@@ -74,15 +74,31 @@ describe('organizing folders', () => {
     expect(catOf(r.expenses[1])).toEqual(['Groceries', 'Coffee']);
   });
 
-  it('renames and removes subcategories; their expenses stay in the folder', () => {
+  it('renames subcategories with their expenses', () => {
     const d = base();
     const r = { ...d, ...renameSub(d, 'Groceries', 'Bakery', 'Bread')! };
     expect(r.cats[0].subs).toEqual(['Supermarket', 'Bread']);
     expect(catOf(r.expenses[0])).toEqual(['Groceries', 'Bread']);
     expect(r.cats[1].subs).toEqual(['Bakery', 'Coffee']);
-    const g = { ...r, ...deleteSub(r, 'Groceries', 'Bread') };
-    expect(g.cats[0].subs).toEqual(['Supermarket']);
-    expect(catOf(g.expenses[0])).toEqual(['Groceries', '']);
+  });
+
+  it('deleting a category or a folder moves everything it has, and nothing goes while no place is picked', () => {
+    const b = { id: 'b', name: 'Bread plan', amt: 10, dueDay: 1, kind: 'Subscription' as const, auto: true, acct: 'a1', hue: 1, paidMonths: [], cat: 'Groceries', sub: 'Bakery' };
+    const d0 = base(), pinned = { panes: { p: 'p1', a: 'a1', cat: 'Groceries', sub: 'Bakery', tags: [] } };
+    const d: Data = { ...d0, ...togglePin(d0, 'Groceries', 'Bakery'), bills: [b], settings: { ...d0.settings, autofill: { pinned } }, expenses: [...d0.expenses, exp('adj', 'Groceries', 'p1', 5, { sub: 'Balance adjustment' })] };
+    expect(d.cats[0].pins).toEqual(['Bakery']);
+    expect(catItems(d, 'Groceries', 'Bakery').expenses.map(e => e.id)).toEqual(['e1']);
+    expect(removeCat(d, 'Groceries', 'Bakery', ['', ''])).toEqual({});
+    const r = { ...d, ...removeCat(d, 'Groceries', 'Bakery', ['Food', 'Coffee']) };
+    expect([r.cats[0].subs, r.cats[0].pins, r.cats[1].subs]).toEqual([['Supermarket'], [], ['Bakery', 'Coffee']]);
+    expect([catOf(r.expenses[0]), r.bills[0].sub, r.settings.autofill!.pinned!.panes.cat]).toEqual([['Food', 'Coffee'], 'Coffee', 'Food']);
+    // The whole folder: the balance adjustment keeps its marker, so it doesn't turn into spending.
+    const f = { ...d, ...removeCat(d, 'Groceries', undefined, ['Food', 'Bakery']) };
+    expect(f.cats.map(k => k.name)).toEqual(['Food', 'Other']);
+    expect(f.expenses.map(e => e.sub)).toEqual(['Bakery', 'Coffee', 'Balance adjustment']);
+    // Empty: goes without asking for a place. Renaming keeps the pin.
+    expect(removeCat(d, 'Groceries', 'Supermarket', ['', '']).cats![0].subs).toEqual(['Bakery']);
+    expect(renameSub(d, 'Groceries', 'Bakery', 'Bread')!.cats![0].pins).toEqual(['Bread']);
   });
 
   it('adds a new folder before Other, and a subcategory once', () => {

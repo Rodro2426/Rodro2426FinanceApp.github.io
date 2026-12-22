@@ -2125,6 +2125,21 @@ It's money of a goal, so undoing it changes the goal too. If your pockets got sm
 This can't be undone anymore: some of that money was already moved or used.|Esto ya no se puede deshacer: parte de esa plata ya se movió o se usó.
 Where it is|Dónde está
 What you can spend|Lo que puedes gastar
+High to low|Mayor a menor
+Low to high|Menor a mayor
+A to Z|Alfabético
+Sort categories|Ordenar categorías
+Edit category|Editar categoría
+Pin to the top|Fijar arriba
+Unpin|Quitar de arriba
+Choose where to move what it has. Amounts, dates and pockets don't change.|Elige a dónde mover lo que tiene. Los valores, las fechas y los bolsillos no cambian.
+Leave it without a category for now|Dejarlo sin categoría por ahora
+Without a category, to sort later ✓|Sin categoría, para organizar después ✓
+That's the one you're deleting. Choose another.|Esa es la que estás eliminando. Elige otra.
+There's nothing in it, so no expense changes.|No tiene nada adentro, así que ningún gasto cambia.
+The categories inside the folder are deleted too.|Las categorías de adentro de la carpeta también se eliminan.
+Move and delete|Mover y eliminar
+Yes, delete|Sí, eliminar
 What the folder shows|Qué muestra la carpeta
 Letter|Letra
 The first letter of its name. It's what a folder shows if you don't pick anything.|La primera letra del nombre. Es lo que muestra la carpeta si no eliges nada.
@@ -3621,6 +3636,9 @@ Move {0} transactions to|Mover {0} movimientos a
 Renamed to {0}|Nuevo nombre: {0}
 {0} merged into {1}|{0} se combinó con {1}
 Moved 1 expense to {0}|1 gasto movido a {0}
+{0} deleted. What it had is now in {1}.|{0} se eliminó. Lo que tenía quedó en {1}.
+Delete {0}?|¿Eliminar {0}?
+{0} scheduled item{1}|{0} programado{1}
 Moved {0} expenses to {1}|{0} gastos movidos a {1}
 Moved 1 income to {0}|1 ingreso movido a {0}
 Moved {0} incomes to {1}|{0} ingresos movidos a {1}

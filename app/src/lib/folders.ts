@@ -20,7 +20,7 @@ export const NO_POCKET = 'No pocket';
 export const catLabel = ([c, s]: [string, string]) => s || c;
 
 // Balance adjustments keep their marker in `sub` (adjust.ts ADJUST_NOTE; not imported: adjust → derive → here).
-const ADJUST = 'Balance adjustment';
+export const ADJUST = 'Balance adjustment';
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const spends = (b: Bill) => b.kind !== 'Income' && b.kind !== 'CardPayment';
 

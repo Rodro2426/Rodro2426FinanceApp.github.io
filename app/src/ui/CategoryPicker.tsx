@@ -29,8 +29,9 @@ export function recentCats(expenses: { ts: number; cat: string; sub: string; p: 
 }
 
 /** `needSub`: a folder alone can't be picked (adding an expense): only what's inside one, or a new name inside one. */
-export function CategoryPicker({ value, onChange, compact, needSub }: { value: CatPick; onChange: (v: CatPick) => void; compact?: boolean; needSub?: boolean }) {
-  const { data: d } = useApp();
+export function CategoryPicker({ value, onChange, compact, needSub, without }: { value: CatPick; onChange: (v: CatPick) => void; compact?: boolean; needSub?: boolean; /** A folder, or one of its subcategories, that isn't offered (the one being deleted). */ without?: [string, string?] }) {
+  const { data: all } = useApp();
+  const d = without ? { ...all, cats: without[1] === undefined ? all.cats.filter(k => k.name !== without[0]) : all.cats.map(k => (k.name === without[0] ? { ...k, subs: k.subs.filter(s => s !== without[1]) } : k)) } : all;
   const [cat, sub] = value;
   const half = !!needSub && !!cat && !sub;
   const [editing, setEditing] = useState(!cat || half);

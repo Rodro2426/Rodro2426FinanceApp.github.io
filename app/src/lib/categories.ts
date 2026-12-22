@@ -5,6 +5,7 @@
 // - the category list (`cats`), and for incomes: `incomes[].cat` and the income list (`incCats`).
 import type { Bill, Category, Data } from './types';
 import { catOf } from './derive';
+import { ADJUST, UNCAT } from './folders';
 import { incCatOf, incomeCatList } from './reports';
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -40,20 +41,39 @@ export function renameSub(d: Data, folder: string, from: string, toRaw: string):
   const to0 = toRaw.trim();
   if (!to0 || to0 === from || !d.cats.some(k => k.name === folder && k.subs.includes(from))) return null;
   const to = subClash(d, folder, from, to0) ?? to0;
-  const cats = d.cats.map(k => (k.name === folder ? { ...k, subs: k.subs.includes(to) ? k.subs.filter(s => s !== from) : k.subs.map(s => (s === from ? to : s)) } : k));
+  const cats = d.cats.map(k => (k.name === folder ? { ...k, subs: k.subs.includes(to) ? k.subs.filter(s => s !== from) : k.subs.map(s => (s === from ? to : s)), ...(k.pins?.includes(from) ? { pins: [...new Set(k.pins.map(s => (s === from ? to : s)))] } : {}) } : k));
   const expenses = d.expenses.map(e => (e.cat === folder && e.sub === from ? { ...e, sub: to } : e));
   const bills = d.bills.map(b => (isSpend(b) && billCat(b) === folder && b.sub === from ? { ...b, sub: to } : b));
   return { cats, expenses, bills };
 }
 
-/** Takes a subcategory out of a folder; its expenses stay in the folder itself. */
-export function deleteSub(d: Data, folder: string, sub: string): Partial<Data> {
+/** What's filed in a folder (or, with `sub`, in that subcategory). Balance adjustments aren't spending: they stay as they are. */
+export function catItems(d: Data, folder: string, sub?: string) {
+  const here = (c: string, s: string) => c === folder && (sub === undefined || s === sub);
   return {
-    cats: d.cats.map(k => (k.name === folder ? { ...k, subs: k.subs.filter(s => s !== sub) } : k)),
-    expenses: d.expenses.map(e => (e.cat === folder && e.sub === sub ? { ...e, sub: '' } : e)),
-    bills: d.bills.map(b => (isSpend(b) && billCat(b) === folder && b.sub === sub ? { ...b, sub: '' } : b))
+    expenses: d.expenses.filter(e => { const [c, s] = catOf(e); return s !== ADJUST && here(c, s); }),
+    bills: d.bills.filter(b => isSpend(b) && here(billCat(b), b.sub ?? ''))
   };
 }
+
+/** Deletes a folder (or, with `sub`, a subcategory). Its expenses, scheduled items and saved fills go to `to`. */
+export function removeCat(d: Data, folder: string, sub: string | undefined, [cat, s]: [string, string]): Partial<Data> {
+  const it = catItems(d, folder, sub), exp = new Set(it.expenses), bill = new Set(it.bills), pinned = d.settings.autofill?.pinned;
+  const cats = sub === undefined ? d.cats.filter(k => k.name !== folder)
+    : d.cats.map(k => (k.name === folder ? { ...k, subs: k.subs.filter(x => x !== sub), pins: k.pins?.filter(x => x !== sub) } : k));
+  if ((exp.size || bill.size) && !cat) return {};
+  return {
+    cats,
+    expenses: d.expenses.map(e => (exp.has(e) ? { ...e, cat, sub: s } : e)),
+    bills: d.bills.map(b => (bill.has(b) ? { ...b, cat, sub: s } : b)),
+    ...(pinned ? { settings: { ...d.settings, autofill: { ...d.settings.autofill, pinned: Object.fromEntries(Object.entries(pinned).map(([k, v]) => [k, v.cat === folder && (sub === undefined || v.sub === sub) ? { ...v, cat: cat || UNCAT, sub: s } : v])) } } } : {})
+  };
+}
+
+/** Keeps a subcategory at the top of its folder, or lets it go back to its place. */
+export const togglePin = (d: Pick<Data, 'cats'>, folder: string, sub: string): Pick<Data, 'cats'> => ({
+  cats: d.cats.map(k => (k.name !== folder ? k : { ...k, pins: k.pins?.includes(sub) ? k.pins.filter(x => x !== sub) : [...(k.pins ?? []), sub] }))
+});
 
 /** Adds a subcategory to a folder (or a folder, with `sub` empty). */
 export function addCat(d: Pick<Data, 'cats'>, folder: string, sub = ''): Pick<Data, 'cats'> {

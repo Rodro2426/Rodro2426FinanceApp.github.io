@@ -14,7 +14,7 @@ import { HuePicker } from '../ui/HuePicker';
 import { POCKET_ICONS, glyph, lastEmoji } from '../ui/PocketIcons';
 import { useDesk } from '../ui/Desk';
 import { inRange, monthKey, relDay, monthName, prevMonthKey, shortDate } from '../lib/dates';
-import { addCat, deleteSub, expenseCatClash, incomeCatClash, moveExpenses, moveIncomes, renameExpenseCat, renameIncomeCat, renameSub, subClash } from '../lib/categories';
+import { addCat, togglePin, expenseCatClash, incomeCatClash, moveExpenses, moveIncomes, renameExpenseCat, renameIncomeCat, renameSub, subClash } from '../lib/categories';
 import { allIncomeCats, incCatOf, incomeCatList, realIncomes } from '../lib/reports';
 import { Bar, ExpRow, Segmented, expView, textInput } from '../ui/bits';
 import * as I from '../ui/icons';
@@ -265,6 +265,9 @@ function Folders() {
   );
 }
 
+/** The ways to sort what's inside a folder. */
+const SORTS: ['high' | 'low' | 'az', string][] = [['high', 'High to low'], ['low', 'Low to high'], ['az', 'A to Z']];
+
 /** What a folder shows: the first letter of its name, one of our icons, or any emoji. Three folders to choose from, each drawn as it would look. */
 function FolderIconPicker({ name, hue, value, onChange }: { name: string; hue: number; value?: string; onChange: (icon?: string) => void }) {
   const desk = useDesk();
@@ -305,11 +308,11 @@ function FolderIconPicker({ name, hue, value, onChange }: { name: string; hue: n
 function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: string; exps: Expense[]; total: number; when: string; onBack: () => void; onRenamed: (to: string) => void }) {
   const { data: d } = useApp();
   const [sub, setSubState] = useState<string | null>(null);
-  const setSub = (s: string | null) => { setSubState(s); window.scrollTo?.({ top: 0 }); };
-  const [editSubs, setEditSubs] = useState(false);
+  const setSub = (s: string | null) => { setSubState(s); setSubEdit(false); window.scrollTo?.({ top: 0 }); };
+  const [sorting, setSorting] = useState(false);
+  const [subEdit, setSubEdit] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [newSub, setNewSub] = useState('');
-  const [confirm, setConfirm] = useState(false);
+  const [newSub, setNewSub] = useState<string | null>(null);
   const k = d.cats.find(x => x.name === name), unc = name === UNCAT, h = catHue(name);
   const mine = exps.filter(e => catOf(e)[0] === name);
   const sum = mine.reduce((a, e) => a + e.amt, 0);
@@ -317,7 +320,9 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
   (k?.subs ?? []).forEach(s => bySub.set(s, { sum: 0, n: 0 }));
   mine.forEach(e => { const s = catOf(e)[1], x = bySub.get(s) ?? { sum: 0, n: 0 }; x.sum += e.amt; x.n++; if (!x.last || byDateDesc(e, x.last) < 0) x.last = e; bySub.set(s, x); });
   const today = ctxOf(d).today;
-  const subRows = [...bySub].filter(([s]) => s).sort((a, b) => b[1].sum - a[1].sum);
+  const order = d.settings.catSort ?? 'high', pinned = (s: string) => !!k?.pins?.includes(s);
+  const subRows = [...bySub].filter(([s]) => s).sort((a, b) => Number(pinned(b[0])) - Number(pinned(a[0]))
+    || (order === 'az' ? 0 : order === 'low' ? a[1].sum - b[1].sum : b[1].sum - a[1].sum) || tr(a[0]).localeCompare(tr(b[0]), getLang()));
   const rename = (to: string) => {
     const into = expenseCatClash(d, name, to), target = into ?? to.trim();
     // A folder keeps its color when renamed (the color comes from the name otherwise).
@@ -326,12 +331,9 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
   };
   const recolor = (hue: number) => setData(x => ({ cats: x.cats.map(y => (y.name === name ? { ...y, hue } : y)) }));
   const reicon = (icon?: string) => setData(x => ({ cats: x.cats.map(y => (y.name === name ? { ...y, icon } : y)) }));
-  const del = () => {
-    if (!confirm) { setConfirm(true); return; }
-    setData(x => ({ cats: x.cats.filter(y => y.name !== name) }));
-    onBack(); flash(`${name} deleted`);
-  };
-  const addSub = () => { const n = newSub.trim(); if (n) setData(x => addCat(x, name, n)); setNewSub(''); };
+  const del = (x?: string) => openSheet({ name: 'deleteCat', folder: name, sub: x });
+  const pin = (x: string) => setData(y => togglePin(y, name, x));
+  const addSub = () => { const n = (newSub ?? '').trim(); if (n) setData(x => addCat(x, name, n)); setNewSub(null); };
   // The total drawn as a folder: a tab and back in the folder's color, papers peeking out (what's inside, or the latest
   // expenses), and the front with a label holding its name and the total, big.
   const hero = (title: string, kicker: string | null, amt: number, line: string, papers: string[], edit?: ReactNode, pct?: number) => {
@@ -375,19 +377,32 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
     </div>
   );
 
+  const editBtn = (label: string, on: boolean, tap: () => void) => <button onClick={tap} aria-pressed={on} aria-label={label} style={{ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: on ? TEXT : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT, boxShadow: '0 1px 2px rgba(0,0,0,0.12)', fontSize: 13, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>{on ? 'Done' : <><I.Pencil size={13} />Edit</>}</button>;
+
   let subView: ReactNode = null;
-  if (sub !== null) {
+  // Once deleted (or merged) there's nothing to show, so it goes back to the folder.
+  if (sub !== null && (!sub || bySub.has(sub))) {
     const list = mine.filter(e => catOf(e)[1] === sub), sSum = list.reduce((a, e) => a + e.amt, 0);
     subView = <>
-      {hero(sub || `Just ${name}`, sub ? `In ${name}` : null, sSum, `${sum ? Math.round(sSum / sum * 100) : 0}% of ${name} · ${plural(list.length, 'expense')}`, [...new Set([...list].sort(byDateDesc).map(e => e.note).filter(Boolean))].slice(0, 3), undefined, sum ? sSum / sum * 100 : 0)}
+      {hero(sub || `Just ${name}`, sub ? `In ${name}` : null, sSum, `${sum ? Math.round(sSum / sum * 100) : 0}% of ${name} · ${plural(list.length, 'expense')}`, [...new Set([...list].sort(byDateDesc).map(e => e.note).filter(Boolean))].slice(0, 3), k && sub ? editBtn('Edit category', subEdit, () => setSubEdit(!subEdit)) : undefined, sum ? sSum / sum * 100 : 0)}
+      {subEdit && k && sub && (
+        <div style={{ background: 'var(--surface)', borderRadius: 22, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <span style={{ fontSize: 13, fontWeight: 700 }}>Name</span>
+          <NameEditor key={sub} name={sub} clash={to => subClash(d, name, sub, to)} onSave={to => { const t = subClash(d, name, sub, to) ?? to.trim(); setData(y => renameSub(y, name, sub, to) ?? {}); setSub(t); flash(`Renamed to ${t}`); }} />
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button onClick={() => pin(sub)} aria-pressed={pinned(sub)} style={{ ...small, display: 'flex', alignItems: 'center', gap: 6, background: 'var(--color-neutral-100)', color: TEXT }}><I.Pin size={14} />{pinned(sub) ? 'Unpin' : 'Pin to the top'}</button>
+            <button onClick={() => del(sub)} style={{ ...small, display: 'flex', alignItems: 'center', gap: 6, background: 'var(--color-accent-100)', color: RED }}><I.Trash size={14} />Delete category</button>
+          </div>
+        </div>
+      )}
       <ExpenseList list={list} folder={name} hue={h} unc={unc} when={when} head={head} />
     </>;
   }
   return (
     <>
-      {sub !== null && <SubLayer title={sub || tr(name)} back={() => setSub(null)} backLabel={tr(name)}>{subView}</SubLayer>}
+      {sub !== null && subView && <SubLayer title={sub || tr(name)} back={() => setSub(null)} backLabel={tr(name)}>{subView}</SubLayer>}
       {hero(name, null, sum, `${total ? Math.round(sum / total * 100) : 0}% of what you spent · ${plural(mine.length, 'expense')}`, subRows.filter(([x]) => x).map(([x]) => x),
-        k && <button onClick={() => { setEditing(!editing); setConfirm(false); }} aria-pressed={editing} aria-label="Edit folder" style={{ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: editing ? TEXT : 'var(--surface)', color: editing ? 'var(--on-text)' : TEXT, boxShadow: '0 1px 2px rgba(0,0,0,0.12)', fontSize: 13, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>{editing ? 'Done' : <><I.Pencil size={13} />Edit</>}</button>, total ? sum / total * 100 : 0)}
+        k && editBtn('Edit folder', editing, () => setEditing(!editing)), total ? sum / total * 100 : 0)}
       {editing && k && (
         <div style={{ background: 'var(--surface)', borderRadius: 22, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <span style={{ fontSize: 13, fontWeight: 700 }}>Name</span>
@@ -396,47 +411,26 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
           <FolderIconPicker name={name} hue={h} value={k.icon} onChange={reicon} />
           <span style={{ fontSize: 13, fontWeight: 700, marginTop: 4 }}>Color</span>
           <div style={{ margin: '-4px -12px 0' }}><HuePicker value={h} onChange={recolor} label="Folder color" /></div>
-          <button onClick={del} style={{ ...small, alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 6, background: 'var(--color-accent-100)', color: RED }}>
-            <I.Trash size={14} />{confirm ? 'Tap again to delete' : 'Delete folder'}
+          <button onClick={() => del()} style={{ ...small, alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 6, background: 'var(--color-accent-100)', color: RED }}>
+            <I.Trash size={14} />Delete folder
           </button>
-          {confirm && <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Its expenses keep their category name and still count; they just won't be offered when you add new ones.</span>}
         </div>
       )}
       {unc && mine.length > 0 && <button onClick={() => openSheet({ name: 'sort' })} style={{ ...small, height: 44, alignSelf: 'flex-start', background: 'var(--action)', color: 'var(--action-ink)' }}>Sort them now</button>}
 
       {!unc && <>
-        {head('Inside', <button onClick={() => setEditSubs(!editSubs)} style={{ border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 0 }}>{editSubs ? 'Done' : 'Edit'}</button>)}
-        {!editSubs && <div className="folder-hero sub-cards" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {subRows.map(([s, x]) => <SubCard key={s} name={s} sum={x.sum} n={x.n} pct={sum ? Math.round(x.sum / sum * 100) : 0} last={x.last && `last: ${x.last.note || catName(x.last)}, ${relDay(x.last.date, today).replace(/^Today$/, 'today')}`} hue={h} onOpen={() => setSub(s)} />)}
-          {subRows.length === 0 && <span style={{ display: 'block', padding: '12px 4px', fontSize: 13, color: 'var(--color-neutral-700)' }}>Nothing inside yet. Tap Edit to add subcategories.</span>}
-        </div>}
-        {editSubs && <div style={{ background: 'var(--surface)', borderRadius: 22, padding: '2px 16px' }}>
-          {subRows.map(([s, x], i) => (
-            <div key={s || '_'} style={{ borderTop: i ? `1px solid ${LINE}` : 0 }}>
-              {editSubs && s ? (
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, padding: '10px 0' }}>
-                  <div style={{ flex: 1, minWidth: 0 }}><NameEditor key={s} name={s} clash={to => subClash(d, name, s, to)} onSave={to => { setData(y => renameSub(y, name, s, to) ?? {}); flash(`Renamed to ${to.trim()}`); }} /></div>
-                  <button onClick={() => { setData(y => deleteSub(y, name, s)); flash(`${s} removed. Its expenses stay in ${name}.`); }} aria-label={`Remove ${s}`} style={{ width: 34, height: 34, borderRadius: 999, border: 0, background: 'var(--color-accent-100)', color: RED, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.Trash size={14} /></button>
-                </div>
-              ) : (
-                <button onClick={() => setSub(s)} aria-label={`${s || `Just ${name}`}, ${fmt(x.sum)}`} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 0', border: 0, background: 'transparent', color: TEXT, textAlign: 'left', cursor: 'pointer', font: 'inherit' }}>
-                  <span style={{ width: 10, height: 10, borderRadius: 999, background: mid(h), flex: 'none' }} />
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s || `Just ${name}`}</span>
-                  <span style={{ width: 56 }}><Bar h={5} pct={pctOf(x.sum, sum || 1)} track="var(--color-neutral-100)" fill={mid(h)} /></span>
-                  <span style={{ minWidth: 88, textAlign: 'right', display: 'flex', flexDirection: 'column' }}>
-                    <span style={{ fontSize: 15, fontWeight: 700, color: x.sum ? TEXT : 'var(--color-neutral-500)' }}>{fmt(x.sum)}</span>
-                    <span style={{ fontSize: 11.5, color: 'var(--color-neutral-700)' }}>{plural(x.n, 'expense')}</span>
-                  </span>
-                  <I.Chevron size={15} color="var(--color-neutral-500)" />
-                </button>
-              )}
-            </div>
-          ))}
-          {<div style={{ display: 'flex', gap: 6, padding: '10px 0', borderTop: subRows.length ? `1px solid ${LINE}` : 0 }}>
-            <input value={newSub} onChange={e => setNewSub(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addSub(); }} placeholder={`Add inside ${name}`} aria-label={`Add inside ${name}`} style={{ ...textInput, flex: 1, padding: '9px 14px', fontSize: 15, fontWeight: 600, background: 'var(--color-neutral-100)' }} />
-            <button onClick={addSub} disabled={!newSub.trim()} style={{ ...small, height: 40, background: TEXT, color: 'var(--on-text)', opacity: newSub.trim() ? 1 : 0.4 }}>Add</button>
-          </div>}
-        </div>}
+        {head('Inside', <button onClick={() => setSorting(!sorting)} aria-expanded={sorting} aria-label="Sort categories" style={{ height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span aria-hidden="true" style={{ display: 'flex', transform: 'rotate(90deg)' }}><I.Swap size={14} /></span>{SORTS.find(x => x[0] === order)![1]}</button>)}
+        {sorting && <Segmented items={SORTS} value={order} onPick={v => { setData(x => ({ settings: { ...x.settings, catSort: v } })); setSorting(false); }} mt={0} />}
+        <div className="folder-hero sub-cards" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {subRows.map(([s, x]) => <SwipeRow key={s} pins={{ pinned: pinned(s), pin: () => pin(s), del: () => del(s) }}><SubCard pinned={pinned(s)} name={s} sum={x.sum} n={x.n} pct={sum ? Math.round(x.sum / sum * 100) : 0} last={x.last && `last: ${x.last.note || catName(x.last)}, ${relDay(x.last.date, today).replace(/^Today$/, 'today')}`} hue={h} onOpen={() => setSub(s)} /></SwipeRow>)}
+          {newSub === null
+            ? <button onClick={() => setNewSub('')} style={{ height: 52, borderRadius: 18, border: '2px dashed var(--color-neutral-300)', background: 'transparent', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><I.Plus size={16} sw={2.5} />New category</button>
+            : <div style={{ display: 'flex', gap: 6, padding: 10, borderRadius: 18, background: 'var(--surface)' }}>
+              <input autoFocus value={newSub} onChange={e => setNewSub(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addSub(); if (e.key === 'Escape') setNewSub(null); }} placeholder={`Add inside ${name}`} aria-label={`Add inside ${name}`} style={{ ...textInput, flex: 1, minWidth: 0, padding: '9px 14px', fontSize: 15, fontWeight: 600, background: 'var(--color-neutral-100)' }} />
+              <button onClick={addSub} style={{ ...small, height: 40, background: TEXT, color: 'var(--on-text)' }}>{newSub.trim() ? 'Add' : 'Cancel'}</button>
+            </div>}
+        </div>
       </>}
 
       <ExpenseList list={mine} folder={name} hue={h} unc={unc} when={when} head={head} />
@@ -513,10 +507,10 @@ function ExpenseList({ list: raw, folder, hue: h, unc, when, head }: { list: Exp
 /** One subcategory inside a folder (or one tag), drawn as a file divider: a tab in its color with its share, cut from the
  *  card like a coupon (a round notch top and bottom), and a card with a folded corner holding the name, total, how
  *  many expenses and the latest one, and a bar. Colors: .sub-cards in styles.css. */
-export function SubCard({ name, sum, n, pct, last, hue: h, onOpen }: { name: string; sum: number; n: number; pct: number; last?: string; hue: number; onOpen: () => void }) {
+export function SubCard({ pinned, name, sum, n, pct, last, hue: h, onOpen }: { name: string; sum: number; n: number; pct: number; last?: string; hue: number; onOpen: () => void; pinned?: boolean }) {
   const off = !n;
   return (
-    <button onClick={onOpen} aria-label={`${name}, ${fmt(sum)}`} style={{ display: 'block', padding: 0, border: 0, background: 'transparent', color: 'var(--sc-text)', textAlign: 'left', cursor: 'pointer', font: 'inherit', filter: 'drop-shadow(0 5px 10px rgba(0,0,0,0.08))' }}>
+    <button onClick={onOpen} aria-label={`${name}, ${fmt(sum)}`} style={{ display: 'block', width: '100%', padding: 0, border: 0, background: 'transparent', color: 'var(--sc-text)', textAlign: 'left', cursor: 'pointer', font: 'inherit', filter: 'drop-shadow(0 5px 10px rgba(0,0,0,0.08))' }}>
      <span className="sc-cut" style={{ display: 'flex', alignItems: 'stretch' }}>
       <span className={off ? 'sc-tab off' : 'sc-tab'} style={{ '--tab-l': ink(h), '--tab-d': mid(h), width: 40, flex: 'none', borderRadius: '14px 0 0 14px', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' } as CSSProperties}>
         <span style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', fontSize: 14, fontWeight: 800 }}>{pct}%</span>
@@ -524,6 +518,7 @@ export function SubCard({ name, sum, n, pct, last, hue: h, onOpen }: { name: str
       <span style={{ position: 'relative', flex: 1, minWidth: 0, borderRadius: '0 18px 18px 0', padding: '13px 16px 12px 14px', background: 'var(--sc-paper)', display: 'flex', flexDirection: 'column' }}>
         <span aria-hidden="true" style={{ position: 'absolute', right: 0, top: 0, width: 18, height: 18, borderRadius: '0 18px 0 4px', background: `linear-gradient(225deg, var(--page) 50%, ${tint(h)} 50%)` }} />
         <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+          {pinned && <span role="img" aria-label="Pinned" style={{ display: 'flex', alignSelf: 'center', marginRight: -3, color: ink(h), flex: 'none' }}><I.Pin size={14} /></span>}
           <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
           <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em', whiteSpace: 'nowrap', color: off ? 'var(--sc-mute)' : 'var(--sc-text)' }}>{fmt(sum)}</span>
         </span>

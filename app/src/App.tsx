@@ -78,6 +78,7 @@ import { pullQuickInbox, pushQuickMenu } from './lib/quickaddSync';
 import { quickMenu } from './lib/quickadd';
 import { EditTxnSheet } from './sheets/EditTxn';
 import { SortSheet } from './sheets/SortSheet';
+import { DeleteCatSheet } from './sheets/DeleteCatSheet';
 import { SplitBuySheet } from './sheets/SplitBuySheet';
 import { AddSheet, CoverSheet, RefillSheet, EditPocketSheet, MoveSheet, PocketSheet, SavedSheet, SearchSheet } from './sheets/PocketSheets';
 import { TagsSheet } from './sheets/TagsSheet';
@@ -135,6 +136,7 @@ function SheetRouter({ sheet }: { sheet: Sheet }) {
   switch (sheet.name) {
     case 'search': return <SearchSheet tag={sheet.tag} cat={sheet.cat} />;
     case 'sort': return <SortSheet />;
+    case 'deleteCat': return <DeleteCatSheet key={`${sheet.folder}/${sheet.sub ?? ''}`} folder={sheet.folder} sub={sheet.sub} />;
     case 'splitBuy': return <SplitBuySheet id={sheet.id} />;
     case 'billAsk': return <BillAskSheet id={sheet.id} month={sheet.month} />;
     case 'tags': return <TagsSheet />;

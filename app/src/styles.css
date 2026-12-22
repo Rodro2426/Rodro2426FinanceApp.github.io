@@ -434,6 +434,10 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   font: inherit; font-size: 12px; font-weight: 700; transition: transform .16s var(--ease-out), width .2s var(--ease-drawer), background-color .15s ease;
 }
 .swipe-actions button:active { transform: scale(.96); }
+/* Categories in a folder: loose cards. The clip leaves room for the card's shadow. */
+.swipe-card .swipe-clip { padding: 4px 12px 16px; margin: -4px -12px -16px; }
+.swipe-card .swipe-actions { right: 12px; top: 4px; bottom: 16px; padding: 4px 0 4px 6px; }
+.swipe-card.slid .swipe-front { background: var(--page); border-radius: 14px 18px 18px 14px; }
 .swipe-actions svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .swipe-edit { background: var(--color-neutral-200); color: var(--color-text); }
 .swipe-del { background: var(--color-accent); color: #fff; }

@@ -5,6 +5,7 @@
 // - Only one row is open at a time; tapping the row, scrolling or touching anywhere else closes it.
 // - Delete asks once ("Delete?"), then the row folds away and the amounts update.
 // The row is marked data-noswipe so the tab swipe in ui/swipe.ts leaves it alone.
+// With `pins` (categories in a folder) the buttons are Pin and Delete (which asks in its own sheet).
 // With `hide` (Investments) there's one button instead: an eye to hide the row's investment from the chart, or show it again.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { getState, openSheet } from '../lib/store';
@@ -21,7 +22,7 @@ const EASE = 'cubic-bezier(.32,.72,0,1)';
 /** The row that's open now, if any (one handle per row, stable across renders). */
 let openRow: { close: () => void } | null = null;
 
-export function SwipeRow({ kind = 'expense', id = '', back, hide, children }: { kind?: 'expense' | 'income'; id?: string; back?: Sheet; hide?: { hidden: boolean; toggle: () => void }; children: ReactNode }) {
+export function SwipeRow({ kind = 'expense', id = '', back, hide, pins, children }: { pins?: { pinned: boolean; pin: () => void; del: () => void }; kind?: 'expense' | 'income'; id?: string; back?: Sheet; hide?: { hidden: boolean; toggle: () => void }; children: ReactNode }) {
   // How far the row slides: room for Edit and Delete, or for the one eye button.
   const W = hide ? ACTION : OPEN;
   const front = useRef<HTMLDivElement>(null);
@@ -131,22 +132,28 @@ export function SwipeRow({ kind = 'expense', id = '', back, hide, children }: { 
   useEffect(() => { if (!ask) return; const t = setTimeout(() => setAsk(false), 3000); return () => clearTimeout(t); }, [ask]);
 
   // Interest is calculated, not entered: nothing to swipe.
-  if (!hide && kind === 'income' && getState().data.incomes.find(x => x.id === id)?.interest) return <>{children}</>;
+  if (!hide && !pins && kind === 'income' && getState().data.incomes.find(x => x.id === id)?.interest) return <>{children}</>;
 
   return (
-    <div ref={root} className={'swipe-row' + (gone ? ' gone' : '')} data-noswipe>
+    <div ref={root} className={'swipe-row' + (pins ? ' swipe-card' : '') + (gone ? ' gone' : '')} data-noswipe>
       <div className="swipe-clip">
         <div className="swipe-actions" aria-hidden={!open}>
+          {pins && <button type="button" className="swipe-hide" tabIndex={open ? 0 : -1} onClick={() => { close(); pins.pin(); }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M9 4h6l-1 6 4 4v3H6v-3l4-4z" /></svg>{pins.pinned ? 'Unpin' : 'Pin'}
+          </button>}
+          {pins && <button type="button" className="swipe-del" tabIndex={open ? 0 : -1} onClick={() => { close(); pins.del(); }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>Delete
+          </button>}
           {hide && <button type="button" className="swipe-hide" tabIndex={open ? 0 : -1} onClick={() => { close(); hide.toggle(); }}>
             {hide.hidden
               ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
               : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>}
             {hide.hidden ? 'Show' : 'Hide'}
           </button>}
-          {!hide && !ask && <button type="button" className="swipe-edit" tabIndex={open ? 0 : -1} onClick={edit}>
+          {!hide && !pins && !ask && <button type="button" className="swipe-edit" tabIndex={open ? 0 : -1} onClick={edit}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /></svg>Edit
           </button>}
-          {!hide && <button type="button" className={'swipe-del' + (ask ? ' ask' : '')} tabIndex={open ? 0 : -1} onClick={del}>
+          {!hide && !pins && <button type="button" className={'swipe-del' + (ask ? ' ask' : '')} tabIndex={open ? 0 : -1} onClick={del}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>{ask ? 'Delete?' : 'Delete'}
           </button>}
         </div>
