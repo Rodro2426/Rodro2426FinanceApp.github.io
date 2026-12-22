@@ -12,11 +12,10 @@ import { useApp, openSheet, setUI } from '../lib/store';
 import { EyeIcon, EyeToggle } from '../ui/EyeToggle';
 import { SwipeRow } from '../ui/SwipeRow';
 import { RollingMoney } from '../ui/RollingMoney';
-import { earnsInterest } from '../lib/interest';
 
 const GREEN_TEXT = 'var(--money-in)';
 import { LINE, ink, tint } from '../lib/constants';
-import { acctTxns, fmt, initialOf, pctOf, plural } from '../lib/derive';
+import { fmt, initialOf, pctOf, plural } from '../lib/derive';
 import { AcctBadge, ListCard } from '../ui/bits';
 import * as I from '../ui/icons';
 import { setData } from '../lib/store';
@@ -109,25 +108,21 @@ export default function Accounts({ only }: { only?: string }) {
       {!isFolded('cash') && <ListCard>
         {cash.map((a, i) => {
           // An account with boxes unfolds them under it on tap, and its big number is the account plus its boxes.
-          const boxes = boxesOf(d, a.id), open = unfolded === a.id;
+          const boxes = boxesOf(d, a.id), open = unfolded === a.id, held = goalTotal(a.id);
+          const cut: CSSProperties = { flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
+          const bal = <span style={{ fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(a.bal + boxTotal(a.id))}</span>;
           const sub: CSSProperties = { width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', border: 0, background: 'transparent', color: 'var(--color-text)', cursor: 'pointer', textAlign: 'left', font: 'inherit' };
           return (
           <div key={a.id} style={{ borderBottom: `1px solid ${i === cash.length - 1 ? 'transparent' : LINE}` }}>
           <HoldRow id={a.id} onClick={() => (boxes.length ? setUnfolded(open ? null : a.id) : openSheet({ name: 'acct', id: a.id }))} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 0', cursor: 'pointer' }}>
             <AcctBadge bank={a.name} photo={a.photo} initial={initialOf(a.name)} size={42} radius={14} bg={tint(a.hue)} color={ink(a.hue)} fs={16} />
-            {/* Name and balance on the first line; the second line runs under both, so "Checking · 22 transactions" fits on one line. */}
-            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600 }}>{a.name}</span>
-                <span style={{ fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(a.bal + boxTotal(a.id))}</span>
-              </span>
-              <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-                <span style={{ minWidth: 0, fontSize: 12, color: 'var(--color-neutral-700)' }}>{`${a.notMine ? 'Not yours' : a.kind} · ${plural(acctTxns(d, a.id).list.length, 'transaction')}`}</span>
-                {earnsInterest(a) && <span style={{ fontSize: 11, fontWeight: 700, color: GREEN_TEXT, whiteSpace: 'nowrap' }}>{`+${fmt(a.earned || 0)} · ${String(a.rate).replace('.', ',')}%`}</span>}
-              </span>
-              {boxTotal(a.id) > 0.004 && <span style={{ fontSize: 12, fontWeight: 700, color: GREEN_TEXT }}>{`${fmt(boxTotal(a.id))} in ${plural(boxes.filter(b => !b.offSum && b.bal - heldIn(d, b.id) > 0.004).length, 'box', 'boxes')}`}</span>}
-              {goalTotal(a.id) > 0.004 && <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--brand)' }}>{`${fmt(goalTotal(a.id))} apart for your goals`}</span>}
-            </div>
+            {/* What it is and how much, nothing else: interest, boxes and purchases are one tap away. With money apart for
+                goals, both sides have two lines (it isn't in the big number, so it says "+"); without, the balance sits in the middle. */}
+            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><span style={{ ...cut, fontSize: 15, fontWeight: 600 }}>{a.name}</span>{held > 0.004 && bal}</span>
+              <span style={{ display: 'flex', alignItems: 'baseline', gap: 8, fontSize: 12.5, color: 'var(--color-neutral-700)' }}><span style={cut}>{a.notMine ? 'Not yours' : a.kind}</span>{held > 0.004 && <span style={{ whiteSpace: 'nowrap' }}>{`+${fmt(held)} for goals`}</span>}</span>
+            </span>
+            {held <= 0.004 && bal}
             <span style={{ display: 'flex', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .25s cubic-bezier(.2,.8,.2,1)' }}><I.Chevron size={16} color="var(--color-neutral-400)" /></span>
           </HoldRow>
           {boxes.length > 0 && <div className={open ? 'fold open' : 'fold'}><div>
@@ -195,7 +190,7 @@ export default function Accounts({ only }: { only?: string }) {
     <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <ScreenBand tab="accounts" meter={{ f: assets + debt > 0 ? assets / (assets + debt) : 0 }} pill={{ value: fmt(top.a), word: top.w }} />
       <div style={{ padding: '4px 4px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-        <span className="band-title"><small>What you have and what you owe</small>Accounts</span>
+        <span className="band-title"><small>What you have and owe</small>Accounts</span>
         <div style={{ display: 'flex', gap: 8 }}>
         <EyeToggle size={38} />
         <button data-tour="invest" onClick={() => setUI({ page: 'investments' })} aria-label="Investments" className="hv-n200" style={{ width: 38, height: 38, borderRadius: 999, border: 0, background: 'var(--surface)', color: GREEN_TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>

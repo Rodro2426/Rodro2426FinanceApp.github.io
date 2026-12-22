@@ -15,7 +15,7 @@ import { Columns, Donut, VIZ, compactNum, niceTicks, useWidth } from '../ui/char
 import * as I from '../ui/icons';
 import { ReportIcon } from './Reports';
 import { TagIcon, openTag } from './Tags';
-import { CatPockets } from '../ui/CatPockets';
+import { CatButtons } from '../ui/CatButtons';
 import { BandSeg } from '../ui/BandTop';
 import { EyeToggle } from '../ui/EyeToggle';
 import { catPie } from '../lib/insights';
@@ -154,7 +154,7 @@ export default function Insights({ only }: { only?: string }) {
         <span className="band-title"><small>{mode === 'week' ? `${fmtDay(c.weekStart, { day: 'numeric', month: 'short' })} – ${fmtDay(c.weekEnd, { day: 'numeric', month: 'short' })}` : mode === 'year' ? c.today.slice(0, 4) : monthLabel(c.month)}</small>Insights</span>
         {!desk && <EyeToggle size={44} />}
       </div>
-      <CatPockets key={mode} d={d} c={c} mode={mode} p={pie} nav={<BandSeg label="Insights period" value={mode} onChange={setMode} options={[['week', 'Week'], ['month', 'Month'], ['year', 'Year']]} />} />
+      <CatButtons key={mode} d={d} c={c} mode={mode} p={pie} nav={<BandSeg label="Insights period" value={mode} onChange={setMode} options={[['week', 'Week'], ['month', 'Month'], ['year', 'Year']]} />} />
       {mode === 'month' && <Blocks page="insights" title="Insights" blocks={blocks.filter(b => b.id !== 'where')} />}
       {mode === 'week' && <>
         {pick('hubs')}

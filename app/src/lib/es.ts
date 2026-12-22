@@ -1,7 +1,7 @@
 // Spanish for every English text in Pockets, one per line: English|Spanish.
 // Texts with changing parts ({0}, {1}…) are in ES_PATTERNS. Brand, bank and store names stay as they are.
 export const ES_WORDS = `
-What you have and what you owe|Lo tuyo y lo que debes
+What you have and owe|Lo tuyo y lo que debes
 Your money and your streak|Tu plata y tu racha
 Everyone pays their share|Cuentas claras
 Back to the top|Volver arriba
@@ -3280,6 +3280,7 @@ You're {0} over what you can spend|Te pasas por {0} de lo que puedes gastar
 {0} has {1} to spend. The rest is set aside for your goals. Pay with another account, or take it out of a goal.|{0} tiene {1} para gastar. Lo demás está apartado para tus metas. Paga con otra cuenta o sácalo de una meta.
 Take {0} out of {1}|Sacar {0} de {1}
 {0} apart for your goals|{0} apartados para tus metas
++{0} for goals|+{0} para metas
 {0} in {1} is set aside for a goal. To use it, take it out from the goal, in Budget.|{0} de {1} están apartados para una meta. Para usarlos, sácalos desde la meta, en Presupuesto.
 No expenses here in {0}.|No hay gastos aquí en {0}.
 No expenses here.|No hay gastos aquí.

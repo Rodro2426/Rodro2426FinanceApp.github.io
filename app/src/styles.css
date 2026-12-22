@@ -727,7 +727,8 @@ body:has(.guided) .banner { display: none !important; }
 .band-meter { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: rgba(255,255,255,.18); }
 .band-meter i { display: block; height: 100%; border-radius: 0 999px 999px 0; transition: width .45s var(--ease-out), background-color .3s ease; }
 .band-title { display: flex; flex-direction: column; min-width: 0; font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
-.band-title small { font-size: 13px; font-weight: 400; letter-spacing: 0; opacity: .8; }
+/* One line always: a second one would make this tab's band taller than the rest. */
+.band-title small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 400; letter-spacing: 0; opacity: .8; }
 /* The switch, the number and the tiles (ui/BandTop.tsx), sized like Home's. */
 .band-top { display: flex; flex-direction: column; padding-bottom: 10px; color: #fff; }
 .band-nav { display: flex; justify-content: center; }
@@ -835,16 +836,13 @@ body:has(.guided) .banner { display: none !important; }
 }
 
 /* ---------- Insights' pie of categories, on the band ---------- */
-.cat-pockets { display: flex; justify-content: center; gap: 8px; height: 68px; font-variant-numeric: tabular-nums; }
-.cat-pockets button { width: 58px; padding: 0; border: 0; background: transparent; color: #fff; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; transition: opacity .2s; -webkit-tap-highlight-color: transparent; }
-.cat-pockets button.dim { opacity: .45; }
-.cat-pockets small { font-size: 12.5px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
-.cat-pockets .over small { color: #ffe474; }
-/* A sewn pocket with money in it: the bills rise with what you've spent, and spill out when it's above your usual. */
-.cat-pockets .pk { position: relative; width: 56px; height: 50px; }
-.cat-pockets .pk > svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.cat-pockets .bill { transition: transform .5s var(--ease-out); }
-.cat-pockets .i { position: absolute; left: 0; right: 0; bottom: 5px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 800; line-height: 1; }
+.cat-btns { display: flex; justify-content: center; gap: 8px; height: 74px; font-variant-numeric: tabular-nums; }
+.cat-btns button { width: 58px; padding: 0; border: 0; background: transparent; color: #fff; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; transition: opacity .2s; -webkit-tap-highlight-color: transparent; }
+.cat-btns button.dim { opacity: .45; }
+.cat-btns .i { width: 52px; height: 52px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; line-height: 1; transition: transform .16s var(--ease-out); }
+.cat-btns button:active .i { transform: scale(.94); }
+.cat-btns small { font-size: 12.5px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+.cat-btns .over small { color: #ffe474; }
 .catpie-list { background: var(--surface); border-radius: 24px; padding: 6px 0 14px; color: var(--color-text); font-variant-numeric: tabular-nums; }
 .catpie-rows button { width: 100%; min-height: 46px; padding: 4px 14px; border: 0; border-radius: 18px; background: transparent; color: inherit; font: inherit; font-size: 15px; display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer; transition: background-color .16s; }
 .catpie-rows button.on { background: var(--color-neutral-100); }
@@ -856,4 +854,4 @@ body:has(.guided) .banner { display: none !important; }
 .catpie-rows button.go { width: auto; min-height: 44px; margin: 6px 12px 10px; padding: 0 18px; border-radius: 999px; background: var(--band); color: #fff; font-size: 14px; font-weight: 700; }
 .catpie-key { display: block; margin: 8px 16px 0; font-size: 12.5px; font-weight: 600; line-height: 1.4; color: var(--color-neutral-700); }
 .catpie-say { margin: 10px 16px 6px; font-size: 15px; font-weight: 600; line-height: 1.45; text-wrap: pretty; }
-@media (prefers-reduced-motion: reduce) { .cat-pockets .bill { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cat-btns .i { transition: none; } }

@@ -71,7 +71,7 @@ export default function SocialPage({ only }: { only?: string }) {
   const top = v === 'owed' ? { l: 'People owe you', a: owed, s: 'from debts and trips', w: 'owed to you' } : v === 'owe' ? { l: 'You owe', a: owe, s: 'in debts and trips', w: 'you owe' }
     : { l: net < -0.004 ? 'You owe overall' : 'In your favor', a: Math.abs(net), s: 'what they owe you minus what you owe', w: net < -0.004 ? 'you owe overall' : 'in your favor' };
 
-  return <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+  return <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
     <ScreenBand tab="social" meter={{ f: owed + owe > 0.004 ? owed / (owed + owe) : 0 }} pill={{ value: fmt(top.a), word: top.w }} />
     <div style={{ padding: '4px 4px 0', display: 'flex', alignItems: 'center', gap: 8 }}>
       <span className="band-title" style={{ flex: 1 }}><small>Everyone pays their share</small>Friends & trips</span>
