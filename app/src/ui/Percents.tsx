@@ -66,6 +66,7 @@ export function Percents({ d, c }: { d: Data; c: Ctx }) {
       </> : <>
         <span style={{ fontSize: 13, color: SUB, marginTop: 4 }}>{s.closed ? `How your month ended, out of ${fmt(s.income)} of income` : `How your month would end, out of ${fmt(s.income)} of income`}</span>
         <Pie s={s} />
+        {!s.closed && s.freePct > 0 && <span style={{ fontSize: 13, lineHeight: 1.45, color: SUB, margin: '0 0 14px' }}>{`Free: ${fmt(s.free)} of your income with no use yet. What you don't spend counts as savings when the month ends.`}</span>}
         {PARTS.map(p => {
           const x = s[p], w = (n: number) => `${Math.min(100, n / s.income * 10000 / top)}%`, at = `${GUIDE[p] / top * 100}%`;
           const chip = x.ok ? '✓ Good' : p === 'save' ? (s.closed ? `${fmt(x.gap)} short` : `↑ Add ${fmt(x.gap)}`) : s.closed || (p === 'need' && big) ? `+${fmt(x.gap)}` : `↓ Cut ${fmt(x.gap)}`;

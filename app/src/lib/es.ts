@@ -3140,6 +3140,7 @@ Each expense counts once in its category. Tags show it again by occasion, so an 
 export const ES_PATTERNS = `
 {0} of 3|{0} de 3
 How your month would end, out of {0} of income|Así cerraría tu mes, de {0} de ingreso
+Free: {0} of your income with no use yet. What you don't spend counts as savings when the month ends.|Libre: {0} de tu ingreso que aún no tienen destino. Lo que no gastes cuenta como ahorro al cerrar el mes.
 How your month ended, out of {0} of income|Así cerró tu mes, de {0} de ingreso
 Goal: up to {0}%|Meta: máximo {0}%
 Goal: at least {0}%|Meta: mínimo {0}%
