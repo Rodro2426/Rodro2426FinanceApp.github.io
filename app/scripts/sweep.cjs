@@ -121,6 +121,8 @@ const DATA = {
       page.on('dialog', d => d.dismiss().catch(() => {}));
       page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|ERR_FAILED|FirebaseError|blocked by CORS/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
       if (s.width) await page.setViewportSize({ width: s.width, height: 640 });
+      // The small phone also gets slightly wider letters, as some systems draw them: a row that only just fits is a bug waiting.
+      if (s.width) await page.addStyleTag({ content: 'body *{letter-spacing:0.3px!important}' });
       if (s.data) { await page.evaluate(`window.__setData(${DATA[s.data]})`); await page.waitForTimeout(400); }
       const d = await page.evaluate(() => { let y; window.__setData(x => { y = x; return {}; }); return JSON.parse(JSON.stringify(y)); });
       const places = a.places ? a.places.split(',') : placesOf(d);

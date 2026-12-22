@@ -162,7 +162,7 @@ export function AcctSheet({ id }: { id: string }) {
               <span style={{ fontSize: 13, color: k, whiteSpace: 'nowrap' }}>{card ? 'Balance owed' : 'Current balance'}</span>
             </div>
           </div>
-          <span style={{ marginTop: 10, fontSize: 34, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: k }}>{fmt(a.bal)}</span>
+          <span style={{ marginTop: 10, fontSize: 'min(34px, 9.5vw)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: k }}>{fmt(a.bal)}</span>
           {earnsInterest(a) && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
               <span style={{ fontSize: 12, fontWeight: 700, color: GREEN_TEXT, background: glassOn(a.hue), padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>+{fmt(a.earned || 0)} earned</span>
@@ -200,7 +200,7 @@ export function AcctSheet({ id }: { id: string }) {
             return (
               <div key={t.kind + t.ts + i}>
                 {header && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '14px 0 6px', borderBottom: '1px solid var(--color-neutral-200)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '2px 8px', alignItems: 'baseline', padding: '14px 0 6px', borderBottom: '1px solid var(--color-neutral-200)' }}>
                     <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{monthLabel(mk)}</span>
                     <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>Spent {fmt(mTotals[mk] || 0)}</span>
                   </div>
@@ -459,7 +459,7 @@ export function PaySheet({ id }: { id: string }) {
           {sources.map(a => (
             <button key={a.id} onClick={() => setFrom(a.id)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px 10px 10px', borderRadius: 24, border: `2px solid ${a.id === from ? ink(a.hue) : 'var(--surface)'}`, background: 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: TEXT }}>
               <AcctBadge bank={a.name} photo={a.photo} initial={initialOf(a.name)} size={36} radius={12} bg={tint(a.hue)} color={ink(a.hue)} fs={15} />
-              <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{a.name}</span>
+              <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', fontSize: 15, fontWeight: 600 }}>{a.name}</span>
               <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>{fmt(a.bal)}</span>
             </button>
           ))}

@@ -518,7 +518,7 @@ export function PocketSheet({ id, view: v0 }: { id: string; view?: PocketView })
   const cantMove = s.left <= 0.004;
   const big = (label: string, n: number) => <>
     <span style={{ fontSize: 15, fontWeight: 600, color: k }}>{label}</span>
-    <span style={{ fontSize: 44, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: n < 0 ? RED : k }}>{fmt(Math.abs(n))}</span>
+    <span style={{ fontSize: 'min(44px, 12vw)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: n < 0 ? RED : k }}>{fmt(Math.abs(n))}</span>
   </>;
   const empty = vw === 'day' ? 'Nothing spent here today.' : vw === 'week' ? (mon ? `Nothing spent here in ${monthName(c.month)} yet.` : half ? 'Nothing spent here yet this quincena.' : 'Nothing spent here yet this week.') : `Nothing spent here in ${monthName(c.month)} yet.`;
 
@@ -894,7 +894,7 @@ export function MoveSheet({ id, to, amt }: { id: string; to?: string; amt?: numb
           {[['Month income', sumB.income, sumA.income], ['Month plan', sumB.plan, sumA.plan], ['All pockets this week', all.reduce((a, x) => a + x.budget, 0), allStats(after, c).reduce((a, x) => a + x.budget, 0)]].map(([l, b, a]) => (
             <div key={l as string} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
               <span style={{ color: 'var(--color-neutral-700)' }}>{l as string}</span>
-              <span style={{ whiteSpace: 'nowrap' }}>{fmt(b as number)} → <b>{fmt(a as number)}</b>{a === b ? ' ✓' : ''}</span>
+              <span style={{ textAlign: 'right' }}>{fmt(b as number)} → <b>{fmt(a as number)}</b>{a === b ? ' ✓' : ''}</span>
             </div>
           ))}
           {d.goals.some(g => (nums[g.id] || 0) > 0) && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>Money sent to a goal leaves the pockets and is saved there.</span>}

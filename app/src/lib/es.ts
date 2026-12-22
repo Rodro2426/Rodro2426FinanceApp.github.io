@@ -2396,7 +2396,7 @@ Prices updated|Precios actualizados
 Funds|Fondos
 % of portfolio|% del portafolio
 Portfolio value|Valor del portafolio
-Total return|Rentabilidad
+Total return|Retorno
 (typed in)|(a mano)
 Refresh prices|Actualizar precios
 Updating…|Actualizando…
