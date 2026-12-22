@@ -10,9 +10,9 @@ import { AttachPreview, BubbleMedia, GifPanel, MediaViewer } from './ChatMedia';
 import { tripMonths, tripSpending, type TripItem } from '../lib/settle';
 import { VIZ } from '../ui/charts';
 import * as I from '../ui/icons';
+import { PageBand } from '../ui/PageBand';
 import { Avatar, useSocial } from '../ui/Friend';
 
-const backBtn = (onClick: () => void, label = 'Back to trip') => <button onClick={onClick} aria-label={label} data-back className="hv-n200" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.ChevronLeft size={20} /></button>;
 
 /* ---------------- Spending summary ---------------- */
 export function TripStatsPage({ id }: { id: string }) {
@@ -32,13 +32,7 @@ export function TripStatsPage({ id }: { id: string }) {
   return (
     <div className="page noscroll scroller" style={{ position: 'absolute', inset: 0, zIndex: 26, background: 'var(--page)' }}>
       <div className="scroll-body" style={{ padding: 'var(--top) 18px calc(var(--tb) + 40px)', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 4 }}>
-          {backBtn(() => setUI({ page: `trip:${id}` }))}
-          <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-            <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15 }}>{t.emoji} {t.name}</span>
-            <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>{label}</span>
-          </span>
-        </div>
+        <PageBand raw title={`${t.emoji} ${t.name}`} sub={label} back={() => setUI({ page: `trip:${id}` })} backLabel="Back to trip" />
 
         {/* Period: all time, or one month at a time. Part of the page, so it scrolls away with it. */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--surface)', borderRadius: 999, padding: 5 }}>
@@ -171,12 +165,12 @@ function ChatPage({ id, friend }: { id: string; friend?: string }) {
   let lastDay = '';
   return (
     <div className="chatpage" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: vh ? `${vh}px` : '100%', zIndex: 26, background: 'var(--page)', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 'calc(var(--top) + 4px) 16px 10px', borderBottom: `1px solid ${LINE}`, background: 'var(--page)' }}>
-        {backBtn(() => setUI(t ? { page: `trip:${id}` } : { tab: 'social', page: null }), t ? 'Back to trip' : 'Back to friends')}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 'calc(var(--top) + 4px) 16px 14px', borderRadius: '0 0 28px 28px', background: 'var(--band)', color: '#fff', flex: 'none' }}>
+        <button onClick={() => setUI(t ? { page: `trip:${id}` } : { tab: 'social', page: null })} aria-label={t ? 'Back to trip' : 'Back to friends'} data-back className="pb-btn"><I.ChevronLeft size={20} /></button>
         {t ? <span style={{ fontSize: 20 }}>{t.emoji}</span> : <Avatar name={friendName} uid={friend} size={36} />}
         <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
           <span style={{ fontSize: 17, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t ? t.name : friendName}</span>
-          <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t ? members.map(m => nameOf(m.id)).join(', ') : friendEmail || 'Friend'}</span>
+          <span style={{ fontSize: 13, opacity: 0.85, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t ? [members.some(m => m.id === me) && 'You', ...members.filter(m => m.id !== me).map(m => m.name)].filter(Boolean).map((n, i) => <span key={i} translate={n === 'You' ? undefined : 'no'}>{i ? ', ' : ''}<span>{n}</span></span>) : friendEmail || 'Friend'}</span>
         </span>
       </div>
       <div ref={list} className="noscroll" style={{ flex: 1, overflowY: 'auto', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -187,7 +181,7 @@ function ChatPage({ id, friend }: { id: string; friend?: string }) {
           lastDay = day;
           if (r.kind === 'event') {
             const it = r.it;
-            return <div key={`e${it.id}`} style={{ display: 'contents' }}>{sep}<div style={{ alignSelf: 'center', maxWidth: '86%', fontSize: 12, color: 'var(--color-neutral-700)', background: 'var(--color-neutral-100)', borderRadius: 999, padding: '5px 12px', textAlign: 'center' }}>{it.kind === 'payment' ? `🤝 ${nameOf(it.paidBy)} paid ${nameOf(it.to ?? '')} ${fmt(it.amount)}` : `🧾 ${nameOf(it.createdBy)} added ${it.desc} · ${fmt(it.amount)}`}</div></div>;
+            return <div key={`e${it.id}`} style={{ display: 'contents' }}>{sep}<div style={{ alignSelf: 'center', maxWidth: '86%', fontSize: 12, color: 'var(--color-neutral-700)', background: 'var(--color-neutral-100)', borderRadius: 999, padding: '5px 12px', textAlign: 'center' }}>{it.kind === 'payment' ? (it.paidBy === me ? `🤝 You paid ${nameOf(it.to ?? '')} ${fmt(it.amount)}` : it.to === me ? `🤝 ${nameOf(it.paidBy)} paid you ${fmt(it.amount)}` : `🤝 ${nameOf(it.paidBy)} paid ${nameOf(it.to ?? '')} ${fmt(it.amount)}`) : it.createdBy === me ? `🧾 You added ${it.desc} · ${fmt(it.amount)}` : `🧾 ${nameOf(it.createdBy)} added ${it.desc} · ${fmt(it.amount)}`}</div></div>;
           }
           const m = r.m, mine = m.uid === me, prev = rows[i - 1], startRun = !mine && !(prev && prev.kind === 'msg' && prev.m.uid === m.uid && !sep), showName = startRun && !friend;
           return (
@@ -199,7 +193,7 @@ function ChatPage({ id, friend }: { id: string; friend?: string }) {
                 {showName && <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-neutral-600)', margin: '4px 10px 2px' }}>{m.name}</span>}
                 {(m.img || m.gif) && <div style={{ marginBottom: m.text ? 3 : 0 }}><BubbleMedia m={m} onOpen={() => setView(m)} /></div>}
                 {m.text && <div onClick={() => { if (mine && confirm('Delete this message for everyone?')) deleteMessage(id, m.id); }}
-                  style={{ background: mine ? TEXT : 'var(--surface)', color: mine ? 'var(--on-text)' : TEXT, borderRadius: 24, borderBottomRightRadius: mine ? 6 : 20, borderBottomLeftRadius: mine ? 20 : 6, padding: '9px 13px', fontSize: 15, lineHeight: 1.35, whiteSpace: 'pre-wrap', wordBreak: 'break-word', cursor: mine ? 'pointer' : 'default' }}>
+                  style={{ background: mine ? 'var(--action)' : 'var(--surface)', color: mine ? 'var(--action-ink)' : TEXT, borderRadius: 24, borderBottomRightRadius: mine ? 6 : 20, borderBottomLeftRadius: mine ? 20 : 6, padding: '9px 13px', fontSize: 15, lineHeight: 1.35, whiteSpace: 'pre-wrap', wordBreak: 'break-word', cursor: mine ? 'pointer' : 'default' }}>
                   <span translate="no">{m.text}</span>
                 </div>}
                 <span style={{ fontSize: 11, color: 'var(--color-neutral-600)', margin: '2px 8px 0' }}>{new Date(m.createdAt).toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })}</span>

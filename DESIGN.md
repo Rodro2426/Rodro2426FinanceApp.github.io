@@ -204,7 +204,8 @@ A single saturated cobalt carries the brand; a cool white or navy-black page car
 - **Band Night** (`band-night`, dark `#131a30`): the website's privacy chapter, the one band that is not cobalt.
 - **Navy Deep** (`navy-deep`): the website footer under the cobalt close.
 - **Lavender** (`lavender`): a minor app accent kept for the streak stamp and the setup glow; not a brand colour.
-- **Pocket tints:** computed per pocket as `oklch(0.94 0.04 <hue>)` with ink `oklch(0.39 0.1 <hue>)` (dark: L 0.31 C 0.055 / ink L 0.87 C 0.09). The website reuses the same formula for the details list's icon tiles.
+- **Pocket tints:** computed per pocket as `oklch(0.94 0.04 <hue>)` with ink `oklch(0.39 0.1 <hue>)` (dark: L 0.31 C 0.055 / ink L 0.87 C 0.09). The website reuses the same formula for the details list's icon tiles. In the app these tints are only for small things (icon circles, chips).
+- **Pocket brights** (`.glow` + `vivid(hue)`): `oklch(0.82 0.125 <hue>)` with dark ink of the same hue, a light rim and a soft shadow, for the blocks that are a pocket, a goal, a trip or a plain card, and the top block of their sheets. Same in dark mode (L 0.79).
 
 ### Neutral
 - **Page** (`page`; dark **Medianoche** `night-page`): the ground under the band in app and site. Medianoche is black with a touch of cobalt, so dark mode belongs to the band.
@@ -301,6 +302,9 @@ Everything you tap is a pill (999px): buttons, chips, tabs, segments, the langua
 
 ### Segment on the band (signature)
 The switch on every tab's band (Hoy / Semana / Mes on Home): a black 18% pill track with white labels at 80% opacity; the selected one becomes a white pill with cobalt text. The website's language toggle uses the same form.
+
+### Page band (app)
+Every full page starts with the band too (`ui/PageBand.tsx`): a see-through back button, the title and, under them, the page's switch or main number. It is lower than a tab's band.
 
 ### Band meter (signature)
 An 8px strip along the band's bottom edge (white 18% track) filled from the left in the meter colour for how much of the period is spent, with a round right end; full and red when over. It animates its width over 450ms ease-out. The website gives each chapter's band a meter at its own fill and fills the hero's in once on load.

@@ -22,6 +22,7 @@ import { daysInMonth, fmtDay, monthLabel, monthName, parse, prevMonthKey, relDay
 import { eventsOn } from '../lib/schedule';
 import { BillBadge, Fill, ListCard, SectionHead, Toggle, expView } from '../ui/bits';
 import * as I from '../ui/icons';
+import { BandNumber } from '../ui/PageBand';
 import { applyOccurrence, billAmount, isAsk, undoOccurrence } from '../lib/schedule';
 import { monthFixed, startedBy, type BillRow } from '../lib/bills';
 
@@ -268,8 +269,9 @@ export function FixedPage() {
     );
   };
   return (
-    <SubPage title="Subscriptions and other bills" back={() => setUI({ page: null })} backLabel="Back to calendar">
-      {f.groups.length > 0 && <FixedCard f={f} />}
+    <SubPage title="Subscriptions and other bills" back={() => setUI({ page: null })} backLabel="Back to calendar" top={f.groups.length > 0 && <BandNumber label={`Fixed costs in ${monthName(c.month)}`} value={fmt(f.fixed)}
+      sub={f.income > 0 ? f.income < f.fixed ? `${fmt(f.fixed - f.income)} more than comes in` : `${fmt(f.income - f.fixed)} left over` : undefined}
+      parts={f.income > 0 ? [{ key: 'f', v: Math.max(f.fixed, 1), color: '#fff' }, ...(f.income > f.fixed ? [{ key: 'l', v: f.income - f.fixed, color: 'var(--meter-ok)' }] : [])] : undefined} />}>
       {f.groups.map(g => (
         <div key={g.kind} style={{ background: 'var(--surface)', borderRadius: 24, padding: '14px 16px 2px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, paddingBottom: 10 }}>

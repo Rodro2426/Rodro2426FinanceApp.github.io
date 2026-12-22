@@ -156,3 +156,6 @@ The owner found pockets, categories and subcategories confusing. We kept one ide
 - The band is the same height on every tab and always comes first, so on the phone Net worth, Monthly income and who owes whom can't be moved or hidden from Layout. Computers keep them as blocks.
 - A notice takes room only while there is one. On the phone it no longer goes away by itself after 7 seconds: the owner wants to throw it away. Thrown ones stay in the bell.
 - The keypad opens by itself from the + on the phone only, and says what comes next, because on its own it looked as if the other questions were gone.
+- Blocks with a pocket's colour are bright (`.glow`), not pastel, in light and dark: the owner found the pale ones ugly. White cards stay for lists, so colour always means "this pocket, goal, trip or card".
+- Dragging money between pockets never moves it by itself. It opens Move leftover with the amount filled in, and you confirm.
+- A card design is a drawing kept as text in `cardImg`, where a photo goes, so no screen needs to know the difference. Changing a drawing in `cardArt.ts` doesn't change the cards that already use it.

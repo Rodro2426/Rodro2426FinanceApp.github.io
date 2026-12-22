@@ -14,7 +14,7 @@ export function EyeToggle({ size = 44, tone }: { size?: number; tone?: string })
   const off = moneyHidden();
   return (
     <button onClick={() => setMoneyHidden(!off)} aria-label={off ? 'Show amounts' : 'Hide amounts'} aria-pressed={off} title={off ? 'Show amounts' : 'Hide amounts'} className={tone ? 'hv-w75' : 'hv-n200'}
-      style={{ width: size, height: size, borderRadius: 999, background: tone ? 'var(--glass)' : 'var(--surface)', border: 0, color: tone ?? 'var(--color-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}>
+      style={{ width: size, height: size, borderRadius: 999, background: tone ? 'rgba(255,255,255,.16)' : 'var(--surface)', boxShadow: tone ? 'inset 0 1px 1px rgba(255,255,255,.35)' : undefined, border: 0, color: tone ?? 'var(--color-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}>
       <EyeIcon off={off} size={Math.round(size * 0.43)} />
     </button>
   );

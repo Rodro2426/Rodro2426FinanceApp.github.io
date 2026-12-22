@@ -28,7 +28,7 @@
   --ok-bg: oklch(0.95 0.045 155); --ok-ink: oklch(0.36 0.08 155);
   --warn-bg: oklch(0.96 0.055 85); --warn-ink: oklch(0.38 0.08 70);
   --glass: rgba(255,255,255,.8);
-  --tint-l: 0.94; --tint-c: 0.04; --ink-l: 0.39; --ink-c: 0.1; --mid-l: 0.78;
+  --viv-l: 0.82; --viv-c: 0.125; --tint-l: 0.905; --tint-c: 0.07; --ink-l: 0.39; --ink-c: 0.1; --mid-l: 0.78;
   /* Folder icons: their own shade, deeper in dark mode so they don't glow. */
   --folder-l: 0.78; --folder-c: 0.1; --folder-ink-l: 1; --folder-ink-c: 0;
   /* "Billete Pockets" ground: printed like a peso bill (colour wash, pocket watermark, wave lines). The
@@ -268,7 +268,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   --color-accent-800: #ffb4a4;
   --color-accent-900: #ffd8cf;
   --tint-l: 0.31; --tint-c: 0.055; --ink-l: 0.87; --ink-c: 0.09; --mid-l: 0.66;
-  --folder-l: 0.5; --folder-c: 0.085; --folder-ink-l: 0.93; --folder-ink-c: 0.045;
+  --folder-l: 0.56; --folder-c: 0.11; --folder-ink-l: 0.93; --folder-ink-c: 0.045;
   --safe-g-bg: oklch(0.31 0.06 155); --safe-g-label: oklch(0.85 0.08 155); --safe-g-amt: oklch(0.95 0.05 155); --safe-g-bar: oklch(0.7 0.14 155);
   --safe-r-bg: oklch(0.31 0.07 30); --safe-r-label: oklch(0.86 0.07 30); --safe-r-amt: oklch(0.93 0.06 30); --safe-r-bar: oklch(0.7 0.17 30); --safe-g-now: oklch(0.37 0.07 155);
   --safe-y-bg: oklch(0.33 0.06 85); --safe-y-label: oklch(0.88 0.08 85); --safe-y-amt: oklch(0.96 0.05 90); --safe-y-bar: oklch(0.8 0.14 82);
@@ -287,9 +287,18 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   --color-accent-700: #ae1800;
   color: var(--color-text);
 }
-/* Pocket tiles (Home and Budget): the pocket's color in light mode; in dark, the plain card with the color only on its icon. */
-.pk-tile { background: var(--pt); color: var(--pi); --pk-icon: var(--pg); --pk-track: var(--pg); --pk-ring: var(--pi); }
-:root[data-theme="dark"] .pk-tile { background: var(--surface); color: var(--color-text); --pk-icon: var(--pt); --pk-track: var(--color-neutral-200); --pk-ring: var(--action); }
+/* Big coloured blocks (pockets, goals, cards, sheet tops): a bright colour (constants.ts `vivid`) lit from the top left, with
+   a bright rim like the glass. Inside, `ink` turns dark and chips turn to clear glass, in both modes. */
+.glow { --ink-l: 0.27; --ink-c: 0.075; --glass: rgba(255,255,255,.45); --surface: rgba(255,255,255,.5); --knob: #fff; --color-text: #161a2e; --color-neutral-700: #2b3048; --color-accent-700: #8a1000; position: relative; isolation: isolate; overflow: hidden;
+  background-image: linear-gradient(155deg, rgba(255,255,255,.34), rgba(255,255,255,0) 46%, rgba(0,0,0,.07));
+  box-shadow: inset 0 1.5px 1px rgba(255,255,255,.75), inset 1px 0 1px rgba(255,255,255,.3), inset 0 -1px 1px rgba(255,255,255,.3), 0 6px 16px -8px rgba(20,26,60,.35); }
+:root[data-theme="dark"] .glow { --viv-l: 0.79; --viv-c: 0.125; box-shadow: inset 0 1.5px 1px rgba(255,255,255,.55), inset 1px 0 1px rgba(255,255,255,.2); }
+/* A pocket's tile: a small band, with its icon drawn big behind and a meter along the bottom edge. */
+.pk-tile { background-color: var(--pt); color: var(--pi); display: flex; flex-direction: column; border-radius: 24px; padding: 14px 14px 20px; cursor: pointer; min-width: 0; }
+.pk-tile .ghost { position: absolute; z-index: -1; right: -20px; bottom: -14px; font-size: 92px; line-height: 1; font-weight: 800; display: flex; opacity: .1; transform: rotate(-12deg); pointer-events: none; }
+.pk-tile .pk-dot { position: relative; overflow: hidden; width: 38px; height: 38px; border-radius: 999px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 700; color: inherit; background: var(--pg); box-shadow: inset 0 1px 1px rgba(255,255,255,.8); }
+.pk-tile .meter { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; background: rgba(255,255,255,.42); }
+.pk-tile .meter i { display: block; height: 100%; border-radius: 0 99px 99px 0; background: currentColor; transition: width .5s var(--ease-out); }
 :root[data-theme="dark"] .banner { background: #2a2826; }
 
 @media (min-width: 600px) { :root[data-theme="dark"] body, :root[data-theme="dark"] html { background: #050505; } }
@@ -633,7 +642,7 @@ input[style*="var(--surface)"], textarea[style*="var(--surface)"], select[style*
   --color-neutral-700: #b3b9cd; --color-neutral-800: #d2d6e3; --color-neutral-900: #eceef5;
   --color-accent-100: #3b1711; --color-accent-200: #4f1c12; --color-accent-300: #7c2817; --color-accent-700: #ff8f78; --color-accent-800: #ffb4a4; --color-accent-900: #ffd8cf;
   --tint-l: 0.31; --tint-c: 0.055; --ink-l: 0.87; --ink-c: 0.09; --mid-l: 0.66;
-  --folder-l: 0.5; --folder-c: 0.085; --folder-ink-l: 0.93; --folder-ink-c: 0.045;
+  --folder-l: 0.56; --folder-c: 0.11; --folder-ink-l: 0.93; --folder-ink-c: 0.045;
   --ok-bg: oklch(0.3 0.05 155); --ok-ink: oklch(0.88 0.08 155); --warn-bg: oklch(0.32 0.05 80); --warn-ink: oklch(0.9 0.08 85);
   --shadow-sm: 0 1px 2px rgba(0,0,0,.5); --shadow-md: 0 3px 10px rgba(0,0,0,.5); --glass: rgba(255,255,255,.12);
 }
@@ -753,6 +762,51 @@ body:has(.guided) .banner { display: none !important; }
 .shell .has-band > :nth-child(3) * { color: inherit !important; }
 .shell .has-band > :nth-child(3) button { background: rgba(255,255,255,.16) !important; border-color: transparent !important; box-shadow: inset 0 1px 1px rgba(255,255,255,.35) !important; }
 
+/* ---------- The band on full pages (ui/PageBand.tsx) ---------- */
+.page-band { position: relative; isolation: isolate; color: #fff; display: flex; flex-direction: column; gap: 14px; padding: 4px 0 18px; margin-bottom: 2px; }
+.page-band::before { content: ""; position: absolute; z-index: -1; left: -18px; right: -18px; top: calc(-1 * var(--top) - 600px); bottom: 0; background: var(--band); border-radius: 0 0 28px 28px; }
+.page-band .row { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.page-band .ttl { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; }
+.page-band .ttl small { font-size: 13px; font-weight: 500; letter-spacing: 0; opacity: .85; }
+.pb-btn { min-width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; color: #fff; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; background: rgba(255,255,255,.16); box-shadow: inset 0 1px 1px rgba(255,255,255,.35); transition: background-color .15s; }
+.pb-btn:active { background: rgba(255,255,255,.26); }
+.page-band > .hero-seg, .pb-slot > .hero-seg { align-self: center; }
+.pb-slot { display: flex; flex-direction: column; gap: 14px; } .pb-slot:empty { display: none; }
+.pb-num { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1px; font-variant-numeric: tabular-nums; }
+.pb-num .l { font-size: 15px; font-weight: 600; } .pb-num .n { font-size: 42px; font-weight: 700; letter-spacing: -.04em; line-height: 1.1; } .pb-num .s { font-size: 13.5px; color: rgba(255,255,255,.86); }
+.pb-num .parts { align-self: stretch; display: flex; gap: 3px; height: 9px; margin-top: 12px; } .pb-num .parts i { flex-basis: 0; min-width: 5px; border-radius: 99px; }
+.pb-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pb-stats > * { padding: 10px 12px; border-radius: 20px; background: rgba(255,255,255,.13); box-shadow: inset 0 1px 1px rgba(255,255,255,.22); }
+/* Holding a pocket (ui/PocketHold.tsx): it lifts over a dimmed screen, with a glass menu; dragging pulls a drop of money. */
+.pk-hold { position: absolute; inset: 0; z-index: 40; }
+.pk-dim { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: rgba(7,11,26,.46); animation: fade-in .2s ease; }
+.pk-lift { position: absolute; box-sizing: border-box; pointer-events: none; animation: pk-lift .3s var(--ease-drawer) both; }
+@keyframes pk-lift { from { transform: scale(.97); } to { transform: scale(1.03); box-shadow: inset 0 1.5px 1px rgba(255,255,255,.75), 0 24px 44px -14px rgba(5,10,40,.6); } }
+.pk-menu.lg { --lg: 80%; --lb: 14px; } .pk-menu { position: absolute; padding: 6px; box-sizing: border-box; border-radius: 28px; display: flex; flex-direction: column; animation: pk-menu .28s var(--ease-drawer) both; }
+@keyframes pk-menu { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
+.pk-menu button { position: relative; z-index: 2; height: 49px; padding: 0 14px; border: 0; border-radius: 22px; background: transparent; color: var(--color-text); font: inherit; font-size: 15.5px; font-weight: 700; text-align: left; display: flex; align-items: center; gap: 12px; cursor: pointer; outline: 0; }
+.pk-menu button:active, .pk-menu button:focus-visible { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
+@media (hover: hover) { .pk-menu button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); } }
+.pk-drop { position: absolute; left: 0; top: 0; z-index: 41; pointer-events: none; }
+.pk-drop span { --ink-l: .24; --ink-c: .07; position: absolute; left: -48px; top: -74px; width: 96px; height: 96px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; letter-spacing: -.03em; animation: pk-drop .34s var(--ease-drawer) both;
+  background: color-mix(in oklab, var(--d) 66%, transparent); -webkit-backdrop-filter: blur(5px) saturate(1.6); backdrop-filter: blur(5px) saturate(1.6); box-shadow: inset 0 3px 3px rgba(255,255,255,.9), inset 0 -3px 4px rgba(255,255,255,.45), inset 10px 10px 18px -8px rgba(255,255,255,.85), 0 18px 30px -10px rgba(10,18,60,.5); }
+@keyframes pk-drop { from { transform: scale(.3); border-radius: 30px; } to { transform: none; } }
+.pk-tile { transition: transform .22s var(--ease-drawer), box-shadow .22s; } .pk-tile.pk-over { box-shadow: inset 0 0 0 3.5px var(--pi); }
+@media (prefers-reduced-motion: reduce) { .pk-dim, .pk-lift, .pk-menu, .pk-drop span { animation: none; } }
+/* Card designs to choose from (sheets/MoneySheets.tsx). */
+.card-art { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px 8px; margin-top: 12px; }
+.card-art button { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.card-art img, .card-art i { box-sizing: border-box; width: 100%; aspect-ratio: 340 / 214; object-fit: cover; border-radius: 11px; display: flex; align-items: center; justify-content: center; transition: box-shadow .2s, transform .15s; }
+.card-art i:not(.glow) { border: 2px dashed var(--color-neutral-400); }
+.card-art button:active > :first-child { transform: scale(.95); }
+.card-art [aria-pressed="true"] > :first-child { box-shadow: 0 0 0 2.5px var(--page), 0 0 0 5px var(--brand); } .card-art [aria-pressed="true"] { color: var(--brand); font-weight: 700; }
+/* Sliders: a thin coloured line and a white knob, like the money pad's. */
+.pct-range { -webkit-appearance: none; appearance: none; background: transparent; }
+.pct-range::-webkit-slider-runnable-track { height: 7px; border-radius: 9px; background: linear-gradient(to right, var(--c) var(--p), var(--color-neutral-200) var(--p)); }
+.pct-range::-moz-range-track { height: 7px; border-radius: 9px; background: linear-gradient(to right, var(--c) var(--p), var(--color-neutral-200) var(--p)); }
+.pct-range::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -8.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgba(20,26,60,.18), 0 3px 8px rgba(20,26,60,.28); }
+.pct-range::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgba(20,26,60,.18), 0 3px 8px rgba(20,26,60,.28); }
+
 /* ---------- Computer: the same cobalt band as the phone ----------
    The top bar is cobalt and joins each tab's band, which runs the full width of the window under the reading column. */
 @media (min-width: 1024px) and (min-height: 560px) {
@@ -776,6 +830,8 @@ body:has(.guided) .banner { display: none !important; }
   /* Tab bands: full width under the column (the column is centred, so 50% of it is the window's middle). */
   .shell.desk .sb-band, .shell.desk .sb-under { left: 50%; right: auto; width: 100vw; translate: -50% 0; }
   .shell.desk .sb-band { border-radius: 0 0 48px 48px; }
+  .shell.desk .page-band::before { left: 50%; right: auto; width: 100vw; translate: -50% 0; border-radius: 0 0 48px 48px; }
+  .shell.desk .page-band { padding-bottom: 28px; margin-bottom: 8px; }
 
   /* Home: the hero on the band */
   .dh-hero { position: relative; isolation: isolate; color: #fff; display: flex; flex-direction: column; gap: 26px; padding-bottom: 40px; }

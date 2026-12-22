@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { getLang, tr } from '../lib/i18n';
 import { SwipeRow } from '../ui/SwipeRow';
 import { useApp, openSheet, setData, setUI, flash } from '../lib/store';
-import { HUES, LINE, RED, TEXT, ink, mid, tint } from '../lib/constants';
+import { HUES, LINE, RED, TEXT, ink, mid, tint, vivid } from '../lib/constants';
 import { byDateDesc, catName, catOf, ctxOf, fmt, initialOf, pctOf, plural, myExpenses } from '../lib/derive';
 import type { Expense } from '../lib/types';
 import { UNCAT } from '../lib/folders';
@@ -18,6 +18,8 @@ import { addCat, togglePin, expenseCatClash, incomeCatClash, moveExpenses, moveI
 import { allIncomeCats, incCatOf, incomeCatList, realIncomes } from '../lib/reports';
 import { Bar, ExpRow, Segmented, expView, textInput } from '../ui/bits';
 import * as I from '../ui/icons';
+import { BandNumber, OnBand } from '../ui/PageBand';
+import { BandSeg } from '../ui/BandTop';
 import { ReportIcon, SubLayer, SubPage } from './Reports';
 
 /** The side you were looking at, so coming back from a transaction returns to it. */
@@ -28,8 +30,7 @@ export default function CategoriesPage() {
   // Leaving Categories and coming back starts at all the folders, on the year.
   useEffect(() => () => { lastFolder = null; lastSpan = 'all'; }, []);
   return (
-    <SubPage title="Categories" icon={<ReportIcon icon="pie" tone="#e5484d" size={30} />} back={() => setUI({ page: null })} backLabel="Back to insights">
-      <Segmented items={[['expense', 'Expenses'], ['income', getLang() === 'es' ? 'Ingresos' : 'Income']]} value={kind} onPick={setKind} mt={0} />
+    <SubPage title="Categories" icon={<ReportIcon icon="pie" tone="#e5484d" size={30} />} back={() => setUI({ page: null })} backLabel="Back to insights" top={<BandSeg label="Categories" options={[['expense', 'Expenses'], ['income', getLang() === 'es' ? 'Ingresos' : 'Income']]} value={kind} onChange={setKind} />}>
       {kind === 'expense' ? <Folders /> : <><CategoryTable kind="income" /><IncomeCategories /></>}
     </SubPage>
   );
@@ -215,7 +216,7 @@ function Folders() {
   const rows = names.map(f => ({ f, ...(sums.get(f) ?? { sum: 0, n: 0 }), subs: d.cats.find(k => k.name === f)?.subs.length ?? 0 }))
     .sort((a, b) => b.sum - a.sum || names.indexOf(a.f) - names.indexOf(b.f));
   const top = rows[0]?.sum || 1;
-  const spanPick = <Segmented items={[['month', 'Month'], ['year', 'Year'], ['all', 'All-time']]} value={span} onPick={setSpan} mt={0} />;
+  const spanPick = <OnBand><BandSeg label="Period" options={[['month', 'Month'], ['year', 'Year'], ['all', 'All-time']]} value={span} onChange={setSpan} /></OnBand>;
   const addFolder = () => {
     const n = (adding ?? '').trim();
     if (n && !d.cats.some(k => k.name.toLowerCase() === n.toLowerCase())) { setData(x => addCat(x, n)); flash(`${n} created`); }
@@ -224,14 +225,7 @@ function Folders() {
   return (
     <>
       {spanPick}
-      <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{inWhen('Spent', when)}</span>
-        <span style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em' }}>{fmt(total)}</span>
-        <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{`${plural(rows.filter(r => r.sum > 0).length, 'folder')} · ${plural(exps.length, 'expense')}`}</span>
-        {total > 0 && <div aria-hidden="true" style={{ display: 'flex', height: 10, borderRadius: 999, overflow: 'hidden', gap: 2, marginTop: 8 }}>
-          {rows.filter(r => r.sum > 0).map(r => <span key={r.f} style={{ flex: r.sum, background: r.f === UNCAT ? 'var(--color-neutral-300)' : mid(catHue(r.f)) }} />)}
-        </div>}
-      </div>
+      <OnBand><BandNumber label={inWhen('Spent', when)} value={fmt(total)} sub={`${plural(rows.filter(r => r.sum > 0).length, 'folder')} · ${plural(exps.length, 'expense')}`} parts={rows.filter(r => r.sum > 0).map(r => ({ key: r.f, v: r.sum, color: r.f === UNCAT ? 'rgba(255,255,255,.5)' : vivid(catHue(r.f)) }))} /></OnBand>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
         {rows.map(r => {
           const h = catHue(r.f), unc = r.f === UNCAT;
@@ -512,7 +506,7 @@ export function SubCard({ pinned, name, sum, n, pct, last, hue: h, onOpen }: { n
   return (
     <button onClick={onOpen} aria-label={`${tr(name)}, ${fmt(sum)}`} style={{ display: 'block', width: '100%', padding: 0, border: 0, background: 'transparent', color: 'var(--sc-text)', textAlign: 'left', cursor: 'pointer', font: 'inherit', filter: 'drop-shadow(0 5px 10px rgba(0,0,0,0.08))' }}>
      <span className="sc-cut" style={{ display: 'flex', alignItems: 'stretch' }}>
-      <span className={off ? 'sc-tab off' : 'sc-tab'} style={{ '--tab-l': ink(h), '--tab-d': mid(h), width: 40, flex: 'none', borderRadius: '14px 0 0 14px', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' } as CSSProperties}>
+      <span className={off ? 'sc-tab off' : 'sc-tab'} style={{ '--tab-l': vivid(h), '--tab-d': vivid(h), width: 44, flex: 'none', borderRadius: '18px 0 0 18px', color: '#161a2e', display: 'flex', alignItems: 'center', justifyContent: 'center' } as CSSProperties}>
         <span style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', fontSize: 14, fontWeight: 800 }}>{pct}%</span>
       </span>
       <span style={{ position: 'relative', flex: 1, minWidth: 0, borderRadius: '0 18px 18px 0', padding: '13px 16px 12px 14px', background: 'var(--sc-paper)', display: 'flex', flexDirection: 'column' }}>
@@ -523,7 +517,7 @@ export function SubCard({ pinned, name, sum, n, pct, last, hue: h, onOpen }: { n
           <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em', whiteSpace: 'nowrap', color: off ? 'var(--sc-mute)' : 'var(--sc-text)' }}>{fmt(sum)}</span>
         </span>
         <span style={{ fontSize: 12.5, color: 'var(--sc-sub)', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{off ? 'No expenses yet' : [plural(n, 'expense'), last].filter(Boolean).join(' · ')}</span>
-        {!off && <span style={{ display: 'block', marginTop: 10 }}><Bar h={6} pct={`${pct}%`} track="var(--sc-track)" fill={ink(h)} /></span>}
+        {!off && <span style={{ display: 'block', marginTop: 10 }}><Bar h={6} pct={`${pct}%`} track="var(--sc-track)" fill={mid(h)} /></span>}
       </span>
      </span>
     </button>

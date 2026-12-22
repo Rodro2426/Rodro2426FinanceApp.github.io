@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { EyeToggle } from '../ui/EyeToggle';
 import { useApp, setUI, openSheet, setData, flash } from '../lib/store';
-import { LINE, TEXT, ink, tint } from '../lib/constants';
+import { LINE, TEXT, ink, tint, vivid } from '../lib/constants';
 import { curCode, curInfo, curSymbol, fmt, isCOP, num } from '../lib/derive';
 import { formatNumber } from '../lib/currency';
 import { dailyRate, earnsInterest, monthlyRate, perDay as acctPerDay } from '../lib/interest';
@@ -16,10 +16,12 @@ import { mortgagesOf } from '../lib/mortgage';
 import { STARS, moneyHidden } from '../lib/privacy';
 import { KIND_LABEL, RISK_LABEL, fundView, fundsOf, localValue, type FundView } from '../lib/funds';
 import { fmtDay, todayISO } from '../lib/dates';
-import { AcctBadge, ListCard, Segmented, Toggle } from '../ui/bits';
+import { AcctBadge, ListCard, Toggle } from '../ui/bits';
 import { SwipeRow } from '../ui/SwipeRow';
 import { fitFont } from '../ui/charts';
 import * as I from '../ui/icons';
+import { PageBand } from '../ui/PageBand';
+import { BandSeg } from '../ui/BandTop';
 
 const UP = 'var(--money-in)', DOWN = 'var(--color-accent-700)';
 const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n)).replace('−', '');
@@ -40,13 +42,12 @@ export default function Investments() {
   return (
     <div className="page noscroll scroller" style={{ position: 'absolute', inset: 0, zIndex: 25, background: 'var(--page)' }}>
       <div className="scroll-body" style={{ padding: 'var(--top) 18px calc(var(--tb) + 30px)', boxSizing: 'border-box' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 0 0' }}>
-        <button onClick={() => setUI({ page: null })} aria-label="Back to accounts" data-back className="hv-n200" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.ChevronLeft size={20} /></button>
-        <span style={{ flex: 1, fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>Investments</span>
-        <EyeToggle size={40} />
-        <button onClick={() => openSheet({ name: 'priceSettings' })} aria-label="Price settings" className="hv-n200" style={{ height: 40, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>{finnhubKey(d) ? 'Prices' : 'Connect'}</button>
-      </div>
-      <Segmented items={[['portfolio', 'Portfolio'], ['sim', 'Returns simulator']]} value={view} onPick={setView} />
+      <PageBand title="Investments" back={() => setUI({ page: null })} backLabel="Back to accounts" right={<>
+        <EyeToggle size={44} tone="#fff" />
+        <button onClick={() => openSheet({ name: 'priceSettings' })} aria-label="Price settings" className="pb-btn" style={{ padding: '0 14px' }}>{finnhubKey(d) ? 'Prices' : 'Connect'}</button>
+      </>}>
+        <BandSeg label="Investments" options={[['portfolio', 'Portfolio'], ['sim', 'Returns simulator']]} value={view} onChange={setView} />
+      </PageBand>
       <div style={{ marginTop: 14 }}>{view === 'portfolio' ? <Portfolio /> : <Simulator />}</div>
       </div>
     </div>
@@ -143,10 +144,10 @@ function Portfolio() {
       </div>
 
       {!finnhubKey(d) && (
-        <div onClick={() => openSheet({ name: 'priceSettings' })} style={{ background: 'oklch(0.94 0.04 250)', borderRadius: 24, padding: 16, display: 'flex', gap: 12, alignItems: 'center', cursor: 'pointer' }}>
-          <div style={{ width: 38, height: 38, borderRadius: 999, background: 'var(--surface)', color: 'oklch(0.42 0.1 250)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I.TrendUp size={18} /></div>
-          <span style={{ flex: 1, fontSize: 15, lineHeight: 1.35, color: 'oklch(0.32 0.08 250)' }}>Connect live prices with a free Finnhub key. Until then, you can type prices in yourself.</span>
-          <I.Chevron size={16} color="oklch(0.42 0.1 250)" />
+        <div onClick={() => openSheet({ name: 'priceSettings' })} className="glow" style={{ backgroundColor: vivid(250), color: TEXT, borderRadius: 24, padding: 16, display: 'flex', gap: 12, alignItems: 'center', cursor: 'pointer' }}>
+          <div style={{ width: 38, height: 38, borderRadius: 999, background: 'var(--surface)', color: ink(250), display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I.TrendUp size={18} /></div>
+          <span style={{ flex: 1, fontSize: 15, lineHeight: 1.35, fontWeight: 600 }}>Connect live prices with a free Finnhub key. Until then, you can type prices in yourself.</span>
+          <I.Chevron size={16} color={ink(250)} />
         </div>
       )}
 

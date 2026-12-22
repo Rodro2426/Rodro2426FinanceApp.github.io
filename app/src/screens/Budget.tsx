@@ -10,7 +10,7 @@ import { glyph } from '../ui/PocketIcons';
 import { Blocks, type Block } from '../ui/Blocks';
 import { useApp, openSheet, setData, setUI } from '../lib/store';
 import { extraIncomes, monthSummary } from '../lib/plan';
-import { LINE, RED, TEXT, glassOn, ink, mid, tint } from '../lib/constants';
+import { LINE, RED, TEXT, glassOn, ink, mid, vivid } from '../lib/constants';
 import { allStats, ctxOf, curSymbol, fmt, isHalf, isMonthly, livePockets, monthPlanOf, num, pctOf } from '../lib/derive';
 import { monthLabel, monthName, shortDate } from '../lib/dates';
 import { Bar, Fill, SectionHead, Toggle } from '../ui/bits';
@@ -76,14 +76,15 @@ export default function Budget({ only }: { only?: string }) {
         {all.map(s => {
           const p = d.pockets.find(x => x.id === s.id)!, edit = () => openSheet({ name: 'editPocket', id: s.id });
           return (
-            <div key={s.id} onClick={edit} className="pk-tile" style={{ ['--pt' as string]: tint(s.hue), ['--pi' as string]: ink(s.hue), ['--pg' as string]: glassOn(s.hue), borderRadius: 22, padding: 14, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, cursor: 'pointer', opacity: p.off ? 0.55 : 1, transition: 'opacity .2s' }}>
+            <div key={s.id} onClick={edit} className="glow pk-tile" style={{ ['--pt' as string]: vivid(s.hue), ['--pi' as string]: ink(s.hue), ['--pg' as string]: glassOn(s.hue), paddingBottom: 14, gap: 2, opacity: p.off ? 0.55 : 1, transition: 'opacity .2s' }}>
+              <span className="ghost" aria-hidden="true">{glyph(s.initial)}</span>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
-                <button aria-label="Edit pocket" style={{ width: 40, height: 40, borderRadius: 999, border: 0, padding: 0, cursor: 'pointer', backgroundColor: 'var(--pk-icon)', position: 'relative', overflow: 'hidden', color: ink(s.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 17, flex: 'none' }}>{glyph(s.initial)}<Fill src={s.photoBg} /></button>
+                <button aria-label="Edit pocket" className="pk-dot" style={{ width: 40, height: 40, border: 0, padding: 0, cursor: 'pointer' }}>{glyph(s.initial)}<Fill src={s.photoBg} /></button>
                 <span onClick={e => e.stopPropagation()} style={{ display: 'flex' }}><Toggle on={!p.off} onChange={on => setOn(s.id, on)} label={`${p.name}: on`} /></span>
               </div>
-              <button style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left', fontSize: 14, fontWeight: 600, color: 'inherit', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer', font: 'inherit' }}>{p.name}</button>
+              <button style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left', color: 'inherit', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer', font: 'inherit', fontSize: 15, fontWeight: 700 }}>{p.name}</button>
               <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.03em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{fmt(num(p.weeklyStr))}</span>
-              <span style={{ fontSize: 12, opacity: 0.8 }}>{p.off ? 'Off' : isMonthly(p) ? 'per month' : isHalf(p) ? 'every 15 days' : 'per week'}</span>
+              <span style={{ fontSize: 12.5, fontWeight: 600 }}>{p.off ? 'Off' : isMonthly(p) ? 'per month' : isHalf(p) ? 'every 15 days' : 'per week'}</span>
             </div>
           );
         })}
@@ -111,7 +112,7 @@ export default function Budget({ only }: { only?: string }) {
       {d.goals.map(g => {
         const k = ink(g.hue), rem = Math.max(0, g.target - g.saved);
         return (
-          <div key={g.id} onClick={() => openSheet({ name: 'goal', id: g.id })} style={{ background: tint(g.hue), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }}>
+          <div key={g.id} onClick={() => openSheet({ name: 'goal', id: g.id })} className="glow" style={{ backgroundColor: vivid(g.hue), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
               <button style={{ padding: 0, border: 0, background: 'transparent', textAlign: 'left', cursor: 'pointer', font: 'inherit', fontSize: 17, fontWeight: 700, color: k }}>{g.name}</button>
               <span style={{ fontSize: 13, fontWeight: 700, color: k }}>{Math.round(g.saved / g.target * 100)}%</span>
@@ -120,7 +121,7 @@ export default function Budget({ only }: { only?: string }) {
             <div style={{ marginTop: 8 }}><Bar pct={pctOf(g.saved, g.target)} track={glassOn(g.hue)} fill={k} /></div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, gap: 10 }}>
               <span style={{ fontSize: 12, color: k }}>{rem <= 0 ? 'Goal reached' : `${fmt(rem / g.months)}/mo to finish in ${g.months} months`}</span>
-              <button onClick={e => { e.stopPropagation(); openSheet({ name: 'setAside', goal: g.id }); }} className="hv-w75" style={{ height: 36, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--surface)', color: k, fontSize: 15, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>Add money</button>
+              <button onClick={e => { e.stopPropagation(); openSheet({ name: 'setAside', goal: g.id }); }} className="hv-w75" style={{ height: 36, padding: '0 16px', borderRadius: 999, border: 0, background: glassOn(g.hue), boxShadow: 'inset 0 1px 1px rgba(255,255,255,.7)', color: k, fontSize: 15, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>Add money</button>
             </div>
           </div>
         );

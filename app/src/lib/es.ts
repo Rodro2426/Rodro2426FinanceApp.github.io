@@ -862,6 +862,18 @@ Reminders|Recordatorios
 A daily nudge makes it easy to log what you spend before you forget.|Un recordatorio diario te ayuda a anotar lo que gastas antes de que se te olvide.
 Remind me every night at 9:00|Recordarme todas las noches a las 9:00
 Lock-screen notifications are off, so reminders only show inside Pockets. Turn them on in Settings.|Las notificaciones en la pantalla de bloqueo están apagadas, así que los recordatorios solo se ven dentro de Pockets. Actívalas en Ajustes.
+Between you two|Entre ustedes dos
+Sunset|Atardecer
+Sea|Mar
+Palms|Palmas
+City|Ciudad
+Leaves|Hojas
+Dunes|Dunas
+Waves|Ondas
+Mosaic|Mosaico
+Your photo|Tu foto
+Just color|Solo color
+Adjust the photo|Ajustar la foto
 All paid this month.|Ya pagaste todo lo de este mes.
 Notification center · 1 new|Centro de notificaciones · 1 nueva
 Notifications, 1 new|Notificaciones, 1 nueva
@@ -4177,6 +4189,10 @@ Week {0} ({1})|Semana {0} ({1})
 {0} spending|Gastos de {0}
 {0} expenses|{0} gastos
 🤝 {0} paid {1} {2}|🤝 {0} le pagó {2} a {1}
+🧾 You added {0} · {1}|🧾 Agregaste {0} · {1}
+🤝 You paid {0} {1}|🤝 Le pagaste {1} a {0}
+🤝 {0} paid you {1}|🤝 {0} te pagó {1}
+You pay {0}|Le pagas a {0}
 🧾 {0} added {1} · {2}|🧾 {0} agregó {1} · {2}
 Trips{0}|Viajes{0}
 Friends{0}|Amigos{0}
@@ -4284,4 +4300,6 @@ to {0}|a {0}
 {0} less than usual by now|{0} menos de lo normal
 Days {0} and {1}|Días {0} y {1}
 Day {0}|Día {0}
+{0} pays you|{0} te paga
+{0} pays {1}|{0} le paga a {1}
 `;

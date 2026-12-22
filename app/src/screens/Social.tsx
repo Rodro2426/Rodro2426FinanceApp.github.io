@@ -5,7 +5,7 @@ import { useDesk } from '../ui/Desk';
 import { useEffect, useState } from 'react';
 import { glyph } from '../ui/PocketIcons';
 import { useApp, setUI, openSheet, closeSheet, flash } from '../lib/store';
-import { LINE, RED, TEXT, ink, tint } from '../lib/constants';
+import { LINE, RED, TEXT, ink, tint, vivid } from '../lib/constants';
 import { fmt, moneyScale } from '../lib/derive';
 import { shortDate } from '../lib/dates';
 import { auth, checkVerified, resendVerification } from '../lib/cloud';
@@ -17,6 +17,7 @@ import { balances, personTotals, settleUp, sharesOf } from '../lib/settle';
 import { Skeleton, Wait, textInput } from '../ui/bits';
 import { Blocks, type Block } from '../ui/Blocks';
 import * as I from '../ui/icons';
+import { BandNumber, OnBand, PageBand } from '../ui/PageBand';
 import { debtTotals, isOpen } from '../lib/debts';
 import { DebtNotes, DebtRequests, DebtRow, MoneyBetween, tripTotals } from './Debts';
 import { SheetFrame } from '../sheets/Sheet';
@@ -25,14 +26,10 @@ import { isEven, peopleOf, type Person } from '../lib/people';
 import { todayISO } from '../lib/dates';
 
 const GREEN = 'var(--money-in)';
-const page = (children: React.ReactNode, title: string, back: () => void, right?: React.ReactNode) => (
+const page = (children: React.ReactNode, title: string, back: () => void, right?: React.ReactNode, icon?: React.ReactNode, sub?: string) => (
   <div className="page noscroll scroller" style={{ position: 'absolute', inset: 0, zIndex: 25, background: 'var(--page)' }}>
     <div className="scroll-body" style={{ padding: 'var(--top) 18px calc(var(--tb) + 30px)', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 0 0' }}>
-        <button onClick={back} aria-label="Back" data-back className="hv-n200" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.ChevronLeft size={20} /></button>
-        <span style={{ flex: 1, fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15 }}>{title}</span>
-        {right}
-      </div>
+      <PageBand title={title} back={back} backLabel="Back" right={right} icon={icon} sub={sub} raw />
       {children}
     </div>
   </div>
@@ -106,7 +103,7 @@ function FriendRequests() {
 function TripRow() {
   const so = useSocial();
   const tile = (key: string, onClick: () => void, children: React.ReactNode, style: React.CSSProperties) => (
-    <button key={key} onClick={onClick} className="pr97" style={{ flex: 'none', width: 158, minHeight: 132, borderRadius: 24, border: 0, padding: 13, display: 'flex', flexDirection: 'column', gap: 6, textAlign: 'left', cursor: 'pointer', ...style }}>{children}</button>
+    <button key={key} onClick={onClick} className={style.backgroundColor ? 'pr97 glow' : 'pr97'} style={{ flex: 'none', width: 158, minHeight: 132, borderRadius: 24, border: 0, padding: 13, display: 'flex', flexDirection: 'column', gap: 6, textAlign: 'left', cursor: 'pointer', ...style }}>{children}</button>
   );
   return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
     <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '0 4px' }}>
@@ -123,8 +120,8 @@ function TripRow() {
           </span>
           <span translate="no" style={{ fontSize: 15, fontWeight: 800, color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.name}</span>
           <span style={{ fontSize: 12, fontWeight: 700, color: mb.value < -0.004 ? RED : ink(h) }}>{mb.text}</span>
-          <span style={{ display: 'flex', marginTop: 'auto' }}>{people.slice(0, 4).map((m, i) => <span key={m.id} style={{ marginLeft: i ? -8 : 0, borderRadius: 999, boxShadow: `0 0 0 2px ${tint(h)}`, display: 'flex' }}><Avatar name={m.name} uid={m.id.startsWith('g:') ? undefined : m.id} size={24} /></span>)}{people.length > 4 && <span style={{ marginLeft: 4, fontSize: 11, fontWeight: 700, color: ink(h), alignSelf: 'center' }}>{`+${people.length - 4}`}</span>}</span>
-        </>, { background: tint(h), color: ink(h), scrollSnapAlign: 'start' });
+          <span style={{ display: 'flex', marginTop: 'auto' }}>{people.slice(0, 4).map((m, i) => <span key={m.id} style={{ marginLeft: i ? -8 : 0, borderRadius: 999, boxShadow: `0 0 0 2px ${vivid(h)}`, display: 'flex' }}><Avatar name={m.name} uid={m.id.startsWith('g:') ? undefined : m.id} size={24} /></span>)}{people.length > 4 && <span style={{ marginLeft: 4, fontSize: 11, fontWeight: 700, color: ink(h), alignSelf: 'center' }}>{`+${people.length - 4}`}</span>}</span>
+        </>, { backgroundColor: vivid(h), color: ink(h), scrollSnapAlign: 'start' });
       })}
       {tile('new', () => openSheet({ name: 'tripNew' }), <>
         <span style={{ margin: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}><I.Plus size={20} />New trip</span>
@@ -143,11 +140,11 @@ function personLine(p: Person) {
   return { text: 'Nothing between you', strong: false, user: false };
 }
 /** The money between you and someone, in two lines: the amount and who owes. */
-function NetAmount({ v, big }: { v: number; big?: boolean }) {
-  if (isEven(v)) return <span style={{ fontSize: big ? 26 : 14.5, fontWeight: 700, color: 'var(--color-neutral-600)' }}>Even</span>;
-  return <span style={{ display: 'flex', flexDirection: 'column', alignItems: big ? 'center' : 'flex-end' }}>
-    <span style={{ fontSize: big ? 30 : 15, fontWeight: 800, letterSpacing: big ? '-0.03em' : undefined, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: v > 0 ? GREEN : RED }}>{big ? (v > 0 ? `Owes you ${fmt(v)}` : `You owe ${fmt(-v)}`) : fmt(Math.abs(v))}</span>
-    {!big && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-neutral-600)' }}>{v > 0 ? 'owes you' : 'you owe'}</span>}
+function NetAmount({ v }: { v: number }) {
+  if (isEven(v)) return <span style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--color-neutral-600)' }}>Even</span>;
+  return <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+    <span style={{ fontSize: 15, fontWeight: 800, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: v > 0 ? GREEN : RED }}>{fmt(Math.abs(v))}</span>
+    <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-neutral-600)' }}>{v > 0 ? 'owes you' : 'you owe'}</span>
   </span>;
 }
 
@@ -223,12 +220,7 @@ export function PersonPage({ k }: { k: string }) {
   const btn = (main: boolean): React.CSSProperties => ({ height: 48, borderRadius: 999, border: 0, background: main ? 'var(--action)' : 'var(--surface)', color: main ? 'var(--action-ink)' : TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 });
   const addDebt = () => openSheet(friend ? { name: 'debt', id: null, friend: { uid: friend.uid, name: friend.name } } : { name: 'debt', id: null, person: p.name, dir: p.net < 0 ? 'owe' : 'owed' });
   return page(<>
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '0 0 6px' }}>
-      <Avatar name={p.name} uid={p.uid} size={68} />
-      <span translate="no" style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em' }}>{p.name}</span>
-      <NetAmount v={p.net} big />
-      {p.friend?.status === 'pending' && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>Friend request sent</span>}
-    </div>
+    <OnBand>{isEven(p.net) ? <BandNumber label="Between you two" value="Even" /> : <BandNumber label={p.net > 0 ? 'Owes you' : 'You owe'} value={fmt(Math.abs(p.net))} />}</OnBand>
     <div style={{ display: 'grid', gridTemplateColumns: canChat ? '1fr 1fr' : '1fr', gap: 8 }}>
       <button onClick={addDebt} className="pr97" style={btn(true)}><I.Plus size={17} sw={2.5} />Add a debt</button>
       {canChat && <button onClick={() => setUI({ page: `dm:${p.uid}` })} className="hv-n200" style={btn(false)}>Message</button>}
@@ -261,7 +253,7 @@ export function PersonPage({ k }: { k: string }) {
 
     {p.friend && <button onClick={async () => { const f = p.friend!; if (f.status === 'pending' || confirm(`Remove ${f.name} from your friends? Shared trips and debts stay.`)) { await removeFriend(f.id); if (!p.debts.length && !p.trips.length) back(); } }} style={{ border: 0, background: 'transparent', color: RED, fontSize: 15, fontWeight: 700, cursor: 'pointer', padding: 10 }}>{p.friend.status === 'pending' ? 'Cancel the friend request' : 'Remove friend'}</button>}
     {p.uid && <SafetyButtons uid={p.uid} name={p.name} where={`profiles/${p.uid}`} />}
-  </>, '', back);
+  </>, p.name, back, undefined, <Avatar name={p.name} uid={p.uid} size={40} />, p.friend?.status === 'pending' ? 'Friend request sent' : undefined);
 }
 
 /* ---------------- The + sheet ---------------- */
@@ -336,7 +328,7 @@ export function TripPage({ id }: { id: string }) {
   const logged = new Set(d.tripLogged ?? []);
 
   return page(<>
-    <div style={{ ...card, background: tint(hueOf(t.name)), gap: 4 }}>
+    <div className="glow" style={{ ...card, background: undefined, backgroundColor: vivid(hueOf(t.name)), gap: 4 }}>
       <span style={{ fontSize: 13, color: ink(hueOf(t.name)) }}>{t.emoji} {members.length} people · {fmt(total)} spent</span>
       <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', color: mb.value < -0.004 ? RED : ink(hueOf(t.name)) }}>{mb.text}</span>
       <span style={{ fontSize: 13, color: ink(hueOf(t.name)) }}>Your share {fmt(mine.share)} · you paid {fmt(mine.paid)}</span>
@@ -346,7 +338,7 @@ export function TripPage({ id }: { id: string }) {
       <span style={{ fontSize: 15, fontWeight: 700 }}>Settle up</span>
       {plan.length ? plan.map((p, i) => (
         <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', borderTop: i ? `1px solid ${LINE}` : 0 }}>
-          <span style={{ flex: 1, fontSize: 15 }}><b>{nameOf(p.from)}</b> {p.from === uid ? 'pay' : 'pays'} <b>{nameOf(p.to)}</b></span>
+          <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{p.from === uid ? `You pay ${nameOf(p.to)}` : p.to === uid ? `${nameOf(p.from)} pays you` : `${nameOf(p.from)} pays ${nameOf(p.to)}`}</span>
           <span style={{ fontSize: 15, fontWeight: 800 }}>{fmt(p.amount)}</span>
           <button onClick={() => openSheet({ name: 'tripItem', trip: t.id, id: null, payment: p })} style={{ height: 32, padding: '0 11px', borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Mark paid</button>
         </div>
@@ -402,7 +394,7 @@ export function TripPage({ id }: { id: string }) {
     {t.owner === uid && <button onClick={async () => { if (!confirm(`Delete "${t.name}" for everyone? This can't be undone.`)) return; const e = await deleteTrip(t.id); flash(e ?? 'Trip deleted'); if (!e) setUI({ tab: 'social', page: null }); }} style={{ border: 0, background: 'transparent', color: RED, fontSize: 15, fontWeight: 700, cursor: 'pointer', padding: 10 }}>Delete trip</button>}
     {t.owner !== uid && <button onClick={async () => { if (!confirm(`Leave "${t.name}"? Your expenses stay so the balances stay right.`)) return; const e = await leaveTrip(t); if (!e) { flash('You left the trip'); setUI({ tab: 'social', page: null }); await refreshSocial(); } }} style={{ border: 0, background: 'transparent', color: RED, fontSize: 15, fontWeight: 700, cursor: 'pointer', padding: 10 }}>Leave trip</button>}
     {<SafetyButtons uid={t.owner} name={t.name} where={`trips/${t.id}`} blockable={false} />}
-  </>, t.name, () => setUI({ tab: 'social', page: null }), <button onClick={() => refreshSocial()} className="hv-n200" style={{ height: 40, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: so.loading ? 0.5 : 1 }}>{so.loading ? '…' : 'Refresh'}</button>);
+  </>, t.name, () => setUI({ tab: 'social', page: null }), <button onClick={() => refreshSocial()} className="pb-btn" style={{ padding: '0 16px', opacity: so.loading ? 0.5 : 1 }}>{so.loading ? '…' : 'Refresh'}</button>);
 }
 
 export { saveItem };

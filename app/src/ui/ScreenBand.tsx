@@ -29,7 +29,8 @@ export function ScreenBand({ take = 1, tab, meter, pill }: { take?: number; tab:
     const ro = new ResizeObserver(measure); ro.observe(root);
     return () => ro.disconnect();
   }, [desk, take]);
-  useEffect(() => (desk || ui.page ? undefined : holdTopBand()), [desk, ui.page]);
+  // Full pages have the band too (PageBand), so an open page keeps the colour.
+  useEffect(() => (desk ? undefined : holdTopBand()), [desk]);
   return <>
     <div ref={me} aria-hidden="true" className="sb-under" />
     <div aria-hidden="true" className="sb-band tab-band" data-h={h} style={{ height: `calc(${h}px + var(--top) + 600px)` }}>

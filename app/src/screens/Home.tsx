@@ -2,7 +2,7 @@ import { useApp, openSheet, setUI, setData, flash } from '../lib/store';
 import { glyph } from '../ui/PocketIcons';
 import { getLang } from '../lib/i18n';
 import { EyeToggle } from '../ui/EyeToggle';
-import { LINE, RED, glassOn, ink, tint } from '../lib/constants';
+import { LINE, RED, glassOn, ink, mid, tint, vivid } from '../lib/constants';
 import { allStats, liveStats, ctxOf, dayLabel, dayStats, fmt, fmtIn, monthAhead, monthExpenses, pctOf, weekShare, type PocketStats } from '../lib/derive';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { holdTopBand } from '../lib/bg';
@@ -12,6 +12,7 @@ import { fmtDay, monthName, shortDate, weekDays } from '../lib/dates';
 import { billRows } from '../lib/bills';
 import { BillBadge, Fill, ExpRow, ListCard, SectionHead, expView } from '../ui/bits';
 import * as I from '../ui/icons';
+import { PocketHold } from '../ui/PocketHold';
 import { netWorth } from '../lib/networth';
 import { Blocks, type Block } from '../ui/Blocks';
 import { RollingMoney, useSettled } from '../ui/RollingMoney';
@@ -29,7 +30,6 @@ import { BandPill } from '../ui/BandPill';
 import { arrange, LayoutIcon } from '../ui/Blocks';
 import { foreignBlocks } from '../ui/blockCatalog';
 
-const C = 100.53; // ring circumference (r=16)
 
 /** Tones for the "Safe to spend" card (lib/derive.ts safeLevel): over 30% left green, 30% down to $0 yellow, past the limit red. */
 const SAFE_TONES = {
@@ -236,7 +236,7 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
                 <button key={p.id} className="dh-line" onClick={() => openSheet({ name: 'pocket', id: p.id, view })}>
                   <span className="dh-dot" style={{ backgroundColor: tint(p.hue), color: ink(p.hue) }}>{glyph(p.initial)}<Fill src={p.photoBg} /></span>
                   <span className="dh-name"><b>{p.name}</b><small>{off || (p.period === 'month' ? 'Every month' : p.period === 'half' ? 'Every 15 days' : 'Every week')}</small></span>
-                  <span className="dh-track" style={{ backgroundColor: tint(p.hue) }}><span className="bar-fill" style={{ background: ink(p.hue), clipPath: `inset(0 ${100 - pct}% 0 0 round 999px)` }} /></span>
+                  <span className="dh-track" style={{ backgroundColor: tint(p.hue) }}><span className="bar-fill" style={{ background: mid(p.hue), clipPath: `inset(0 ${100 - pct}% 0 0 round 999px)` }} /></span>
                   <span className="dh-amt"><b style={{ color: left < 0 ? RED : undefined }}>{fmt(left)}</b><small>left of {fmt(budget)}</small></span>
                 </button>
               );
@@ -432,31 +432,22 @@ function SafeHero({ title, left: leftNow, sub, alt, tour, extra, note }: { title
 function PocketGrid({ items, tour, view }: { items: { p: PocketStats; left: number; budget: number; off?: string }[]; tour?: boolean; view: PocketView }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
-      {items.map(({ p, left, budget, off }) => (
-        <div key={p.id} data-tour={tour ? 'pocket' : undefined} onClick={() => openSheet({ name: 'pocket', id: p.id, view })} className="pr97 pk-tile" style={{ ['--pt' as string]: tint(p.hue), ['--pi' as string]: ink(p.hue), ['--pg' as string]: glassOn(p.hue), borderRadius: 24, padding: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 10, transition: 'transform .15s ease' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 4 }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
-              <span style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: 'var(--pk-icon)', position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 700, color: ink(p.hue), flex: 'none' }}>{glyph(p.initial)}<Fill src={p.photoBg} /></span>
-              <span style={{ minWidth: 0, fontSize: 15, fontWeight: 600, lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'break-word' }}>{p.name}</span>
-            </span>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {off ? <>
-              <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', color: left < 0 ? RED : undefined, lineHeight: 1.3 }}>{left < 0 ? fmt(left) : 'No spending today'}</span>
-              <span style={{ fontSize: 12, opacity: 0.8 }}>{off}</span>
-            </> : <>
-              {/* The ring sits beside the amount, so the name above gets the card's whole width. */}
-              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                <span style={{ minWidth: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', color: left < 0 ? RED : undefined }}><RollingMoney value={left} chip={false} /></span>
-                <svg width="26" height="26" viewBox="0 0 40 40" style={{ flex: 'none', transform: 'rotate(-90deg)' }}>
-                  <circle cx="20" cy="20" r="16" style={{ fill: 'none', stroke: 'var(--pk-track)', strokeWidth: 6 }} />
-                  <circle cx="20" cy="20" r="16" style={{ fill: 'none', stroke: 'var(--pk-ring)', strokeWidth: 6, strokeLinecap: budget > 0 && left > 0 ? 'round' : 'butt', strokeDasharray: `${(budget > 0 ? Math.max(0, left) / budget : 0) * C} ${C}`, transition: 'stroke-dasharray .5s ease' }} />
-                </svg>
-              </span>
-              <span style={{ fontSize: 12, opacity: 0.8 }}>left of {fmt(budget)}{view === 'day' ? ' today' : view === 'week' && p.period !== 'week' ? ` · until ${shortDate(p.to)}` : ''}</span>
-            </>}
-          </div>
-        </div>
+      {items.map(({ p, left, budget, off }, i) => (
+        <PocketHold key={p.id} id={p.id} name={p.name} hue={p.hue} left={p.left} tour={tour ? 'pocket' : undefined} onOpen={() => openSheet({ name: 'pocket', id: p.id, view })} style={{ ['--pt' as string]: vivid(p.hue), ['--pi' as string]: ink(p.hue), ['--pg' as string]: glassOn(p.hue), gridColumn: i === items.length - 1 && i % 2 === 0 ? '1 / -1' : undefined }}>
+          <span className="ghost" aria-hidden="true">{glyph(p.initial)}</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 9, minHeight: 38 }}>
+            <span className="pk-dot">{glyph(p.initial)}<Fill src={p.photoBg} /></span>
+            <span style={{ minWidth: 0, fontSize: 15, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'break-word' }}>{p.name}</span>
+          </span>
+          {off ? <>
+            <span style={{ marginTop: 12, fontSize: 17, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.45 }}>{left < 0 ? fmt(left) : 'No spending today'}</span>
+            <span style={{ fontSize: 12.5, fontWeight: 600 }}>{off}</span>
+          </> : <>
+            <span style={{ marginTop: 12, fontSize: 24, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.15, color: left < 0 ? RED : undefined }}><RollingMoney value={left} chip={false} /></span>
+            <span style={{ fontSize: 12.5, fontWeight: 600 }}>left of {fmt(budget)}{view === 'day' ? ' today' : view === 'week' && p.period !== 'week' ? ` · until ${shortDate(p.to)}` : ''}</span>
+            <span className="meter" aria-hidden="true"><i style={{ width: `${budget > 0 ? Math.min(1, Math.max(0, left) / budget) * 100 : 0}%` }} /></span>
+          </>}
+        </PocketHold>
       ))}
     </div>
   );

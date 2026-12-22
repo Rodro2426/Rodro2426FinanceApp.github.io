@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { cardCycle, cardDueLabel, payDayOf } from '../lib/cards';
 import { openTripLink } from '../lib/tripNotify';
 import { useApp, setData, flash, openSheet, getData } from '../lib/store';
-import { HUES, TEXT, ink, tint } from '../lib/constants';
+import { HUES, TEXT, ink, tint, vivid } from '../lib/constants';
 import { curCode, fmt, isCOP, num, roundAmt, uid } from '../lib/derive';
 import { refreshUsdRate } from '../lib/invest';
 import { prevMonthKey, relDay, todayISO } from '../lib/dates';
@@ -202,7 +202,7 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
     <SheetFrame title={base ? `Edit ${KIND_LABEL[base.kind].toLowerCase()}` : NEW_TITLE[kind]} action={{ label: base ? 'Save' : 'Add', onClick: save, disabled: cant }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         {/* How it will look. */}
-        <div style={{ marginTop: 6, padding: 18, borderRadius: 26, background: tint(cardPay && card ? card.hue : hue), color: ink(cardPay && card ? card.hue : hue), display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="glow" style={{ marginTop: 6, padding: 18, borderRadius: 26, backgroundColor: vivid(cardPay && card ? card.hue : hue), color: ink(cardPay && card ? card.hue : hue), display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             {/* On the card's own colour the badge sits on a plain tile, or its letter would vanish into it. */}
             {(cardPay ? card?.photo : photo) ? <BillBadge b={cardPay && card ? { name: card.name, hue: card.hue, kind, photo: card.photo ?? null } : { name, hue, kind, photo }} size={48} radius={16} />

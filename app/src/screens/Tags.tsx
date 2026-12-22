@@ -3,15 +3,17 @@
 // so an expense counts once in its category and also shows up in every tag it has.
 import { useEffect, useState, type ReactNode } from 'react';
 import { useApp, openSheet, setData, setUI, flash } from '../lib/store';
-import { HUES, LINE, RED, TEXT, ink, mid, tint } from '../lib/constants';
+import { HUES, LINE, RED, TEXT, ink, mid, tint, vivid } from '../lib/constants';
 import { byDateDesc, catName, catOf, ctxOf, fmt, initialOf, pctOf, plural, myExpenses } from '../lib/derive';
 import type { Expense } from '../lib/types';
 import { catHue } from '../ui/CategoryPicker';
 import { monthKey, monthName, relDay } from '../lib/dates';
 import { cleanTag, deleteTag, renameTag } from '../lib/tags';
-import { Bar, Segmented, textInput } from '../ui/bits';
+import { Bar, textInput } from '../ui/bits';
 import { tr } from '../lib/i18n';
 import * as I from '../ui/icons';
+import { BandNumber, OnBand } from '../ui/PageBand';
+import { BandSeg } from '../ui/BandTop';
 import { SubLayer, SubPage } from './Reports';
 import { ALL_TIME, SubCard, inWhen } from './Categories';
 
@@ -69,7 +71,7 @@ function AllTags() {
   const rows = [...sums].map(([t, x]) => ({ t, ...x })).sort((a, b) => b.sum - a.sum || a.t.localeCompare(b.t));
   const total = tagged.reduce((a, e) => a + e.amt, 0);
   const hue = (t: string) => tagHueOf(d.tags, t);
-  const spanPick = <Segmented items={[['month', 'Month'], ['year', 'Year'], ['all', 'All-time']]} value={span} onPick={setSpan} mt={0} />;
+  const spanPick = <OnBand><BandSeg label="Period" options={[['month', 'Month'], ['year', 'Year'], ['all', 'All-time']]} value={span} onChange={setSpan} /></OnBand>;
   const addTag = () => {
     const t = cleanTag(adding ?? '');
     if (t && !d.tags.includes(t)) { setData(x => ({ tags: [...x.tags, t] })); flash(`#${t} created`); }
@@ -78,15 +80,8 @@ function AllTags() {
   return (
     <>
       {spanPick}
-      <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{inWhen('Tagged', when)}</span>
-        <span style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em' }}>{fmt(total)}</span>
-        <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{`${plural(rows.filter(r => r.n > 0).length, 'tag')} · ${plural(tagged.length, 'expense')}`}</span>
-        {total > 0 && <div aria-hidden="true" style={{ display: 'flex', height: 10, borderRadius: 999, overflow: 'hidden', gap: 2, marginTop: 8 }}>
-          {rows.filter(r => r.sum > 0).map(r => <span key={r.t} style={{ flex: r.sum, background: mid(hue(r.t)) }} />)}
-        </div>}
-        <span style={{ marginTop: 8, fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Each expense counts once in its category. Tags show it again by occasion, so an expense with two tags is in both.</span>
-      </div>
+      <OnBand><BandNumber label={inWhen('Tagged', when)} value={fmt(total)} sub={`${plural(rows.filter(r => r.n > 0).length, 'tag')} · ${plural(tagged.length, 'expense')}`} parts={rows.filter(r => r.sum > 0).map(r => ({ key: r.t, v: r.sum, color: vivid(hue(r.t)) }))} /></OnBand>
+      <span style={{ margin: '0 4px', fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Each expense counts once in its category. Tags show it again by occasion, so an expense with two tags is in both.</span>
       <div className="folder-hero sub-cards" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {rows.map(r => <SubCard key={r.t} name={`#${r.t}`} sum={r.sum} n={r.n} pct={total ? Math.round(r.sum / total * 100) : 0} last={r.last && `last: ${r.last.note || catName(r.last)}, ${relDay(r.last.date, c.today).replace(/^Today$/, 'today')}`} hue={hue(r.t)} onOpen={() => setOpen(r.t)} />)}
         {adding === null
@@ -139,7 +134,7 @@ function TagPage({ tag, exps, when, onBack, onRenamed }: { tag: string; exps: Ex
   );
   return (
     <>
-      <div style={{ background: tint(h), color: ink(h), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div className="glow" style={{ backgroundColor: vivid(h), color: ink(h), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <span translate="no" style={{ flex: 1, minWidth: 0, fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', overflowWrap: 'anywhere' }}>#{tag}</span>
           <button onClick={() => { setEditing(!editing); setConfirm(false); setName(tag); }} aria-pressed={editing} aria-label="Edit tag" style={{ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: editing ? ink(h) : 'rgba(255,255,255,0.55)', color: editing ? tint(h) : ink(h), fontSize: 13, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>{editing ? 'Done' : <><I.Pencil size={13} />Edit</>}</button>

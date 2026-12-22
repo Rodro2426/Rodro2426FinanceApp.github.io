@@ -3,7 +3,7 @@
 import { payable } from '../lib/boxes';
 import { useState } from 'react';
 import { useApp, setData, closeSheet, openSheet, flash } from '../lib/store';
-import { LINE, RED, TEXT, ink, tint } from '../lib/constants';
+import { LINE, RED, TEXT, ink, tint, vivid } from '../lib/constants';
 import { curSymbol, fmt, num, roundAmt, uid } from '../lib/derive';
 import { addMonthsISO, fmtDay, monthKey, todayISO } from '../lib/dates';
 import { INTEREST_CAP_UVT, SUBSIDY_MONTHS, UVT_2026, mortgageView, mortgagesOf, payShare, simulateExtra } from '../lib/mortgage';
@@ -149,7 +149,7 @@ export function MortgageSheet({ id }: { id: string | null }) {
         </div>
         {note('The home counts as yours and the loan as a debt, so only the part you\'ve paid adds to your net worth.')}
 
-        {first && <div style={{ marginTop: 16, background: tint(HOME_HUE), color: ink(HOME_HUE), borderRadius: 20, padding: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        {first && <div className="glow" style={{ marginTop: 16, backgroundColor: vivid(HOME_HUE), color: ink(HOME_HUE), borderRadius: 20, padding: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span style={{ fontSize: 13, fontWeight: 600 }}>{mode === 'uvr' ? 'First payment (it goes up with inflation)' : system === 'capital' ? 'First payment (it goes down every month)' : 'Your monthly payment'}</span>
           <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em' }}>{fmt(roundAmt(first.pay))}</span>
           <span style={{ fontSize: 13 }}>{`Interest in total: ${fmt(roundAmt(preview!.totalInterest))} · ends ${monthYear(preview!.end)}`}</span>
@@ -216,7 +216,7 @@ export function MortgageInfoSheet({ id }: { id: string }) {
     <SheetFrame title={m.name} tool={<button onClick={() => openSheet({ name: 'mortgage', id: m.id })} className="hv-n200" style={{ height: 36, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Edit</button>}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {/* What part of the home is yours. */}
-        <div style={{ background: tint(m.hue), color: k, borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div className="glow" style={{ backgroundColor: vivid(m.hue), color: k, borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span style={{ fontSize: 13, fontWeight: 600 }}>{m.homeValue > 0 ? 'Yours already' : 'You still owe'}</span>
           <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em' }}>{fmt(roundAmt(m.homeValue > 0 ? v.equity : v.balance))}</span>
           {m.homeValue > 0 && <>

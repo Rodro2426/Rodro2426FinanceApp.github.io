@@ -8,7 +8,7 @@ import { cashbackOn, cashbackPct } from '../lib/cards';
 import { saveDebt } from '../lib/debts';
 import { splitShares } from '../lib/friendSplit';
 import { FriendSplitBox, type SplitPerson } from './DebtSheets';
-import { HUES, LINE, RED, TEXT, glassOn, ink, mid, tint } from '../lib/constants';
+import { HUES, LINE, RED, TEXT, glassOn, ink, mid, tint, vivid } from '../lib/constants';
 import { freeMode, monthRoom, tiedBills } from '../lib/free';
 import { DEFAULT_PAYDAYS, halfBase, livePockets, curCode, moneyScale, curInfo, isMonthly, periodsInMonth, sliderStep, withMonthPlan, weekBase, weeksText, weeksWorth, DAY_LETTERS, DAY_NAMES, catOf, editMove, incomeMoves, moveInPeriod, moveMax, moveMonth, moveTime, undoMove, allStats, monthAhead, byDateDesc, chargeAccount, ctxOf, curSymbol, dayLabel, dayStats, fmt, isHalf, monthExpenses, monthPlanOf, monthStats, num, pctOf, periodAt, pocketCtx, pocketStats, weekdayOf, roundAmt, sortedExpenses, uid, weekExpenses, weeksLeft, type DayStats, myExpenses } from '../lib/derive';
 import { formatNumber } from '../lib/currency';
@@ -528,7 +528,7 @@ export function PocketSheet({ id, view: v0 }: { id: string; view?: PocketView })
     <SheetFrame title={s.name}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <Segmented items={mon ? [['day', 'Today'], ['week', monthName(c.month)]] : [['day', 'Today'], ['week', half ? until : 'This week'], ['month', monthName(c.month)]]} value={vw} onPick={setView} mt={2} />
-        <div style={{ marginTop: 10, background: tint(s.hue), borderRadius: 24, padding: 22, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div className="glow" style={{ marginTop: 10, backgroundColor: vivid(s.hue), borderRadius: 24, padding: 22, display: 'flex', flexDirection: 'column', gap: 4 }}>
           {vw === 'day' ? (
             ds.active ? <>
               {big(ds.left < 0 ? 'Over today’s amount by' : 'You can spend today', ds.left)}
@@ -792,7 +792,7 @@ export function SavedSheet({ id }: { id: string }) {
   return (
     <SheetFrame title="Saved">
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div style={{ marginTop: 10, background: tint(s.hue), borderRadius: 24, padding: 22, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div className="glow" style={{ marginTop: 10, backgroundColor: vivid(s.hue), borderRadius: 24, padding: 22, display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span style={{ fontSize: 15, fontWeight: 600, color: k }}>{s.name} · {s.left < 0 ? 'Over budget this week' : 'Left this week'}</span>
           <span style={{ fontSize: 44, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: s.left < 0 ? RED : k }}>{fmt(Math.abs(s.left))}</span>
           <div style={{ marginTop: 12 }}><Bar pct={pctOf(s.spent, s.budget)} track={glassOn(s.hue)} fill={k} /></div>
@@ -870,7 +870,7 @@ export function MoveSheet({ id, to, amt }: { id: string; to?: string; amt?: numb
   return (
     <SheetFrame title="Move leftover">
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div style={{ background: tint(s.hue), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <div className="glow" style={{ backgroundColor: vivid(s.hue), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 13, fontWeight: 600, color: k }}>Left in {s.name} this week</span>
           <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: k }}>{fmt(leftover)}</span>
           <span style={{ fontSize: 13, color: tooMuch || goalTooMuch ? RED : k }}>{tooMuch ? `That's ${fmt(-remaining)} more than ${s.name} has left.` : goalTooMuch ? (room > 0 ? `Only ${fmt(room)} can go to goals: you're ${fmt(shortfall)} short, and leftovers cover that first.` : `You're ${fmt(shortfall)} short this month: cover that first, then save what's left.`) : total > 0 ? `${fmt(total)} moves · ${fmt(remaining)} stays in ${s.name}` : 'Tap a pocket to move it all, or slide to choose a percent.'}</span>
@@ -1208,7 +1208,7 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
   const card: CSSProperties = { background: 'var(--surface)', borderRadius: 24, padding: 16 };
 
   const previewOf = (big: string, sub: string) => (
-    <div style={{ background: tint(hue), borderRadius: 24, padding: 16, display: 'flex', alignItems: 'center', gap: 14, color: ink(hue) }}>
+    <div className="glow" style={{ backgroundColor: vivid(hue), borderRadius: 24, padding: 16, display: 'flex', alignItems: 'center', gap: 14, color: ink(hue) }}>
       <span style={{ width: 56, height: 56, borderRadius: 999, flex: 'none', background: 'var(--surface-solid)', position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, fontWeight: 700 }}>{glyph(icon)}<Fill src={photo} /></span>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <b style={{ fontSize: 17, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name.trim() || 'New pocket'}</b>

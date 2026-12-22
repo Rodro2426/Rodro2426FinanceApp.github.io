@@ -18,7 +18,7 @@ import { requestCrop } from '../ui/Cropper';
 import { HuePicker } from '../ui/HuePicker';
 import { useApp, setData, openSheet, closeSheet, flash, setUI } from '../lib/store';
 import { POLICY_URL, syncLabel, useSync } from './CloudSheet';
-import { ACCT_KIND, ACCT_TYPE_LABEL, HUES, LINE, RED, TEXT, glassOn, ink, tint } from '../lib/constants';
+import { ACCT_KIND, ACCT_TYPE_LABEL, HUES, LINE, RED, TEXT, glassOn, ink, tint, vivid } from '../lib/constants';
 import { acctTxns, editedBalance, fmt, initialOf, isCOP, num, pctOf, plural, roundAmt, uid } from '../lib/derive';
 import { allMonths, downloadCSV, exportData } from '../lib/exportData';
 import { monthLabel, shortDate, todayISO } from '../lib/dates';
@@ -36,6 +36,7 @@ import { SwipeRow } from '../ui/SwipeRow';
 import { BoxActions, BoxesSection } from './BoxSheets';
 import { canHoldBoxes, canUndoMove, deleteAccount, heldIn, payable, undoMove } from '../lib/boxes';
 import * as I from '../ui/icons';
+import { CARD_ART, isCardArt } from '../ui/cardArt';
 import { MoneyInput } from '../ui/MoneyInput';
 
 const TYPES = Object.entries(ACCT_TYPE_LABEL) as [AcctType, string][];
@@ -152,7 +153,7 @@ export function AcctSheet({ id }: { id: string }) {
   return (
     <SheetFrame title={a.name}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div style={{ background: tint(a.hue), borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div className="glow" style={{ backgroundColor: vivid(a.hue), borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <button onClick={() => pickPhoto().then(p => p && setPhoto(p))} aria-label="Change photo" style={{ border: 0, padding: 0, cursor: 'pointer', background: 'transparent', borderRadius: 14 }}>
               <AcctBadge photo={a.photo} initial={initialOf(a.name)} size={56} radius={18} bg={glassOn(a.hue)} color={k} fs={20} />
@@ -323,15 +324,16 @@ function AcctForm({ title, initial, isNew, onSave, onDelete }: {
         <>
           <FieldLabel m="16px 4px 6px">Card design</FieldLabel>
           <CardFace a={{ name: f.name || namePh, hue: f.hue, photo: f.photo, cardImg: f.cardImg, cardText: f.cardText, bal: num(f.bal), limit: num(f.limit), due: f.due }} />
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
-            <button onClick={() => pickPhoto({ card: true }).then(p => p && setF(x => ({ ...x, cardImg: p })))} className="hv-n300" style={{ height: 38, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><I.Image size={15} />{f.cardImg ? 'New photo' : 'Upload card photo'}</button>
-            {f.cardImg && <button onClick={() => requestCrop(f.cardImg!, { card: true }).then(p => p && setF(x => ({ ...x, cardImg: p })))} className="hv-n300" style={{ height: 38, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Adjust</button>}
-            {f.cardImg && <button onClick={() => setF(x => ({ ...x, cardImg: null }))} style={{ height: 38, padding: '0 10px', border: 0, background: 'transparent', color: 'var(--color-accent-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Remove</button>}
+          <div className="card-art" role="group" aria-label="Card design">
+            {CARD_ART.map(([name, img, text]) => <button key={name} aria-pressed={f.cardImg === img} onClick={() => setF(x => ({ ...x, cardImg: img, cardText: text ?? 'light' }))}><img src={img} alt="" /><span>{name}</span></button>)}
+            <button aria-pressed={!!f.cardImg && !isCardArt(f.cardImg)} onClick={() => pickPhoto({ card: true }).then(p => p && setF(x => ({ ...x, cardImg: p })))}>{f.cardImg && !isCardArt(f.cardImg) ? <img src={f.cardImg} alt="" /> : <i><I.Image size={18} /></i>}<span>Your photo</span></button>
+            <button aria-pressed={!f.cardImg} onClick={() => setF(x => ({ ...x, cardImg: null }))}><i className="glow" style={{ backgroundColor: vivid(f.hue) }} /><span>Just color</span></button>
           </div>
+          {f.cardImg && !isCardArt(f.cardImg) && <button onClick={() => requestCrop(f.cardImg!, { card: true }).then(p => p && setF(x => ({ ...x, cardImg: p })))} className="hv-n300" style={{ alignSelf: 'flex-start', marginTop: 10, height: 40, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Adjust the photo</button>}
           {f.cardImg ? <>
             <span style={{ margin: '12px 4px 6px', fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Text on the card</span>
             <Segmented items={[['light', 'White'], ['dark', 'Dark']]} value={f.cardText ?? 'light'} onPick={v => setF(x => ({ ...x, cardText: v as 'light' | 'dark' }))} mt={0} />
-          </> : <span style={{ margin: '8px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Take a photo of the front of your card (or use a picture of its design) and it becomes the card's background. Without one, the card uses its color.</span>}
+          </> : null}
         </>
       )}
       {/* Interest lives in boxes now; a box, or an account that already earned before, keeps the field. */}

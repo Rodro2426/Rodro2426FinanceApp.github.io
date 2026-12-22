@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { useApp, setData, setUI, openSheet, flash } from '../lib/store';
-import { TEXT } from '../lib/constants';
+import { RED, TEXT, ink, mid, vivid } from '../lib/constants';
 import { ctxOf, editMove, fmt, myExpenses, isHalf, isMonthly, num, pocketStats, roundAmt, undoMove } from '../lib/derive';
 import { ctxAt, monthLabel, monthName, shortDate } from '../lib/dates';
 import { NEXT, borrowNext, transferLeftover } from '../lib/plan';
@@ -33,19 +33,19 @@ export function PocketManager({ id }: { id: string }) {
   const target = (i: number) => i + 1 < rows.length ? (half ? 'the 2nd quincena' : `week ${i + 2}`) : mon ? 'the next month' : half ? 'the next quincena' : 'the next week';
   const pick = (pid: string) => { setOpen(null); setUI({ page: `pockets:${pid}` }); };
   return (
-    <SubPage title="Pocket manager" back={back} backLabel="Back">
+    <SubPage title="Pocket manager" back={back} backLabel="Back" top={
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 0' }}>
+        <button onClick={() => { setOpen(null); setMonth(shiftMonth(month, -1)); }} aria-label="Previous month" className="pb-btn"><I.ChevronLeft size={18} /></button>
+        <span style={{ fontSize: 17, fontWeight: 800 }}>{monthLabel(month)}</span>
+        <button onClick={() => { setOpen(null); setMonth(shiftMonth(month, 1)); }} disabled={month >= c.month} aria-label="Next month" className="pb-btn" style={{ opacity: month >= c.month ? 0.35 : 1 }}><I.Chevron size={18} /></button>
+      </div>}>
       <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -18px', padding: '0 18px' }}>
         {d.pockets.map(x => { const st = pocketStats(d, x.id, c)!; return <div key={x.id} style={{ flex: 'none', whiteSpace: 'nowrap' }}><PickChip st={st} on={x.id === p.id} hue={x.hue} onClick={() => pick(x.id)} /></div>; })}
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 0' }}>
-        <button onClick={() => { setOpen(null); setMonth(shiftMonth(month, -1)); }} aria-label="Previous month" className="hv-n200" style={{ ...pillBtn, width: 40, padding: 0, justifyContent: 'center', background: 'var(--surface)' }}><I.ChevronLeft size={18} /></button>
-        <span style={{ fontSize: 17, fontWeight: 800 }}>{monthLabel(month)}</span>
-        <button onClick={() => { setOpen(null); setMonth(shiftMonth(month, 1)); }} disabled={month >= c.month} aria-label="Next month" className="hv-n200" style={{ ...pillBtn, width: 40, padding: 0, justifyContent: 'center', background: 'var(--surface)', opacity: month >= c.month ? 0.35 : 1 }}><I.Chevron size={18} /></button>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         {rows.map((r, i) => (
           <div key={r.from} style={{ display: 'flex', flexDirection: 'column' }}>
-            <Period r={r} title={name(i)} count={myExpenses(d).filter(e => e.p === p.id && e.date >= r.from && e.date <= r.to).length} open={list === r.from} toggle={() => setList(list === r.from ? null : r.from)} />
+            <Period hue={p.hue} r={r} title={name(i)} count={myExpenses(d).filter(e => e.p === p.id && e.date >= r.from && e.date <= r.to).length} open={list === r.from} toggle={() => setList(list === r.from ? null : r.from)} />
             {list === r.from && <Spent pid={p.id} r={r} />}
             {r.links.map((l, k) => <LinkRow key={l.move?.id ?? l.kind + k} l={l} r={r} pid={p.id} to={target(i)} open={open === `${r.from}${k}`} toggle={() => setOpen(open === `${r.from}${k}` ? null : `${r.from}${k}`)} />)}
             {i < rows.length - 1 && <div style={{ height: 12 }} />}
@@ -56,24 +56,23 @@ export function PocketManager({ id }: { id: string }) {
   );
 }
 
-function Period({ r, title, count, open, toggle }: { r: PeriodRow; title: string; count: number; open: boolean; toggle: () => void }) {
+function Period({ hue, r, title, count, open, toggle }: { hue: number; r: PeriodRow; title: string; count: number; open: boolean; toggle: () => void }) {
   const over = r.result < -0.004, now = r.state === 'now', future = r.state === 'future';
-  const tone = over ? 'r' : 'g';
-  const label = `var(--safe-${tone}-label)`, amt = `var(--safe-${tone}-amt)`;
+  const lit = now && !over, label = lit ? ink(hue) : over && !future ? RED : 'var(--color-neutral-700)', amt = lit ? ink(hue) : over ? RED : r.result > 0.004 ? 'var(--money-in)' : TEXT;
   const had = r.budget !== r.base || r.carry !== 0;
   const pct = r.budget > 0 ? Math.min(100, (r.spent / r.budget) * 100) : r.spent > 0 ? 100 : 0;
   return (
-    <div onClick={future ? undefined : toggle} role={future ? undefined : 'button'} aria-expanded={future ? undefined : open} className={future ? undefined : 'pr97'} style={{ cursor: future ? 'default' : 'pointer', transition: 'transform .15s ease', borderRadius: 24, padding: '20px 20px 18px', display: 'flex', flexDirection: 'column', background: future ? 'transparent' : now && !over ? 'var(--safe-g-now)' : `var(--safe-${tone}-bg)`, border: future ? '2px dashed var(--color-neutral-300)' : 0, color: future ? TEXT : amt, boxShadow: now ? '0 4px 14px rgba(0,0,0,.08)' : 'none' }}>
+    <div onClick={future ? undefined : toggle} role={future ? undefined : 'button'} aria-expanded={future ? undefined : open} className={future ? undefined : lit ? 'pr97 glow' : 'pr97'} style={{ cursor: future ? 'default' : 'pointer', transition: 'transform .15s ease', borderRadius: 24, padding: '20px 20px 18px', display: 'flex', flexDirection: 'column', backgroundColor: future ? 'transparent' : lit ? vivid(hue) : 'var(--surface)', border: future ? '2px dashed var(--color-neutral-300)' : 0, color: future ? TEXT : amt, boxShadow: now ? '0 4px 14px rgba(0,0,0,.08)' : 'none' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
         <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: '-0.01em' }}>{title}</span>
         <span style={{ fontSize: 13, fontWeight: 700, color: future ? 'var(--color-neutral-700)' : label, whiteSpace: 'nowrap' }}>{`${shortDate(r.from)} – ${shortDate(r.to)}`}</span>
       </div>
-      {now && <span style={{ alignSelf: 'flex-start', marginTop: 8, fontSize: 12, fontWeight: 800, padding: '4px 10px', borderRadius: 999, background: 'var(--glass)', color: label }}>This week</span>}
+      {now && <span style={{ alignSelf: 'flex-start', marginTop: 8, fontSize: 12, fontWeight: 800, padding: '4px 10px', borderRadius: 999, background: lit ? 'var(--glass)' : 'var(--color-neutral-100)', color: label }}>This week</span>}
       <span style={{ marginTop: 12, fontSize: 13, fontWeight: 700, color: future ? 'var(--color-neutral-700)' : label }}>{future ? 'Starts with' : over ? 'You went over' : now ? 'You have left' : 'Left over'}</span>
       <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{fmt(future ? r.budget : r.result)}</span>
       {!future && <>
-        <div role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Spent" style={{ marginTop: 14, height: 10, borderRadius: 10, background: 'var(--glass)', overflow: 'hidden' }}>
-          <div style={{ width: `${pct}%`, height: '100%', borderRadius: 10, background: `var(--safe-${tone}-bar)` }} />
+        <div role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Spent" style={{ marginTop: 14, height: 10, borderRadius: 10, background: lit ? 'var(--glass)' : 'var(--color-neutral-100)', overflow: 'hidden' }}>
+          <div style={{ width: `${pct}%`, height: '100%', borderRadius: 10, background: lit ? ink(hue) : over ? RED : mid(hue) }} />
         </div>
         <span style={{ marginTop: 10, fontSize: 15, lineHeight: 1.5, fontWeight: 600, color: label, display: 'flex', flexWrap: 'wrap', columnGap: 4 }}>
           {had ? <>
@@ -87,7 +86,7 @@ function Period({ r, title, count, open, toggle }: { r: PeriodRow; title: string
             <span>{now ? `= ${fmt(r.budget)} and you've spent ${fmt(r.spent)}` : `= ${fmt(r.budget)} and you spent ${fmt(r.spent)}`}</span>
           </> : <span>{now ? `You have ${fmt(r.budget)} and you've spent ${fmt(r.spent)}` : `You had ${fmt(r.budget)} and you spent ${fmt(r.spent)}`}</span>}
         </span>
-        <span style={{ marginTop: 12, alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', borderRadius: 999, background: 'var(--glass)', color: label, fontSize: 13, fontWeight: 700 }}>
+        <span style={{ marginTop: 12, alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', borderRadius: 999, background: lit ? 'var(--glass)' : 'var(--color-neutral-100)', color: label, fontSize: 13, fontWeight: 700 }}>
           {open ? 'Hide expenses' : !count ? 'No expenses' : count === 1 ? 'See 1 expense' : `See ${count} expenses`}
           <I.Chevron size={14} style={{ transform: `rotate(${open ? -90 : 90}deg)`, transition: 'transform .2s ease' }} />
         </span>

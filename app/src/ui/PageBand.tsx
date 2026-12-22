@@ -1,0 +1,38 @@
+// The cobalt band at the top of every full page (Categories, Tags, Investments, a trip…): the back button, the title and,
+// under them, the page's switch or main number. Anything inside the page can put its own there with <OnBand>.
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import * as I from './icons';
+
+export function PageBand({ title, sub, icon, back, backLabel, right, raw, children }: { title: ReactNode; sub?: ReactNode; icon?: ReactNode; back: () => void; backLabel: string; right?: ReactNode; /** The title is the user's own words: never translated. */ raw?: boolean; children?: ReactNode }) {
+  return (
+    <div className="page-band">
+      <div className="row">
+        <button onClick={back} aria-label={backLabel} data-back className="pb-btn"><I.ChevronLeft size={20} /></button>
+        {icon}
+        <span className="ttl"><span translate={raw ? 'no' : undefined}>{title}</span>{sub && <small>{sub}</small>}</span>
+        {right}
+      </div>
+      {children}
+      <div className="pb-slot" />
+    </div>
+  );
+}
+
+/** Draws its children on the band of the page it is in. */
+export function OnBand({ children }: { children: ReactNode }) {
+  const at = useRef<HTMLSpanElement>(null);
+  const [slot, setSlot] = useState<Element | null>(null);
+  useLayoutEffect(() => { setSlot(at.current?.closest('.page')?.querySelector('.pb-slot') ?? null); }, []);
+  return <><span ref={at} hidden />{slot && createPortal(children, slot)}</>;
+}
+
+/** The page's main number, with its label and caption, and a bar in the colours of what it is made of. */
+export function BandNumber({ label, value, sub, parts }: { label: ReactNode; value: ReactNode; sub?: ReactNode; parts?: { key: string; v: number; color: string }[] }) {
+  return (
+    <div className="pb-num">
+      <span className="l">{label}</span><span className="n">{value}</span>{sub && <span className="s">{sub}</span>}
+      {!!parts?.length && <span className="parts" aria-hidden="true">{parts.map(p => <i key={p.key} style={{ flexGrow: p.v, background: p.color }} />)}</span>}
+    </div>
+  );
+}

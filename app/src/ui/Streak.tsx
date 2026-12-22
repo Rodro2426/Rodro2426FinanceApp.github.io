@@ -186,12 +186,7 @@ export function TrophiesPage() {
   const t = todayISO(), got = d.trophies ?? {};
   const earned = ACHIEVEMENTS.filter(a => got[a.id]).length;
   return (
-    <SubPage title="Achievements" back={() => setUI({ page: null })} backLabel="Back">
-      <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, textAlign: 'center' }}>
-        <Stat n={currentStreak(d, t)} label="Current streak" />
-        <Stat n={bestStreak(d, t)} label="Best streak" />
-        <Stat n={earned} label={`of ${ACHIEVEMENTS.length} earned`} />
-      </div>
+    <SubPage title="Achievements" back={() => setUI({ page: null })} backLabel="Back" top={<div className="pb-stats"><Stat n={currentStreak(d, t)} label="Current streak" /><Stat n={bestStreak(d, t)} label="Best streak" /><Stat n={earned} label={`of ${ACHIEVEMENTS.length} earned`} /></div>}>
       {GROUPS.map(([g, title]) => (
         <div key={g} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <span style={{ fontSize: 15, fontWeight: 700, padding: '6px 4px 0' }}>{title}</span>
@@ -207,7 +202,7 @@ function Stat({ n, label }: { n: number; label: string }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums' }}>{n}</span>
-      <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', lineHeight: 1.25 }}>{label}</span>
+      <span style={{ fontSize: 12.5, lineHeight: 1.25 }}>{label}</span>
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { bankLook } from '../lib/banks';
 import { glyph } from './PocketIcons';
 import type { Account, Data, Expense } from '../lib/types';
 import { expenseDebts, owedLine } from '../lib/friendSplit';
-import { LINE, TEXT, ink, isCustomColor, tint } from '../lib/constants';
+import { LINE, TEXT, ink, tint, mid, vivid, glassOn } from '../lib/constants';
 import { catName, curSymbol, fmt, fxText, initialOf, moneyScale, pocketStats, type PocketStats } from '../lib/derive';
 import { relDay, type Ctx } from '../lib/dates';
 import { AmountField, padText } from './AmountPad';
@@ -130,11 +130,9 @@ export function PocketDot({ st, size, fs, bg, color, radius = 999 }: { st: { ini
 
 /** Rounded pill used to pick a pocket or goal. */
 export function PickChip({ st, on, hue, onClick, icon }: { st: { name: string; initial?: string; photoBg?: string }; on: boolean; hue: number; onClick: () => void; icon?: ReactNode }) {
-  // A custom colour (any hex, black to white) fills with itself and its own readable text; app hues fill with their ink.
-  const custom = isCustomColor(hue);
   return (
-    <button onClick={onClick} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px 8px 8px', borderRadius: 999, border: `2px solid ${on ? ink(hue) : 'var(--surface)'}`, background: on ? (custom ? tint(hue) : ink(hue)) : 'var(--surface)', color: on ? (custom ? ink(hue) : 'var(--on-text)') : TEXT, cursor: 'pointer', transition: 'background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease' }}>
-      <span style={{ width: 24, height: 24, borderRadius: 999, backgroundColor: on ? 'rgba(128,128,128,.25)' : tint(hue), position: 'relative', overflow: 'hidden', color: on ? (custom ? ink(hue) : 'var(--on-text)') : ink(hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>{icon ?? glyph(st.initial)}<Fill src={st.photoBg} /></span>
+    <button onClick={onClick} className={on ? 'glow' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px 8px 8px', borderRadius: 999, border: '2px solid transparent', backgroundColor: on ? vivid(hue) : 'var(--surface)', color: on ? ink(hue) : TEXT, cursor: 'pointer', transition: 'background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease' }}>
+      <span style={{ width: 24, height: 24, borderRadius: 999, backgroundColor: on ? glassOn(hue) : tint(hue), position: 'relative', overflow: 'hidden', color: ink(hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>{icon ?? glyph(st.initial)}<Fill src={st.photoBg} /></span>
       <span style={{ fontSize: 15, fontWeight: 600 }}>{st.name}</span>
     </button>
   );
@@ -205,8 +203,8 @@ export function PctSlider({ amount, total, max = total, hue, label, onChange }: 
   };
   return (
     <div style={{ flexBasis: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '0 0 2px 42px' }}>
-      <input type="range" min={0} max={100} step={1} value={pct} disabled={!(total > 0)} aria-label={label} aria-valuetext={`${pct}%`}
-        onChange={e => pick(Number(e.target.value))} style={{ flex: 1, minWidth: 0, height: 28, margin: 0, accentColor: ink(hue), cursor: 'pointer' }} />
+      <input type="range" className="pct-range" min={0} max={100} step={1} value={pct} disabled={!(total > 0)} aria-label={label} aria-valuetext={`${pct}%`}
+        onChange={e => pick(Number(e.target.value))} style={{ flex: 1, minWidth: 0, height: 28, margin: 0, cursor: 'pointer', ['--c' as string]: mid(hue), ['--p' as string]: `${pct}%` }} />
       <span style={{ width: 42, textAlign: 'right', fontSize: 13, fontWeight: 700, color: ink(hue), fontVariantNumeric: 'tabular-nums' }}>{pct}%</span>
     </div>
   );
@@ -216,7 +214,7 @@ export function PctSlider({ amount, total, max = total, hue, label, onChange }: 
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} style={{ width: 52, height: 32, borderRadius: 999, border: 0, padding: 3, background: on ? 'oklch(0.62 0.12 160)' : 'var(--color-neutral-300)', cursor: 'pointer', flex: 'none', transition: 'background .2s' }}>
-      <span style={{ display: 'block', width: 26, height: 26, borderRadius: 999, background: 'var(--surface)', boxShadow: 'var(--shadow-sm)', transform: on ? 'translateX(20px)' : 'none', transition: 'transform .2s' }} />
+      <span style={{ display: 'block', width: 26, height: 26, borderRadius: 999, background: 'var(--knob, var(--surface))', boxShadow: 'var(--shadow-sm)', transform: on ? 'translateX(20px)' : 'none', transition: 'transform .2s' }} />
     </button>
   );
 }

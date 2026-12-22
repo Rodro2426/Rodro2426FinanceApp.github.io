@@ -14,7 +14,7 @@ import { SwipeRow } from '../ui/SwipeRow';
 import { RollingMoney } from '../ui/RollingMoney';
 
 const GREEN_TEXT = 'var(--money-in)';
-import { LINE, ink, tint } from '../lib/constants';
+import { LINE, ink, tint, vivid } from '../lib/constants';
 import { fmt, initialOf, pctOf, plural } from '../lib/derive';
 import { AcctBadge, ListCard } from '../ui/bits';
 import * as I from '../ui/icons';
@@ -271,7 +271,7 @@ function GroupCard({ g }: { g: AssetGroup }) {
           {g.inNetWorth ? '' : 'Not in net worth · '}Edit
         </button>} />
       {open && (
-      <div style={{ background: tint(g.hue), borderRadius: 24, padding: '16px 18px 6px', display: 'flex', flexDirection: 'column' }}>
+      <div className="glow" style={{ backgroundColor: vivid(g.hue), borderRadius: 24, padding: '16px 18px 6px', display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontSize: 13, color: ink(g.hue) }}>Total value</span>
         <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', color: total < 0 ? 'var(--color-accent-700)' : ink(g.hue), marginBottom: 8 }}>{fmt(total)}</span>
         <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '2px 14px', marginBottom: 10 }}>

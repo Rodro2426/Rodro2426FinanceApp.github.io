@@ -24,10 +24,7 @@ export default function CheckupPage() {
   const did = (s: string) => setLog(l => [...l, s]);
   const back = () => (step > 1 && step < 4 ? setStep(step - 1) : setUI({ page: null }));
   return (
-    <SubPage title="Account check-up" back={back} backLabel={step > 1 && step < 4 ? 'Back' : 'Close'}>
-      {step < 4 && <div style={{ display: 'flex', gap: 6, margin: '0 4px' }}>
-        {[1, 2, 3].map(k => <div key={k} style={{ flex: 1, height: 5, borderRadius: 99, background: k <= step ? 'var(--brand)' : 'var(--color-neutral-200)' }} />)}
-      </div>}
+    <SubPage title="Account check-up" back={back} backLabel={step > 1 && step < 4 ? 'Back' : 'Close'} top={step < 4 && <div style={{ display: 'flex', gap: 6 }}>{[1, 2, 3].map(k => <div key={k} style={{ flex: 1, height: 6, borderRadius: 99, background: k <= step ? '#fff' : 'rgba(255,255,255,.25)' }} />)}</div>}>
       {step === 1 && <Accounts did={did} next={() => setStep(2)} />}
       {step === 2 && <Checks did={did} next={() => setStep(3)} />}
       {step === 3 && <BackOnTrack did={did} next={() => setStep(4)} />}

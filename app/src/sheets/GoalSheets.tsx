@@ -1,7 +1,7 @@
 // A savings goal: its page (what it has and where), and the sheet that sets money aside for it in a box (lib/goals.ts, lib/boxes.ts).
 import { useState, type ReactNode } from 'react';
 import { useApp, closeSheet, flash, openSheet, setData } from '../lib/store';
-import { LINE, RED, TEXT, glassOn, ink, tint } from '../lib/constants';
+import { LINE, RED, TEXT, glassOn, ink, tint, vivid } from '../lib/constants';
 import { ctxOf, fmt, initialOf, livePockets, num, pctOf, roundAmt } from '../lib/derive';
 import { infoOf } from '../lib/currency';
 import { boxesOf, goalBoxes, inBoxes, takeFromGoal } from '../lib/boxes';
@@ -133,7 +133,7 @@ export function GoalSheet({ id }: { id: string }) {
   return (
     <SheetFrame title={g.name}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div style={{ background: tint(g.hue), color: k, borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column' }}>
+        <div className="glow" style={{ backgroundColor: vivid(g.hue), color: k, borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: 13, fontWeight: 700 }}>Saved</span>
           <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.2 }}>{fmt(g.saved)}</span>
           <div style={{ margin: '10px 0 8px' }}><Bar pct={pctOf(g.saved, g.target)} track={glassOn(g.hue)} fill={k} /></div>
