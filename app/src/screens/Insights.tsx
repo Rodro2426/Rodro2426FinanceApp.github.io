@@ -241,7 +241,7 @@ function YearVsPlan({ d, c }: { d: Data; c: Ctx }) {
       </div>
       <div style={{ borderTop: `1px solid ${LINE}`, paddingTop: 10, display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13 }}>
         <span style={{ color: 'var(--color-neutral-700)' }}>{out ? `The year, if the rest goes by plan` : `Income for the year, if the rest goes by plan`}</span>
-        <span style={{ fontWeight: 800, whiteSpace: 'nowrap', color: out && r.expected > r.yearPlan ? BAD : undefined }}>{`${fmt(r.expected)} of ${fmt(r.yearPlan)}`}</span>
+        <span style={{ fontWeight: 800, textAlign: 'right', color: out && r.expected > r.yearPlan ? BAD : undefined }}>{`${fmt(r.expected)} of ${fmt(r.yearPlan)}`}</span>
       </div>
     </div>
   );

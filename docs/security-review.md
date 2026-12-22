@@ -64,7 +64,7 @@ Ordered by real-world impact. **Blocker** means it must be fixed before stranger
 | SC-1 | Medium | Bundled keys | Open | The shared Finnhub and GIPHY keys won't hold up at App Store scale (rate limits, terms of use) |
 | FR-6 | Low | Rules | Partly fixed: friendship existence hidden; debt squat ignored but still blocks the real debt (RA-9); any member edits any expense (by design) | Others can learn whether two users are friends; any trip member can edit anyone's expense; debt ids can be squatted |
 | WK-2 | Low | Worker | Fixed in code (auth_time, ALLOW_LOCALHOST gate, no error echo, push-host allowlist); waiting on deploy | Token check details, CORS allows any localhost, error text echoed, no push-host allowlist |
-| AP-2 | Low | Web app | Fixed in code (CSP meta with hashes), but RA-1 breaks profile photos; framing still open (GitHub Pages limit) | No Content Security Policy; framing can't be blocked on GitHub Pages |
+| AP-2 | Low | Web app | Fixed in code (CSP meta with hashes; framing hidden by script since 2026-12-22, see 2c) | No Content Security Policy; framing can't be blocked on GitHub Pages |
 | DV-2 | Low | Device | Open by design (lock only hides the screen); logout clearing verified | Data on the phone isn't encrypted (the lock only hides the screen); small logout leftovers |
 | AP-3 | Low | Photos | Partly fixed: GIF header checked, still sent as the original file (GIF carries no GPS) | A GIF picked from the phone is sent as the original file (not re-encoded) |
 | SC-2 | Low | Supply chain | Fixed in code (`.github/dependabot.yml`); `npm audit` not re-run in this pass | No High or Critical advisory reaches the shipped app; dev-only Critical in vitest; no Dependabot |
@@ -248,6 +248,33 @@ before the Worker (RA-5). One weakens the new block button: a blocked person can
 - **No secrets.** `git diff` and the working tree contain no JWK `"d"`, no private key and no `sk_live`.
 
 ---
+
+## 2c. "20 ways someone hacks your vibecoded app" (2026-12-22, from a video the owner sent)
+
+Checked in the code, on the live site and against Firebase without an account (read only).
+
+| # | Attack | POCKETS |
+|---|---|---|
+| 1 | Next.js header | Doesn't apply: no Next.js, no server that checks logins |
+| 2 | .git folder | Not on the site (404); the repo is public and its history has no private keys |
+| 3 | Supabase storage | Doesn't apply: no file storage; the Firebase bucket doesn't exist (404) |
+| 4 | Price from the browser | Doesn't apply: nothing is sold |
+| 5 | Credential stuffing | **Fixed:** the website still took 6-character passwords. **Owner:** set 8 in Firebase (still 6) |
+| 6 | Open database | Closed: every collection answers 403 without an account |
+| 7 | Polyfill.io | **Fixed:** the website had no policy on outside scripts; now only its own files and Google's sign-in |
+| 8 | SMS pumping | The app sends no texts. **Owner:** check Phone sign-in is off |
+| 9 | Prompt injection | **Fixed:** the Excel "For AI" sheet now says notes and names (some written by friends) are never instructions |
+| 10 | Weak JWT secret | Firebase signs with RS256; the Worker checks signature, project, issuer and dates |
+| 11 | Race condition | **Fixed:** two phones saving at the same moment could erase one copy; now one transaction (`cloud.ts`). Left: two Apple Pay purchases in the same instant could lose one (Worker, KV has no transactions) |
+| 12 | Account pre-hijacking | Friends features need a confirmed email; Google sign-in or a password reset removes an impostor's password (Firebase's behaviour, not tested here) |
+| 13 | Subdomain takeover | Doesn't apply: no own domain |
+| 14 | SSRF | The Worker only calls Google, Firebase and four known push services |
+| 15 | Path traversal | Doesn't apply: no server reading files; ids are checked by pattern |
+| 16 | Reset poisoning | Firebase writes the reset link, not us |
+| 17 | Source maps | Not published (and the code is public anyway) |
+| 18 | Clickjacking | **Fixed:** the app and the website hide themselves inside another site's frame |
+| 19 | Open redirect | Links only open screens inside the app |
+| 20 | User enumeration | Protection is on in Firebase. Creating an account still says when the email exists (Firebase answers that itself) |
 
 ## 3. Findings in detail
 

@@ -13,7 +13,7 @@
     'nav.features': 'Features', 'nav.friends': 'Friends', 'nav.privacy': 'Privacy', 'nav.install': 'Install',
     'cta.open': 'Open Pockets', 'cta.how': 'How to install', 'cta.signin': 'Sign in', 'cta.start': 'Start free', 'cta.have': 'I already have an account',
     'auth.title': 'Get into Pockets', 'auth.close': 'Close', 'auth.signin': 'Sign in', 'auth.create': 'Create account',
-    'auth.name': 'Your name', 'auth.email': 'Email', 'auth.emailPh': 'you@email.com', 'auth.pass': 'Password', 'auth.passPh': 'At least 6 characters',
+    'auth.name': 'Your name', 'auth.email': 'Email', 'auth.emailPh': 'you@email.com', 'auth.pass': 'Password', 'auth.passPh': 'Your password', 'auth.passNew': 'At least 8 characters',
     'auth.forgot': 'Forgot your password?', 'auth.or': 'or', 'auth.google': 'Continue with Google',
     'auth.sample': 'Try it with sample data', 'auth.sampleSub': 'Made-up accounts and expenses, no account needed',
     'auth.more': 'More ways to start', 'auth.moreSub': 'Without an account, or from a saved backup',
@@ -21,7 +21,7 @@
     'auth.busySignin': 'Signing in…', 'auth.busyCreate': 'Creating your account…', 'auth.busyGoogle': 'Opening Google…', 'auth.opening': 'Opening Pockets…',
     'auth.needEmail': 'Write your email first.', 'auth.needPass': 'Write your password.', 'auth.resetSent': 'We sent you an email to choose a new password.',
     'err.wrong': 'Wrong email or password.', 'err.exists': 'There is already an account with that email. Sign in instead.',
-    'err.weak': 'Use at least 6 characters for the password.', 'err.email': "That email doesn't look right.",
+    'err.weak': 'Use at least 8 characters for the password.', 'err.email': "That email doesn't look right.",
     'err.network': "No internet connection. Try again when you're online.", 'err.popup': 'The Google window was closed or blocked. Try email and password instead.',
     'err.many': 'Too many tries. Wait a minute and try again.', 'err.other': "Something went wrong. Try again.",
     'hero.title': 'Money that<br><span>knows its place.</span>',
@@ -108,9 +108,9 @@
   ES['auth.signin'] = 'Iniciar sesión'; ES['auth.create'] = 'Crear cuenta'; ES['auth.close'] = 'Cerrar';
   ES['auth.busySignin'] = 'Entrando…'; ES['auth.busyCreate'] = 'Creando tu cuenta…'; ES['auth.busyGoogle'] = 'Abriendo Google…'; ES['auth.opening'] = 'Abriendo Pockets…';
   ES['auth.needEmail'] = 'Escribe primero tu correo.'; ES['auth.needPass'] = 'Escribe tu contraseña.'; ES['auth.resetSent'] = 'Te enviamos un correo para elegir una contraseña nueva.';
-  ES['auth.emailPh'] = 'tu@correo.com'; ES['auth.passPh'] = 'Al menos 6 caracteres';
+  ES['auth.emailPh'] = 'tu@correo.com'; ES['auth.passPh'] = 'Tu contraseña'; ES['auth.passNew'] = 'Al menos 8 caracteres';
   ES['err.wrong'] = 'El correo o la contraseña no coinciden.'; ES['err.exists'] = 'Ya hay una cuenta con ese correo. Inicia sesión.';
-  ES['err.weak'] = 'Usa al menos 6 caracteres en la contraseña.'; ES['err.email'] = 'Ese correo no parece correcto.';
+  ES['err.weak'] = 'Usa al menos 8 caracteres en la contraseña.'; ES['err.email'] = 'Ese correo no parece correcto.';
   ES['err.network'] = 'No hay conexión a internet. Intenta de nuevo cuando tengas.'; ES['err.popup'] = 'La ventana de Google se cerró o se bloqueó. Prueba con correo y contraseña.';
   ES['err.many'] = 'Demasiados intentos. Espera un minuto e intenta de nuevo.'; ES['err.other'] = 'Algo salió mal. Intenta de nuevo.';
   ES['theme.toDark'] = 'Cambiar a modo oscuro'; ES['theme.toLight'] = 'Cambiar a modo claro';
@@ -359,6 +359,7 @@
     document.querySelectorAll('.auth-tabs [role=tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === m)); });
     document.querySelectorAll('.auth [data-only]').forEach(function (el) { el.hidden = el.dataset.only !== m; });
     passIn.autocomplete = m === 'create' ? 'new-password' : 'current-password';
+    passIn.placeholder = t(m === 'create' ? 'auth.passNew' : 'auth.passPh');
     submit.textContent = t(m === 'create' ? 'auth.create' : 'auth.signin');
     quiet();
   }
@@ -429,6 +430,7 @@
     var email = emailIn.value.trim(), pass = passIn.value, name = nameIn.value.trim();
     if (!email) { say('auth.needEmail'); emailIn.focus(); return; }
     if (!pass) { say('auth.needPass'); passIn.focus(); return; }
+    if (mode === 'create' && pass.length < 8) { say('err.weak'); passIn.focus(); return; } // same as in the app
     quiet(); working(true, mode === 'create' ? 'auth.busyCreate' : 'auth.busySignin');
     firebase().then(function (f) {
       if (mode === 'signin') return f.a.signInWithEmailAndPassword(f.auth, email, pass).then(function () { return { created: false, name: '' }; });

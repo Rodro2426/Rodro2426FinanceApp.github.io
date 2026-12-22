@@ -144,7 +144,7 @@ export function Segmented<K extends string>({ items, value, onPick, h = 38, mt =
   return (
     <div style={{ display: 'flex', gap: 4, marginTop: mt, background: 'var(--color-neutral-200)', borderRadius: 999, padding: 4 }}>
       {items.map(([k, label]) => (
-        <button key={k} onClick={() => onPick(k)} style={{ flex: 1, height: h, borderRadius: 999, border: 0, background: value === k ? 'var(--surface)' : 'transparent', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', boxShadow: value === k ? 'var(--shadow-sm)' : 'none', transition: 'background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease' }}>{label}</button>
+        <button key={k} onClick={() => onPick(k)} style={{ flex: 1, minWidth: 'min-content', padding: '0 4px', height: h, borderRadius: 999, border: 0, background: value === k ? 'var(--surface)' : 'transparent', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', boxShadow: value === k ? 'var(--shadow-sm)' : 'none', transition: 'background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease' }}>{label}</button>
       ))}
     </div>
   );

@@ -4,6 +4,19 @@ Things only the owner can do, from a computer (Cloudflare, Firebase console, App
 "¿qué falta desde mi pc?", read this list back in plain Spanish, newest first, with the click-by-click steps.
 Remove an item once the owner confirms it's done (and note it in `progress.md`).
 
+## Tu lista corta (2026-12-22)
+
+En este orden. Los pasos completos están más abajo, en la sección que dice cada línea.
+
+- [ ] **Cloudflare:** publicar el servidor de avisos nuevo (1a). Unos 10 minutos.
+- [ ] **Firebase:** publicar las reglas nuevas de la base de datos (1b), después del paso anterior.
+- [ ] **Firebase → Authentication → Settings → Password policy:** mínimo 8 (hoy está en 6) (1c, punto 3).
+- [ ] **Firebase → Authentication → Settings → Authorized domains:** quitar `localhost` (1c, punto 1).
+- [ ] **Firebase → Authentication → Sign-in method:** revisar que **Phone** esté apagado (1c, punto 4).
+- [ ] **Google Cloud → Credentials → Browser key:** que solo funcione desde tu página (1c, punto 4). Después, probar que
+      puedes entrar con correo y con Google.
+- [ ] **Política de privacidad:** llenar lo amarillo y que la lea un abogado (1d).
+
 ## 1. Security update: Worker, then rules, then console checks — added 2026-12-19
 
 The app already shipped its half (it works with the old and the new Worker and rules). Do the steps **in this order**.
@@ -37,6 +50,7 @@ It also brings friend-request and debt notifications (the old item 1).
 5. Reports arrive in Firestore Database → Data → `reports`. Look at them at least weekly (Apple asks for 24 h).
 
 ### 1c. Firebase console checks (AU-2)
+(Seen from outside on 2026-12-22: item 2 is already on; items 1, 3 and 4 are still to do.)
 1. Authentication → Settings → **Authorized domains**: keep only `rodro2426.github.io`, `pockets-rodar.firebaseapp.com`,
    `pockets-rodar.web.app`. Remove `localhost` once you're not testing.
 2. Authentication → Settings → **User account management → Email enumeration protection**: On.
@@ -44,6 +58,8 @@ It also brings friend-request and debt notifications (the old item 1).
 4. console.cloud.google.com → project `pockets-rodar` → APIs & Services → Credentials → the "Browser key" →
    **Application restrictions: Websites** → add `https://rodro2426.github.io/*` and
    `https://pockets-rodar.firebaseapp.com/*` → Save.
+   - Authentication → **Sign-in method**: only Email/Password and Google on. **Phone must be off** (someone could make
+     Firebase send paid text messages).
 5. **App Check (AU-1)**, optional for now: App Check → Register the web app with reCAPTCHA Enterprise, give Claude
    the site key, and Claude turns it on in the app. Don't press *Enforce* until Claude says the app sends the tokens.
 

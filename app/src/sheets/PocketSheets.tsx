@@ -1307,7 +1307,7 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
   const bar = (segs: [string, number, string, boolean?][]) => <div aria-hidden="true" style={{ display: 'flex', gap: 3, height: 12, marginTop: 10 }}>
     {segs.map(([k, n, bg, me]) => n > 0.5 && <span key={k} style={{ flexGrow: n, flexBasis: 0, minWidth: me ? 6 : 4, background: bg, borderRadius: 6, boxShadow: me ? `0 0 0 2px ${ink(hue)}` : undefined, transition: 'flex-grow .2s' }} />)}
   </div>;
-  const status = (bad: boolean, label: string, value: string) => <div role="status" style={{ marginTop: 12, padding: '12px 14px', borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, background: bad ? 'var(--color-accent-100)' : 'var(--ok-bg)', color: bad ? 'var(--color-accent-800)' : 'var(--ok-ink)' }}>
+  const status = (bad: boolean, label: string, value: string) => <div role="status" style={{ marginTop: 12, padding: '12px 14px', borderRadius: 16, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '2px 10px', background: bad ? 'var(--color-accent-100)' : 'var(--ok-bg)', color: bad ? 'var(--color-accent-800)' : 'var(--ok-ink)' }}>
     <span style={{ fontSize: 14, fontWeight: 700 }}>{label}</span>
     <span style={{ fontSize: 16, fontWeight: 800, whiteSpace: 'nowrap' }}>{value}</span>
   </div>;

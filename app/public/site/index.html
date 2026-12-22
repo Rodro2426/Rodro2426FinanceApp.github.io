@@ -2,6 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
+  <!-- What this page may load: its own files and Google's sign-in (pinned version). The inline script below is allowed by its
+       hash: after changing it, run the tests, siteCsp.test.ts gives the new one. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PXsSbr5QOAvn86Rbc3wNd8HmDCrziHVVQAu8uBQdkVA=' https://www.gstatic.com/firebasejs/11.10.0/ https://apis.google.com https://www.google.com https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.googleapis.com https://pockets-rodar.firebaseapp.com https://www.google.com; frame-src https://pockets-rodar.firebaseapp.com https://accounts.google.com https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Pockets · Tu plata, en su lugar</title>
   <meta name="description" content="Pockets divide tu sueldo en bolsillos y te dice cuánto puedes gastar hoy. Gratis, en pesos, por quincenas y en tu iPhone.">
@@ -20,6 +23,9 @@
   <link rel="preload" href="fonts/jakarta-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css?v=20261202c">
   <script>
+    // Never inside another website: a hidden copy of Pockets under someone else's buttons could catch your taps.
+    // (GitHub Pages can't send the header that forbids it, so the page hides itself.)
+    if (self !== top) { document.documentElement.style.display = 'none'; try { top.location = self.location.href; } catch (e) {} }
     // Pick the language before paint: saved choice, else Spanish unless the browser is set to another language.
     (function () {
       var l = null;
@@ -269,7 +275,7 @@
     <form class="auth-form" id="authForm" novalidate>
       <label class="auth-field" data-only="create"><span data-i18n="auth.name">Tu nombre</span><input id="aName" name="name" autocomplete="given-name" placeholder="Sofía"></label>
       <label class="auth-field"><span data-i18n="auth.email">Correo</span><input id="aEmail" name="email" type="email" autocomplete="email" inputmode="email" placeholder="tu@correo.com" data-i18n-ph="auth.emailPh" required></label>
-      <label class="auth-field"><span data-i18n="auth.pass">Contraseña</span><input id="aPass" name="password" type="password" autocomplete="current-password" placeholder="Al menos 6 caracteres" data-i18n-ph="auth.passPh" required minlength="6"></label>
+      <label class="auth-field"><span data-i18n="auth.pass">Contraseña</span><input id="aPass" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña" data-i18n-ph="auth.passPh" required></label>
       <p class="auth-msg" id="authMsg" role="alert" hidden></p>
       <button type="submit" class="btn auth-submit" id="authSubmit" data-i18n="auth.signin">Iniciar sesión</button>
       <button type="button" class="auth-link" id="authForgot" data-only="signin" data-i18n="auth.forgot">¿Olvidaste tu contraseña?</button>
@@ -300,6 +306,6 @@
     <div class="shots"></div>
   </div></div>
 </template>
-<script src="site.js?v=20261202c" defer></script>
+<script src="site.js?v=20261222a" defer></script>
 </body>
 </html>

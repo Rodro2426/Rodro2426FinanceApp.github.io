@@ -12,6 +12,9 @@
        The two inline scripts below are allowed by their hash (vite.config.ts fills it in at build). -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' __INLINE__ https://apis.google.com https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: https://*.googleapis.com https://pockets-rodar.firebaseapp.com https://pockets-push.santi-health.workers.dev https://finnhub.io https://open.er-api.com https://www.datos.gov.co https://api.giphy.com https://www.google.com; frame-src https://pockets-rodar.firebaseapp.com https://accounts.google.com https://www.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <script>
+    // Never inside another website: a hidden copy of Pockets under someone else's buttons could catch your taps.
+    // (GitHub Pages can't send the header that forbids it, so the page hides itself.)
+    if (self !== top) { document.documentElement.style.display = 'none'; try { top.location = self.location.href; } catch (e) {} }
     // Apply light/dark before anything paints, so a dark-mode app never flashes white and the status bar matches.
     try {
       var t = localStorage.getItem('pockets-theme'); if (t === 'system' || !t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

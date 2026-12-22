@@ -5,7 +5,7 @@ import {
   createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, GoogleAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup, getAuth, onAuthStateChanged, reload, sendEmailVerification, sendPasswordResetEmail,
   signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile, type User
 } from 'firebase/auth';
-import { doc, getDoc, getFirestore, writeBatch } from 'firebase/firestore/lite';
+import { doc, getDoc, getFirestore, runTransaction } from 'firebase/firestore/lite';
 import { get, set } from 'idb-keyval';
 import type { Data } from './types';
 import { getLang } from './i18n';
@@ -65,13 +65,16 @@ async function push(force = false) {
   update({ status: 'syncing' });
   try {
     // Never overwrite a newer cloud copy from another phone without asking.
-    const meta = await getDoc(doc(db, 'users', uid, 'meta', 'state'));
-    const cloudAt = meta.exists() ? (meta.data().updatedAt as number) : 0;
-    if (!force && cloudAt > state.syncedAt) { update({ status: 'conflict', conflict: { cloudAt, cloudSummary: meta.data()?.summary ?? '' } }); return; }
-    const b = writeBatch(db);
-    parts.forEach((p, i) => b.set(doc(db, 'users', uid, 'chunks', String(i)), { i, data: p }));
-    b.set(doc(db, 'users', uid, 'meta', 'state'), { updatedAt: at, chunks: parts.length, size: json.length, summary: summary(data), version: 1 });
-    await b.commit();
+    // Looking and writing are one step (a transaction): if two phones save at the same moment, the second one looks again.
+    const conflict = await runTransaction(db, async tx => {
+      const ref = doc(db, 'users', uid, 'meta', 'state'), meta = await tx.get(ref);
+      const cloudAt = meta.exists() ? (meta.data().updatedAt as number) : 0;
+      if (!force && cloudAt > state.syncedAt) return { cloudAt, cloudSummary: (meta.data()?.summary as string) ?? '' };
+      parts.forEach((p, i) => tx.set(doc(db, 'users', uid, 'chunks', String(i)), { i, data: p }));
+      tx.set(ref, { updatedAt: at, chunks: parts.length, size: json.length, summary: summary(data), version: 1 });
+      return null;
+    });
+    if (conflict) { update({ status: 'conflict', conflict }); return; }
     update({ syncedAt: at, dirty: false, status: 'synced', error: undefined, conflict: null });
   } catch (e) { update({ status: navigator.onLine ? 'error' : 'offline', error: (e as Error).message }); }
 }
