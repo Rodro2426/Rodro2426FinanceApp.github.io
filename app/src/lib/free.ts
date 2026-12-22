@@ -8,6 +8,7 @@ import { debtsOf, isOpen, leftOf } from './debts';
 import { pocketToSpend } from './plan';
 import { cardCycle, payAfter, payDayOf } from './cards';
 import { salaryShare } from './salary';
+import { heldIn, inBoxes } from './boxes';
 
 export { livePockets };
 
@@ -143,14 +144,14 @@ function moneyParts(d: Data, c: Ctx, pockets = false): FreePart[] {
   const owed = (id: string) => Math.max(pocketToSpend(d, id, c), unpaid.filter(b => b.pocket === id).reduce((a, b) => a + b.amt, 0));
   const debt = (dir: 'owed' | 'owe') => open.filter(x => x.dir === dir).map(x => ({ key: 'debt:' + x.id, kind: dir === 'owed' ? 'owed' as const : 'iowe' as const, ref: x.id, name: x.name, amt: dir === 'owed' ? leftOf(x) : -leftOf(x), due: x.due }));
   return [
-    ...accts.filter(a => a.type !== 'card').map(a => ({ key: 'acct:' + a.id, kind: 'acct' as const, ref: a.id, name: a.name, amt: a.bal })),
+    ...accts.filter(a => a.type !== 'card').map(a => ({ key: 'acct:' + a.id, kind: 'acct' as const, ref: a.id, name: a.name, amt: a.bal - (a.box ? heldIn(d, a.id) : 0), full: a.box && heldIn(d, a.id) > 0 })).filter(x => !(x.full && x.amt < 0.004)).map(({ full: _full, ...x }) => x),
     ...incomeParts(d, c),
     ...debt('owed'),
     ...accts.filter(a => a.type === 'card' && a.bal > 0.004).flatMap(a => cardParts(d, a, c.today)),
     ...unpaid.filter(b => !(b.pocket && live.has(b.pocket))).sort((a, b) => (a.due < b.due ? -1 : 1)).map(b => ({ key: 'bill:' + b.id, kind: 'bill' as const, ref: b.id, name: b.name, amt: -b.amt, due: b.due })),
     ...debt('owe'),
-    // Money saved in a goal stays in your accounts but is set aside: it isn't free to spend.
-    ...d.goals.filter(g => g.saved > 0.004).map(g => ({ key: 'goal:' + g.id, kind: 'goal' as const, ref: g.id, name: g.name, amt: -g.saved })),
+    // Goal money in a box is already out of the lines above. The rest is still in your accounts, but it isn't free to spend.
+    ...d.goals.map(g => ({ key: 'goal:' + g.id, kind: 'goal' as const, ref: g.id, name: g.name, amt: -(g.saved - inBoxes(d, g.id)) })).filter(x => x.amt < -0.004),
     ...(pockets ? livePockets(d).map(p => ({ key: 'pocket:' + p.id, kind: 'pocket' as const, ref: p.id, name: p.name, amt: -owed(p.id), due: lastOfMonth(c.today) })).filter(x => x.amt < -0.004) : [])
   ].map((x: Omit<FreePart, 'on'>) => ({ ...x, on: onByDefault(x.key) ? !off.has(x.key) : on.has(x.key) }));
 }

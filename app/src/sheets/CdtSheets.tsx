@@ -1,3 +1,4 @@
+import { payable } from '../lib/boxes';
 import { useState } from 'react';
 import { useApp, setData, closeSheet, openSheet, flash, getData } from '../lib/store';
 import { LINE, RED, TEXT, ink, tint } from '../lib/constants';
@@ -31,7 +32,7 @@ const row = (l: string, v: string, col = TEXT, last = false) => (
 export function CdtSheet({ id }: { id: string | null }) {
   const { data: d } = useApp();
   const old = id ? cdtsOf(d).find(c => c.id === id) : undefined;
-  const banks = d.accounts.filter(a => a.type !== 'card');
+  const banks = payable(d).filter(a => a.type !== 'card');
   const [view, setView] = useState<'popular' | 'custom'>(old ? 'custom' : 'popular');
   const [bank, setBank] = useState(old?.bank ?? '');
   const [amt, setAmt] = useState(old ? String(roundAmt(old.amount)) : '');
@@ -190,7 +191,7 @@ export function CdtSheet({ id }: { id: string | null }) {
 export function CdtInfoSheet({ id }: { id: string }) {
   const { data: d } = useApp();
   const c = cdtsOf(d).find(x => x.id === id);
-  const banks = d.accounts.filter(a => a.type !== 'card');
+  const banks = payable(d).filter(a => a.type !== 'card');
   const [to, setTo] = useState(c?.acct ?? banks[0]?.id ?? '');
   const [renew, setRenew] = useState(false);
   const [mode, setMode] = useState<'all' | 'capital'>('all');

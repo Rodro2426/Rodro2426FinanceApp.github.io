@@ -32,7 +32,9 @@ import { SwipeRow } from '../ui/SwipeRow';
 import * as I from '../ui/icons';
 import { matchName, nameKey, suggest, usable, type Fill as AutoFill, type Learned } from '../lib/autofill';
 import { FillChoices, FilledPill, NameSuggestions } from '../ui/Autofill';
-import { isInnerBox } from '../lib/boxes';
+import { goalsUnder, isInnerBox } from '../lib/boxes';
+import { offerGoal } from '../lib/goals';
+import { GoalStop } from './GoalSheets';
 
 const pill = (k: string, h: number) => ({ fontSize: 12, fontWeight: 600, color: k, background: glassOn(h), padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }) as const;
 
@@ -98,12 +100,12 @@ export function SearchSheet({ tag, cat }: { tag?: string | null; cat?: string | 
 }
 
 /** The + button: add an expense or register income. */
-export function AddSheet({ pocket, mode: mode0, date }: { pocket?: string; mode?: 'expense' | 'income'; date?: string }) {
+export function AddSheet({ pocket, mode: mode0, date, start }: { pocket?: string; mode?: 'expense' | 'income'; date?: string; start?: ExpenseStart }) {
   const [mode, setMode] = useState<'expense' | 'income'>(mode0 ?? 'expense');
   return (
     <SheetFrame title={mode === 'income' ? 'New income' : 'New expense'}>
       <Segmented items={[['expense', 'Expense'], ['income', 'Income']]} value={mode} onPick={setMode} mt={4} />
-      {mode === 'income' ? <IncomeForm day={date} /> : <ExpenseForm pocket={pocket} day={date} />}
+      {mode === 'income' ? <IncomeForm day={date} /> : <ExpenseForm pocket={pocket} day={date} start={start} />}
     </SheetFrame>
   );
 }
@@ -157,7 +159,7 @@ function IncomeForm({ day }: { day?: string }) {
   };
   const save = () => {
     if (cant) return;
-    setData(x => addExtraIncome(x, ctxAt(date), input));
+    setData(x => { const id = uid('in'), p = addExtraIncome(x, ctxAt(date), { ...input, id }); return { ...p, ...offerGoal({ ...x, ...p }, id) }; });
     closeSheet();
     const warn = after && after.real > 0.004 ? ` · Your pockets add up to ${fmt(after.real)} more than you have in your accounts` : '';
     flash(`+${fmt(X)} to ${acctName}${A > 0 ? ` · ${fmt(A)} to pockets` : ' · all saved'}${warn}`);
@@ -271,21 +273,23 @@ function IncomeForm({ day }: { day?: string }) {
 }
 
 /* ---------------- Add expense ---------------- */
-function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
+type ExpenseStart = { amt: number; acct?: string; note: string };
+function ExpenseForm({ pocket, day, start }: { pocket?: string; day?: string; start?: ExpenseStart }) {
   const { data: d, ui } = useApp();
   // The expense counts on the day picked (today unless changed), in the pockets' period for that day.
   const today = todayISO();
   const [date, setDate] = useState(day ?? today);
   const c = ctxAt(date), otherWeek = c.weekStart !== ctxAt(today).weekStart;
-  const first = freeMode(d, ctxAt(today)) !== 'pockets' && !pocket ? '' : [pocket, ui.lastAdd.pocket].find(id => id && livePockets(d).some(p => p.id === id)) || livePockets(d)[0]?.id || '';
-  const [amt, setAmt] = useState('');
+  // Paying with a goal's money: it was saved apart, so it doesn't come out of a pocket unless you pick one.
+  const first = start || (freeMode(d, ctxAt(today)) !== 'pockets' && !pocket) ? '' : [pocket, ui.lastAdd.pocket].find(id => id && livePockets(d).some(p => p.id === id)) || livePockets(d)[0]?.id || '';
+  const [amt, setAmt] = useState(start ? String(start.amt) : '');
   // In dollars: what's typed is USD; the expense is saved in the app's currency at today's rate, keeping the dollar amount.
   const [usd, setUsd] = useState(false);
   useEffect(() => { if (usd) refreshUsdRate(); }, [usd]);
   const rate = latestRate(d), canUsd = curCode() !== 'USD';
   const [p, setP] = useState(first);
-  const [a, setA] = useState(d.accounts.some(x => x.id === ui.lastAdd.acct) ? ui.lastAdd.acct : d.accounts[0]?.id || '');
-  const [note, setNote] = useState('');
+  const [a, setA] = useState(start?.acct && d.accounts.some(x => x.id === start.acct) ? start.acct : d.accounts.some(x => x.id === ui.lastAdd.acct) ? ui.lastAdd.acct : d.accounts[0]?.id || '');
+  const [note, setNote] = useState(start?.note ?? '');
   const [tagSel, setTagSel] = useState<string[]>([]);
   const [newTag, setNewTag] = useState('');
   // Every expense needs a category: nothing is picked until you choose one.
@@ -347,7 +351,9 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
   const shareOk = !sharing || (fs.mine - cb >= 0 && fs.owed.every(x => x > 0));
   // A folder alone isn't a category: with nothing chosen inside it, the expense goes to Uncategorized.
   const halfCat = split ? parts.find(x => x.cat[0] && !x.cat[1])?.cat[0] : cat && !sub ? cat : undefined;
-  const cant = !(v > 0 && (addS || p === '') && payA && (split ? splitOk : true) && shareOk);
+  // The account can't pay it all without the goal money it keeps in boxes.
+  const need = payA && payA.type !== 'card' && !payA.notMine && v > 0 ? roundAmt(v - cb - Math.max(0, payA.bal)) : 0, stops = need > 0 ? goalsUnder(d, a) : [];
+  const cant = !(v > 0 && (addS || p === '') && payA && (split ? splitOk : true) && shareOk) || stops.length > 0;
   if (v > 0 && split && !splitOk) { preview = Math.abs(rest) >= 0.005 ? (rest > 0 ? `${fmt(rest)} still needs a category.` : `The parts add up to ${fmt(-rest)} more than the total.`) : 'Type an amount for each part.'; previewColor = RED; }
   if (v > 0 && !shareOk) { preview = fs.mine < 0 ? `Their parts add up to ${fmt(-fs.mine)} more than the total.` : 'Type how much each person owes you.'; previewColor = RED; }
   const startSplit = () => {
@@ -482,6 +488,7 @@ function ExpenseForm({ pocket, day }: { pocket?: string; day?: string }) {
         {payA && cbPct > 0 && <CashbackBox card={payA} ask={!cbAll} on={cbOn} onChange={setCbAsk} price={v} cb={cb} />}
         {d.accounts.find(x => x.id === a)?.notMine && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>This card or account isn't yours: the expense is saved on it, but it isn't counted as your spending or taken from your pockets.</span>}
         <div style={{ margin: '14px 4px 0', fontSize: 13, color: previewColor }}>{preview}</div>
+        {payA && stops.length > 0 && <GoalStop acct={payA} need={need} goals={stops} />}
         <PrimaryBtn onClick={save} disabled={cant} fs={17} haptic>Save expense</PrimaryBtn>
       </div>
     </>

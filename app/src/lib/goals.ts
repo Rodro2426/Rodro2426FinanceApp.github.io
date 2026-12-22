@@ -5,6 +5,7 @@ import type { Ctx } from './dates';
 import { coverView, tiedBills } from './free';
 import { applyRestOfMonth, remainingAmounts } from './monthChange';
 import { largestRemainder, unitsFor } from './split';
+import { canHoldBoxes, newBox, putInBox } from './boxes';
 
 export interface GoalCut {
   /** The amount, in whole units. */ amt: number;
@@ -49,3 +50,24 @@ export function saveToGoal(d: Data, c: Ctx, id: string, amt: number): Partial<Da
   const { settings: _settings, ...rest } = patch;
   return { ...rest, goals };
 }
+
+/** Where the money of a goal goes: a box that's already there, or a new one in the account. */
+export type BoxPick = { id: string } | { name: string; rate: number };
+
+/** Moves `amt` from account `acct` into a box for goal `id`. `kept`: the goal already had it saved, so only where it is changes. */
+export function setAsideIn(d: Data, c: Ctx, f: { goal: string; amt: number; acct: string; box: BoxPick; kept?: boolean }): Partial<Data> {
+  const parent = d.accounts.find(a => a.id === f.acct), g = d.goals.find(x => x.id === f.goal);
+  if (!parent || !g || !(f.amt > 0)) return {};
+  let patch: Partial<Data> = {}, box = 'id' in f.box ? f.box.id : '';
+  if (!('id' in f.box)) { patch = newBox(d, parent, { ...f.box, amt: 0, hue: g.hue }); box = patch.accounts![patch.accounts!.length - 1].id; }
+  patch = { ...patch, ...putInBox({ ...d, ...patch }, g.id, parent.id, box, f.amt, f.kept) };
+  return f.kept ? patch : { ...patch, ...saveToGoal({ ...d, ...patch }, c, g.id, f.amt) };
+}
+
+/** Accounts a goal's money can come from: yours, and able to hold boxes. */
+export const boxAccounts = (d: Data) => d.accounts.filter(a => canHoldBoxes(a) && !a.notMine);
+/** After income `id` arrives: remember to ask if some goes to a goal, when there's a goal to fill and somewhere to keep it. */
+export const offerGoal = (d: Data, id: string): Partial<Data> => {
+  const inc = d.incomes.find(x => x.id === id);
+  return inc && !d.accounts.find(a => a.id === inc.a)?.notMine && boxAccounts(d).length && d.goals.some(g => g.saved < g.target) ? { settings: { ...d.settings, goalOffer: id } } : {};
+};

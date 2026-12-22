@@ -1,4 +1,5 @@
 // The month's money in one place: income, plan, the two gaps, extra income splits and fixing mismatches.
+import { goalBoxes, inBoxes } from './boxes';
 import type { Data, Income, Move } from './types';
 import { addDays, ctxAt, monthKey, weekParts, type Ctx } from './dates';
 import { daysOf, incomeMoves, livePockets, isHalf, isMonthly, monthPlanOf, monthStats, moveMonth, periodAt, pocketCtx, pocketStats, uid, weekdayOf, weeksLeft } from './derive';
@@ -37,8 +38,9 @@ export interface MonthSummary {
   /** toSpend − (balance − goals): how much more your pockets promise than you actually have. > 0 is a real shortfall. */ real: number;
 }
 
-/** What's saved in goals whose line counts in the money summary (settings.freeOff can leave one out). */
-export const goalsSaved = (d: Data) => { const off = new Set(d.settings.freeOff ?? []); return sum(d.goals.filter(g => !off.has('goal:' + g.id)).map(g => Math.max(0, g.saved))); };
+/** What's saved in goals whose line counts in the money summary (settings.freeOff can leave one out; money in a box always counts). */
+export const goalsSaved = (d: Data) => { const off = new Set(d.settings.freeOff ?? []); // Money in a box that isn't yours is already out of the balance.
+  return sum(d.goals.map(g => (off.has('goal:' + g.id) ? inBoxes(d, g.id) : Math.max(0, g.saved)) - sum(goalBoxes(d, g.id).filter(x => x.box.notMine).map(x => x.amt)))); };
 
 export function monthSummary(d: Data, c: Ctx): MonthSummary {
   const base = baseIncome(d, c.month);

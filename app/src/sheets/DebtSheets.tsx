@@ -1,4 +1,5 @@
 // Debts between you and one person: add or edit one, see it, and record payments back.
+import { payable } from '../lib/boxes';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useApp, setData, closeSheet, openSheet, flash, setUI } from '../lib/store';
 import { LINE, RED, TEXT, ink, tint } from '../lib/constants';
@@ -110,7 +111,7 @@ function DebtForm({ old, dir0, friend, name0, lastAcct, onDone }: { old?: Debt; 
         <FieldLabel>What for (optional)</FieldLabel>
         <input value={note} onChange={e => setNote(e.target.value)} placeholder={owed ? 'Concert tickets' : 'Rent help'} aria-label="What for" style={textInput} />
         <FieldLabel>{owed ? 'Paid with' : 'Money went into'}</FieldLabel>
-        <AcctPills accts={d.accounts} value={acct} onPick={setAcct} none="No account" />
+        <AcctPills accts={payable(d, acct)} value={acct} onPick={setAcct} none="No account" />
         {effect && <span style={{ margin: '8px 6px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{effect}</span>}
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 10, width: '100%' }}>
           <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}><FieldLabel>When</FieldLabel>{dateInput(date, setDate, 'When')}</div>
@@ -210,7 +211,7 @@ export function DebtPaySheet({ id }: { id: string }) {
         </div>
         {v > left + 0.004 && <span style={{ margin: '6px 4px 0', fontSize: 12, color: RED }}>{`That's more than the ${fmt(left)} still owed.`}</span>}
         <FieldLabel>{owed ? 'Money went into' : 'Paid from'}</FieldLabel>
-        <AcctPills accts={d.accounts} value={acct} onPick={setAcct} none="No account" />
+        <AcctPills accts={payable(d, acct)} value={acct} onPick={setAcct} none="No account" />
         <span style={{ margin: '8px 6px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>
           {!a || !(v > 0) ? 'Only marks it as paid. No account balance changes.'
             : owed ? (a.type === 'card' ? `${a.name} will owe ${fmt(v)} less. It isn't counted as income.` : `${a.name} goes up ${fmt(v)}. It isn't counted as income.`)

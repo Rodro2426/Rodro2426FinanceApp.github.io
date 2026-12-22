@@ -1,6 +1,7 @@
 // Home's optional boxes: each one is whole on its own, so the catalog (screens/HomeCatalog.tsx) can show it as a preview
 // and Home can add it as a block. They start hidden; people add the ones they want.
 // Look: a section title, then one surface card. Figures sit on hairlines (never boxes inside the card), icons are ours.
+import { freeBal } from '../lib/boxes';
 import { useState, type ReactNode } from 'react';
 import { useApp, setUI, openSheet } from '../lib/store';
 import { ctxOf, fmt, myAccounts, pctOf } from '../lib/derive';
@@ -220,7 +221,8 @@ function NetWorthBox() {
 
 function AccountsBox() {
   const { data: d } = useApp();
-  const list = myAccounts(d).filter(a => a.type !== 'card'), total = list.reduce((a, x) => a + x.bal, 0);
+  // What goals keep in boxes isn't counted, like in Accounts.
+  const list = myAccounts(d).filter(a => a.type !== 'card' && !(a.box && a.bal > 0.004 && freeBal(d, a) <= 0.004)), total = list.reduce((a, x) => a + freeBal(d, x), 0);
   return <>
     <SectionHead title="Your accounts" right={fmt(total)} muted />
     <Card gap={0}>
@@ -231,7 +233,7 @@ function AccountsBox() {
             <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}</span>
             <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{a.kind}</span>
           </span>
-          <b style={{ fontSize: 15, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{fmt(a.bal)}</b>
+          <b style={{ fontSize: 15, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{fmt(freeBal(d, a))}</b>
         </div>
       )) : <Empty text="No accounts yet." />}
     </Card>

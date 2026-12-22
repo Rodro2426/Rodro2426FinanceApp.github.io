@@ -3,6 +3,7 @@
 //   → change the pockets? → everything you owe → each pocket's month with sliders.
 // Any day (from Budget): last month's recap → your money to date → everything you owe → what people owe you (count it?)
 //   → adjust pockets for it? → what's left in each pocket until the month ends, with sliders. Only the rest of this month changes.
+import { freeBal } from '../lib/boxes';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flash, openSheet, setData, setUI, useApp } from '../lib/store';
 import { ctxOf, fmt, num } from '../lib/derive';
@@ -166,7 +167,7 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
       <Btn onClick={() => go('ask')} disabled={!(income > 0)} style={{ marginTop: 12 }}>Next</Btn>
     </>;
   } else if (step === 'money') {
-    const mine = d.accounts.filter(a => a.type !== 'card' && !a.notMine);
+    const mine = d.accounts.filter(a => a.type !== 'card' && !a.notMine && !(a.box && a.bal > 0.004 && freeBal(d, a) <= 0.004));
     body = <>
       <Kicker>To date</Kicker>
       <div style={{ fontSize: 'clamp(44px, 13vw, 64px)', fontWeight: 800, letterSpacing: '-0.05em', lineHeight: 1, marginTop: 4 }} className="mc-month">{cap(fmtDay(today, { day: 'numeric', month: 'long' }))}</div>
@@ -174,7 +175,7 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
       <span aria-live="polite" style={{ fontSize: 44, fontWeight: 800, letterSpacing: '-0.04em', marginTop: 6 }}>{fmt(income)}</span>
       {!typing ? <>
         <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {mine.map(a => <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.7)' }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</span><span>{fmt(a.bal)}</span></div>)}
+          {mine.map(a => <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.7)' }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</span><span>{fmt(freeBal(d, a))}</span></div>)}
         </div>
         <span style={{ flex: 1, minHeight: 16 }} />
         <Btn ghost onClick={() => { setTyping(true); setFresh(true); }}>Change it</Btn>

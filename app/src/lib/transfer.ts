@@ -17,7 +17,7 @@ const apply = (accounts: Account[], p: Payment, k: 1 | -1) =>
   });
 
 /** A plain move between two accounts (not a CDT, fund or scheduled card payment): the ones you can edit or undo. */
-export const isTransfer = (p: Payment) => !p.cdt && !p.fund && !p.ruleId;
+export const isTransfer = (p: Payment) => !p.cdt && !p.fund && !p.ruleId && !p.billPaid;
 
 export function addTransfer(d: Data, p: Payment): Partial<Data> {
   return { accounts: apply(d.accounts, p, 1), payments: [...d.payments, p] };

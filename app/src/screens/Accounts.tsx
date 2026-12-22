@@ -1,4 +1,4 @@
-import { boxesOf, isInnerBox } from '../lib/boxes';
+import { boxesOf, heldIn, isInnerBox } from '../lib/boxes';
 import { ScreenBand } from '../ui/ScreenBand';
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
@@ -40,8 +40,9 @@ export default function Accounts({ only }: { only?: string }) {
   ];
   // Boxes show inside their account (its page), not here; their money still counts in the totals.
   const cash = d.accounts.filter(a => a.type !== 'card' && !isInnerBox(d, a));
-  // A box hidden with the eye (swipe it) stays out of its account's total.
-  const boxTotal = (id: string) => boxesOf(d, id).reduce((t, b) => t + (b.offSum ? 0 : b.bal), 0);
+  // A box hidden with the eye (swipe it) stays out of its account's total, and so does goal money: it isn't to spend.
+  const boxTotal = (id: string) => boxesOf(d, id).reduce((t, b) => t + (b.offSum ? 0 : b.bal - heldIn(d, b.id)), 0);
+  const goalTotal = (id: string) => boxesOf(d, id).reduce((t, b) => t + heldIn(d, b.id), 0);
   const cards = d.accounts.filter(a => a.type === 'card');
   const { isFolded, toggle } = useFolded();
   // The "what counts" switches stay folded away until you tap the net worth box.
@@ -113,7 +114,8 @@ export default function Accounts({ only }: { only?: string }) {
                 <span style={{ minWidth: 0, fontSize: 12, color: 'var(--color-neutral-700)' }}>{`${a.notMine ? 'Not yours' : a.kind} · ${plural(acctTxns(d, a.id).list.length, 'transaction')}`}</span>
                 {earnsInterest(a) && <span style={{ fontSize: 11, fontWeight: 700, color: GREEN_TEXT, whiteSpace: 'nowrap' }}>{`+${fmt(a.earned || 0)} · ${String(a.rate).replace('.', ',')}%`}</span>}
               </span>
-              {boxes.length > 0 && <span style={{ fontSize: 12, fontWeight: 700, color: GREEN_TEXT }}>{`${fmt(boxTotal(a.id))} in ${plural(boxes.filter(b => !b.offSum).length, 'box', 'boxes')}`}</span>}
+              {boxTotal(a.id) > 0.004 && <span style={{ fontSize: 12, fontWeight: 700, color: GREEN_TEXT }}>{`${fmt(boxTotal(a.id))} in ${plural(boxes.filter(b => !b.offSum && b.bal - heldIn(d, b.id) > 0.004).length, 'box', 'boxes')}`}</span>}
+              {goalTotal(a.id) > 0.004 && <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--brand)' }}>{`${fmt(goalTotal(a.id))} apart for your goals`}</span>}
             </div>
             <span style={{ display: 'flex', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .25s cubic-bezier(.2,.8,.2,1)' }}><I.Chevron size={16} color="var(--color-neutral-400)" /></span>
           </HoldRow>
@@ -132,7 +134,7 @@ export default function Accounts({ only }: { only?: string }) {
                   <AcctBadge photo={b.photo} initial={initialOf(b.name)} size={30} radius={10} bg={tint(b.hue)} color={ink(b.hue)} fs={13} />
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                     <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</span>
-                    <span style={{ fontSize: 12, color: b.rate && !b.offSum ? GREEN_TEXT : 'var(--color-neutral-700)', fontWeight: b.rate && !b.offSum ? 700 : 400 }}>{b.offSum ? 'Not in the total' : b.rate ? ((b.earned ?? 0) > 0.5 ? `${String(b.rate).replace('.', ',')}% E.A. · +${fmt(b.earned!)}` : `${String(b.rate).replace('.', ',')}% E.A.`) : 'No interest'}</span>
+                    <span style={{ fontSize: 12, color: b.rate && !b.offSum ? GREEN_TEXT : 'var(--color-neutral-700)', fontWeight: b.rate && !b.offSum ? 700 : 400 }}>{b.offSum ? 'Not in the total' : heldIn(d, b.id) > 0.004 ? `${fmt(heldIn(d, b.id))} apart for your goals` : b.rate ? ((b.earned ?? 0) > 0.5 ? `${String(b.rate).replace('.', ',')}% E.A. · +${fmt(b.earned!)}` : `${String(b.rate).replace('.', ',')}% E.A.`) : 'No interest'}</span>
                   </span>
                   {b.offSum && <EyeIcon off size={15} />}
                   <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(b.bal)}</span>

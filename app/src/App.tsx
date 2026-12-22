@@ -29,7 +29,11 @@ function runAutomations(d: Data) {
   const b = runSchedule(d1), d2 = b ? { ...d1, ...b } : d1;
   const c = runCdts(d2), d3 = c ? { ...d2, ...c } : d2;
   const e = runSetAside(d3);
-  return a || b || c || e ? { ...(a || {}), ...(b || {}), ...(c || {}), ...(e || {}) } : null;
+  if (!(a || b || c || e)) return null;
+  const all = { ...(a || {}), ...(b || {}), ...(c || {}), ...(e || {}) };
+  // A scheduled income that just came in on its own: ask if some of it goes to a goal.
+  const had = new Set(d.incomes.map(x => x.id)), came = b?.incomes?.find(x => x.ruleId && !had.has(x.id));
+  return came ? { ...all, ...offerGoal({ ...d, ...all }, came.id) } : all;
 }
 import { todayISO } from './lib/dates';
 import type { Sheet, Tab } from './lib/types';
@@ -68,6 +72,8 @@ import { tookSwipe, useSwipeNav, type Peek } from './ui/swipe';
 import { CardLinkSheet, QuickAddSheet } from './sheets/QuickAddSheet';
 import AutofillPage from './screens/AutofillPage';
 import { NewBoxSheet } from './sheets/BoxSheets';
+import { GoalSheet, SetAsideSheet } from './sheets/GoalSheets';
+import { offerGoal } from './lib/goals';
 import { pullQuickInbox, pushQuickMenu } from './lib/quickaddSync';
 import { quickMenu } from './lib/quickadd';
 import { EditTxnSheet } from './sheets/EditTxn';
@@ -81,7 +87,7 @@ import { AdjustSheet } from './sheets/AdjustSheet';
 import { VacationSheet } from './sheets/VacationSheet';
 import BlockStore from './screens/BlockStore';
 import { registerScreens, type Screen } from './ui/blockCatalog';
-import { AcctActionsSheet, AcctSheet, AddAcctSheet, EditAcctSheet, ExportSheet, GoalSheet, NewGoalSheet, PaySheet, SettingsSheet, AppSettingsSheet, TransferSheet } from './sheets/MoneySheets';
+import { AcctActionsSheet, AcctSheet, AddAcctSheet, EditAcctSheet, ExportSheet, NewGoalSheet, PaySheet, SettingsSheet, AppSettingsSheet, TransferSheet } from './sheets/MoneySheets';
 import * as I from './ui/icons';
 
 const TABS: [Tab, string, (p: { size?: number; sw?: number }) => ReactNode][] = [
@@ -132,7 +138,7 @@ function SheetRouter({ sheet }: { sheet: Sheet }) {
     case 'splitBuy': return <SplitBuySheet id={sheet.id} />;
     case 'billAsk': return <BillAskSheet id={sheet.id} month={sheet.month} />;
     case 'tags': return <TagsSheet />;
-    case 'add': return <AddSheet pocket={sheet.pocket} mode={sheet.mode} date={sheet.date} />;
+    case 'add': return <AddSheet pocket={sheet.pocket} mode={sheet.mode} date={sheet.date} start={sheet.start} />;
     case 'pocket': return <PocketSheet id={sheet.id} view={sheet.view} />;
     case 'saved': return <SavedSheet id={sheet.id} />;
     case 'move': return <MoveSheet id={sheet.id} to={sheet.to} amt={sheet.amt} />;
@@ -158,6 +164,7 @@ function SheetRouter({ sheet }: { sheet: Sheet }) {
     case 'acctActions': return <AcctActionsSheet id={sheet.id} />;
     case 'adjust': return <AdjustSheet id={sheet.id} />;
     case 'goal': return <GoalSheet id={sheet.id} />;
+    case 'setAside': return <SetAsideSheet goal={sheet.goal} income={sheet.income} place={sheet.place} />;
     case 'newGoal': return <NewGoalSheet />;
     case 'vacation': return <VacationSheet />;
     case 'settings': return <SettingsSheet />;
@@ -218,6 +225,17 @@ export default function App() {
 
   // Run scheduled income/bills and build notifications whenever data changes,
   // when the app comes back to the foreground, and once a minute (to catch midnight).
+  // Money that just arrived: once nothing else is open, ask if some goes to a goal. Asked once.
+  const offer = data.settings.goalOffer, free = !ui.sheet && !ui.page && !ui.monthChange && !ui.welcome && !ui.setup && !ui.guide;
+  useEffect(() => {
+    if (!offer || !free) return;
+    const t = setTimeout(() => {
+      const there = getData().incomes.some(x => x.id === offer);
+      setData(x => ({ settings: { ...x.settings, goalOffer: undefined } }));
+      if (there) setUI({ sheet: { name: 'setAside', income: offer } });
+    }, 450);
+    return () => clearTimeout(t);
+  }, [offer, free]);
   useEffect(() => { ensureTrm(trmNeeded(data)); const p = runAutomations(data); if (p) setData(p); }, [data]);
   useEffect(() => {
     const tick = () => { if (document.visibilityState === 'visible') { const p = runAutomations(getData()); if (p) setData(p); } };

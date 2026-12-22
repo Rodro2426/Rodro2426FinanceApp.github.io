@@ -1,3 +1,4 @@
+import { refillGoal, takeFromGoal } from './boxes';
 import { getLang } from './i18n';
 import { ringingToday } from './customReminders';
 // Scheduled income, bills and subscriptions, plus the notifications they produce.
@@ -104,7 +105,9 @@ function goalPays(d: Data, b: Bill, m: string, patch: Partial<Data>, paid: numbe
   if (!g || isIncome(b) || isCardPay(b)) return patch;
   const take = roundAmt(Math.min(Math.max(0, g.saved), Math.max(0, paid)));
   if (!(take > 0)) return patch;
-  return { ...patch, goals: d.goals.map(x => (x.id !== g.id ? x : { ...x, saved: roundAmt(x.saved - take), used: { ...(x.used ?? {}), [m]: take } })) };
+  // What it has in boxes goes back to its account, where the payment comes out.
+  const out = takeFromGoal({ ...d, ...patch }, g.id, take, undefined, { id: b.id, month: m });
+  return { ...patch, ...out, goals: out.goals!.map(x => (x.id !== g.id ? x : { ...x, used: { ...(x.used ?? {}), [m]: take } })) };
 }
 
 function occur(d: Data, b: Bill, m: string, date: string, amtNow?: number): Partial<Data> {
@@ -134,7 +137,8 @@ export function undoOccurrence(d: Data, b: Bill, m: string): Partial<Data> {
   const p = unoccur(d, b, m), g = d.goals.find(x => x.bill === b.id && x.used?.[m]);
   if (!g) return p;
   const { [m]: back, ...used } = g.used!;
-  return { ...p, goals: d.goals.map(x => (x.id !== g.id ? x : { ...x, saved: roundAmt(x.saved + back), used })) };
+  const r = refillGoal({ ...d, ...p }, b.id, m);
+  return { ...p, ...r.patch, goals: r.patch.goals!.map(x => (x.id !== g.id ? x : { ...x, saved: roundAmt(x.saved + back - r.amt), used })) };
 }
 function unoccur(d: Data, b: Bill, m: string): Partial<Data> {
   const bills = d.bills.map(x => (x.id !== b.id ? x : { ...x, paidMonths: x.paidMonths.filter(y => y !== m), skipMonths: [...(x.skipMonths || []).filter(y => y !== m), m] }));

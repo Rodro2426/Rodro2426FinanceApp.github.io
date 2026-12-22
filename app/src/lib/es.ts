@@ -2107,6 +2107,30 @@ Back to trip|Volver al viaje
 All-time spending|Gasto total
 All time|Todo el tiempo
 All-time|Todas
+Save some of it?|¿Guardas una parte?
+Put it in a box|Ponla en una cajita
+Set money aside|Apartar plata
+Set aside|Apartar
+How much?|¿Cuánto?
+Which account does it come from?|¿De qué cuenta sale?
+Make one for this goal|Crea una para esta meta
+The account it arrived in can't have boxes, so pick a bank or savings account.|La cuenta a la que llegó no puede tener cajitas, así que elige una cuenta de banco o de ahorros.
+Your goal already had this money. Now it also has its own place.|Tu meta ya tenía esta plata. Ahora también tiene su propio lugar.
+All of it|Todo
+Savings goal|Meta de ahorro
+This goal was deleted.|Esta meta se eliminó.
+Add a bank or savings account first: boxes live inside one.|Primero agrega una cuenta de banco o de ahorros: las cajitas van adentro de una.
+A goal paid for a scheduled item with this. To undo it, undo the payment in the Calendar.|Con esto una meta pagó algo programado. Para deshacerlo, deshaz el pago en el Calendario.
+It's money of a goal, so undoing it changes the goal too. If your pockets got smaller to save it, they stay that way.|Es plata de una meta, así que al deshacerlo también cambia la meta. Si tus bolsillos se encogieron para guardarla, se quedan así.
+This can't be undone anymore: some of that money was already moved or used.|Esto ya no se puede deshacer: parte de esa plata ya se movió o se usó.
+Where it is|Dónde está
+Not in a box yet|Todavía no está en una cajita
+Tap to choose where it is|Toca para elegir dónde está
+Take it out|Sacarla
+Take money out|Sacar plata
+Take it out and add the expense|Sacarla y agregar el gasto
+It goes back to its account and you can spend it again.|Vuelve a su cuenta y puedes gastarla otra vez.
+The money stays in its box, and stops being kept for this goal.|La plata se queda en su cajita y deja de estar guardada para esta meta.
 all time|todo el tiempo
 Pick a month|Elegir un mes
 No expenses yet|Aún no hay gastos
@@ -3059,6 +3083,21 @@ Choose what it was inside {0}.|Elige qué fue dentro de {0}.
 What goes in {0}?|¿Qué va en {0}?
 Add in {0}|Agregar en {0}
 {0} selected|{0} seleccionados
+{0} set aside for {1}|{0} apartados para {1}
+{0} arrived in {1}. You can set some aside for a goal now.|Llegaron {0} a {1}. Puedes apartar una parte para una meta ahora.
+Which box in {0}?|¿En qué cajita de {0}?
+New box in {0}|Cajita nueva en {0}
+{0} inside|{0} adentro
+{0} has no boxes yet. This makes one to keep the money apart.|{0} todavía no tiene cajitas. Aquí creas una para guardar la plata aparte.
+Only {0} of this goal still needs a place.|Solo faltan {0} de esta meta por ubicar.
+Set aside {0}|Apartar {0}
+Box in {0}|Cajita en {0}
+{0} taken out of {1}|{0} fuera de {1}
+You're {0} over what you can spend|Te pasas por {0} de lo que puedes gastar
+{0} has {1} to spend. The rest is set aside for your goals. Pay with another account, or take it out of a goal.|{0} tiene {1} para gastar. Lo demás está apartado para tus metas. Paga con otra cuenta o sácalo de una meta.
+Take {0} out of {1}|Sacar {0} de {1}
+{0} apart for your goals|{0} apartados para tus metas
+{0} in {1} is set aside for a goal. To use it, take it out from the goal, in Budget.|{0} de {1} están apartados para una meta. Para usarlos, sácalos desde la meta, en Presupuesto.
 No expenses here in {0}.|No hay gastos aquí en {0}.
 No expenses here.|No hay gastos aquí.
 No expenses with this tag.|No hay gastos con esta etiqueta.

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { refreshUsdRate } from '../lib/invest';
-import { CURRENCIES, CURRENCY_LIST, codeOf, infoOf } from '../lib/currency';
+import { CURRENCIES, CURRENCY_LIST, codeOf } from '../lib/currency';
 import { takeScrollBack } from '../lib/restart';
 import { glyph } from '../ui/PocketIcons';
 import { cardCycle, payDayOf } from '../lib/cards';
@@ -19,8 +19,7 @@ import { HuePicker } from '../ui/HuePicker';
 import { useApp, setData, openSheet, closeSheet, flash, setUI } from '../lib/store';
 import { POLICY_URL, syncLabel, useSync } from './CloudSheet';
 import { ACCT_KIND, ACCT_TYPE_LABEL, HUES, LINE, RED, TEXT, glassOn, ink, tint } from '../lib/constants';
-import { goalCut, saveToGoal } from '../lib/goals';
-import { acctTxns, ctxOf, editedBalance, fmt, livePockets, initialOf, isCOP, num, pctOf, plural, roundAmt, uid } from '../lib/derive';
+import { acctTxns, editedBalance, fmt, initialOf, isCOP, num, pctOf, plural, roundAmt, uid } from '../lib/derive';
 import { allMonths, downloadCSV, exportData } from '../lib/exportData';
 import { monthLabel, shortDate, todayISO } from '../lib/dates';
 import { pickPhoto } from '../lib/photo';
@@ -30,12 +29,12 @@ import { dayGain, earnsInterest, perDay } from '../lib/interest';
 import { expenseDebts, owedLine } from '../lib/friendSplit';
 import type { Account, AcctType, Currency } from '../lib/types';
 import type { CSSProperties, ReactNode } from 'react';
-import { addTransfer, deleteTransfer, isTransfer } from '../lib/transfer';
+import { addTransfer, isTransfer } from '../lib/transfer';
 import { AcctBadge, Fill, Bar, BigAmount, FieldLabel, GhostDanger, PrimaryBtn, Segmented, SmallAmount, Toggle, textInput } from '../ui/bits';
 import { SheetFrame } from './Sheet';
 import { SwipeRow } from '../ui/SwipeRow';
 import { BoxActions, BoxesSection } from './BoxSheets';
-import { canHoldBoxes } from '../lib/boxes';
+import { canHoldBoxes, canUndoMove, deleteAccount, heldIn, payable, undoMove } from '../lib/boxes';
 import * as I from '../ui/icons';
 import { MoneyInput } from '../ui/MoneyInput';
 
@@ -398,7 +397,7 @@ export function EditAcctSheet({ id }: { id: string }) {
           openSheet({ name: 'acct', id }); flash('Account updated');
         }}
         onDelete={() => {
-          setData(x => ({ accounts: x.accounts.filter(y => y.id !== id) }));
+          setData(x => deleteAccount(x, id));
           setUI(u => ({ sheet: null, lastAdd: { ...u.lastAdd, acct: u.lastAdd.acct === id ? '' : u.lastAdd.acct } }));
           flash(`${a.name} deleted`);
         }} />
@@ -428,7 +427,7 @@ const payChip: CSSProperties = { flex: 'none', height: 34, padding: '0 12px', bo
 export function PaySheet({ id }: { id: string }) {
   const { data: d } = useApp();
   const pc = d.accounts.find(x => x.id === id);
-  const sources = d.accounts.filter(a => a.type !== 'card');
+  const sources = payable(d).filter(a => a.type !== 'card');
   const today = todayISO(), cy = pc ? cardCycle(d, pc, today) : null;
   // Starts with what's due; if nothing is due this cycle, with everything owed.
   const [amt, setAmt] = useState(String(cy ? (cy.statement > 0.004 ? cy.statement : pc!.bal) : ''));
@@ -467,48 +466,6 @@ export function PaySheet({ id }: { id: string }) {
         </div>
         <div style={{ margin: '14px 4px 0', fontSize: 13, color: bad && v > 0 ? RED : 'var(--color-neutral-700)' }}>{hint}</div>
         <PrimaryBtn haptic onClick={confirm} disabled={bad}>Pay {fmt(v)}</PrimaryBtn>
-      </div>
-    </SheetFrame>
-  );
-}
-
-/* ---------------- Add money to goal ---------------- */
-export function GoalSheet({ id }: { id: string }) {
-  const { data: d } = useApp();
-  const g = d.goals.find(x => x.id === id);
-  const [amt, setAmt] = useState('');
-  const [confirmDel, setConfirmDel] = useState(false);
-  if (!g) return null;
-  const remove = () => {
-    if (!confirmDel) return setConfirmDel(true);
-    setData(x => ({ goals: x.goals.filter(y => y.id !== g.id) }));
-    closeSheet(); flash(`${g.name} deleted`);
-  };
-  const v = num(amt), q = infoOf(d.settings.currency).quick, c = ctxOf(d);
-  // The money is set aside: it stops counting as money to spend, and the pockets give up what no pocket left over.
-  const cut = v > 0 && livePockets(d).length ? goalCut(d, c, v) : null;
-  const how = !cut ? 'It stops counting as money you can spend.'
-    : cut.fromPockets > 0 ? `Your pockets give up ${fmt(cut.fromPockets)} for the rest of the month, so you don't spend it.`
-    : cut.short > 0 ? "Your pockets have nothing left to give up this month, so they'll promise more than you have."
-    : "It comes from money no pocket uses this month. Your pockets stay the same.";
-  const confirm = () => {
-    if (!(v > 0)) return;
-    const val = roundAmt(v);
-    setData(x => saveToGoal(x, ctxOf(x), g.id, val));
-    closeSheet(); flash(`${fmt(val)} added to ${g.name}`);
-  };
-  return (
-    <SheetFrame title={g.name}>
-      <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <span style={{ margin: '0 4px', fontSize: 13, color: 'var(--color-neutral-700)' }}>{fmt(g.saved)} saved of {fmt(g.target)}</span>
-        <BigAmount value={amt} onChange={setAmt} />
-        <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-          {q.map(x => <button key={x} onClick={() => setAmt(String(x))} className="hv-n300" style={{ height: 38, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>+{fmt(x)}</button>)}
-        </div>
-        <div style={{ margin: '14px 4px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>{v > 0 ? `You'll be at ${Math.min(100, Math.round((g.saved + v) / g.target * 100))}% of your goal.` : 'How much are you setting aside?'}</div>
-        {v > 0 && <div style={{ margin: '6px 4px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>{how}</div>}
-        <PrimaryBtn haptic onClick={confirm} disabled={!(v > 0)}>Add to goal</PrimaryBtn>
-        <GhostDanger onClick={remove}>{confirmDel ? 'Tap again to delete' : 'Delete goal'}</GhostDanger>
       </div>
     </SheetFrame>
   );
@@ -756,9 +713,11 @@ export function TransferSheet({ from: from0, to: to0, id }: { from?: string; to?
             <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>{`From ${fa?.name ?? 'an account'} to ${ta?.name ?? 'an account'} · ${shortDate(old.date)}`}</span>
           </div>
           <span style={{ margin: '0 4px', fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Moving money between your accounts isn't income or spending, so it doesn't touch your pockets.</span>
-          {isTransfer(old) && <GhostDanger onClick={() => {
+          {old.goal && <span style={{ margin: '0 4px', fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>{old.billPaid ? 'A goal paid for a scheduled item with this. To undo it, undo the payment in the Calendar.' : "It's money of a goal, so undoing it changes the goal too. If your pockets got smaller to save it, they stay that way."}</span>}
+          {isTransfer(old) && !canUndoMove(d, old) && <span style={{ margin: '0 4px', fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>This can't be undone anymore: some of that money was already moved or used.</span>}
+          {isTransfer(old) && canUndoMove(d, old) && <GhostDanger onClick={() => {
             if (!sure) { setSure(true); return; }
-            setData(x => deleteTransfer(x, old.id)); closeSheet(); flash('Move undone');
+            setData(x => undoMove(x, old.id)); closeSheet(); flash('Move undone');
           }}>{sure ? 'Tap again to undo it' : 'Undo this move'}</GhostDanger>}
         </div>
       </SheetFrame>
@@ -766,7 +725,9 @@ export function TransferSheet({ from: from0, to: to0, id }: { from?: string; to?
   }
   const effect = (a: Account | undefined, side: -1 | 1) => (a ? side * v * (a.type === 'card' ? -1 : 1) : 0);
   const fromAfter = fa ? fa.bal + effect(fa, -1) : 0, toAfter = ta ? ta.bal + effect(ta, 1) : 0;
-  const tooMuch = !!fa && fa.type !== 'card' && v > fa.bal + 0.004;
+  // Goal money in a box only comes out through its goal.
+  const held = fa?.box ? heldIn(d, fa.id) : 0;
+  const tooMuch = !!fa && fa.type !== 'card' && v > fa.bal - held + 0.004;
   const ok = !!fa && !!ta && from !== to && v > 0 && !tooMuch;
   const save = () => {
     if (!ok) return;
@@ -801,7 +762,7 @@ export function TransferSheet({ from: from0, to: to0, id }: { from?: string; to?
           {picker('From', from, f => { setFrom(f); if (f === to) setTo(accts.find(a => a.id !== f)?.id ?? ''); }, '')}
           {picker('To', to, setTo, from)}
           <div style={{ margin: '16px 4px 0', fontSize: 13, lineHeight: 1.45, color: tooMuch ? RED : 'var(--color-neutral-700)' }}>
-            {tooMuch ? `${fa!.name} only has ${fmt(fa!.bal)}.`
+            {tooMuch && held > 0.004 ? `${fmt(held)} in ${fa!.name} is set aside for a goal. To use it, take it out from the goal, in Budget.` : tooMuch ? `${fa!.name} only has ${fmt(fa!.bal)}.`
               : v > 0 && fa && ta ? `${fa.name}: ${owe(fa, fromAfter)}. ${ta.name}: ${owe(ta, toAfter)}.`
               : ta?.type === 'card' ? 'Money into a card pays it off.' : fa?.type === 'card' ? 'Money out of a card is a cash advance: you owe more.' : "It isn't income or spending, so your pockets don't change."}
           </div>

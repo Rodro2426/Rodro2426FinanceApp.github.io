@@ -1,5 +1,6 @@
 // Home loans (crédito hipotecario / leasing habitacional): add or edit one, and see one in detail with what part of the
 // home is yours, the next payment split into interest, loan and insurance, and what an extra payment would save.
+import { payable } from '../lib/boxes';
 import { useState } from 'react';
 import { useApp, setData, closeSheet, openSheet, flash } from '../lib/store';
 import { LINE, RED, TEXT, ink, tint } from '../lib/constants';
@@ -180,7 +181,7 @@ export function MortgageInfoSheet({ id }: { id: string }) {
   const next = v.next, k = ink(m.hue);
   const income = baseIncome(d, monthKey(today)), share = next ? payShare(next.pay, income) : 0;
   const sim = num(extra) > 0 ? simulateExtra(m, num(extra), keep) : null;
-  const banks = d.accounts.filter(a => a.type !== 'card' && !a.notMine);
+  const banks = payable(d).filter(a => a.type !== 'card' && !a.notMine);
   const update = (patch: Partial<Mortgage>) => setData(x => save(x, mortgagesOf(x).map(y => (y.id === m.id ? { ...y, ...patch } : y))));
 
   const registerExtra = () => {

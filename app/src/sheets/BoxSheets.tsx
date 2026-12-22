@@ -60,6 +60,22 @@ export function BoxActions({ box }: { box: Account }) {
   );
 }
 
+/** A new box's name and interest: the same questions here and when a goal makes its own box. */
+export function BoxFields({ name, setName, rate, setRate, autoFocus }: { name: string; setName: (v: string) => void; rate: string; setRate: (v: string) => void; autoFocus?: boolean }) {
+  return (
+    <>
+      <FieldLabel m="12px 4px 6px">Name</FieldLabel>
+      <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Trip, Emergencies" aria-label="Name" autoFocus={autoFocus} style={textInput} />
+      <FieldLabel m="14px 4px 6px">Annual return (% E.A.)</FieldLabel>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 18px' }}>
+        <input type="text" inputMode="decimal" placeholder="0" value={rate} onChange={e => setRate(e.target.value.replace(/[^\d.,]/g, ''))} aria-label="Annual return"
+          style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
+        <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>% E.A.</span>
+      </div>
+    </>
+  );
+}
+
 export function NewBoxSheet({ acct }: { acct: string }) {
   const { data: d } = useApp();
   const a = d.accounts.find(x => x.id === acct);
@@ -69,14 +85,7 @@ export function NewBoxSheet({ acct }: { acct: string }) {
   return (
     <SheetFrame title="New box">
       <span style={{ margin: '0 4px 4px', fontSize: 13.5, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>{`A box inside ${a.name}, with its own interest. The money is still yours and counts in your net worth once.`}</span>
-      <FieldLabel m="12px 4px 6px">Name</FieldLabel>
-      <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Trip, Emergencies" aria-label="Name" autoFocus style={textInput} />
-      <FieldLabel m="14px 4px 6px">Annual return (% E.A.)</FieldLabel>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 18px' }}>
-        <input type="text" inputMode="decimal" placeholder="0" value={rate} onChange={e => setRate(e.target.value.replace(/[^\d.,]/g, ''))} aria-label="Annual return"
-          style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
-        <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-400)' }}>% E.A.</span>
-      </div>
+      <BoxFields name={name} setName={setName} rate={rate} setRate={setRate} autoFocus />
       <FieldLabel m="14px 4px 6px">Move into it now</FieldLabel>
       <MoneyInput value={amt} onChange={setAmt} ariaLabel="Move into it now" style={{ ...textInput, fontWeight: 600 }} />
       <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: tooMuch ? 'var(--color-accent-800)' : 'var(--color-neutral-700)' }}>

@@ -1,4 +1,5 @@
 // Investment funds: add or edit a fund, see one in detail, and add money, take money out or update the balance.
+import { payable } from '../lib/boxes';
 import { codeOf, infoOf } from '../lib/currency';
 import { useState } from 'react';
 import { useApp, setData, closeSheet, openSheet, flash } from '../lib/store';
@@ -45,7 +46,7 @@ const pnum = (s: string) => { const n = parseFloat(s.replace(',', '.')); return 
 export function FundSheet({ id }: { id: string | null }) {
   const { data: d } = useApp();
   const old = id ? fundsOf(d).find(f => f.id === id) : undefined;
-  const banks = d.accounts.filter(a => a.type !== 'card');
+  const banks = payable(d).filter(a => a.type !== 'card');
   const [name, setName] = useState(old?.name ?? '');
   const [manager, setManager] = useState(old?.manager ?? '');
   const [kind, setKind] = useState<FundKind>(old?.kind ?? 'vista');
@@ -174,7 +175,7 @@ export function FundInfoSheet({ id }: { id: string }) {
   const f = fundsOf(d).find(x => x.id === id);
   const [open, setOpen] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
-  const banks = d.accounts.filter(a => a.type !== 'card');
+  const banks = payable(d).filter(a => a.type !== 'card');
   const [to, setTo] = useState(banks[0]?.id ?? '');
   if (!f) return null;
   const v = fundView(f), sym = curOf(d, f), k = ink(f.hue);
@@ -254,7 +255,7 @@ export function FundInfoSheet({ id }: { id: string }) {
 export function FundMoveSheet({ id, kind }: { id: string; kind: FundMove['kind'] }) {
   const { data: d } = useApp();
   const f = fundsOf(d).find(x => x.id === id);
-  const banks = d.accounts.filter(a => a.type !== 'card');
+  const banks = payable(d).filter(a => a.type !== 'card');
   const [amt, setAmt] = useState('');
   const [date, setDate] = useState(todayISO());
   const [acct, setAcct] = useState(kind === 'value' ? '' : banks.find(a => a.type === 'bank')?.id ?? banks[0]?.id ?? '');

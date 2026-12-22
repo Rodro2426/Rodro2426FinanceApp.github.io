@@ -1,3 +1,4 @@
+import { payable } from '../lib/boxes';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cardCycle, cardDueLabel, payDayOf } from '../lib/cards';
 import { openTripLink } from '../lib/tripNotify';
@@ -15,6 +16,7 @@ import type { Bill, NotifKind, ScheduleKind } from '../lib/types';
 import { BillBadge, PrimaryBtn, FieldLabel, GhostDanger, Segmented, SmallAmount, Toggle, textInput } from '../ui/bits';
 import { pickPhoto } from '../lib/photo';
 import { makeBackup } from '../lib/backup';
+import { offerGoal } from '../lib/goals';
 import { SheetFrame, useHosted, useSheetClose } from './Sheet';
 import * as I from '../ui/icons';
 import { tr } from '../lib/i18n';
@@ -72,7 +74,7 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
   useEffect(() => { if (open === 'day') dayStrip.current?.querySelector('[data-on]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [open]);
 
   const income = kind === 'Income', cardPay = kind === 'CardPayment';
-  const accounts = income || cardPay ? d.accounts.filter(a => a.type !== 'card') : d.accounts;
+  const accounts = income || cardPay ? payable(d, base?.acct).filter(a => a.type !== 'card') : payable(d, base?.acct);
   const acctOk = accounts.some(a => a.id === acct);
   const card = cards.find(c => c.id === toCard);
   const varied = amts.map(num), vary = when === 'vary', some = when === 'some' && months.length > 0 && months.length < 12;
@@ -420,7 +422,8 @@ export function BillAskSheet({ id, month }: { id: string; month?: string }) {
   const answer = (yes: boolean) => {
     const x = getData(), cur = x.bills.find(y => y.id === id);
     if (!cur) return close();
-    setData({ ...(yes ? applyOccurrence(x, cur, m, day, amt === first ? undefined : num(amt)) : {}), notifications: x.notifications.map(n => (n.bill === id ? { ...n, read: true, dismissed: yes || n.dismissed } : n)) });
+    const paid = yes ? applyOccurrence(x, cur, m, day, amt === first ? undefined : num(amt)) : {}, came = income ? paid.incomes?.[0]?.id : undefined;
+    setData({ ...paid, ...(came ? offerGoal({ ...x, ...paid }, came) : {}), notifications: x.notifications.map(n => (n.bill === id ? { ...n, read: true, dismissed: yes || n.dismissed } : n)) });
     const moved = isAsk(cur, x);
     flash(yes && !moved ? `${b.name} marked as paid` : yes ? (income ? `${fmt(num(amt))} added to ${acctName}` : `${b.name} paid · −${fmt(num(amt))} from ${acctName}`) : 'Okay, it stays pending');
     close();

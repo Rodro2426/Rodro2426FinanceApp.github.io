@@ -1,5 +1,6 @@
 // The month change: at the start of a month (or any day, from Budget) you say what comes in this month,
 // see last month's recap, see what you owe this month, and set each pocket's amount for the month with sliders.
+import { freeBal } from './boxes';
 import type { Data } from './types';
 import { addDays, ctxAt, daysInMonth, monthKey, type Ctx } from './dates';
 import { livePockets, monthPlanOf, monthStats, num, periodsInMonth, isMonthly } from './derive';
@@ -88,8 +89,8 @@ export const startIncome = (d: Data, month: string) => baseIncome(d, month);
 
 /* ---------------- Any day of the month (opened from Budget) ---------------- */
 
-/** All the money you have today: bank, savings and cash accounts that are yours (cards are debts, listed apart). */
-export const moneyToDate = (d: Data) => whole(d, sum(d.accounts.filter(a => a.type !== 'card' && !a.notMine).map(a => a.bal)));
+/** All the money you have today: bank, savings and cash accounts that are yours, without what goals keep in boxes (cards are debts, listed apart). */
+export const moneyToDate = (d: Data) => whole(d, sum(d.accounts.filter(a => a.type !== 'card' && !a.notMine).map(a => freeBal(d, a))));
 
 export interface Owed extends DueItem { card: boolean; /** Cards: what has to be paid by `due` (the statement); the rest goes on the next one. */ statement?: number }
 /** Everything you owe today, soonest first: each card's whole balance (with its next payment) and money owed to people. */
