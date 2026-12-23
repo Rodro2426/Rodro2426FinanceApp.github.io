@@ -60,7 +60,7 @@ export default function CalendarScreen() {
 
   return (
     <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <ScreenBand tab="calendar" meter={{ f: earned / ACHIEVEMENTS.length }} pill={{ value: streak === 1 ? '1 day' : `${streak} days`, word: 'in a row' }} />
+      <ScreenBand tab="calendar" pill={{ value: streak === 1 ? '1 day' : `${streak} days`, word: 'in a row' }} />
       <div style={{ padding: '4px 4px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <span className="band-title"><small>Your money and your streak</small>Calendar</span>
         <button onClick={flip} aria-pressed={clean} className="hv-n200" style={{ flex: 'none', height: 44, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -270,8 +270,7 @@ export function FixedPage() {
   };
   return (
     <SubPage title="Subscriptions and other bills" back={() => setUI({ page: null })} backLabel="Back to calendar" top={f.groups.length > 0 && <BandNumber label={`Fixed costs in ${monthName(c.month)}`} value={fmt(f.fixed)}
-      sub={f.income > 0 ? f.income < f.fixed ? `${fmt(f.fixed - f.income)} more than comes in` : `${fmt(f.income - f.fixed)} left over` : undefined}
-      parts={f.income > 0 ? [{ key: 'f', v: Math.max(f.fixed, 1), color: '#fff' }, ...(f.income > f.fixed ? [{ key: 'l', v: f.income - f.fixed, color: 'var(--meter-ok)' }] : [])] : undefined} />}>
+      sub={f.income > 0 ? f.income < f.fixed ? `${fmt(f.fixed - f.income)} more than comes in` : `${fmt(f.income - f.fixed)} left over` : undefined} />}>
       {f.groups.map(g => (
         <div key={g.kind} style={{ background: 'var(--surface)', borderRadius: 24, padding: '14px 16px 2px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, paddingBottom: 10 }}>

@@ -28,7 +28,7 @@
   --ok-bg: oklch(0.95 0.045 155); --ok-ink: oklch(0.36 0.08 155);
   --warn-bg: oklch(0.96 0.055 85); --warn-ink: oklch(0.38 0.08 70);
   --glass: rgba(255,255,255,.8);
-  --viv-l: 0.82; --viv-c: 0.125; --tint-l: 0.905; --tint-c: 0.07; --ink-l: 0.39; --ink-c: 0.1; --mid-l: 0.78;
+  --viv-l: 0.86; --viv-c: 0.095; --tint-l: 0.905; --tint-c: 0.07; --ink-l: 0.39; --ink-c: 0.1; --mid-l: 0.78;
   /* Folder icons: their own shade, deeper in dark mode so they don't glow. */
   --folder-l: 0.78; --folder-c: 0.1; --folder-ink-l: 1; --folder-ink-c: 0;
   /* "Billete Pockets" ground: printed like a peso bill (colour wash, pocket watermark, wave lines). The
@@ -287,17 +287,14 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   --color-accent-700: #ae1800;
   color: var(--color-text);
 }
-/* Big coloured blocks (pockets, goals, cards, sheet tops): a bright colour (constants.ts `vivid`) lit from the top left, with
-   a bright rim like the glass. Inside, `ink` turns dark and chips turn to clear glass, in both modes. */
-.glow { --ink-l: 0.27; --ink-c: 0.075; --glass: rgba(255,255,255,.45); --surface: rgba(255,255,255,.5); --knob: #fff; --color-text: #161a2e; --color-neutral-700: #2b3048; --color-accent-700: #8a1000; position: relative; isolation: isolate; overflow: hidden;
-  background-image: linear-gradient(155deg, rgba(255,255,255,.34), rgba(255,255,255,0) 46%, rgba(0,0,0,.07));
-  box-shadow: inset 0 1.5px 1px rgba(255,255,255,.75), inset 1px 0 1px rgba(255,255,255,.3), inset 0 -1px 1px rgba(255,255,255,.3), 0 6px 16px -8px rgba(20,26,60,.35); }
-:root[data-theme="dark"] .glow { --viv-l: 0.79; --viv-c: 0.125; box-shadow: inset 0 1.5px 1px rgba(255,255,255,.55), inset 1px 0 1px rgba(255,255,255,.2); }
-/* A pocket's tile: a small band, with its icon drawn big behind and a meter along the bottom edge. */
+/* Big coloured blocks (pockets, goals, cards, sheet tops): one flat, clear colour (constants.ts `vivid`), no shine or shadow.
+   Inside, `ink` turns dark and chips turn see-through white, in both modes. */
+.glow { --ink-l: 0.27; --ink-c: 0.075; --glass: rgba(255,255,255,.45); --surface: rgba(255,255,255,.5); --knob: #fff; --color-text: #161a2e; --color-neutral-700: #2b3048; --color-accent-700: #8a1000; position: relative; isolation: isolate; overflow: hidden; }
+:root[data-theme="dark"] .glow { --viv-l: 0.79; --viv-c: 0.1; }
+/* A pocket's tile: flat, with a thin meter along the bottom edge. */
 .pk-tile { background-color: var(--pt); color: var(--pi); display: flex; flex-direction: column; border-radius: 24px; padding: 14px 14px 20px; cursor: pointer; min-width: 0; }
-.pk-tile .ghost { position: absolute; z-index: -1; right: -20px; bottom: -14px; font-size: 92px; line-height: 1; font-weight: 800; display: flex; opacity: .1; transform: rotate(-12deg); pointer-events: none; }
-.pk-tile .pk-dot { position: relative; overflow: hidden; width: 38px; height: 38px; border-radius: 999px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 700; color: inherit; background: var(--pg); box-shadow: inset 0 1px 1px rgba(255,255,255,.8); }
-.pk-tile .meter { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; background: rgba(255,255,255,.42); }
+.pk-tile .pk-dot { position: relative; overflow: hidden; width: 38px; height: 38px; border-radius: 999px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 700; color: inherit; background: var(--pg); }
+.pk-tile .meter { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255,255,255,.42); }
 .pk-tile .meter i { display: block; height: 100%; border-radius: 0 99px 99px 0; background: currentColor; transition: width .5s var(--ease-out); }
 :root[data-theme="dark"] .banner { background: #2a2826; }
 
@@ -405,25 +402,24 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .tabbar nav[data-mini] { flex-grow: 0; }
 .tabbar nav[data-mini] > button:not([aria-current]) { flex-grow: 0; opacity: 0; pointer-events: none; }
 .tabbar .add-flower { margin-left: auto; }
-/* Glass for what floats: clear, so you can make out what passes behind it. `contrast` + `brightness` lift the dark things
-   behind (text, navy cards) so the icons on top stay readable. The light catches the rim (::before) and the lower edge
-   thickens like a drop of water. At most three at once. `--lg` is how solid it is. */
-.lg { --lg: 20%; --lb: 2.5px; isolation: isolate; background: color-mix(in srgb, #fff var(--lg), transparent); -webkit-backdrop-filter: blur(var(--lb)) contrast(.74) brightness(1.16) saturate(1.9); backdrop-filter: blur(var(--lb)) contrast(.74) brightness(1.16) saturate(1.9);
-  box-shadow: inset 0 9px 14px -9px rgba(255,255,255,.9), inset 0 -9px 14px -8px rgba(255,255,255,.75), inset 0 -1px 2px rgba(20,26,60,.08), 0 0 0 .5px rgba(20,26,60,.12), 0 8px 26px rgba(20,26,60,.17); }
-.lg::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; padding: 1.5px; pointer-events: none;
+/* Glass for what floats: frosted, with a thin light edge. The colour behind shows through, its words don't.
+   At most three at once. `--lg` is how solid it is. */
+.lg { --lg: 44%; --lb: 7px; isolation: isolate; background: color-mix(in srgb, #fff var(--lg), transparent); -webkit-backdrop-filter: blur(var(--lb)) brightness(1.1) saturate(1.7); backdrop-filter: blur(var(--lb)) brightness(1.1) saturate(1.7);
+  box-shadow: inset 0 8px 12px -10px rgba(255,255,255,.8), inset 0 -8px 12px -10px rgba(255,255,255,.6), 0 0 0 .5px rgba(20,26,60,.1), 0 8px 24px rgba(20,26,60,.15); }
+.lg::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; padding: 1px; pointer-events: none;
   background: linear-gradient(115deg, #fff, rgba(255,255,255,.15) 32%, rgba(255,255,255,.1) 64%, rgba(255,255,255,.95)); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-/* These two carry words: more blur, so the words behind don't mix with theirs. */
-.notice.lg { --lg: 64%; --lb: 8px; } .band-pill.lg { --lg: 50%; --lb: 6px; }
-:root[data-theme="dark"] .lg { background: color-mix(in srgb, #121936 calc(var(--lg) + 14%), transparent); -webkit-backdrop-filter: blur(var(--lb)) brightness(.72) saturate(1.8); backdrop-filter: blur(var(--lb)) brightness(.72) saturate(1.8);
-  box-shadow: inset 0 9px 14px -10px rgba(255,255,255,.35), inset 0 -9px 14px -9px rgba(150,170,255,.28), 0 0 0 .5px rgba(255,255,255,.1), 0 8px 26px rgba(0,0,0,.5); }
-:root[data-theme="dark"] .lg::before { opacity: .5; }
+/* These two carry words: a little more solid. */
+.notice.lg, .band-pill.lg { --lg: 58%; --lb: 9px; }
+:root[data-theme="dark"] .lg { background: color-mix(in srgb, #121936 calc(var(--lg) + 14%), transparent); -webkit-backdrop-filter: blur(var(--lb)) brightness(.8) saturate(1.6); backdrop-filter: blur(var(--lb)) brightness(.8) saturate(1.6);
+  box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+:root[data-theme="dark"] .lg::before { opacity: .4; }
 /* The drop under the tab you're on: its front edge leaves first and the back one catches up, so it stretches as it runs. */
 .tabbar .drop { position: absolute; z-index: 0; top: 5px; bottom: 5px; left: calc(5px + (100% - 10px) * var(--l)); right: calc(5px + (100% - 10px) * var(--r)); border-radius: 999px; pointer-events: none;
-  background: rgba(218,225,253,.82); box-shadow: inset 0 1px 1px rgba(255,255,255,.7), inset 0 -5px 8px -5px rgba(255,255,255,.7);
+  background: rgba(218,225,253,.82);
   transition: left .5s var(--ease-drawer), right .5s var(--ease-drawer); }
 .tabbar .drop[data-to="right"] { transition: right .26s var(--ease-out), left .56s var(--ease-drawer); }
 .tabbar .drop[data-to="left"] { transition: left .26s var(--ease-out), right .56s var(--ease-drawer); }
-:root[data-theme="dark"] .tabbar .drop { background: rgba(30,42,98,.8); box-shadow: inset 0 1px 1px rgba(255,255,255,.35), inset 0 -5px 8px -5px rgba(150,170,255,.35); }
+:root[data-theme="dark"] .tabbar .drop { background: rgba(30,42,98,.8); }
 .tabbar nav.dragging .drop { opacity: 0; }
 @media (prefers-reduced-transparency: reduce) { .lg, :root[data-theme="dark"] .lg { background: var(--surface-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } .lg::before { display: none; } }
 @media (prefers-contrast: more) { .lg, :root[data-theme="dark"] .lg { background: var(--surface-solid); box-shadow: 0 0 0 1.5px var(--color-text); } }
@@ -722,7 +718,7 @@ body:has(.guided) .banner { display: none !important; }
 .hero-seg button { border: 0; background: transparent; color: #fff; font: inherit; font-size: 13px; font-weight: 700; padding: 7px 14px; border-radius: 999px; cursor: pointer; opacity: .8; transition: background-color .2s, color .2s, opacity .2s; }
 .hero-seg button.on { background: #fff; color: var(--band); opacity: 1; }
 .on-band .hv-w75, .on-band .hv-w75:hover { background: rgba(255,255,255,.16) !important; }
-.band-glass { box-shadow: inset 0 1px 1px rgba(255,255,255,.22); background: rgba(255,255,255,.13); border-radius: 22px; padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 1px; color: #fff; min-width: 0; }
+.band-glass { background: rgba(255,255,255,.13); border-radius: 22px; padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 1px; color: #fff; min-width: 0; }
 .band-glass:active { background: rgba(255,255,255,.2); }
 .band-p { position: absolute; left: 50%; bottom: -70px; width: 250px; height: 325px; margin-left: -125px; opacity: .07; background: #fff; pointer-events: none;
   -webkit-mask: url("/pockets-p.svg") center / contain no-repeat; mask: url("/pockets-p.svg") center / contain no-repeat; }
@@ -733,8 +729,6 @@ body:has(.guided) .banner { display: none !important; }
 .has-band { position: relative; isolation: isolate; }
 .sb-under { position: absolute; z-index: -2; left: -18px; right: -18px; top: 0; bottom: calc(-1 * (var(--tb) + 100px)); background: var(--page); }
 .sb-band { overflow: hidden; position: absolute; z-index: -1; left: -18px; right: -18px; top: calc(-1 * var(--top) - 600px); background: var(--band); border-radius: 0 0 28px 28px; }
-.band-meter { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: rgba(255,255,255,.18); }
-.band-meter i { display: block; height: 100%; border-radius: 0 999px 999px 0; transition: width .45s var(--ease-out), background-color .3s ease; }
 .band-title { display: flex; flex-direction: column; min-width: 0; font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
 /* One line always: a second one would make this tab's band taller than the rest. */
 .band-title small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 400; letter-spacing: 0; opacity: .8; }
@@ -760,7 +754,7 @@ body:has(.guided) .banner { display: none !important; }
 /* The title row on the band: white text, see-through buttons. */
 .shell .has-band > :nth-child(3) { color: #fff; }
 .shell .has-band > :nth-child(3) * { color: inherit !important; }
-.shell .has-band > :nth-child(3) button { background: rgba(255,255,255,.16) !important; border-color: transparent !important; box-shadow: inset 0 1px 1px rgba(255,255,255,.35) !important; }
+.shell .has-band > :nth-child(3) button { background: rgba(255,255,255,.16) !important; border-color: transparent !important; box-shadow: none !important; }
 
 /* ---------- The band on full pages (ui/PageBand.tsx) ---------- */
 .page-band { position: relative; isolation: isolate; color: #fff; display: flex; flex-direction: column; gap: 14px; padding: 4px 0 18px; margin-bottom: 2px; }
@@ -768,7 +762,7 @@ body:has(.guided) .banner { display: none !important; }
 .page-band .row { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .page-band .ttl { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; }
 .page-band .ttl small { font-size: 13px; font-weight: 500; letter-spacing: 0; opacity: .85; }
-.pb-btn { min-width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; color: #fff; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; background: rgba(255,255,255,.16); box-shadow: inset 0 1px 1px rgba(255,255,255,.35); transition: background-color .15s; }
+.pb-btn { min-width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; color: #fff; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; background: rgba(255,255,255,.16); transition: background-color .15s; }
 .pb-btn:active { background: rgba(255,255,255,.26); }
 .page-band > .hero-seg, .pb-slot > .hero-seg { align-self: center; }
 .pb-slot { display: flex; flex-direction: column; gap: 14px; } .pb-slot:empty { display: none; }
@@ -776,12 +770,12 @@ body:has(.guided) .banner { display: none !important; }
 .pb-num .l { font-size: 15px; font-weight: 600; } .pb-num .n { font-size: 42px; font-weight: 700; letter-spacing: -.04em; line-height: 1.1; } .pb-num .s { font-size: 13.5px; color: rgba(255,255,255,.86); }
 .pb-num .parts { align-self: stretch; display: flex; gap: 3px; height: 9px; margin-top: 12px; } .pb-num .parts i { flex-basis: 0; min-width: 5px; border-radius: 99px; }
 .pb-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.pb-stats > * { padding: 10px 12px; border-radius: 20px; background: rgba(255,255,255,.13); box-shadow: inset 0 1px 1px rgba(255,255,255,.22); }
+.pb-stats > * { padding: 10px 12px; border-radius: 20px; background: rgba(255,255,255,.13); }
 /* Holding a pocket (ui/PocketHold.tsx): it lifts over a dimmed screen, with a glass menu; dragging pulls a drop of money. */
 .pk-hold { position: absolute; inset: 0; z-index: 40; }
 .pk-dim { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: rgba(7,11,26,.46); animation: fade-in .2s ease; }
 .pk-lift { position: absolute; box-sizing: border-box; pointer-events: none; animation: pk-lift .3s var(--ease-drawer) both; }
-@keyframes pk-lift { from { transform: scale(.97); } to { transform: scale(1.03); box-shadow: inset 0 1.5px 1px rgba(255,255,255,.75), 0 24px 44px -14px rgba(5,10,40,.6); } }
+@keyframes pk-lift { from { transform: scale(.97); } to { transform: scale(1.03); box-shadow: 0 24px 44px -14px rgba(5,10,40,.6); } }
 .pk-menu.lg { --lg: 80%; --lb: 14px; } .pk-menu { position: absolute; padding: 6px; box-sizing: border-box; border-radius: 28px; display: flex; flex-direction: column; animation: pk-menu .28s var(--ease-drawer) both; }
 @keyframes pk-menu { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
 .pk-menu button { position: relative; z-index: 2; height: 49px; padding: 0 14px; border: 0; border-radius: 22px; background: transparent; color: var(--color-text); font: inherit; font-size: 15.5px; font-weight: 700; text-align: left; display: flex; align-items: center; gap: 12px; cursor: pointer; outline: 0; }

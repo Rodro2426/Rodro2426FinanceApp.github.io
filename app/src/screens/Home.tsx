@@ -434,7 +434,6 @@ function PocketGrid({ items, tour, view }: { items: { p: PocketStats; left: numb
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
       {items.map(({ p, left, budget, off }, i) => (
         <PocketHold key={p.id} id={p.id} name={p.name} hue={p.hue} left={p.left} tour={tour ? 'pocket' : undefined} onOpen={() => openSheet({ name: 'pocket', id: p.id, view })} style={{ ['--pt' as string]: vivid(p.hue), ['--pi' as string]: ink(p.hue), ['--pg' as string]: glassOn(p.hue), gridColumn: i === items.length - 1 && i % 2 === 0 ? '1 / -1' : undefined }}>
-          <span className="ghost" aria-hidden="true">{glyph(p.initial)}</span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 9, minHeight: 38 }}>
             <span className="pk-dot">{glyph(p.initial)}<Fill src={p.photoBg} /></span>
             <span style={{ minWidth: 0, fontSize: 15, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'break-word' }}>{p.name}</span>

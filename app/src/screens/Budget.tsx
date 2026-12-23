@@ -77,7 +77,6 @@ export default function Budget({ only }: { only?: string }) {
           const p = d.pockets.find(x => x.id === s.id)!, edit = () => openSheet({ name: 'editPocket', id: s.id });
           return (
             <div key={s.id} onClick={edit} className="glow pk-tile" style={{ ['--pt' as string]: vivid(s.hue), ['--pi' as string]: ink(s.hue), ['--pg' as string]: glassOn(s.hue), paddingBottom: 14, gap: 2, opacity: p.off ? 0.55 : 1, transition: 'opacity .2s' }}>
-              <span className="ghost" aria-hidden="true">{glyph(s.initial)}</span>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
                 <button aria-label="Edit pocket" className="pk-dot" style={{ width: 40, height: 40, border: 0, padding: 0, cursor: 'pointer' }}>{glyph(s.initial)}<Fill src={s.photoBg} /></button>
                 <span onClick={e => e.stopPropagation()} style={{ display: 'flex' }}><Toggle on={!p.off} onChange={on => setOn(s.id, on)} label={`${p.name}: on`} /></span>
@@ -142,7 +141,7 @@ export default function Budget({ only }: { only?: string }) {
 
   return (
     <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <ScreenBand tab="budget" meter={{ f: over ? 1 : sum.income > 0 ? sum.plan / sum.income : 0, tone: over ? 'bad' : 'ok' }} pill={{ value: fmt(top.a), word: top.w }} />
+      <ScreenBand tab="budget" pill={{ value: fmt(top.a), word: top.w }} />
       <div style={{ padding: '4px 4px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
         <span className="band-title"><small>{monthLabel(c.month)}</small>Budget</span>
         {!desk && <EyeToggle size={44} />}

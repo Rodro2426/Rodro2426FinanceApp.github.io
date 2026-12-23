@@ -159,3 +159,5 @@ The owner found pockets, categories and subcategories confusing. We kept one ide
 - Blocks with a pocket's colour are bright (`.glow`), not pastel, in light and dark: the owner found the pale ones ugly. White cards stay for lists, so colour always means "this pocket, goal, trip or card".
 - Dragging money between pockets never moves it by itself. It opens Move leftover with the amount filled in, and you confirm.
 - A card design is a drawing kept as text in `cardImg`, where a photo goes, so no screen needs to know the difference. Changing a drawing in `cardArt.ts` doesn't change the cards that already use it.
+- Glass is a hint, not the show (2026-12-23): after seeing it finished, the owner asked to tone it down. Blocks are flat colour, and the bar is lightly frosted, halfway between clear and solid. Don't add shine, gradients or decorative icons back to blocks.
+- The meter along the band's bottom edge means "money running out", so only Home has it. On other tabs it measured other things and confused.

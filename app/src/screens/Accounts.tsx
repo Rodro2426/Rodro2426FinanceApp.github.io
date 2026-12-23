@@ -188,7 +188,7 @@ export default function Accounts({ only }: { only?: string }) {
 
   return (
     <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <ScreenBand tab="accounts" meter={{ f: assets + debt > 0 ? assets / (assets + debt) : 0 }} pill={{ value: fmt(top.a), word: top.w }} />
+      <ScreenBand tab="accounts" pill={{ value: fmt(top.a), word: top.w }} />
       <div style={{ padding: '4px 4px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
         <span className="band-title"><small>What you have and owe</small>Accounts</span>
         <div style={{ display: 'flex', gap: 8 }}>

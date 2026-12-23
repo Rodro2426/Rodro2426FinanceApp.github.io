@@ -181,7 +181,7 @@ Density is calm and friendly. Headlines are short and heavy, numbers are big and
 **Key Characteristics:**
 - One cobalt band per screen or chapter, rounded at the bottom, white type on it.
 - White page below (Medianoche in dark), the band itself the same cobalt in both themes.
-- The band's bottom edge is a meter: blue, yellow, red.
+- On Home, and only there in the app, the band's bottom edge is a meter: blue, yellow, red.
 - Gold appears as the coin, the second headline line on the website, and the meter's warning; nowhere else.
 - Plus Jakarta Sans at 800 for headings, 600 for body.
 - Pills for everything you tap; large soft corners for everything you look at.
@@ -205,7 +205,7 @@ A single saturated cobalt carries the brand; a cool white or navy-black page car
 - **Navy Deep** (`navy-deep`): the website footer under the cobalt close.
 - **Lavender** (`lavender`): a minor app accent kept for the streak stamp and the setup glow; not a brand colour.
 - **Pocket tints:** computed per pocket as `oklch(0.94 0.04 <hue>)` with ink `oklch(0.39 0.1 <hue>)` (dark: L 0.31 C 0.055 / ink L 0.87 C 0.09). The website reuses the same formula for the details list's icon tiles. In the app these tints are only for small things (icon circles, chips).
-- **Pocket brights** (`.glow` + `vivid(hue)`): `oklch(0.82 0.125 <hue>)` with dark ink of the same hue, a light rim and a soft shadow, for the blocks that are a pocket, a goal, a trip or a plain card, and the top block of their sheets. Same in dark mode (L 0.79).
+- **Pocket brights** (`.glow` + `vivid(hue)`): `oklch(0.86 0.095 <hue>)`, flat (no gradient, shine, shadow or big icon behind), with dark ink of the same hue, for the blocks that are a pocket, a goal, a trip or a plain card, and the top block of their sheets. In dark mode L 0.79 C 0.1.
 
 ### Neutral
 - **Page** (`page`; dark **Medianoche** `night-page`): the ground under the band in app and site. Medianoche is black with a touch of cobalt, so dark mode belongs to the band.
@@ -307,7 +307,7 @@ The switch on every tab's band (Hoy / Semana / Mes on Home): a black 18% pill tr
 Every full page starts with the band too (`ui/PageBand.tsx`): a see-through back button, the title and, under them, the page's switch or main number. It is lower than a tab's band.
 
 ### Band meter (signature)
-An 8px strip along the band's bottom edge (white 18% track) filled from the left in the meter colour for how much of the period is spent, with a round right end; full and red when over. It animates its width over 450ms ease-out. The website gives each chapter's band a meter at its own fill and fills the hero's in once on load.
+In the app only Home has it (owner's call, 2026-12-23). An 8px strip along the band's bottom edge (white 18% track) filled from the left in the meter colour for how much of the period is spent, with a round right end; full and red when over. It animates its width over 450ms ease-out. The website gives each chapter's band a meter at its own fill and fills the hero's in once on load.
 
 ### Real phone (signature, website)
 A real app screenshot in a plain dark frame (`#0b0e1c`) with a drawn status bar and island, standing in the band and crossing its edge. On load it rises 60px with a slight turn (1000ms ease-out); reduced motion shows it still. Screens exist per language and theme (`screens/{es,en}{,-dark}/`).
@@ -320,7 +320,7 @@ Where the browser supports scroll-driven animation, each website chapter's band 
 ### Do:
 - **Do** start every tab and website chapter with one cobalt band (#2f4fe0), white type on it, the page plain below.
 - **Do** keep the band cobalt in dark mode and put Medianoche (#070b1a) under it.
-- **Do** use the band's bottom edge as the meter: blue #5a9cff fine, yellow #FCD116 careful, red #ff5a5f over.
+- **Do** use the bottom edge of Home's band as the meter (no other tab or page of the app): blue #5a9cff fine, yellow #FCD116 careful, red #ff5a5f over.
 - **Do** set the second line of a big website headline in Coin Gold, on cobalt only.
 - **Do** use white or glass buttons on the band and the cobalt button on the page.
 - **Do** use Plus Jakarta Sans at 800 for headings and 600 for body.

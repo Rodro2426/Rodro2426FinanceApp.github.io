@@ -148,7 +148,7 @@ export default function Insights({ only }: { only?: string }) {
   const pick = (id: string) => blocks.find(b => b.id === id)?.node;
   return (
     <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <ScreenBand tab="insights" meter={pie.usual ? { f: pie.total / pie.usual, tone: pie.total > pie.usual * 1.05 ? 'warn' : 'ok' } : undefined} pill={{ value: fmt(pie.total), word: mode === 'week' ? 'this week' : mode === 'year' ? c.today.slice(0, 4) : monthName(c.month) }} />
+      <ScreenBand tab="insights" pill={{ value: fmt(pie.total), word: mode === 'week' ? 'this week' : mode === 'year' ? c.today.slice(0, 4) : monthName(c.month) }} />
       <div style={{ padding: '4px 4px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <span className="band-title"><small>{mode === 'week' ? `${fmtDay(c.weekStart, { day: 'numeric', month: 'short' })} – ${fmtDay(c.weekEnd, { day: 'numeric', month: 'short' })}` : mode === 'year' ? c.today.slice(0, 4) : monthLabel(c.month)}</small>Insights</span>
         {!desk && <EyeToggle size={44} />}
