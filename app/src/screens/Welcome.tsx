@@ -1,3 +1,4 @@
+import { askText } from '../ui/Ask';
 import { useEffect, useState } from 'react';
 import { glyph } from '../ui/PocketIcons';
 import { getSync, pullForWelcome, subscribeSync, withoutMarking } from '../lib/cloud';
@@ -42,7 +43,7 @@ export default function Welcome() {
   const restore = async () => {
     const f = await pickBackupFile(); if (!f) return;
     setBusy('Restoring your backup…');
-    try { const r = await readBackup(f); finishWelcome(r.data); flash(r.data.settings.name ? `Welcome back, ${r.data.settings.name}` : 'Welcome back'); }
+    try { const r = await readBackup(f, () => askText('This backup has a password. Type it to open it:', 'Open', 'password')); finishWelcome(r.data); flash(r.data.settings.name ? `Welcome back, ${r.data.settings.name}` : 'Welcome back'); }
     catch (e) { flash((e as Error).message); }
     setBusy(null);
   };

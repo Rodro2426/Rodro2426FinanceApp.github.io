@@ -762,8 +762,8 @@ function DayPlanner({ id, hue, ds }: { id: string; hue: number; ds: DayStats }) 
           <button key={x.date} onClick={() => toggle(x.wd)} aria-pressed={x.active} aria-label={`${DAY_NAMES[x.wd]}: ${x.active ? 'spending day' : 'no spending'}`}
             style={{ border: 0, borderRadius: 14, padding: '8px 0 7px', cursor: 'pointer', background: x.active ? tint(hue) : 'var(--color-neutral-100)', boxShadow: x.today ? `inset 0 0 0 2px ${k}` : 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, color: x.active ? k : 'var(--color-neutral-600)', opacity: x.past ? 0.6 : 1, minWidth: 0 }}>
             <span style={{ fontSize: 13, fontWeight: 800 }}>{DAY_LETTERS[x.wd]}</span>
-            {ds.week.length > 7 && <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.75 }}>{Number(x.date.slice(8))}</span>}
-            <span style={{ fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>{x.past ? (x.spent ? compactAmt(x.spent) : '–') : x.active ? compactAmt(x.amount) : '0'}</span>
+            {ds.week.length > 7 && <span style={{ fontSize: 12, fontWeight: 600, opacity: 0.75 }}>{Number(x.date.slice(8))}</span>}
+            <span style={{ fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>{x.past ? (x.spent ? compactAmt(x.spent) : '–') : x.active ? compactAmt(x.amount) : '0'}</span>
           </button>
         ))}
       </div>
@@ -1247,7 +1247,7 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
       {photo && <button onClick={() => setPhoto(null)} style={{ padding: '0 4px', border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Use icon instead</button>}
     </div>}
     {allIcons && <><FieldLabel m="14px 4px 6px">Color</FieldLabel><HuePicker value={hue} onChange={setHue} label="Pocket color" /></>}
-    <button onClick={() => setAllIcons(v => !v)} aria-expanded={allIcons} style={{ ...link, display: 'flex', alignItems: 'center', gap: 4 }}>
+    <button onClick={() => setAllIcons(v => !v)} aria-expanded={allIcons} className="hit" style={{ ...link, display: 'flex', alignItems: 'center', gap: 4 }}>
       {allIcons ? 'Fewer icons' : 'More icons, emoji, photo or color'}
       <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style={{ transform: allIcons ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}><path d="M3 5.5L7 9.5L11 5.5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
     </button>

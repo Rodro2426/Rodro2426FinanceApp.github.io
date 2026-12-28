@@ -1,3 +1,4 @@
+import { AskHost } from './ui/Ask';
 import { SheetFrame } from './sheets/Sheet';
 import { Component, memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useApp, setUI, openSheet, setData, getData, getState, replaceData, isPersisting, onPersist } from './lib/store';
@@ -357,7 +358,7 @@ export default function App() {
             <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', lineHeight: 1.3 }}>{banner.body}</span>
             {banner.kind === 'backup' && <BackupNowButton id={banner.id} />}
           </div>
-          <button onClick={e => { e.stopPropagation(); patchNotif(banner.id, { dismissed: true }); }} aria-label="Dismiss notification" style={{ width: 30, height: 30, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-600)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.X size={14} /></button>
+          <button onClick={e => { e.stopPropagation(); patchNotif(banner.id, { dismissed: true }); }} aria-label="Dismiss notification" className="hit" style={{ width: 30, height: 30, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-600)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.X size={14} /></button>
         </div>
       )}
 
@@ -372,6 +373,7 @@ export default function App() {
       <ArrivalVeil />
       {ui.install && <InstallGuide fromProfile={ui.install === 'profile'} onClose={() => setUI({ install: false })} />}
       <CropperHost />
+      <AskHost />
       <LockGate />
     </div>
   );

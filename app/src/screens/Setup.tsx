@@ -540,7 +540,7 @@ function YearBills({ open, onDone }: { open: (b: YearOpen) => void; onDone: () =
       <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 16, fontWeight: 700 }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</span><span>{fmt(b.salary ? typed : b.amts ? yearAmt(b) : b.amt)}</span></span>
       <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12.5, fontWeight: 600, color: SOFT, marginTop: 2 }}>
         <span>{b.amts ? 'Changes every month · in the year' : whenText(b)}</span>
-        {lumpy(b) && d.goals.some(g => g.bill === b.id) && <span style={{ fontSize: 11, fontWeight: 700, padding: '1px 8px', borderRadius: 99, background: 'rgba(95,209,143,0.16)', color: '#7fe0a6' }}>Saving</span>}
+        {lumpy(b) && d.goals.some(g => g.bill === b.id) && <span style={{ fontSize: 12, fontWeight: 700, padding: '1px 8px', borderRadius: 99, background: 'rgba(95,209,143,0.16)', color: '#7fe0a6' }}>Saving</span>}
       </span>
       {strip(b)}
     </button>

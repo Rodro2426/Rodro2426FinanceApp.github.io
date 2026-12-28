@@ -148,6 +148,14 @@ input::placeholder { color: var(--color-neutral-500); }
   .hv-green2:hover { background: oklch(0.9 0.07 150) !important; }
 }
 /* Things you press give way a little and spring back. */
+/* A small button that reaches 44px for the finger (Apple's minimum) without looking bigger. */
+.hit { position: relative; }
+.hit::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); border-radius: inherit; }
+/* The question box (ui/Ask.tsx). */
+@keyframes ask-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+.ask-box { animation: ask-in .18s var(--ease-out); }
+.ask-scrim { animation: fade-in .18s ease; }
+@media (prefers-reduced-motion: reduce) { .ask-box, .ask-scrim { animation: none; } }
 .pr97, .pr98, .pr92, .tabbar button { transition: transform .16s var(--ease-out); }
 .tabbar button:active { transform: scale(.93); }
 .pr97:active { transform: scale(.97); }
@@ -168,7 +176,7 @@ input::placeholder { color: var(--color-neutral-500); }
 .sheet-panel { overscroll-behavior: contain; }
 /* Sheets only scroll up and down: nothing can push them sideways, and pinch-zoom is off
    (rows that scroll sideways on purpose, like account pills, still can). */
-.sheet-panel { overflow-x: hidden; touch-action: pan-x pan-y; }
+.sheet-panel { overflow-x: hidden; touch-action: pan-x pan-y pinch-zoom; }
 /* iPhone date boxes keep a fixed width of their own unless the native look is turned off. */
 input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; box-sizing: border-box; display: block; }
 input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
@@ -348,9 +356,9 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     display: flex; align-items: center; gap: 8px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; min-width: 190px;
     box-shadow: 0 0 0 1px var(--color-neutral-200); transition: box-shadow .15s ease;
   }
-  .top-search kbd { margin-left: auto; font: inherit; font-size: 11.5px; font-weight: 700; color: var(--color-neutral-600); background: var(--color-neutral-100); border-radius: 7px; padding: 2px 6px; }
+  .top-search kbd { margin-left: auto; font: inherit; font-size: 12px; font-weight: 700; color: var(--color-neutral-600); background: var(--color-neutral-100); border-radius: 7px; padding: 2px 6px; }
   .top-icon { position: relative; width: 40px; height: 40px; border-radius: 999px; border: 0; background: transparent; color: var(--color-text); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background-color .15s ease; }
-  .top-badge { position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--color-accent); color: #fff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .top-badge { position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--color-accent); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
   .top-add { height: 40px; padding: 0 16px 0 12px; border-radius: 999px; border: 0; background: var(--action); color: var(--action-ink); font: inherit; font-size: 14.5px; font-weight: 800; display: flex; align-items: center; gap: 6px; cursor: pointer; transition: transform .16s var(--ease-out), background-color .15s ease; }
   .top-add:active, .top-icon:active, .top-tab:active { transform: scale(.97); }
   .top-avatar { position: relative; width: 38px; height: 38px; border-radius: 999px; border: 0; overflow: hidden; background: var(--color-accent-200); color: var(--color-accent-800); font: inherit; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; }
@@ -716,7 +724,8 @@ body:has(.guided) .banner { display: none !important; }
 
 /* ---------- Home's band: the Today / Week / Month switch and the glass tiles on cobalt ---------- */
 .hero-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(0,0,0,.18); }
-.hero-seg button { border: 0; background: transparent; color: #fff; font: inherit; font-size: 13px; font-weight: 700; padding: 7px 14px; border-radius: 999px; cursor: pointer; opacity: .8; transition: background-color .2s, color .2s, opacity .2s; }
+.hero-seg button { position: relative; border: 0; background: transparent; color: #fff; font: inherit; font-size: 13px; font-weight: 700; padding: 7px 14px; border-radius: 999px; cursor: pointer; opacity: .8; transition: background-color .2s, color .2s, opacity .2s; }
+.hero-seg button::after { content: ""; position: absolute; inset: -6px 0; }
 .hero-seg button.on { background: #fff; color: var(--band); opacity: 1; }
 .on-band .hv-w75, .on-band .hv-w75:hover { background: rgba(255,255,255,.16) !important; }
 .band-glass { background: rgba(255,255,255,.13); border-radius: 22px; padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 1px; color: #fff; min-width: 0; }

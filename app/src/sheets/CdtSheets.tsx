@@ -83,12 +83,12 @@ export function CdtSheet({ id }: { id: string | null }) {
                       <span style={{ fontSize: 15, fontWeight: 700 }}>{o.bank}</span>
                       {o.min && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>From {fmt(o.min)}</span>}
                     </div>
-                    {i === 0 && <span style={{ fontSize: 11, fontWeight: 800, padding: '4px 8px', borderRadius: 999, background: 'oklch(0.95 0.045 155)', color: 'oklch(0.42 0.09 155)' }}>Best rate</span>}
+                    {i === 0 && <span style={{ fontSize: 12, fontWeight: 800, padding: '4px 8px', borderRadius: 999, background: 'oklch(0.95 0.045 155)', color: 'oklch(0.42 0.09 155)' }}>Best rate</span>}
                   </div>
                   <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>
                     {([90, 180, 360] as Term[]).filter(t => o.rates[t]).map(t => (
                       <button key={t} onClick={() => pick(o.bank, t, o.rates[t]!)} className="hv-n200" style={{ height: 40, padding: '0 12px', borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', color: TEXT, cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', flex: 'none' }}>
-                        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{t} days</span>
+                        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{t} days</span>
                         <span style={{ fontSize: 15, fontWeight: 800 }}>{pct(o.rates[t]!)} E.A.</span>
                       </button>
                     ))}
@@ -289,7 +289,7 @@ export function CdtInfoSheet({ id }: { id: string }) {
                 <div key={p.k} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: `1px solid ${i === ps.length - 1 ? 'transparent' : LINE}`, fontSize: 15 }}>
                   <span style={{ flex: 1 }}>{longDate(p.date)}{p.final ? ' · with your money back' : ''}</span>
                   <span style={{ fontWeight: 700, color: done ? UP : TEXT }}>+{fmt(p.net)}</span>
-                  <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: done ? 'oklch(0.95 0.045 155)' : 'var(--color-neutral-100)', color: done ? 'oklch(0.42 0.09 155)' : 'var(--color-neutral-700)' }}>{done ? 'Paid' : 'Upcoming'}</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: done ? 'oklch(0.95 0.045 155)' : 'var(--color-neutral-100)', color: done ? 'oklch(0.42 0.09 155)' : 'var(--color-neutral-700)' }}>{done ? 'Paid' : 'Upcoming'}</span>
                 </div>
               );
             })}

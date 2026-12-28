@@ -173,7 +173,7 @@ function TagPage({ tag, exps, when, onBack, onRenamed }: { tag: string; exps: Ex
               <span style={{ width: 56 }}><Bar h={5} pct={pctOf(x.sum, sum || 1)} track="var(--color-neutral-100)" fill={mid(catHue(f))} /></span>
               <span style={{ minWidth: 88, textAlign: 'right', display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{fmt(x.sum)}</span>
-                <span style={{ fontSize: 11.5, color: 'var(--color-neutral-700)' }}>{plural(x.n, 'expense')}</span>
+                <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{plural(x.n, 'expense')}</span>
               </span>
             </div>
           ))}

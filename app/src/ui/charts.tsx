@@ -127,7 +127,7 @@ export function Columns({ labels, series, fmt, initial }: { labels: string[]; se
       <div ref={ref} style={{ width: '100%' }}>
         <svg width={W} height={H} role="img" aria-label={series.map(s => tr(s.name)).join(', ')} style={{ display: 'block', touchAction: 'pan-y' }}
           onPointerMove={e => { const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect(); setSel(Math.max(0, Math.min(labels.length - 1, Math.floor((e.clientX - r.left - padL) / band)))); }}>
-          {ticks.map(t => <g key={t}><line x1={padL} x2={W - 4} y1={y(t)} y2={y(t)} stroke={t === 0 ? VIZ.axis : VIZ.grid} strokeWidth={1} /><text x={padL - 6} y={y(t) + 4} textAnchor="end" fontSize={11} fill={VIZ.muted} style={{ fontVariantNumeric: 'tabular-nums' }}>{compactNum(t)}</text></g>)}
+          {ticks.map(t => <g key={t}><line x1={padL} x2={W - 4} y1={y(t)} y2={y(t)} stroke={t === 0 ? VIZ.axis : VIZ.grid} strokeWidth={1} /><text x={padL - 6} y={y(t) + 4} textAnchor="end" fontSize={12} fill={VIZ.muted} style={{ fontVariantNumeric: 'tabular-nums' }}>{compactNum(t)}</text></g>)}
           {labels.map((l, j) => {
             const x0 = padL + j * band + (band - (bw * k + gap * (k - 1))) / 2;
             return (
@@ -142,7 +142,7 @@ export function Columns({ labels, series, fmt, initial }: { labels: string[]; se
                     : `M${x},${top} V${bot - r} Q${x},${bot} ${x + r},${bot} H${x + bw - r} Q${x + bw},${bot} ${x + bw},${bot - r} V${top} Z`;
                   return <path key={s.name} d={d} fill={v < 0 && series.length === 1 ? VIZ.neg : s.color} />;
                 })}
-                {j % every === 0 && <text x={padL + j * band + band / 2} y={H - 6} textAnchor="middle" fontSize={11} fill={VIZ.muted}>{l}</text>}
+                {j % every === 0 && <text x={padL + j * band + band / 2} y={H - 6} textAnchor="middle" fontSize={12} fill={VIZ.muted}>{l}</text>}
               </g>
             );
           })}
@@ -171,8 +171,8 @@ export function Lines({ labels, series, fmt }: { labels: string[]; series: Serie
       <div ref={ref} style={{ width: '100%' }}>
         <svg width={W} height={H} role="img" aria-label={series.map(s => tr(s.name)).join(', ')} style={{ display: 'block', touchAction: 'pan-y' }}
           onPointerDown={e => pick(e.clientX, e.currentTarget)} onPointerMove={e => pick(e.clientX, e.currentTarget)}>
-          {ticks.map(t => <g key={t}><line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke={t === 0 ? VIZ.axis : VIZ.grid} strokeWidth={1} /><text x={padL - 6} y={y(t) + 4} textAnchor="end" fontSize={11} fill={VIZ.muted} style={{ fontVariantNumeric: 'tabular-nums' }}>{compactNum(t)}</text></g>)}
-          {labels.map((l, j) => j % every === 0 && <text key={l + j} x={x(j)} y={H - 6} textAnchor={j === 0 ? 'start' : 'middle'} fontSize={11} fill={VIZ.muted}>{l}</text>)}
+          {ticks.map(t => <g key={t}><line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke={t === 0 ? VIZ.axis : VIZ.grid} strokeWidth={1} /><text x={padL - 6} y={y(t) + 4} textAnchor="end" fontSize={12} fill={VIZ.muted} style={{ fontVariantNumeric: 'tabular-nums' }}>{compactNum(t)}</text></g>)}
+          {labels.map((l, j) => j % every === 0 && <text key={l + j} x={x(j)} y={H - 6} textAnchor={j === 0 ? 'start' : 'middle'} fontSize={12} fill={VIZ.muted}>{l}</text>)}
           {series.length === 1 && labels.length > 1 && <path d={`M${x(0)},${y(0)} ${series[0].values.map((v, j) => `L${x(j)},${y(v)}`).join(' ')} L${x(labels.length - 1)},${y(0)} Z`} fill={series[0].color} opacity={0.1} />}
           {series.map(s => <path key={s.name} d={s.values.map((v, j) => `${j ? 'L' : 'M'}${x(j)},${y(v)}`).join(' ')} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />)}
           <line x1={x(i)} x2={x(i)} y1={padT} y2={padT + ih} stroke={VIZ.axis} strokeWidth={1} />
@@ -212,7 +212,7 @@ export function DataTable({ head, rows, foot }: { head: ReactNode[]; rows: React
   return (
     <div className="noscroll" style={{ overflowX: 'auto', margin: '0 -4px' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, color: VIZ.ink }}>
-        <thead><tr>{head.map((h, i) => <th key={i} style={{ ...cell(i), fontSize: 11, color: VIZ.muted, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.02em', borderBottom: `1px solid ${VIZ.grid}`, position: i ? undefined : 'sticky', left: 0, background: 'var(--surface)' }}>{h}</th>)}</tr></thead>
+        <thead><tr>{head.map((h, i) => <th key={i} style={{ ...cell(i), fontSize: 12, color: VIZ.muted, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.02em', borderBottom: `1px solid ${VIZ.grid}`, position: i ? undefined : 'sticky', left: 0, background: 'var(--surface)' }}>{h}</th>)}</tr></thead>
         <tbody>{rows.map((r, ri) => <tr key={ri}>{r.map((v, i) => <td key={i} style={{ ...cell(i), borderBottom: `1px solid ${VIZ.grid}`, fontWeight: i ? 500 : 600, position: i ? undefined : 'sticky', left: 0, background: 'var(--surface)' }}>{v}</td>)}</tr>)}</tbody>
         {foot && <tfoot><tr>{foot.map((v, i) => <td key={i} style={{ ...cell(i), fontWeight: 800, position: i ? undefined : 'sticky', left: 0, background: 'var(--surface)' }}>{v}</td>)}</tr></tfoot>}
       </table>

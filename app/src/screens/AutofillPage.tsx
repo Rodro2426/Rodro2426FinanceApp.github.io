@@ -30,7 +30,7 @@ export default function AutofillPage() {
       <button onClick={() => setForm({ key: l.key, name: l.name, f: { ...l.options[0] } })} aria-label={`Edit ${l.name}`} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', border: 0, background: 'transparent', color: TEXT, padding: 0, cursor: 'pointer', textAlign: 'left', font: 'inherit' }}>
         <span style={{ fontSize: 15, fontWeight: 700 }}>{l.name}</span>
         <span style={{ maxWidth: '100%', fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{l.options.length > 1 ? `${l.options.length} ways` : fillLine(d, all, l.options[0])}</span>
-        {l.count > 0 && <span style={{ fontSize: 11.5, color: 'var(--color-neutral-600)' }}>{plural(l.count, 'time')}</span>}
+        {l.count > 0 && <span style={{ fontSize: 12, color: 'var(--color-neutral-600)' }}>{plural(l.count, 'time')}</span>}
       </button>
       {l.count > 0
         ? <>

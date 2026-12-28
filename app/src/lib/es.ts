@@ -460,7 +460,9 @@ What do we do with it?|¿Qué hacemos con eso?
 Move it to next week|Pasarlo a la próxima semana
 Move it to the next quincena|Pasarlo a la próxima quincena
 Move it to next month|Pasarlo al próximo mes
-Your saved amounts keep their numbers, they are not converted. For example, 1.000.000 stays 1.000.000 in the new currency. Change it?|Tus montos guardados mantienen sus números, no se convierten. Por ejemplo, 1.000.000 sigue siendo 1.000.000 en la nueva moneda. ¿Cambiarla?
+Change the currency?|¿Cambiar la moneda?
+Your saved amounts keep their numbers, they are not converted. For example, 1.000.000 stays 1.000.000 in the new currency.|Tus montos guardados mantienen sus números, no se convierten. Por ejemplo, 1.000.000 sigue siendo 1.000.000 en la nueva moneda.
+Leave|Salir
 Which currency do you use?|¿Qué moneda usas?
 Amounts in Pockets use it. You can still add a purchase in dollars, and change this later in Profile.|Todos tus montos se muestran en esta moneda. Igual puedes anotar compras en dólares, y cambiarla después en Perfil.
 Changing it changes how amounts look, not the numbers you saved.|Cambiarla cambia cómo se ven los montos, no los números que guardaste.
@@ -3740,7 +3742,7 @@ You paid {0} back|Le pagaste a {0}
 Saved: you owe {0} to {1}|Guardado: le debes {0} a {1}
 {0} was due to pay you back on {1}: your pockets cover it until {2} pays.|{0} debía pagarte el {1}: tus bolsillos lo cubren hasta que {2} te pague.
 Remove {0} from your friends? Shared trips and debts stay.|¿Quitar a {0} de tus amigos? Los viajes compartidos y las deudas se quedan.
-Delete this debt with {0}? Any account changes it made are undone.|¿Borrar esta deuda con {0}? Se deshacen los cambios que hizo en tus cuentas.
+Delete this debt with {0}? Any account changes it made are undone.|¿Eliminar esta deuda con {0}? Se deshacen los cambios que hizo en tus cuentas.
 {0} paid me back|{0} me pagó
 I paid {0} back|Le pagué a {0}
 {0} owes you {1}|{0} te debe {1}

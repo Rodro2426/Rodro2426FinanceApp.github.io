@@ -87,7 +87,7 @@ export function QuickAddSheet() {
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontSize: 15, fontWeight: 700 }}>{label}</span>
-        <span style={{ fontSize: 11, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'all', WebkitUserSelect: 'all' }}>{url}</span>
+        <span style={{ fontSize: 12, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'all', WebkitUserSelect: 'all' }}>{url}</span>
       </span>
       <button onClick={() => copy(url)} className="hv-n200" style={{ height: 36, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', flex: 'none' }}>Copy</button>
     </div>

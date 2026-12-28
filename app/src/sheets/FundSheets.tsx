@@ -103,7 +103,7 @@ export function FundSheet({ id }: { id: string | null }) {
             return (
               <button key={k} onClick={() => pickKind(k)} aria-pressed={on} style={{ textAlign: 'left', border: 0, borderRadius: 14, padding: '10px 12px', cursor: 'pointer', background: on ? tint(KIND_HUE[k]) : 'var(--surface)', color: on ? ink(KIND_HUE[k]) : TEXT, boxShadow: on ? `inset 0 0 0 2px ${ink(KIND_HUE[k])}` : 'none', display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{label}</span>
-                {sub && <span style={{ fontSize: 11, lineHeight: 1.3, opacity: 0.8 }}>{sub}</span>}
+                {sub && <span style={{ fontSize: 12, lineHeight: 1.3, opacity: 0.8 }}>{sub}</span>}
               </button>
             );
           })}

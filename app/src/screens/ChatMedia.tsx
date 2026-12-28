@@ -15,7 +15,7 @@ export function BubbleMedia({ m, onOpen }: { m: Message; onOpen: () => void }) {
   return (
     <button onClick={onOpen} aria-label={isGif ? 'Open GIF' : 'Open photo'} style={{ position: 'relative', padding: 0, border: 0, borderRadius: 14, overflow: 'hidden', cursor: 'zoom-in', background: 'var(--color-neutral-200)', ...size, display: 'block' }}>
       <img src={src} alt={isGif ? 'GIF' : 'Photo'} width={size.width} height={size.height} loading="lazy" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />
-      {isGif && <span style={{ position: 'absolute', left: 8, bottom: 8, fontSize: 11, fontWeight: 800, letterSpacing: '0.04em', color: '#fff', background: 'rgba(0,0,0,.45)', borderRadius: 6, padding: '2px 6px' }}>GIF</span>}
+      {isGif && <span style={{ position: 'absolute', left: 8, bottom: 8, fontSize: 12, fontWeight: 800, letterSpacing: '0.04em', color: '#fff', background: 'rgba(0,0,0,.45)', borderRadius: 6, padding: '2px 6px' }}>GIF</span>}
     </button>
   );
 }
@@ -50,7 +50,7 @@ export function MediaViewer({ tripId, m, mine, onClose, onDelete }: { tripId: st
       </div>
       {m.text && <div style={{ padding: '10px 18px calc(var(--tb) + 10px)', color: '#fff', fontSize: 15, lineHeight: 1.4, whiteSpace: 'pre-wrap' }}>{m.text}</div>}
       {!m.text && <div style={{ height: 'calc(var(--tb) + 8px)' }} />}
-      {!mine && <span style={{ position: 'absolute', right: 16, bottom: 'calc(var(--tb) + 8px)', fontSize: 11, color: 'rgba(255,255,255,.6)' }}>Press and hold the photo to save it</span>}
+      {!mine && <span style={{ position: 'absolute', right: 16, bottom: 'calc(var(--tb) + 8px)', fontSize: 12, color: 'rgba(255,255,255,.6)' }}>Press and hold the photo to save it</span>}
     </div>
   );
 }
@@ -100,7 +100,7 @@ export function GifPanel({ onPick, onClose, onFile }: { onPick: (g: GifHit) => v
           ))}
         </div>
       )}
-      {key && <span style={{ alignSelf: 'flex-end', fontSize: 11, fontWeight: 700, color: 'var(--color-neutral-600)', padding: '0 4px 6px' }}>Powered by GIPHY</span>}
+      {key && <span style={{ alignSelf: 'flex-end', fontSize: 12, fontWeight: 700, color: 'var(--color-neutral-600)', padding: '0 4px 6px' }}>Powered by GIPHY</span>}
     </div>
   );
 }

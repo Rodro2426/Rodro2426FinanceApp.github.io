@@ -59,7 +59,7 @@ export default function BlockStore({ page }: { page: Screen }) {
               <article key={e.src + e.id} aria-label={e.name} style={{ gridColumn: e.wide ? 'span 2' : undefined, position: 'relative', background: 'var(--surface)', borderRadius: 24, padding: 10, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                 <div aria-hidden="true" style={{ position: 'relative' }}>
                   <Live src={src as Screen} id={own} h={e.wide ? 210 : 170} wide={e.wide} />
-                  {on && <span style={{ position: 'absolute', top: 8, left: 8, fontSize: 11, fontWeight: 700, padding: '4px 8px', borderRadius: 999, background: 'var(--brand)', color: '#fff' }}>{ON[page]}</span>}
+                  {on && <span style={{ position: 'absolute', top: 8, left: 8, fontSize: 12, fontWeight: 700, padding: '4px 8px', borderRadius: 999, background: 'var(--brand)', color: '#fff' }}>{ON[page]}</span>}
                 </div>
                 <span style={{ margin: '10px 48px 0 4px', fontSize: 14, fontWeight: 700, lineHeight: 1.2, minHeight: 34 }}>{e.name}</span>
                 <span style={{ margin: '3px 48px 2px 4px', fontSize: 12, lineHeight: 1.3, color: 'var(--color-neutral-700)', minHeight: 32, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{e.twin && page !== 'home' ? ALSO_HOME : e.desc}</span>

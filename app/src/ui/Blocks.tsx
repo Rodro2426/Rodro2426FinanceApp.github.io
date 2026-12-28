@@ -88,7 +88,7 @@ export function Blocks({ page, title, blocks: own, gap = 14, footer, extras: own
       <div style={{ position: 'sticky', top: 'calc(var(--top) - 6px)', zIndex: 5, display: 'flex', alignItems: 'center', gap: 10, padding: '10px 10px 10px 18px', borderRadius: 999, background: 'var(--color-text)', color: 'var(--on-text)', boxShadow: '0 8px 24px rgba(0,0,0,.18)' }}>
         <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: 15, fontWeight: 700 }}>Edit {title}</span>
-          <span style={{ fontSize: 11, opacity: 0.75 }}>Drag ⋮⋮ or use the arrows · − hides a block</span>
+          <span style={{ fontSize: 12, opacity: 0.75 }}>Drag ⋮⋮ or use the arrows · − hides a block</span>
         </span>
         <button onClick={() => setEditing(false)} style={{ height: 40, padding: '0 18px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Done</button>
       </div>

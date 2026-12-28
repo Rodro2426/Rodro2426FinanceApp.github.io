@@ -132,14 +132,14 @@ function Portfolio() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8, width: '100%' }}>
           {[['Invested', compact(fmt(invested)), TEXT], ['Total return', compact(signed(gain)), gain >= 0 ? UP : DOWN], ['Today', compact(signed(day)), day >= 0 ? UP : DOWN]].map(([l, v, col]) => (
             <div key={l} className="inv-stat" style={{ background: 'var(--color-neutral-100)', borderRadius: 14, padding: '10px 10px', display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-              <span style={{ fontSize: 11, color: 'var(--color-neutral-700)' }}>{l}</span>
+              <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{l}</span>
               <span style={{ fontSize: 15, fontWeight: 700, color: col, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v}</span>
             </div>
           ))}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', fontSize: 12, color: 'var(--color-neutral-600)', gap: 8 }}>
           <span>{isCOP() ? `1 USD = ${fmt(inv.usdRate)}${inv.usdManual ? ' (typed in)' : ''}` : curCode() !== 'USD' ? `1 USD = ${fmt(perUsd(inv, d.settings.currency))}` : ''}{lastAt ? ` · prices ${ago(lastAt)}` : ''}</span>
-          <button onClick={() => refresh()} disabled={busy} aria-label="Refresh prices" className="d-ink" style={{ border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, opacity: busy ? 0.5 : 1 }}><I.Refresh size={13} />{busy ? 'Updating…' : 'Refresh'}</button>
+          <button onClick={() => refresh()} disabled={busy} aria-label="Refresh prices" className="hit d-ink" style={{ border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, opacity: busy ? 0.5 : 1 }}><I.Refresh size={13} />{busy ? 'Updating…' : 'Refresh'}</button>
         </div>
       </div>
 
@@ -221,7 +221,7 @@ function Portfolio() {
         <ListCard>
           {trades.map((t, i) => (
             <div key={t.id} onClick={() => openSheet({ name: 'holding', ticker: t.ticker })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: `1px solid ${i === trades.length - 1 ? 'transparent' : LINE}`, cursor: 'pointer' }}>
-              <span style={{ fontSize: 11, fontWeight: 700, padding: '4px 8px', borderRadius: 999, background: t.side === 'buy' ? 'oklch(0.95 0.045 155)' : 'var(--color-accent-100)', color: t.side === 'buy' ? 'oklch(0.42 0.09 155)' : 'var(--color-accent-700)', flex: 'none', textTransform: 'uppercase' }}>{t.side === 'buy' ? 'Buy' : 'Sell'}</span>
+              <span style={{ fontSize: 12, fontWeight: 700, padding: '4px 8px', borderRadius: 999, background: t.side === 'buy' ? 'oklch(0.95 0.045 155)' : 'var(--color-accent-100)', color: t.side === 'buy' ? 'oklch(0.42 0.09 155)' : 'var(--color-accent-700)', flex: 'none', textTransform: 'uppercase' }}>{t.side === 'buy' ? 'Buy' : 'Sell'}</span>
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 15, fontWeight: 600 }}>{t.ticker}</span>
                 <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{fmtQty(t.qty)} × {fmtNative(t.price, t.currency)} · {t.date}</span>
@@ -503,7 +503,7 @@ function Simulator() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8 }}>
         {[['Per day', compact(fmt(amt * rd))], ['Per month', compact(fmt(amt * rm))], ['Total interest', compact(fmt(final.interest))]].map(([l, v]) => (
           <div key={l} style={{ background: 'var(--surface)', borderRadius: 14, padding: '10px 10px', display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-            <span style={{ fontSize: 11, color: 'var(--color-neutral-700)' }}>{l}</span>
+            <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{l}</span>
             <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v}</span>
           </div>
         ))}
@@ -513,7 +513,7 @@ function Simulator() {
       <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '16px 14px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
           <span style={{ fontSize: 15, fontWeight: 700 }}>{byYear ? 'Balance by year' : 'Balance by month'}</span>
-          <span style={{ display: 'flex', gap: 10, fontSize: 11, fontWeight: 600, color: 'var(--color-neutral-700)' }}>
+          <span style={{ display: 'flex', gap: 10, fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: MONEY }} />Your money</span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: INTEREST }} />Interest</span>
           </span>
@@ -530,7 +530,7 @@ function Simulator() {
             </button>
           ))}
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--color-neutral-600)' }}><span>{when(byYear ? 12 : 1)}</span><span>{when(months)}</span></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--color-neutral-600)' }}><span>{when(byYear ? 12 : 1)}</span><span>{when(months)}</span></div>
       </div>
       <button onClick={() => setData(x => ({ investments: { ...x.investments, sim: { amt: '10000000', rate: '9.25', months: '12', deposit: '0' } } }))} style={{ alignSelf: 'center', border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Reset to example</button>
     </div>

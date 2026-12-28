@@ -105,8 +105,4 @@ export function startTranslator() {
   });
   mo.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
   if (document.body) doTree(document.body);
-  // Pop-up questions ("Delete this trip?") come from the code, not the page, so translate them too.
-  const c = window.confirm.bind(window), a = window.alert.bind(window);
-  window.confirm = (msg?: string) => c(tr(String(msg ?? '')));
-  window.alert = (msg?: unknown) => a(tr(String(msg ?? '')));
 }

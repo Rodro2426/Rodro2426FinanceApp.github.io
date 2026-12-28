@@ -304,7 +304,7 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
         <div className="desk-hide" style={{ display: 'flex', gap: 8 }}>
           <button data-tour="bell" onClick={() => openSheet({ name: 'notifications' })} aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'} style={{ position: 'relative', width: 44, height: 44, borderRadius: 999, background: 'rgba(255,255,255,.16)', border: 0, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
             <I.Bell size={19} />
-            {unread > 0 && <span style={{ position: 'absolute', top: 6, right: 6, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999, background: 'var(--color-accent)', color: '#fff', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px var(--band)' }}>{unread > 9 ? '9+' : unread}</span>}
+            {unread > 0 && <span style={{ position: 'absolute', top: 6, right: 6, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999, background: 'var(--color-accent)', color: '#fff', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px var(--band)' }}>{unread > 9 ? '9+' : unread}</span>}
           </button>
           <button data-tour="search" onClick={() => openSheet({ name: 'search' })} aria-label="Search transactions" style={{ width: 44, height: 44, borderRadius: 999, background: 'rgba(255,255,255,.16)', border: 0, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
             <I.Search size={19} />
@@ -381,7 +381,7 @@ function Pager({ pages, label, names, tabs, initial = 0, onPage, pinned, onPin, 
   };
   const go = (n: number) => box.current?.scrollTo({ left: n * step(), behavior: 'smooth' });
   const pin = onPin && <button onClick={() => onPin(i)} aria-pressed={pinned === i} aria-label={pinned === i ? `${label} opens on ${names[i]}` : `Always open ${label} on ${names[i]}`}
-    className="pr97" style={tabs
+    className="hit pr97" style={tabs
       ? { position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', width: 34, height: 34, borderRadius: 999, border: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: pinned === i ? 'transparent' : 'rgba(255,255,255,.16)', color: '#fff', opacity: pinned === i ? 0.6 : 1 }
       : { position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', height: 28, padding: '0 10px', borderRadius: 999, border: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 700,
         background: pinned === i ? 'transparent' : 'var(--surface)', color: pinned === i ? 'var(--color-neutral-500)' : 'var(--color-text)' }}>
@@ -404,9 +404,11 @@ function Pager({ pages, label, names, tabs, initial = 0, onPage, pinned, onPin, 
         {pages.map((pg, k) => <div key={k} aria-hidden={k !== i} style={{ flex: '0 0 100%', minWidth: 0, scrollSnapAlign: 'start', scrollSnapStop: 'always', display: 'flex', flexDirection: 'column' }}>{pg}</div>)}
       </div>
       </div>
-      {!tabs && <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6, minHeight: 7 }}>
+      {!tabs && <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 7 }}>
         {pages.map((_, k) => <button key={k} aria-label={`${label}: ${names[k]}`} aria-current={k === i} onClick={() => go(k)}
-          style={{ width: k === i ? 18 : 7, height: 7, borderRadius: 99, border: 0, padding: 0, cursor: 'pointer', background: k === i ? 'var(--color-text)' : 'var(--color-neutral-300)', transition: 'width .2s, background .2s' }} />)}
+          style={{ border: 0, background: 'transparent', padding: '12px 3px', margin: '-12px 0', cursor: 'pointer' }}>
+          <span style={{ display: 'block', width: k === i ? 18 : 7, height: 7, borderRadius: 99, background: k === i ? 'var(--color-text)' : 'var(--color-neutral-300)', transition: 'width .2s, background .2s' }} />
+        </button>)}
         {/* Pin: this page is the one the card opens on. Filled when the page showing is the pinned one. */}
         {pin}
       </div>}
@@ -493,7 +495,7 @@ function PButton({ size = 34, corner }: { size?: number; corner?: boolean }) {
   const { data: d } = useApp(), on = !d.settings.homeAll;
   const flip = () => { setData(x => ({ settings: { ...x.settings, homeAll: on || undefined } })); flash(on ? 'Counting all your money' : 'Counting with your pockets'); };
   return (
-    <button data-tour="p" onClick={flip} aria-pressed={on} aria-label="Count with your pockets" className="pr97"
+    <button data-tour="p" onClick={flip} aria-pressed={on} aria-label="Count with your pockets" className="hit pr97"
       style={{ ...(corner ? { position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)' } as const : {}), width: size, height: size, flex: 'none', borderRadius: 999, border: 0, padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: `rgba(255,255,255,${on ? 0.22 : 0.1})`, transition: 'background .2s' }}>
       <PMark h={Math.round(size * 0.56)} coin={on} />
     </button>

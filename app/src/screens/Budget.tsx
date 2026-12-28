@@ -98,7 +98,7 @@ export default function Budget({ only }: { only?: string }) {
         </button>}
         <button onClick={() => openSheet({ name: 'vacation' })} className="hv-white" style={pill}>
           <span style={{ fontSize: 18, display: 'flex' }}>{glyph('pk:beach')}</span>
-          <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.15 }}>Vacation{vacSub && <small style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{vacSub}</small>}</span>
+          <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.15 }}>Vacation{vacSub && <small style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{vacSub}</small>}</span>
         </button>
       </div>
       </> },

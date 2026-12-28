@@ -63,7 +63,7 @@ export function CategoryPicker({ value, onChange, compact, needSub, without }: {
       {catLabel(v)}{hint && v[1] && <span style={{ fontSize: 12, fontWeight: 500, opacity: 0.7 }}>{v[0]}</span>}
     </button>
   );
-  const head = (t: string) => <span style={{ margin: '6px 8px 0', fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--color-neutral-600)' }}>{t}</span>;
+  const head = (t: string) => <span style={{ margin: '6px 8px 0', fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--color-neutral-600)' }}>{t}</span>;
 
   if (cat && !editing) {
     const h = catHue(cat);
@@ -227,7 +227,7 @@ export function IncomeCategoryPicker({ value, onChange }: { value: string; onCha
         {value && <button onClick={() => { setEditing(false); setQ(''); }} style={{ border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 4 }}>Cancel</button>}
       </div>
       {!qs ? <>
-        <span style={{ margin: '4px 8px 0', fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--color-neutral-600)' }}>Recent</span>
+        <span style={{ margin: '4px 8px 0', fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--color-neutral-600)' }}>Recent</span>
         {recent.map((k, i) => row(k, `r${i}`))}
       </> : <>
         {matches.map((k, i) => row(k, `m${i}`))}

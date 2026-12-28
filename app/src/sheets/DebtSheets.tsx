@@ -1,4 +1,5 @@
 // Debts between you and one person: add or edit one, see it, and record payments back.
+import { ask } from '../ui/Ask';
 import { payable } from '../lib/boxes';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useApp, setData, closeSheet, openSheet, flash, setUI } from '../lib/store';
@@ -130,8 +131,8 @@ function DebtView({ x, onEdit }: { x: Debt; onEdit: () => void }) {
   const acctName = (id?: string) => d.accounts.find(a => a.id === id)?.name;
   const color = left <= 0.004 ? GREEN : owed ? GREEN : RED;
   const pays = [...x.pays].sort((a, b) => (a.date < b.date ? 1 : -1));
-  const del = () => {
-    if (!confirm(`Delete this debt with ${x.name}? Any account changes it made are undone.`)) return;
+  const del = async () => {
+    if (!await ask(`Delete this debt with ${x.name}? Any account changes it made are undone.`, 'Delete')) return;
     setData(y => deleteDebt(y, x.id)); closeSheet(); flash('Debt deleted');
     if (x.friend && x.share && x.share !== 'gone') unshareDebt(x.id);
   };
@@ -168,7 +169,7 @@ function DebtView({ x, onEdit }: { x: Debt; onEdit: () => void }) {
                   <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{shortDate(p.date)}{p.acct ? ` · ${acctName(p.acct) ?? ''}` : ''}</span>
                 </span>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{fmt(p.amt)}</span>
-                <button onClick={() => { if (confirm('Remove this payment? Its account change is undone.')) setData(y => deleteDebtPay(y, x.id, p.id)); }} aria-label="Remove payment" style={{ width: 30, height: 30, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-700)', cursor: 'pointer', fontSize: 15 }}>×</button>
+                <button onClick={async () => { if (await ask('Remove this payment? Its account change is undone.', 'Remove')) setData(y => deleteDebtPay(y, x.id, p.id)); }} aria-label="Remove payment" className="hit" style={{ width: 30, height: 30, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-700)', cursor: 'pointer', fontSize: 15 }}>×</button>
               </div>
             ))}
           </div>

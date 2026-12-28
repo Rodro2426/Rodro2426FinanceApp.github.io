@@ -64,12 +64,12 @@ function markBackedUp() { setData(x => ({ settings: { ...x.settings, lastBackup:
 export interface BackupSummary { exportedAt: string; name: string; accounts: number; expenses: number; pockets: number; scheduled: number; trades: number }
 
 /** Reads and checks a backup file (asking for its password if it has one). Throws a readable message if it isn't one. */
-export async function readBackup(f: File, ask: () => string | null = () => prompt('This backup has a password. Type it to open it:')): Promise<{ data: Data; summary: BackupSummary }> {
+export async function readBackup(f: File, ask: () => Promise<string | null>): Promise<{ data: Data; summary: BackupSummary }> {
   let parsed: unknown;
   try { parsed = JSON.parse(await f.text()); } catch { throw new Error("That file isn't a Pockets backup."); }
   const locked = parsed as Partial<LockedFile>;
   if (locked && locked.app === 'pockets' && locked.format === 2 && locked.salt && locked.iv && locked.data && locked.iter) {
-    const pass = ask();
+    const pass = await ask();
     if (!pass) throw new Error('This backup needs its password.');
     try { parsed = JSON.parse(await unlockJson(locked as LockedFile, pass)); } catch (e) { throw e instanceof SyntaxError ? new Error("That file isn't a Pockets backup.") : e; }
   }

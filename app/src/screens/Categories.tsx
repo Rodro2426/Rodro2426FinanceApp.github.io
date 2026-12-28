@@ -234,7 +234,7 @@ function Folders() {
               style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: 14, borderRadius: 22, border: 0, background: 'var(--surface)', color: TEXT, textAlign: 'left', cursor: 'pointer', font: 'inherit', opacity: r.sum > 0 ? 1 : 0.72 }}>
               {unc ? <span aria-hidden="true" style={{ width: 44, height: 35, borderRadius: 10, border: '2px dashed var(--color-neutral-400)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-neutral-600)', fontSize: 16, fontWeight: 800 }}>?</span>
                 : <FolderIcon hue={h} name={r.f} size={44} />}
-              {r.subs > 0 && <span style={{ position: 'absolute', top: 16, right: 14, fontSize: 11.5, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{`${r.subs} inside`}</span>}
+              {r.subs > 0 && <span style={{ position: 'absolute', top: 16, right: 14, fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{`${r.subs} inside`}</span>}
               <span style={{ marginTop: 8, fontSize: 15, fontWeight: 700, maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.f}</span>
               <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.02em' }}>{fmt(r.sum)}</span>
               <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{plural(r.n, 'expense')}</span>
@@ -350,7 +350,7 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
         <div style={{ position: 'relative', background: `linear-gradient(180deg, rgba(255,255,255,var(--fold-gloss)), rgba(255,255,255,0) 40%), ${front}`, color: fg, borderRadius: 26, padding: '16px 18px 18px', display: 'flex', flexDirection: 'column', gap: 2, boxShadow: 'inset 0 1.5px 0 rgba(255,255,255,0.55), 0 -6px 14px rgba(0,0,0,0.10)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', background: 'var(--surface)', color: TEXT, borderRadius: 10, padding: '6px 12px', boxShadow: '0 1px 2px rgba(0,0,0,0.12), inset 0 0 0 1px rgba(0,0,0,0.05)' }}>
-              {kicker && <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-neutral-700)' }}>{kicker}</span>}
+              {kicker && <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-neutral-700)' }}>{kicker}</span>}
               <span style={{ fontSize: 15, fontWeight: 800, letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
             </span>
             {!kicker && k?.icon && <span aria-hidden="true" style={{ fontSize: 24, lineHeight: 1, display: 'flex', flex: 'none' }}>{glyph(k.icon)}</span>}
@@ -482,7 +482,7 @@ function ExpenseList({ list: raw, folder, hue: h, unc, when, head }: { list: Exp
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                 <span translate="no" style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.note || catName(e)}</span>
-                {e.split && <span style={{ flex: 'none', fontSize: 11, fontWeight: 800, padding: '2px 7px', borderRadius: 999, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-700)' }}>In parts</span>}
+                {e.split && <span style={{ flex: 'none', fontSize: 12, fontWeight: 800, padding: '2px 7px', borderRadius: 999, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-700)' }}>In parts</span>}
               </span>
               <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[catOf(e)[1], relDay(e.date, c.today), e.split ? `part of ${fmt(whole)}` : pocketName(e.p)].filter(Boolean).join(' · ')}</span>
               {others.length > 0 && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{`Also in ${others.map(tr).join(', ')}`}</span>}
@@ -565,7 +565,7 @@ export function CategoryTable({ kind = 'expense' }: { kind?: 'expense' | 'income
   const acctName = (id: string) => d.accounts.find(a => a.id === id)?.name ?? '';
   const toggle = (k: string) => setSel(s0 => (s0.includes(k) ? s0.filter(x => x !== k) : [...s0, k]));
   const label = { week: 'this week', month: monthName(c.month), last: monthName(prevMonthKey(c.month)), all: 'all time' }[period];
-  const th = { fontSize: 11, fontWeight: 700, color: 'var(--color-neutral-600)', textTransform: 'uppercase' as const, letterSpacing: '.04em' };
+  const th = { fontSize: 12, fontWeight: 700, color: 'var(--color-neutral-600)', textTransform: 'uppercase' as const, letterSpacing: '.04em' };
   const chip = (on: boolean) => ({ flex: 'none' as const, height: 34, padding: '0 12px', borderRadius: 999, border: 0, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' as const });
 
   return (

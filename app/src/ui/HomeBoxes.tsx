@@ -75,7 +75,7 @@ function AreaLine({ values, labels }: { values: number[]; labels: string[] }) {
         </svg>
         <span style={{ position: 'absolute', right: -5, top: y(values[values.length - 1]) - 5, width: 10, height: 10, borderRadius: 999, background: 'var(--brand)', boxShadow: '0 0 0 2.5px var(--surface-solid)' }} />
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: 'var(--color-neutral-700)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--color-neutral-700)' }}>
         {labels.map((l, i) => <span key={i} style={{ fontWeight: i === labels.length - 1 ? 700 : 500, color: i === labels.length - 1 ? 'var(--color-text)' : undefined }}>{l}</span>)}
       </div>
     </div>
@@ -112,9 +112,9 @@ function CategoryDonutBox() {
     <Card>
       {rows.length ? <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <Donut slices={slices.map(s => ({ key: s.label, value: s.value, color: s.color }))} size={132} width={15} focus={focus} onFocus={setFocus}>
-          <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--color-neutral-700)', maxWidth: 80, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cur ? cur.label : monthName(c.month)}</span>
+          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)', maxWidth: 80, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cur ? cur.label : monthName(c.month)}</span>
           <b style={{ fontSize: fitFont(fmt(cur ? cur.value : total), 82, 15), letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{fmt(cur ? cur.value : total)}</b>
-          {cur && <span style={{ fontSize: 11.5, color: 'var(--color-neutral-700)' }}>{share(cur.value)}</span>}
+          {cur && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{share(cur.value)}</span>}
         </Donut>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 9 }}>
           {slices.slice(0, 5).map(s => <LegendRow key={s.label} color={s.color} label={s.label} share={share(s.value)} />)}
@@ -136,7 +136,7 @@ function LastWeekBox() {
         {w.days.map(x => <span key={x.date} title={fmt(x.spent)} style={{ flex: 1, height: `${Math.max(4, (x.spent / max) * H)}px`, borderRadius: '8px 8px 4px 4px', background: x.spent > w.perDay && w.perDay > 0 ? RED : 'var(--brand)', opacity: x.spent ? 1 : 0.2 }} />)}
       </div>
       <div style={{ display: 'flex', gap: 8, marginTop: -4 }}>
-        {w.days.map((x, i) => <span key={x.date} style={{ flex: 1, textAlign: 'center', fontSize: 11, fontWeight: i === 6 ? 700 : 500, color: i === 6 ? 'var(--color-text)' : 'var(--color-neutral-700)' }}>{i === 6 ? 'Today' : fmtDay(x.date, { weekday: 'narrow' })}</span>)}
+        {w.days.map((x, i) => <span key={x.date} style={{ flex: 1, textAlign: 'center', fontSize: 12, fontWeight: i === 6 ? 700 : 500, color: i === 6 ? 'var(--color-text)' : 'var(--color-neutral-700)' }}>{i === 6 ? 'Today' : fmtDay(x.date, { weekday: 'narrow' })}</span>)}
       </div>
       {w.perDay > 0 && <Muted>{`The dashed line is ${fmt(w.perDay)}, your free money per day.`}</Muted>}
     </Card>
@@ -257,7 +257,7 @@ function CardsBox() {
           </span>
           <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
             <b style={{ fontSize: 15, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: x.overdue ? RED : undefined }}>{fmt(x.statement > 0.004 ? x.statement : x.later)}</b>
-            {Math.abs(x.a.bal - (x.statement > 0.004 ? x.statement : x.later)) > 0.5 && <span style={{ fontSize: 11.5, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{`${fmt(x.a.bal)} owed in all`}</span>}
+            {Math.abs(x.a.bal - (x.statement > 0.004 ? x.statement : x.later)) > 0.5 && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{`${fmt(x.a.bal)} owed in all`}</span>}
           </span>
         </div>
       )) : <Empty text="Your cards owe nothing right now." />}
@@ -275,7 +275,7 @@ function InvestmentsBox() {
     <Card onClick={() => setUI({ page: 'investments' })}>
       {parts.length ? <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <Donut slices={parts} size={116} width={13}>
-          <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Total</span>
+          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Total</span>
           <b style={{ fontSize: fitFont(fmt(v.total + v.earning), 70, 14), letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{fmt(v.total + v.earning)}</b>
         </Donut>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 9 }}>
@@ -367,7 +367,7 @@ function StreakBox() {
           const on = sealed.has(x);
           return <span key={x} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
             <span style={{ width: '100%', maxWidth: 34, aspectRatio: '1', borderRadius: 10, background: on ? 'var(--stamp)' : 'var(--color-neutral-100)', color: on ? 'var(--stamp-ink)' : 'var(--color-neutral-500)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>{Number(x.slice(8))}</span>
-            <span style={{ fontSize: 10.5, fontWeight: i === 6 ? 700 : 500, color: i === 6 ? 'var(--color-text)' : 'var(--color-neutral-700)' }}>{fmtDay(x, { weekday: 'narrow' })}</span>
+            <span style={{ fontSize: 12, fontWeight: i === 6 ? 700 : 500, color: i === 6 ? 'var(--color-text)' : 'var(--color-neutral-700)' }}>{fmtDay(x, { weekday: 'narrow' })}</span>
           </span>;
         })}
       </div>

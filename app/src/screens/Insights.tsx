@@ -213,8 +213,8 @@ function YearVsPlan({ d, c }: { d: Data; c: Ctx }) {
       <div ref={ref} style={{ width: '100%' }}>
         <svg width={W} height={H} role="img" aria-label={headline} style={{ display: 'block', touchAction: 'pan-y', cursor: 'pointer' }} onPointerDown={e => pick(e.clientX, e.currentTarget)} onPointerMove={e => e.buttons && pick(e.clientX, e.currentTarget)}>
           <defs><linearGradient id="pvr-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={realCol} stopOpacity={0.22} /><stop offset="1" stopColor={realCol} stopOpacity={0} /></linearGradient></defs>
-          {ticks.map(t => <g key={t}><line x1={padL} x2={W - padR} y1={yv(t)} y2={yv(t)} stroke={t === 0 ? VIZ.axis : VIZ.grid} strokeWidth={1} /><text x={padL - 6} y={yv(t) + 4} textAnchor="end" fontSize={11} fill={VIZ.muted} style={{ fontVariantNumeric: 'tabular-nums' }}>{compactNum(t)}</text></g>)}
-          {ms.map((x, j) => <text key={x.month} x={xc(j)} y={H - 6} textAnchor="middle" fontSize={11} fontWeight={j === sel ? 800 : 500} fill={j === sel ? VIZ.ink : VIZ.muted}>{fmtDay(x.month + '-15', { month: 'narrow' })}</text>)}
+          {ticks.map(t => <g key={t}><line x1={padL} x2={W - padR} y1={yv(t)} y2={yv(t)} stroke={t === 0 ? VIZ.axis : VIZ.grid} strokeWidth={1} /><text x={padL - 6} y={yv(t) + 4} textAnchor="end" fontSize={12} fill={VIZ.muted} style={{ fontVariantNumeric: 'tabular-nums' }}>{compactNum(t)}</text></g>)}
+          {ms.map((x, j) => <text key={x.month} x={xc(j)} y={H - 6} textAnchor="middle" fontSize={12} fontWeight={j === sel ? 800 : 500} fill={j === sel ? VIZ.ink : VIZ.muted}>{fmtDay(x.month + '-15', { month: 'narrow' })}</text>)}
           <line x1={xc(sel)} x2={xc(sel)} y1={padT} y2={padT + ih} stroke={VIZ.axis} strokeWidth={1} />
           <path d={ms.map((x, j) => `${j ? 'L' : 'M'}${xc(j)},${yv(cum(plan)[j])}`).join(' ')} fill="none" stroke={VIZ.ink2} strokeWidth={2} strokeDasharray="5 5" strokeLinecap="round" />
           {ms.map((x, j) => <circle key={'p' + x.month} cx={xc(j)} cy={yv(cum(plan)[j])} r={j === sel ? 4 : 2.5} fill={VIZ.surface} stroke={VIZ.ink2} strokeWidth={1.5} />)}
@@ -279,7 +279,7 @@ function Where({ d, c }: { d: Data; c: Ctx }) {
       {head('Where it went', <button onClick={() => setUI({ page: 'categories' })} style={linkBtn}>See all</button>)}
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <Donut slices={slices} size={124} width={18}>
-          <span style={{ fontSize: 11, color: 'var(--color-neutral-700)' }}>{plural(rows.length, 'category', 'categories')}</span>
+          <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{plural(rows.length, 'category', 'categories')}</span>
           <span style={{ fontSize: 14, fontWeight: 800 }}>{compactNum(total)}</span>
         </Donut>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 14 }}>
@@ -438,7 +438,7 @@ function YearMonth({ d, c }: { d: Data; c: Ctx }) {
           return (
             <button key={m.month} role="tab" aria-selected={on} aria-label={`${monthName(m.month)}: ${fmt(val(m))}`} onClick={() => setMonth(m.month)} style={{ border: 0, background: 'transparent', padding: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 5, color: 'var(--color-text)', fontFamily: 'inherit' }}>
               <span style={{ width: '100%', height: Math.max(4, H * val(m) / max), borderRadius: 5, background: ahead ? 'transparent' : over ? VIZ.neg : 'var(--brand)', opacity: on || ahead ? 1 : 0.55, boxShadow: ahead ? 'inset 0 0 0 1.5px var(--color-neutral-400)' : undefined }} />
-              <span style={{ fontSize: 11, lineHeight: '16px', fontWeight: on ? 800 : 500, color: on ? undefined : 'var(--color-neutral-700)' }}>{fmtDay(m.month + '-15', { month: 'narrow' })}</span>
+              <span style={{ fontSize: 12, lineHeight: '16px', fontWeight: on ? 800 : 500, color: on ? undefined : 'var(--color-neutral-700)' }}>{fmtDay(m.month + '-15', { month: 'narrow' })}</span>
             </button>
           );
         })}
@@ -450,7 +450,7 @@ function YearMonth({ d, c }: { d: Data; c: Ctx }) {
           <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}><span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 99, flex: 'none', background: mid(g.hue) }} /><span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.name}</span></span>
           <span style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
             <b style={{ color: x.over ? BAD : undefined, display: 'block' }}>{fmt(x.v)}</b>
-            {!fut && <span style={{ fontSize: 11.5, color: 'var(--color-neutral-600)' }}>{`plan ${fmt(x.plan)}`}</span>}
+            {!fut && <span style={{ fontSize: 12, color: 'var(--color-neutral-600)' }}>{`plan ${fmt(x.plan)}`}</span>}
           </span>
         </div>
       ); })}
@@ -470,7 +470,7 @@ function ComingUp({ d, c }: { d: Data; c: Ctx }) {
           <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}><span style={{ fontWeight: 600 }}>{x.b.name}</span><span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{monthName(x.month)}</span></span>
           <span style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
             <b style={{ display: 'block' }}>{fmt(x.amt)}</b>
-            <span style={{ fontSize: 11.5, color: x.saved >= x.amt - 0.5 ? GOOD : 'var(--color-neutral-600)' }}>{x.saved >= x.amt - 0.5 ? 'Already saved' : x.saved > 0 ? `${fmt(x.saved)} saved` : 'Not saving for it'}</span>
+            <span style={{ fontSize: 12, color: x.saved >= x.amt - 0.5 ? GOOD : 'var(--color-neutral-600)' }}>{x.saved >= x.amt - 0.5 ? 'Already saved' : x.saved > 0 ? `${fmt(x.saved)} saved` : 'Not saving for it'}</span>
           </span>
         </button>
       ))}
@@ -501,8 +501,8 @@ function YearTable({ d, c }: { d: Data; c: Ctx }) {
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 12.5, fontVariantNumeric: 'tabular-nums' }}>
         <thead><tr>
           <th style={{ textAlign: 'left', paddingLeft: 18, width: 200 }} />
-          {months.map((m, i) => <th key={i} style={{ ...td(i, { borderTop: 0 }), fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', color: 'var(--color-neutral-700)' }}>{m}</th>)}
-          <th style={{ ...td(-1, { borderTop: 0 }), fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', color: 'var(--color-neutral-700)' }}>{y}</th><th />
+          {months.map((m, i) => <th key={i} style={{ ...td(i, { borderTop: 0 }), fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', color: 'var(--color-neutral-700)' }}>{m}</th>)}
+          <th style={{ ...td(-1, { borderTop: 0 }), fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', color: 'var(--color-neutral-700)' }}>{y}</th><th />
         </tr></thead>
         <tbody>
           {groups.map(g => [

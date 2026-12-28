@@ -376,7 +376,7 @@ export function NotificationsSheet() {
     <SheetFrame title="Notifications">
       <div style={{ display: 'flex', flexDirection: 'column', minHeight: 320 }}>
         {list.length > 0 && (
-          <button onClick={() => setData(x => ({ notifications: x.notifications.map(n => ({ ...n, dismissed: true })) }))} style={{ alignSelf: 'flex-end', margin: '0 4px 8px', border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Dismiss all</button>
+          <button onClick={() => setData(x => ({ notifications: x.notifications.map(n => ({ ...n, dismissed: true })) }))} className="hit" style={{ alignSelf: 'flex-end', margin: '0 4px 8px', padding: '6px 0', border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Dismiss all</button>
         )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {list.map(n => (
@@ -385,10 +385,10 @@ export function NotificationsSheet() {
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{n.title}</span>
                 <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', lineHeight: 1.35 }}>{n.body}</span>
-                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-neutral-600)', marginTop: 2 }}>{relDay(n.date, today)}{n.link ? (n.link.chat || n.link.dm ? ' · Tap to open the chat' : ' · Tap to see it') : ''}</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-600)', marginTop: 2 }}>{relDay(n.date, today)}{n.link ? (n.link.chat || n.link.dm ? ' · Tap to open the chat' : ' · Tap to see it') : ''}</span>
                 {n.kind === 'backup' && <BackupNowButton id={n.id} />}
               </div>
-              <button onClick={e => { e.stopPropagation(); dismiss(n.id); }} aria-label="Dismiss" style={{ width: 30, height: 30, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-600)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.X size={14} /></button>
+              <button onClick={e => { e.stopPropagation(); dismiss(n.id); }} aria-label="Dismiss" className="hit" style={{ width: 30, height: 30, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-600)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.X size={14} /></button>
             </div>
           ))}
           {list.length === 0 && (

@@ -54,7 +54,7 @@ export function DaySummary() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <PocketDot st={s} size={30} fs={13} bg={tint(s.hue)} color={ink(s.hue)} />
                 <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.name}</span>
-                {view === 'week' && s.period !== 'week' && <span style={{ fontSize: 11, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>{`${shortDate(s.from)} – ${shortDate(s.to)}`}</span>}
+                {view === 'week' && s.period !== 'week' && <span style={{ fontSize: 12, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>{`${shortDate(s.from)} – ${shortDate(s.to)}`}</span>}
               </div>
               <div role="progressbar" aria-label={`${s.name}: ${line}`} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} style={{ height: 7, borderRadius: 10, background: tint(s.hue), overflow: 'hidden' }}>
                 <div style={{ width: `${pct}%`, height: '100%', borderRadius: 10, background: red ? RED : ink(s.hue) }} />

@@ -1,3 +1,4 @@
+import { ask } from '../ui/Ask';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { dateLocale } from '../lib/i18n';
 import { setUI, flash } from '../lib/store';
@@ -177,7 +178,7 @@ function ChatPage({ id, friend }: { id: string; friend?: string }) {
         {!rows.length && <span style={{ margin: 'auto', textAlign: 'center', fontSize: 15, color: 'var(--color-neutral-700)', maxWidth: 260 }}>{t ? 'Say hi 👋 Messages are only seen by the people in this trip.' : `Say hi to ${friendName} 👋 Only the two of you can see this chat.`}</span>}
         {rows.map((r, i) => {
           const at = r.kind === 'msg' ? r.m.createdAt : r.at, day = new Date(at).toDateString();
-          const sep = day !== lastDay ? <div key={`d${i}`} style={{ alignSelf: 'center', margin: '8px 0 4px', fontSize: 11, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{fmtDay(iso(new Date(at)), { weekday: 'short', month: 'short', day: 'numeric' })}</div> : null;
+          const sep = day !== lastDay ? <div key={`d${i}`} style={{ alignSelf: 'center', margin: '8px 0 4px', fontSize: 12, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{fmtDay(iso(new Date(at)), { weekday: 'short', month: 'short', day: 'numeric' })}</div> : null;
           lastDay = day;
           if (r.kind === 'event') {
             const it = r.it;
@@ -190,13 +191,13 @@ function ChatPage({ id, friend }: { id: string; friend?: string }) {
               <div style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '86%', display: 'flex', gap: 8, alignItems: 'flex-end' }}>
               {!mine && <span style={{ width: 28, flex: 'none', alignSelf: 'flex-start', marginTop: showName ? 22 : 0, visibility: startRun ? 'visible' : 'hidden' }}><Avatar name={m.name} size={28} uid={m.uid} /></span>}
               <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: mine ? 'flex-end' : 'flex-start' }}>
-                {showName && <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-neutral-600)', margin: '4px 10px 2px' }}>{m.name}</span>}
+                {showName && <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-neutral-600)', margin: '4px 10px 2px' }}>{m.name}</span>}
                 {(m.img || m.gif) && <div style={{ marginBottom: m.text ? 3 : 0 }}><BubbleMedia m={m} onOpen={() => setView(m)} /></div>}
-                {m.text && <div onClick={() => { if (mine && confirm('Delete this message for everyone?')) deleteMessage(id, m.id); }}
+                {m.text && <div onClick={async () => { if (mine && await ask('Delete this message for everyone?', 'Delete')) deleteMessage(id, m.id); }}
                   style={{ background: mine ? 'var(--action)' : 'var(--surface)', color: mine ? 'var(--action-ink)' : TEXT, borderRadius: 24, borderBottomRightRadius: mine ? 6 : 20, borderBottomLeftRadius: mine ? 20 : 6, padding: '9px 13px', fontSize: 15, lineHeight: 1.35, whiteSpace: 'pre-wrap', wordBreak: 'break-word', cursor: mine ? 'pointer' : 'default' }}>
                   <span translate="no">{m.text}</span>
                 </div>}
-                <span style={{ fontSize: 11, color: 'var(--color-neutral-600)', margin: '2px 8px 0' }}>{new Date(m.createdAt).toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })}</span>
+                <span style={{ fontSize: 12, color: 'var(--color-neutral-600)', margin: '2px 8px 0' }}>{new Date(m.createdAt).toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })}</span>
               </div>
               </div>
             </div>
@@ -217,7 +218,7 @@ function ChatPage({ id, friend }: { id: string; friend?: string }) {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
         </button>
       </div>
-      {view && <MediaViewer tripId={id} m={view} mine={view.uid === me} onClose={() => setView(null)} onDelete={async () => { if (!confirm('Delete this for everyone?')) return; await deleteMessage(id, view.id); setView(null); }} />}
+      {view && <MediaViewer tripId={id} m={view} mine={view.uid === me} onClose={() => setView(null)} onDelete={async () => { if (!await ask('Delete this for everyone?', 'Delete')) return; await deleteMessage(id, view.id); setView(null); }} />}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { ask, askText } from '../ui/Ask';
 import { useEffect, useRef, useState } from 'react';
 import { refreshUsdRate } from '../lib/invest';
 import { CURRENCIES, CURRENCY_LIST, codeOf } from '../lib/currency';
@@ -5,7 +6,7 @@ import { takeScrollBack } from '../lib/restart';
 import { glyph } from '../ui/PocketIcons';
 import { cardCycle, payDayOf } from '../lib/cards';
 import { linkCard } from '../lib/quickadd';
-import { tr, getLang, setLang, type Lang } from '../lib/i18n';
+import { getLang, setLang, type Lang } from '../lib/i18n';
 import { dateLocale } from '../lib/i18n';
 import { LockSetting } from '../ui/LockSetting';
 import { StartOverButton } from '../screens/Setup';
@@ -219,7 +220,7 @@ export function AcctSheet({ id }: { id: string }) {
                     <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: t.show > 0 ? GREEN_TEXT : TEXT }}>{(t.show > 0 ? '+' : '−') + fmt(Math.abs(t.show) + (t.cb || 0) + (t.lent || 0))}</span>
                     {!!t.lent && <span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--money-in)' }}>{owedLine(expenseDebts(d, t.id))}</span>}
                     {!!t.cb && <span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--money-in)' }}>{'+ ' + fmt(t.cb)}</span>}
-                    <span style={{ fontSize: 11, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>{(card ? 'Owed ' : 'Bal. ') + fmt(t.after)}</span>
+                    <span style={{ fontSize: 12, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>{(card ? 'Owed ' : 'Bal. ') + fmt(t.after)}</span>
                   </div>
                 </div>
                   );
@@ -542,7 +543,7 @@ export function SettingsSheet() {
   const sync = useSync();
   const setS = (patch: Partial<typeof st>) => setData(x => ({ settings: { ...x.settings, ...patch } }));
   const gear = (
-    <button onClick={() => openSheet({ name: 'appSettings' })} aria-label="Settings" title="Settings" className="hv-n300" style={{ width: 34, height: 34, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 0, background: 'var(--color-neutral-200)', color: 'var(--color-text)', cursor: 'pointer', padding: 0, flex: 'none' }}>
+    <button onClick={() => openSheet({ name: 'appSettings' })} aria-label="Settings" title="Settings" className="hit hv-n300" style={{ width: 34, height: 34, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 0, background: 'var(--color-neutral-200)', color: 'var(--color-text)', cursor: 'pointer', padding: 0, flex: 'none' }}>
       <I.Gear size={18} />
     </button>
   );
@@ -561,7 +562,7 @@ export function SettingsSheet() {
         <FieldLabel m="18px 4px 0">Appearance</FieldLabel>
         <Segmented items={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} value={st.theme ?? 'system'} onPick={v => setS({ theme: v as 'system' | 'light' | 'dark' })} mt={8} />
         <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>System follows your iPhone's light or dark mode.</span>
-        <a href={POLICY_URL} target="_blank" rel="noreferrer" style={{ marginTop: 14, textAlign: 'center', fontSize: 13, fontWeight: 700, color: 'var(--color-neutral-700)' }}>Privacy policy</a>
+        <a href={POLICY_URL} target="_blank" rel="noreferrer" style={{ marginTop: 4, padding: '12px 0', textAlign: 'center', fontSize: 13, fontWeight: 700, color: 'var(--color-neutral-700)' }}>Privacy policy</a>
         <button onClick={() => setUI({ sheet: null, guide: true })} className="hv-n200" style={{ marginTop: 22, height: 46, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>App tutorial</button>
         {sync.uid && <LogOutBlock email={sync.email ?? ''} />}
       </div>
@@ -581,7 +582,7 @@ export function AppSettingsSheet() {
     <SheetFrame title="Settings">
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <FieldLabel m="6px 4px 0">Currency</FieldLabel>
-        <select aria-label="Currency" value={codeOf(st.currency)} onChange={e => { const c = e.target.value as Currency; if (c === codeOf(st.currency)) return; if ((d.accounts.length || d.expenses.length) && !confirm(tr('Your saved amounts keep their numbers, they are not converted. For example, 1.000.000 stays 1.000.000 in the new currency. Change it?'))) return; setS({ currency: c }); refreshUsdRate(); }}
+        <select aria-label="Currency" value={codeOf(st.currency)} onChange={async e => { const c = e.target.value as Currency; if (c === codeOf(st.currency)) return; if ((d.accounts.length || d.expenses.length) && !await ask('Change the currency?', 'Change', { calm: true, detail: 'Your saved amounts keep their numbers, they are not converted. For example, 1.000.000 stays 1.000.000 in the new currency.' })) return; setS({ currency: c }); refreshUsdRate(); }}
           style={{ marginTop: 6, height: 50, borderRadius: 14, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 17, fontWeight: 600, padding: '0 14px' }}>
           {CURRENCY_LIST.map(k => <option key={k} value={k}>{`${CURRENCIES[k].flag} ${k} · ${CURRENCIES[k].country}`}</option>)}
         </select>
@@ -611,7 +612,7 @@ export function AppSettingsSheet() {
             <button onClick={async () => { if (lockBk && bkPass.length < 6) { flash('Use at least 6 characters for the backup password.'); return; } const r = await makeBackup(lockBk ? bkPass : ''); if (r === 'shared') flash('Backup saved'); else if (r === 'downloaded') flash('Backup downloaded to Files'); }} className="hv-acc600" style={{ height: 48, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><I.Download size={16} />Back up</button>
             <button onClick={async () => {
               const f = await pickBackupFile(); if (!f) return;
-              try { const r = await readBackup(f); setRestore(r); } catch (e) { flash((e as Error).message); }
+              try { const r = await readBackup(f, () => askText('This backup has a password. Type it to open it:', 'Open', 'password')); setRestore(r); } catch (e) { flash((e as Error).message); }
             }} className="hv-n200" style={{ height: 48, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Restore</button>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -748,7 +749,7 @@ export function TransferSheet({ from: from0, to: to0, id }: { from?: string; to?
               <AcctBadge bank={a.name} photo={a.photo} initial={initialOf(a.name)} size={30} radius={999} bg={tint(a.hue)} color={ink(a.hue)} fs={13} />
               <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
                 <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{a.name}</span>
-                <span style={{ fontSize: 11, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{a.type === 'card' ? `${fmt(a.bal)} owed` : fmt(a.bal)}</span>
+                <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{a.type === 'card' ? `${fmt(a.bal)} owed` : fmt(a.bal)}</span>
               </span>
             </button>
           );

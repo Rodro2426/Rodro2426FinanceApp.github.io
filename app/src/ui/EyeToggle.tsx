@@ -13,7 +13,7 @@ export function EyeToggle({ size = 44, tone }: { size?: number; tone?: string })
   useApp(); // re-draw when it changes
   const off = moneyHidden();
   return (
-    <button onClick={() => setMoneyHidden(!off)} aria-label={off ? 'Show amounts' : 'Hide amounts'} aria-pressed={off} title={off ? 'Show amounts' : 'Hide amounts'} className={tone ? 'hv-w75' : 'hv-n200'}
+    <button onClick={() => setMoneyHidden(!off)} aria-label={off ? 'Show amounts' : 'Hide amounts'} aria-pressed={off} title={off ? 'Show amounts' : 'Hide amounts'} className={tone ? 'hit hv-w75' : 'hit hv-n200'}
       style={{ width: size, height: size, borderRadius: 999, background: tone ? 'rgba(255,255,255,.16)' : 'var(--surface)', border: 0, color: tone ?? 'var(--color-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}>
       <EyeIcon off={off} size={Math.round(size * 0.43)} />
     </button>

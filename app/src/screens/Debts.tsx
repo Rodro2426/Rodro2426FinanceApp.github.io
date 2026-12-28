@@ -38,7 +38,7 @@ export function MoneyBetween() {
     <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
       <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{label}</span>
       <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', color: v > 0.004 ? color : TEXT }}>{fmt(v)}</span>
-      <span style={{ fontSize: 11, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s}</span>
+      <span style={{ fontSize: 12, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s}</span>
     </div>
   );
   return (
@@ -111,11 +111,11 @@ export function DebtRow({ x, last, d, today }: { x: Debt; last: boolean; d: Data
           {!done && <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 99, flex: 'none', background: t.tone === 'ok' ? GREEN : 'oklch(0.7 0.14 70)' }} />}
           <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>
         </span>
-        {share && <span style={{ fontSize: 11, fontWeight: 600, color: share.color, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{share.text}</span>}
+        {share && <span style={{ fontSize: 12, fontWeight: 600, color: share.color, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{share.text}</span>}
       </span>
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
         <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: done ? 'var(--color-neutral-600)' : owed ? GREEN : RED }}>{fmt(done ? x.amt : left)}</span>
-        {!done && left < x.amt - 0.004 && <span style={{ fontSize: 11, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>{`of ${fmt(x.amt)}`}</span>}
+        {!done && left < x.amt - 0.004 && <span style={{ fontSize: 12, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>{`of ${fmt(x.amt)}`}</span>}
       </span>
     </button>
   );

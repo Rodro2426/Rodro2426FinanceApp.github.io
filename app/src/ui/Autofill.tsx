@@ -40,7 +40,7 @@ export function NameSuggestions({ d, all, items, onPick }: { d: Data; all: St[];
             <span style={{ fontSize: 15, fontWeight: 700 }}>{l.name}</span>
             <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{l.options.length > 1 ? `${l.options.length} ways` : fillLine(d, all, l.options[0])}</span>
           </span>
-          <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{plural(l.count, 'time')}</span>
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{plural(l.count, 'time')}</span>
         </button>
       ))}
     </div>

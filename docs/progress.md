@@ -4,6 +4,8 @@ Last updated: 2026-12-22. Everything in "Done" is deployed to GitHub Pages.
 
 ## Done
 
+- **Easier to read and tap (2026-12-28).** No text under 12px, small round buttons and switches answer in a 44px area without looking bigger (`.hit` in `styles.css`), the page can be pinch-zoomed, and every question uses POCKETS' own box (`ui/Ask.tsx`: `ask`, `askText`) instead of the browser's pop-up.
+- **New notification server live (2026-12-28).** The owner published the new Worker, added the `LIMIT` rate limiter and turned its logs off; the test notification arrived. The new Firestore rules are published too: sync, chat, GIF, photo and trip expense tested by the owner. Sign-in settings closed the same day: 8-character passwords, no `localhost`, and the Google key only works from our pages.
 - **Status bar on the first open (2026-12-28).** It kept the loading screen's page colour instead of the cobalt band. The loading, lock and privacy screens now have the band as their real background colour (`--veil-bg`). Waiting for the owner to confirm on the iPhone.
 - **Calmer glass (2026-12-23).** The owner found the new look too detailed. Coloured blocks are flat and a little softer, without the big icon behind, the gradient, the shine or the shadow; the bar, notice and number pill are lightly frosted, halfway between clear and solid; the band's tiles and buttons lost their shine. The money meter along the band's edge is only on Home now. Hold and drag, card designs and the page bands stay.
 - **The new look on every page, and pockets that stand out (2026-12-22, last part of the "Banda" redesign).** The pale pocket blocks are now bright, with a light edge, the pocket's icon drawn large behind and what's left as a thick line along the bottom (`.glow` and `.pk-tile` in `styles.css`, `vivid()` in `lib/constants.ts`); goals, trips, plain-colour cards and the top block of the sheets match. Every full page has the cobalt band (`ui/PageBand.tsx`): Categories, Tags, Reports, Investments, Pocket manager, Check-up, Achievements, Subscriptions, Autofill, Blocks, trips, a person and the chat. Credit cards can wear one of 8 drawn designs besides your photo or just the colour (`ui/cardArt.ts`). Holding a pocket on Home opens a glass menu; dragging pulls out a drop of money, and letting it go on another pocket opens Move leftover ready to confirm (`ui/PocketHold.tsx`). The website's app pictures were retaken.
@@ -179,7 +181,7 @@ Last updated: 2026-12-22. Everything in "Done" is deployed to GitHub Pages.
 
 ## Waiting on the owner (not confirmed yet)
 
-Console and computer steps are listed in `docs/pc-todo.md` (Worker redeploy for friend-request and debt notifications, new Firestore rules, App Store setup).
+Console and computer steps are listed in `docs/pc-todo.md` (privacy policy, App Store setup).
 
 ## Next / ideas (not started)
 
@@ -192,10 +194,7 @@ Console and computer steps are listed in `docs/pc-todo.md` (Worker redeploy for 
 - Add Spanish lines for any new text (the translator leaves unknown text in English).
 - Possibly add a "not mine" note on the Home recent list for expenses paid with someone else's card.
 - Apple design guidelines (HIG) check, Dec 2026. Quick ones first:
-  1. Pinch zoom is blocked: `maximum-scale=1` in `app/index.html`. Apple asks that text can grow to 200%. Remove it and check inputs don't auto-zoom (they're already 16px).
-  2. Smallest text: Apple's minimum is 11 pt; about 48 places use `fontSize: 11` and one goes below. Raise the important ones (amounts, dates) to 12–13.
-  3. Small tap targets: Apple wants 44×44 pt (28×28 at least). E.g. the "×" to remove a debt payment is 30×30 (`DebtSheets.tsx`). Grow the hit area, not the look.
-  4. `confirm()` pop-ups (8 places) use the browser's plain dialog (they are translated). Better a POCKETS sheet with Cancel and a red Delete (Apple: destructive is never the main button).
+  1–4 (zoom, text under 12px, tap targets, own question box): built 2026-12-28. Still under 44px on purpose: filter chips and the ±amount shortcuts (34px high, side by side).
   - Bigger ones (show screenshots before shipping):
   5. Body text is a fixed 15px; Apple's default is 17 pt and it should follow the iPhone's text size (Dynamic Type, `-apple-system-body` in CSS).
   6. Contrast at least 4.5:1 (7:1 for small text) in light and dark: done for text on plain colours (2026-12-22, the sweep checks it); text over pictures and gradients isn't checked.

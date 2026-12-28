@@ -238,7 +238,7 @@ function InvestmentsCard({ inv }: { inv: ReturnType<typeof investmentsValue> }) 
       </span>
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
         <span style={{ fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap' }}>{value}</span>
-        {extra && <span style={{ fontSize: 11, fontWeight: 700, color: extraColor, whiteSpace: 'nowrap' }}>{extra}</span>}
+        {extra && <span style={{ fontSize: 12, fontWeight: 700, color: extraColor, whiteSpace: 'nowrap' }}>{extra}</span>}
       </span>
     </div>
   );
