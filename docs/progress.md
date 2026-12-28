@@ -4,7 +4,7 @@ Last updated: 2026-12-22. Everything in "Done" is deployed to GitHub Pages.
 
 ## Done
 
-- **Easier to read and tap (2026-12-28).** No text under 12px, small round buttons and switches answer in a 44px area without looking bigger (`.hit` in `styles.css`), the page can be pinch-zoomed, and every question uses POCKETS' own box (`ui/Ask.tsx`: `ask`, `askText`) instead of the browser's pop-up.
+- **Easier to read and tap (2026-12-28).** No text under 12px, small round buttons and switches answer in a 44px area without looking bigger (`.hit` in `styles.css`), and every question uses POCKETS' own box (`ui/Ask.tsx`: `ask`, `askText`) instead of the browser's pop-up.
 - **New notification server live (2026-12-28).** The owner published the new Worker, added the `LIMIT` rate limiter and turned its logs off; the test notification arrived. The new Firestore rules are published too: sync, chat, GIF, photo and trip expense tested by the owner. Sign-in settings closed the same day: 8-character passwords, no `localhost`, and the Google key only works from our pages.
 - **Status bar on the first open (2026-12-28).** It kept the loading screen's page colour instead of the cobalt band. The loading, lock and privacy screens now have the band as their real background colour (`--veil-bg`). Waiting for the owner to confirm on the iPhone.
 - **Calmer glass (2026-12-23).** The owner found the new look too detailed. Coloured blocks are flat and a little softer, without the big icon behind, the gradient, the shine or the shadow; the bar, notice and number pill are lightly frosted, halfway between clear and solid; the band's tiles and buttons lost their shine. The money meter along the band's edge is only on Home now. Hold and drag, card designs and the page bands stay.
@@ -194,7 +194,7 @@ Console and computer steps are listed in `docs/pc-todo.md` (privacy policy, App 
 - Add Spanish lines for any new text (the translator leaves unknown text in English).
 - Possibly add a "not mine" note on the Home recent list for expenses paid with someone else's card.
 - Apple design guidelines (HIG) check, Dec 2026. Quick ones first:
-  1–4 (zoom, text under 12px, tap targets, own question box): built 2026-12-28. Still under 44px on purpose: filter chips and the ±amount shortcuts (34px high, side by side).
+  2–4 (text under 12px, tap targets, own question box): built 2026-12-28. 1 (pinch zoom): tried and removed the same day, the owner doesn't want it; keep `maximum-scale=1`. Still under 44px on purpose: filter chips and the ±amount shortcuts (34px high, side by side).
   - Bigger ones (show screenshots before shipping):
   5. Body text is a fixed 15px; Apple's default is 17 pt and it should follow the iPhone's text size (Dynamic Type, `-apple-system-body` in CSS).
   6. Contrast at least 4.5:1 (7:1 for small text) in light and dark: done for text on plain colours (2026-12-22, the sweep checks it); text over pictures and gradients isn't checked.
