@@ -51,7 +51,7 @@ export function LockGate() {
   };
 
   return (
-    <div className="force-light" role="dialog" aria-label="Pockets is locked" data-modal style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'linear-gradient(180deg, #f6f8ff 0%, #dfe6ff 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 28, textAlign: 'center' }}>
+    <div className="force-light" role="dialog" aria-label="Pockets is locked" data-modal style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'linear-gradient(180deg, #f6f8ff 0%, #dfe6ff 100%) var(--status)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 28, textAlign: 'center' }}>
       <img src="./pockets-mark.svg" alt="" width={68} height={68} />
       <span className="wordmark" style={{ fontSize: 28, fontWeight: 800, color: NAVY }}>Pockets</span>
       {locked && <>
