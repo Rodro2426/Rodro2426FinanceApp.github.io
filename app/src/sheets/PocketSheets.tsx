@@ -790,7 +790,7 @@ export function SavedSheet({ id }: { id: string }) {
   if (!s) return null;
   const k = ink(s.hue), cantMove = s.left <= 0.004;
   return (
-    <SheetFrame title="Saved">
+    <SheetFrame title="Expense saved">
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <div className="glow" style={{ marginTop: 10, backgroundColor: vivid(s.hue), borderRadius: 24, padding: 22, display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span style={{ fontSize: 15, fontWeight: 600, color: k }}>{s.name} · {s.left < 0 ? 'Over budget this week' : 'Left this week'}</span>

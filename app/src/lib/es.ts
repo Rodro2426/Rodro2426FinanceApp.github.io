@@ -1071,6 +1071,8 @@ Nothing was owed on the card.|La tarjeta no tenía deuda.
 (converted with that day's TRM)|(convertido con la TRM de ese día)
 Running low this week|Te queda poco esta semana
 You haven't made a backup yet.|Aún no has hecho una copia de seguridad.
+You haven't made a backup yet. Tap Back up now and save it to your folder in Files.|Aún no has hecho una copia de seguridad. Toca Hacer copia ahora y guárdala en tu carpeta en Archivos.
+Expense saved|Gasto guardado
 (or the last day)|(o el último día)
 That photo couldn't be made small enough to send.|No se pudo reducir esa foto lo suficiente para enviarla.
 That GIF is too big to send (about 300 KB at most). Search GIFs instead.|Ese GIF pesa mucho para enviarlo (máximo unos 300 KB). Elige uno más liviano.

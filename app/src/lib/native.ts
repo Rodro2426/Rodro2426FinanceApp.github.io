@@ -16,6 +16,7 @@ const picture = (svg: SVGElement) => new Promise<string>(done => {
 /** Keeps Apple's bar in step with ours. While a sheet, a page or a question covers the bar, ours comes back under it. */
 export function nativeBar(): (() => void) | undefined {
   if (!port) return;
+  document.documentElement.dataset.native = '';
   let last = '', wait = 0;
   const icons = new Map<Element, string>();
   const send = async () => {

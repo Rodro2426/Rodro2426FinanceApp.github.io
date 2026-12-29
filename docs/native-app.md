@@ -10,7 +10,7 @@ Add to it whenever the iPhone stops a web app from doing something.
 - **`npm run native`** (in `app/`) packs the web app into `ios/web` (not in git). Run it before building the app; the website, the install guide and the videos stay out.
 - **Backups and Excel files** go through Apple's share sheet. Links open in Safari.
 - **What doesn't work inside the app yet:** Google sign-in (Google blocks it inside apps; it needs its own Swift step, plus Sign in with Apple), the Face ID lock and reminders (both need Swift), the Apple Pay video (it isn't packed). Its data is separate from the Home Screen app's: bring it with a backup file or by signing in with email.
-- **To look at it:** `ios/preview.sh` opens it in a Mac window without Xcode. With Xcode, open `ios/Pockets.xcodeproj`. The project file has never been opened in Xcode yet, nor the app run on an iPhone, and the bundle id `com.pockets.app` is a placeholder until there is an Apple Developer account.
+- **To look at it:** `ios/preview.sh` opens it in a Mac window without Xcode. With Xcode, open `ios/Pockets.xcodeproj`. It builds with Xcode 27.3 and was tried on a simulated iPhone 18 Pro on 2026-12-28 (tabs, an expense, the keyboard, backup, Excel, dark); not yet on a real iPhone. The bundle id `com.pockets.app` is a placeholder until there is an Apple Developer account.
 - **To check the bar:** `node scripts/native-bar.cjs` in `app/` (dev server running).
 
 ## Things the iPhone doesn't let a web app do
