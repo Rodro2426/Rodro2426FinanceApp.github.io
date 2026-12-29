@@ -8,7 +8,7 @@ import { curCode, fmt, isCOP, num, roundAmt, uid } from '../lib/derive';
 import { refreshUsdRate } from '../lib/invest';
 import { prevMonthKey, relDay, todayISO } from '../lib/dates';
 import { ensureTrm, fmtUsd, latestRate, trmFor } from '../lib/trm';
-import { KIND_LABEL, applyOccurrence, approxLocal, isAsk, localAmount, askTitle, describeDay, dueDate, isIncome, monthNames, ordinal, shortDue, whenText } from '../lib/schedule';
+import { KIND_LABEL, applyOccurrence, approxLocal, isAsk, localAmount, askTitle, describeDay, dueDate, isIncome, liveNotifs, monthNames, ordinal, shortDue, whenText } from '../lib/schedule';
 import { goalFor, lumpy, monthlyFor, startSaving, stopSaving } from '../lib/setAside';
 import { MoneyInput } from '../ui/MoneyInput';
 import { DEFAULT_BEFORE, DEFAULT_DAY, notifyTime } from '../lib/reminders';
@@ -367,7 +367,7 @@ export function BackupNowButton({ id }: { id: string }) {
 export function NotificationsSheet() {
   const { data: d } = useApp();
   const today = todayISO();
-  const list = d.notifications.filter(n => !n.dismissed);
+  const list = liveNotifs(d);
   useEffect(() => {
     if (d.notifications.some(n => !n.read)) setData(x => ({ notifications: x.notifications.map(n => ({ ...n, read: true, bannered: true })) }));
   }, [d.notifications]);

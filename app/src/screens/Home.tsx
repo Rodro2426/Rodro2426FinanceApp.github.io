@@ -22,7 +22,7 @@ import { useDesk } from '../ui/Desk';
 import { DeskFriends, FriendsHomeCard } from './Debts';
 import { monthSummary } from '../lib/plan';
 import { uncategorized } from '../lib/folders';
-import { billAmount, cardPayAmount, isCardPay } from '../lib/schedule';
+import { billAmount, cardPayAmount, isCardPay, liveNotifs } from '../lib/schedule';
 import { bandOf } from '../lib/band';
 import { freeMode, freeView, homeMode, nextMonthKey, overWithoutNext } from '../lib/free';
 import { byDay } from '../lib/homeBoxes';
@@ -85,7 +85,7 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
   const todaySpent = days.reduce((a, x) => a + x.spentToday, 0);
   const todayTone = toneOf(todayBudget > 0 ? todayLeft / todayBudget : todaySpent > 0 ? -1 : 1, todayLeft);
   const photo = d.settings.profilePhoto;
-  const unread = d.notifications.filter(n => !n.read && !n.dismissed).length;
+  const unread = liveNotifs(d).filter(n => !n.read).length;
   // Card colour follows how much of the week's budget is still safe to spend.
   const leftRatio = weekBudget > 0 ? weekLeft / weekBudget : 0;
   const tone = toneOf(leftRatio, weekLeft);

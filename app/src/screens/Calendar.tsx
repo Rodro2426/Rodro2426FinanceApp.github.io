@@ -24,7 +24,7 @@ import { eventsOn } from '../lib/schedule';
 import { BillBadge, Fill, ListCard, SectionHead, Toggle, expView } from '../ui/bits';
 import * as I from '../ui/icons';
 import { BandNumber } from '../ui/PageBand';
-import { applyOccurrence, billAmount, isAsk, undoOccurrence } from '../lib/schedule';
+import { applyOccurrence, billAmount, isAsk, liveNotifs, undoOccurrence } from '../lib/schedule';
 import { monthFixed, startedBy, type BillRow } from '../lib/bills';
 
 const CARD = '#2a78d6', GREEN = 'oklch(0.62 0.12 160)', GREEN_TEXT = 'var(--money-in)', BILL = 'var(--color-accent)', SPEND = 'var(--color-neutral-400)';
@@ -346,7 +346,7 @@ function RemindersBlock() {
 function NotificationCenter() {
   const { data: d } = useApp();
   const today = todayISO();
-  const list = d.notifications.filter(n => !n.dismissed);
+  const list = liveNotifs(d);
   const unread = list.filter(n => !n.read).length;
   const open = (n: Notif) => {
     setData(x => ({ notifications: x.notifications.map(y => (y.id === n.id ? { ...y, read: true, bannered: true } : y)) }));

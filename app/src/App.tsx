@@ -11,7 +11,7 @@ import { openTripLink, pollTrips } from './lib/tripNotify';
 import { publishPhoto, pushLegacy, refreshSocial, syncDebts } from './lib/social';
 import { haptic } from './ui/haptic';
 import { ConflictChoice, useSync } from './sheets/CloudSheet';
-import { runSchedule, trmNeeded } from './lib/schedule';
+import { liveNotifs, runSchedule, trmNeeded } from './lib/schedule';
 import { ensureTrm } from './lib/trm';
 import { runInterest } from './lib/interest';
 import { runCdts } from './lib/cdt';
@@ -208,7 +208,7 @@ export default function App() {
   }, [sync.uid, photo]);
 
   // Today's newest notification: a banner at the top on a computer, a strip over the bar on the phone. Paying its bill clears it.
-  const banner = data.notifications.find(n => n.date === todayISO() && !n.dismissed && !n.bannered && !data.bills.some(b => b.id === n.bill && b.paidMonths.includes(n.date.slice(0, 7))));
+  const banner = liveNotifs(data).find(n => n.date === todayISO() && !n.bannered);
   useEffect(() => {
     // On the phone it waits by the tab bar until you throw it away (ui/BottomBar.tsx).
     if (!desk || !banner || banner.kind === 'backup') return;

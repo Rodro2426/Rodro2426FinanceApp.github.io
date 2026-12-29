@@ -164,6 +164,16 @@ export function parseShortDate(s: string | undefined, today: string): string | n
   return iso;
 }
 
+/** The notifications to show: not dismissed, and not a "due tomorrow" or "due today" for something already paid. Undoing the payment brings it back. */
+export const liveNotifs = (d: Data) => d.notifications.filter(n => !n.dismissed && !alreadyPaid(d, n.id));
+function alreadyPaid(d: Data, notif: string): boolean {
+  const [, kind, id, due] = /^(soon|today|ask|card0?):(.+):(\d{4}-\d\d-\d\d)$/.exec(notif) ?? [];
+  if (!kind) return false;
+  if (!kind.startsWith('card')) return !!d.bills.find(b => b.id === id)?.paidMonths.includes(monthKey(due));
+  const a = d.accounts.find(x => x.id === id);
+  return !!a && cardCycle(d, a, due).statement <= 0.004;
+}
+
 export function runSchedule(d0: Data, today = todayISO()): Partial<Data> | null {
   let d = d0;
   let changed = false;

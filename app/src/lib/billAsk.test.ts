@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import type { Bill, Data } from './types';
 import { emptyData, sampleData } from './seed';
-import { applyOccurrence, isAsk, runSchedule, undoOccurrence } from './schedule';
+import { applyOccurrence, isAsk, liveNotifs, runSchedule, undoOccurrence } from './schedule';
 
 const bill = (extra: Partial<Bill> = {}): Bill => ({ id: 'net', name: 'Netflix', kind: 'Subscription', amt: 44900, dueDay: 8, hue: 1, paidMonths: [], acct: 'bank', ...extra });
 function world(b: Bill): Data {
@@ -80,5 +80,26 @@ describe('ask edge cases', () => {
     expect(runSchedule(d, '2026-12-08')?.notifications?.some(n => n.id.startsWith('ask:')) ?? false).toBe(false);
     const p = world(bill({ ask: true, paidMonths: ['2026-12'] }));
     expect(runSchedule(p, '2026-12-08')?.notifications?.some(n => n.id.startsWith('ask:')) ?? false).toBe(false);
+  });
+});
+
+describe('a notice for something already paid', () => {
+  it('"due tomorrow" goes away when the bill is paid early, and comes back if that is undone', () => {
+    const d = world(bill()), due = { ...d, ...runSchedule(d, '2026-12-07')! };
+    expect(liveNotifs(due).map(n => n.id)).toEqual(['soon:net:2026-12-08']);
+    const paid = { ...due, ...applyOccurrence(due, due.bills[0], '2026-12', '2026-12-07') };
+    expect(liveNotifs(paid)).toEqual([]);
+    expect(liveNotifs({ ...paid, ...undoOccurrence(paid, paid.bills[0], '2026-12') })).toHaveLength(1);
+  });
+  it('due on the 1st: paying last month does not hide it', () => {
+    const d = world(bill({ dueDay: 1, paidMonths: ['2026-12'] })), due = { ...d, ...runSchedule(d, '2026-12-31')! };
+    expect(liveNotifs(due).map(n => n.id)).toEqual(['soon:net:2027-01-01']);
+  });
+  it('a card payment notice goes away once the statement is paid', () => {
+    const d: Data = { ...world(bill()), bills: [], accounts: [{ id: 'visa', name: 'Visa', kind: 'Credit card', type: 'card', bal: 300000, limit: 5000000, hue: 250, cutDay: 25, payDay: 10 }],
+      expenses: [{ id: 'tv', ts: 1, p: '', a: 'visa', amt: 300000, note: 'tv', date: '2026-11-20', tags: [], cat: 'Other', sub: '' }] };
+    const due = { ...d, ...runSchedule(d, '2026-12-09')! }, isCard = (x: Data) => liveNotifs(x).filter(n => n.id.startsWith('card:')).length;
+    expect(isCard(due)).toBe(1);
+    expect(isCard({ ...due, payments: [{ id: 'p', ts: 2, from: 'bank', to: 'visa', amt: 300000, date: '2026-12-09' }], accounts: due.accounts.map(a => ({ ...a, bal: 0 })) })).toBe(0);
   });
 });

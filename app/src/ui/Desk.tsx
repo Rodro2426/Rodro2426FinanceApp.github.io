@@ -1,5 +1,6 @@
 // The website: on a computer-sized screen the app gets a slim top bar and one calm reading column
 // ("Tu semana" in .impeccable/surfaces/app-src-ui-desk-tsx.md). Details open in a side panel on the right.
+import { liveNotifs } from '../lib/schedule';
 import { moneyHidden, setMoneyHidden } from '../lib/privacy';
 import { EyeIcon } from './EyeToggle';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -24,7 +25,7 @@ export function TopBar({ tabs }: { tabs: [Tab, string, (p: { size?: number; sw?:
   const { data: d, ui } = useApp();
   const sync = useSync();
   const so = useSocial();
-  const unread = d.notifications.filter(n => !n.read && !n.dismissed).length;
+  const unread = liveNotifs(d).filter(n => !n.read).length;
   const chat = so.trips.some(t => hasUnread(t.id)) || so.dms.some(t => hasUnread(t.key));
   const photo = d.settings.profilePhoto;
   const onPage = (p: string) => ui.page === p || (p === 'reports' && !!ui.page?.startsWith('report:'));
