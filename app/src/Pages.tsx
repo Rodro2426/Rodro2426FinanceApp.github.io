@@ -5,7 +5,7 @@ import { PocketManager } from './screens/PocketManager';
 import { FixedPage } from './screens/Calendar';
 import Investments from './screens/Investments';
 import ReportPage, { ReportsIndex } from './screens/Reports';
-import CategoriesPage from './screens/Categories';
+import CategoriesPage, { FolderRoute } from './screens/Categories';
 import TagsPage from './screens/Tags';
 import CheckupPage from './screens/Checkup';
 import { TrophiesPage } from './ui/Streak';
@@ -23,6 +23,7 @@ export default function Pages({ page }: { page: NonNullable<UI['page']> }) {
       {/* The list stays drawn under the report you open, so going back slides onto it. */}
       {(page === 'reports' || page.startsWith('report:')) && <ReportsIndex />}
       {page === 'categories' && <CategoriesPage />}
+      {page.startsWith('folder:') && <FolderRoute key={page} id={page.slice(7)} />}
       {page === 'tags' && <TagsPage />}
       {page === 'checkup' && <CheckupPage />}
       {page === 'fixed' && <FixedPage />}

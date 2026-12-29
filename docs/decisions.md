@@ -120,7 +120,9 @@ The Home loans section in Investments is off until the person turns it on (Setti
 
 ## Insights starts with the category folders (2026-12-29)
 The categories showed twice (letter buttons on the band and a list under it) and the folders were behind a button. Now the same folder cards of the Categories page (`FolderCard` in `ui/CatFolders.tsx`) come first in Week, Month and Year, and everything else goes below. The owner picked equal folders, two per row, with the look they already had.
-- A folder opens in place: why it is off its usual, what's inside and its purchases. "Organize" opens the Categories page.
+- Tapping a folder opens the same folder page as in Categories (tickets and expenses), over the dates you were looking at; going back returns to Insights. Opening it in place and the colour bar on the band lasted a day: the owner didn't like them. "Organize" opens the Categories page.
+- On the band, a white column per day (per month in Year), chosen over two tiles or nothing. Tapping one shows that day on the big number.
+- The folder page opens with its own motion as it slides in: the front tips forward, the papers rise and the tickets drop out (`fh-*` in `styles.css`). Only the folder does this; pages still slide like any iPhone app.
 - Six folders show at first; "See all" shows the rest.
 
 ## Insights redesign and an optional account check-up (Dec 2026)

@@ -19,7 +19,7 @@ const SETUPS = {
   'month-start': { date: '2027-03-01', lang: 'es' }
 };
 const TABS = ['home', 'accounts', 'budget', 'calendar', 'insights', 'social'].map(t => 'tab:' + t);
-const PAGES = ['investments', 'autofill', 'categories', 'tags', 'reports', 'report:cat-exp', 'report:cattime-exp', 'report:cashflow', 'report:networth', 'fixed', 'trophies', 'streak', 'checkup', 'blocks:home', 'blocks:accounts', 'blocks:budget', 'blocks:insights'].map(t => 'page:' + t);
+const PAGES = ['investments', 'autofill', 'categories', 'folder:week:Groceries', 'folder:month:Groceries', 'tags', 'reports', 'report:cat-exp', 'report:cattime-exp', 'report:cashflow', 'report:networth', 'fixed', 'trophies', 'streak', 'checkup', 'blocks:home', 'blocks:accounts', 'blocks:budget', 'blocks:insights'].map(t => 'page:' + t);
 const PLAIN = ['search', 'tags', 'sort', 'add', 'cover', 'moneyCheck', 'fund', 'editPocket', 'addAcct', 'debt', 'friendNew', 'friendAdd', 'transfer', 'setAside', 'needs', 'newGoal', 'vacation', 'settings', 'appSettings', 'reminder', 'quickAdd', 'privacy', 'incomeMonth', 'schedule', 'notifications', 'trade', 'cdt', 'mortgage', 'reconcile', 'cloud', 'tripNew', 'group', 'priceSettings'];
 
 /** Every place worth opening with the data that is loaded: each kind of account, pocket, bill, goal… gets its own sheets. */
@@ -176,8 +176,6 @@ const DATA = {
         await check(label(p));
         // Insights has three views.
         if (p === 'tab:insights') for (const w of [/^(Week|Semana)$/, /^(Year|Año)$/, /^(Month|Mes)$/]) { await page.getByText(w).first().click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(400); await check(`${label(p)} ${w.source.slice(2, 6)}`); }
-        // …and a folder that opens in place.
-        if (p === 'tab:insights') { await page.locator('.cat-folders button').first().click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(400); await check(`${label(p)} folder`); }
       }
       // Tap around: the same random path every time for a given seed, so a crash can be repeated.
       let r = +a.seed; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;

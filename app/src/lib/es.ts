@@ -44,16 +44,8 @@ The rest|Las demás
 Like other weeks by now|Como otras semanas a esta altura
 Like other months by now|Como otros meses a esta altura
 Nothing spent yet.|Aún no hay gastos.
-As many purchases as always, but each one cost more.|Las mismas compras de siempre, pero cada una salió más cara.
-As many purchases as always, but each one cost less.|Las mismas compras de siempre, pero cada una salió más barata.
-As many purchases as always.|Las mismas compras de siempre.
-One purchase, as always, but it cost more.|Una compra, como siempre, pero salió más cara.
-One purchase, as always, but it cost less.|Una compra, como siempre, pero salió más barata.
-One purchase, as always.|Una compra, como siempre.
 Arrows: against an earlier week up to this same day.|Flechas: contra una semana anterior hasta este mismo día.
 Arrows: against an earlier month up to this same day.|Flechas: contra un mes anterior hasta este mismo día.
-Each one cost more.|Cada una salió más cara.
-Each one cost less.|Cada una salió más barata.
 Each category is close to what's usual for you.|Cada categoría va cerca de lo normal para ti.
 Once you have a full week before this one, you'll see what changed.|Cuando tengas una semana completa antes de esta, verás aquí qué cambió.
 Once you have a full month before this one, you'll see what changed.|Cuando tengas un mes completo antes de este, verás aquí qué cambió.
@@ -3211,6 +3203,7 @@ Name, like night out|Nombre, como salida
 Delete tag|Eliminar etiqueta
 Join|Unir
 1 tag|1 etiqueta
+Spending day by day|Gastos día por día
 Tags and reports|Etiquetas y reportes
 Open your tags or your reports|Abre tus etiquetas o tus reportes
 Categories, tags and reports|Categorías, etiquetas y reportes
@@ -3332,21 +3325,10 @@ This backup has a password. Make one without a password to bring it here.|Esta c
 `;
 
 export const ES_PATTERNS = `
-{0}: about the same as always.|{0}: más o menos como siempre.
-{0}: not something you pay every week.|{0}: no es un gasto de todas las semanas.
-{0}: not something you pay every month.|{0}: no es un gasto de todos los meses.
-{0}: nothing by this day in {1}.|{0}: a esta fecha no llevabas nada en {1}.
-{0}: {1} more than usual.|{0}: {1} más de lo normal.
-{0}: {1} less than usual.|{0}: {1} menos de lo normal.
-{0}: {1} more than by this day in {2}.|{0}: {1} más que a esta fecha en {2}.
-{0}: {1} less than by this day in {2}.|{0}: {1} menos que a esta fecha en {2}.
-{0}: nothing yet; by now it's usually {1}.|{0}: nada todavía; a esta altura sueles llevar {1}.
-{0}: nothing yet; by this day in {1} it was {2}.|{0}: nada todavía; a esta fecha en {1} llevabas {2}.
 {0} purchases.|{0} compras.
 {0} purchases|{0} compras
 {0} more|{0} más
 {0} less|{0} menos
-{0}; you usually make {1}.|{0}; sueles hacer {1}.
 {0}; {1} had {2}.|{0}; en {1} fueron {2}.
 {0} more than usual by now|{0} más de lo normal a esta altura
 {0} less than usual by now|{0} menos de lo normal a esta altura
@@ -3416,6 +3398,7 @@ Take {0} out of {1}|Sacar {0} de {1}
 +{0} for goals|+{0} para metas
 {0} in {1} is set aside for a goal. To use it, take it out from the goal, in Budget.|{0} de {1} están apartados para una meta. Para usarlos, sácalos desde la meta, en Presupuesto.
 No expenses here in {0}.|No hay gastos aquí en {0}.
+No expenses here this week.|No hay gastos aquí esta semana.
 No expenses here.|No hay gastos aquí.
 No expenses with this tag.|No hay gastos con esta etiqueta.
 Spent, all time|Gastado en total
@@ -3467,6 +3450,7 @@ Your pockets give up {0} for the rest of the month, so you don't spend it.|Tus b
 Even with every pocket at zero you'd still be {0} short. Check your accounts in step 1, a card balance, or a bill you haven't paid yet.|Aun con todos los bolsillos en cero te faltarían {0}. Revisa tus cuentas en el paso 1, el saldo de una tarjeta o un recibo que aún no has pagado.
 of {0} · {1} over|de {0} · {1} por encima
 Spent in {0}|Gastado en {0}
+Spent on {0}|Gastado el {0}
 {0} more came in than went out|Entró {0} más de lo que salió
 {0} more went out than came in|Salió {0} más de lo que entró
 {0}% of what came in is still yours.|El {0}% de lo que entró sigue siendo tuyo.

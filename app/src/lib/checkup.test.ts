@@ -5,7 +5,7 @@ import { makeCtx } from './dates';
 import { sampleData } from './seed';
 import { monthSummary, shortfallNow } from './plan';
 import { applyCut, findings, markOk, restOfMonthCut } from './checkup';
-import { catDeltas, catPie, catSubs, offUsual, topStores, weekdayAverages } from './insights';
+import { catDeltas, catPie, spendBars, offUsual, topStores, weekdayAverages } from './insights';
 
 const TODAY = '2026-11-11', c = makeCtx(4, TODAY);
 const base = (): Data => ({ ...sampleData(TODAY), moves: [] });
@@ -176,10 +176,11 @@ describe('insights: the pie against what is usual', () => {
     const d = { ...d0, accounts: [...d0.accounts.map(a => ({ ...a })), { ...d0.accounts[0], id: 'theirs', notMine: true }], expenses: [exp({ a: mine, amt: 1000 }), exp({ a: mine, amt: 7777, sub: 'Balance adjustment' }), exp({ a: 'theirs', amt: 5555 })] };
     expect(catPie(d, c, 'month').total).toBe(1000);
   });
-  it("what's inside a folder adds up to the folder, only over its dates", () => {
-    const d = { ...base(), expenses: [exp({ amt: 300, sub: 'Coffee' }), exp({ amt: 900, sub: 'Lunch' }), exp({ amt: 50 }), exp({ amt: 70, cat: 'Home' }), exp({ amt: 5000, sub: 'Lunch', date: '2026-10-20' }), exp({ amt: 80, sub: 'Balance adjustment' })] };
-    const p = catPie(d, c, 'month');
-    expect(catSubs(d, p, 'Food')).toEqual([{ sub: 'Lunch', sum: 900 }, { sub: 'Coffee', sum: 300 }, { sub: '', sum: 50 }]);
-    expect(p.rows.find(r => r.name === 'Food')!.sum).toBe(1250);
+  it('the bars over time add up to the total, one per day or month, with nothing after today', () => {
+    const d = { ...base(), expenses: [exp({ amt: 300 }), exp({ amt: 700, date: '2026-11-02' }), exp({ amt: 50, date: '2026-03-31' }), exp({ amt: 9, date: '2026-11-12' }), exp({ amt: 80, sub: 'Balance adjustment' })] };
+    for (const m of ['week', 'month', 'year'] as const) expect(spendBars(d, c, m).reduce((a, b) => a + b.sum, 0)).toBe(catPie(d, c, m).total);
+    const month = spendBars(d, c, 'month');
+    expect([month.length, month[1].sum, month[10], month[11].sum]).toEqual([30, 700, { key: TODAY, sum: 300, n: 1, now: true, future: false }, 0]);
+    expect(spendBars(d, c, 'year').map(b => b.sum)).toEqual([0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 1000, 0]);
   });
 });

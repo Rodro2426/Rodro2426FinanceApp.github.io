@@ -918,11 +918,21 @@ body:has(.guided) .banner { display: none !important; }
   --paper: #d4d1c8; --paper-ink: #1c1b19; --paper-fold: #a8a59c; --fold-gloss: 0.06;
 }
 
+/* Opening a folder, as its page lands: the front tips towards you, the papers rise from inside and the tickets drop out. */
+.fh-front { transform-origin: 50% 100%; animation: fh-tip .85s .16s var(--ease-drawer) backwards; }
+.fh-paper { animation: fh-rise .7s var(--ease-drawer) backwards; }
+.fh-out > * { animation: fh-drop .5s var(--ease-drawer) backwards; }
+.fh-out > :nth-child(1) { animation-delay: .4s; } .fh-out > :nth-child(2) { animation-delay: .46s; } .fh-out > :nth-child(3) { animation-delay: .52s; } .fh-out > :nth-child(4) { animation-delay: .58s; } .fh-out > :nth-child(n+5) { animation-delay: .64s; }
+@keyframes fh-tip { 0% { transform: perspective(1600px) rotateX(0); } 38% { transform: perspective(1600px) rotateX(-40deg); } 100% { transform: perspective(1600px) rotateX(0); } }
+@keyframes fh-rise { 0% { translate: 0 48px; } 55% { translate: 0 -16px; } 100% { translate: 0 0; } }
+@keyframes fh-drop { from { opacity: 0; transform: translateY(-34px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .fh-front, .fh-paper, .fh-out > *, .day-bars i { animation: none !important; } }
+
 /* Subcategory cards on an opened folder (SubCard in screens/Categories.tsx): white ruled cards in light mode, dark ones in dark mode. */
-.sub-cards { --sc-paper: #ffffff; --sc-track: #efeee9; --sc-text: #0b0b0b; --sc-sub: #52514e; --sc-mute: #a3a29a; }
+.sub-cards { --sc-paper: #ffffff; --sc-track: #efeee9; --sc-text: #0b0b0b; --sc-sub: #52514e; --sc-mute: #76756e; }
 .sub-cards .sc-tab { background: var(--tab-l); }
 .sub-cards .sc-tab.off { background: #c3c2b7; }
-:root[data-theme="dark"] .sub-cards { --sc-paper: var(--surface); --sc-track: rgba(255,255,255,0.09); --sc-text: var(--color-text); --sc-sub: var(--color-neutral-700); --sc-mute: var(--color-neutral-500); }
+:root[data-theme="dark"] .sub-cards { --sc-paper: var(--surface); --sc-track: rgba(255,255,255,0.09); --sc-text: var(--color-text); --sc-sub: var(--color-neutral-700); --sc-mute: var(--color-neutral-600); }
 :root[data-theme="dark"] .sub-cards .sc-tab { background: var(--tab-d); }
 :root[data-theme="dark"] .sub-cards .sc-tab.off { background: rgba(255,255,255,0.14); }
 /* The coupon cut between a divider's tab and its card: a round notch top and bottom. */
@@ -932,19 +942,16 @@ body:has(.guided) .banner { display: none !important; }
 }
 
 /* ---------- Insights' folders (ui/CatFolders.tsx) ---------- */
-.band-top .parts { display: flex; gap: 3px; height: 9px; margin: 0 0 8px; }
-.band-top .parts i { flex: 1 1 0; min-width: 5px; border-radius: 999px; }
-.cat-folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-flow: dense; gap: 10px; font-variant-numeric: tabular-nums; }
+.day-bars { display: flex; width: 100%; max-width: 640px; height: 80px; margin: 0 auto; padding: 0; border: 0; background: transparent; color: #fff; font: inherit; cursor: pointer; }
+.day-bars:active { transform: none !important; }
+.day-bars > span { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.day-bars i { width: calc(100% - 3px); max-width: 26px; min-height: 3px; border-radius: 4px; background: rgba(255,255,255,.42); transform-origin: bottom; transition: background-color .2s; animation: bar-up .5s var(--ease-out) backwards; }
+.day-bars .f i { background: rgba(255,255,255,.16); } .day-bars .on i { background: #fff; }
+.day-bars small { height: 20px; flex: none; display: flex; align-items: flex-end; font-size: 12px; line-height: 1.2; white-space: nowrap; text-transform: uppercase; color: rgba(255,255,255,.96); }
+@keyframes bar-up { from { transform: scaleY(0); } }
+.cat-folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; font-variant-numeric: tabular-nums; }
 @media (max-width: 360px) { .cat-folders { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.cat-in { display: flex; flex-direction: column; padding: 0 14px 14px; font-size: 15px; animation: cat-in .28s var(--ease-out); }
-.cat-in p { margin: 0 0 8px; line-height: 1.45; text-wrap: pretty; }
-.cat-in .r { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--color-neutral-200); font-weight: 600; }
-.cat-in .r > span { min-width: 0; overflow-wrap: anywhere; }
-.cat-in .r b { font-weight: 700; white-space: nowrap; }
-.cat-in button { align-self: flex-start; min-height: 44px; margin-top: 6px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--band); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .cat-key { margin: 0 4px; font-size: 12.5px; font-weight: 600; line-height: 1.4; color: var(--color-neutral-700); }
-@keyframes cat-in { from { opacity: 0; transform: translateY(-6px); } }
-@media (prefers-reduced-motion: reduce) { .cat-in { animation: none; } }
 
 /* ---------------- Welcome (screens/Welcome.tsx): the same cobalt band as every tab, tall here; signing in folds it up ---------------- */
 .wl { position: absolute; inset: 0; z-index: 80; overflow-y: auto; background: var(--veil-bg); display: flex; flex-direction: column; }

@@ -7,7 +7,7 @@ import { SwipeRow } from '../ui/SwipeRow';
 import { useApp, openSheet, setData, setUI, flash } from '../lib/store';
 import { HUES, LINE, RED, TEXT, ink, mid, tint, vivid } from '../lib/constants';
 import { byDateDesc, catName, catOf, ctxOf, fmt, initialOf, pctOf, plural, myExpenses } from '../lib/derive';
-import type { Expense } from '../lib/types';
+import type { Data, Expense } from '../lib/types';
 import { UNCAT } from '../lib/folders';
 import { CategoryPicker, FolderIcon, catHue } from '../ui/CategoryPicker';
 import { FolderCard } from '../ui/CatFolders';
@@ -185,14 +185,41 @@ function IncomeCategories() {
   );
 }
 
-type Span = 'month' | 'year' | 'all';
+type Span = 'week' | 'month' | 'year' | 'all';
 export const ALL_TIME = 'all time';
+const THIS_WEEK = 'this week';
 /** "Spent in May", or "Spent, all time" when the span has no end. */
-export const inWhen = (what: string, when: string) => when === ALL_TIME ? `${what}, all time` : `${what} in ${when}`;
+export const inWhen = (what: string, when: string) => when === ALL_TIME ? `${what}, all time` : when === THIS_WEEK ? `${what} this week` : `${what} in ${when}`;
 /** Opens on the whole year; a tap on the month or the week sticks while you move around inside Categories. */
 let lastSpan: Span = 'all';
 /** The folder you had open (while you stay in Categories). */
 let lastFolder: string | null = null;
+
+/** The expenses of a week, month or year (or all of them) and how to name that time. */
+function spanOf(d: Data, span: Span) {
+  const c = ctxOf(d), year = c.month.slice(0, 4);
+  const inSpan = (date: string) => span === 'all' || (span === 'week' ? inRange(date, c.weekStart, c.weekEnd) : span === 'month' ? monthKey(date) === c.month : date.startsWith(year));
+  const exps = myExpenses(d).filter(e => inSpan(e.date) && catOf(e)[1] !== 'Balance adjustment');
+  return { exps, total: exps.reduce((a, e) => a + e.amt, 0), when: { week: THIS_WEEK, month: monthName(c.month), year, all: ALL_TIME }[span] };
+}
+
+/** One folder opened straight from Insights (`id` is span:name): the same page as in Categories, and going back returns to Insights. */
+export function FolderRoute({ id }: { id: string }) {
+  const { data: d } = useApp();
+  const cut = id.indexOf(':');
+  const [span, setSpan] = useState(id.slice(0, cut) as Span);
+  const [name, setName] = useState(id.slice(cut + 1));
+  const { exps, total, when } = spanOf(d, span);
+  const back = () => setUI({ page: null });
+  // Deleted from its own page: there's nothing left to show.
+  const gone = !d.cats.some(k => k.name === name) && !d.expenses.some(e => catOf(e)[0] === name);
+  useEffect(() => { if (gone) back(); }, [gone]);
+  return (
+    <SubPage title={tr(name)} back={back} backLabel="Back to insights" top={<BandSeg label="Period" options={[['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['all', 'All-time']]} value={span} onChange={setSpan} />}>
+      <FolderPage name={name} exps={exps} total={total} when={when} onRenamed={setName} />
+    </SubPage>
+  );
+}
 
 /**
  * Expense categories as folders: a grid of folders with what each one took in the week, month or year. Tapping one
@@ -200,20 +227,15 @@ let lastFolder: string | null = null;
  */
 function Folders() {
   const { data: d } = useApp();
-  const c = ctxOf(d);
   const [span, setSpanState] = useState<Span>(lastSpan);
   const setSpan = (k: Span) => { lastSpan = k; setSpanState(k); };
   const [openF, setOpenState] = useState<string | null>(lastFolder);
   const setOpen = (f: string | null) => { lastFolder = f; setOpenState(f); window.scrollTo?.({ top: 0 }); };
   const [adding, setAdding] = useState<string | null>(null);
-  const year = c.month.slice(0, 4);
-  const inSpan = (date: string) => span === 'all' || (span === 'month' ? monthKey(date) === c.month : date.startsWith(year));
-  const exps = myExpenses(d).filter(e => inSpan(e.date) && catOf(e)[1] !== 'Balance adjustment');
-  const when = { month: monthName(c.month), year, all: ALL_TIME }[span];
+  const { exps, total, when } = spanOf(d, span);
   const sums = new Map<string, { sum: number; n: number }>();
   exps.forEach(e => { const f = catOf(e)[0], x = sums.get(f) ?? { sum: 0, n: 0 }; x.sum += e.amt; x.n++; sums.set(f, x); });
   const names = [...new Set([...d.cats.map(k => k.name), ...sums.keys()])];
-  const total = exps.reduce((a, e) => a + e.amt, 0);
   const rows = names.map(f => ({ f, ...(sums.get(f) ?? { sum: 0, n: 0 }), subs: d.cats.find(k => k.name === f)?.subs.length ?? 0 }))
     .sort((a, b) => b.sum - a.sum || names.indexOf(a.f) - names.indexOf(b.f));
   const top = rows[0]?.sum || 1;
@@ -239,7 +261,7 @@ function Folders() {
       {openF && names.includes(openF) && (
         <SubLayer title={tr(openF)} back={() => setOpen(null)} backLabel="All folders">
           {spanPick}
-          <FolderPage name={openF} exps={exps} total={total} when={when} onBack={() => setOpen(null)} onRenamed={setOpen} />
+          <FolderPage name={openF} exps={exps} total={total} when={when} onRenamed={setOpen} />
         </SubLayer>
       )}
     </>
@@ -286,7 +308,7 @@ function FolderIconPicker({ name, hue, value, onChange }: { name: string; hue: n
 }
 
 /** An opened folder: its total, what's inside (tap one to see its expenses), its expenses, and editing it (name, color, delete). */
-function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: string; exps: Expense[]; total: number; when: string; onBack: () => void; onRenamed: (to: string) => void }) {
+function FolderPage({ name, exps, total, when, onRenamed }: { name: string; exps: Expense[]; total: number; when: string; onRenamed: (to: string) => void }) {
   const { data: d } = useApp();
   const [sub, setSubState] = useState<string | null>(null);
   const setSub = (s: string | null) => { setSubState(s); setSubEdit(false); window.scrollTo?.({ top: 0 }); };
@@ -322,19 +344,19 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
     const top = papers.length ? 60 : 30;
     const shade = 'linear-gradient(180deg, rgba(255,255,255,0.22), rgba(0,0,0,0.12))';
     return (
-      <div className="folder-hero" style={{ position: 'relative', paddingTop: top, filter: 'drop-shadow(0 10px 18px rgba(0,0,0,0.12)) drop-shadow(0 2px 3px rgba(0,0,0,0.08))' }}>
+      <div className="folder-hero" style={{ position: 'relative', paddingTop: top }}>
         {/* tab and back of the folder */}
         <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: 'min(40%, 230px)', height: 34, borderRadius: '18px 22px 0 0', background: `${shade}, ${back}`, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35)' }} />
         <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: 16, bottom: 30, borderRadius: '0 26px 26px 26px', background: `${shade}, ${back}`, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.3)' }} />
         {/* papers: ruled sheets with a folded corner */}
         {papers.slice(0, 3).map((t, i, all) => (
-          <span key={t + i} aria-hidden="true" translate="no" style={{ position: 'absolute', top: 24 + (all.length - 1 - i) * 5, left: `calc(6% + ${i} * min(${all.length > 1 ? 84 / all.length - 2 : 0}%, 150px))`, width: `min(${all.length > 1 ? 84 / all.length + 6 : 70}%, 180px)`, height: 60, borderRadius: '8px 14px 8px 8px', background: 'repeating-linear-gradient(180deg, transparent 0 25px, rgba(120,130,160,0.16) 25px 26px), var(--paper)', boxShadow: '0 2px 6px rgba(0,0,0,0.16), inset 0 0 0 1px rgba(0,0,0,0.04)', transform: `rotate(${[-3.5, 2, -1.2][i]}deg)`, padding: '7px 10px', fontSize: 12.5, fontWeight: 800, color: 'var(--paper-ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <span key={t + i} className="fh-paper" aria-hidden="true" translate="no" style={{ animationDelay: `${0.3 + i * 0.07}s`, position: 'absolute', top: 24 + (all.length - 1 - i) * 5, left: `calc(6% + ${i} * min(${all.length > 1 ? 84 / all.length - 2 : 0}%, 150px))`, width: `min(${all.length > 1 ? 84 / all.length + 6 : 70}%, 180px)`, height: 100, borderRadius: '8px 14px 8px 8px', background: 'repeating-linear-gradient(180deg, transparent 0 25px, rgba(120,130,160,0.16) 25px 26px), var(--paper)', boxShadow: '0 2px 6px rgba(0,0,0,0.16), inset 0 0 0 1px rgba(0,0,0,0.04)', transform: `rotate(${[-3.5, 2, -1.2][i]}deg)`, padding: '7px 10px', fontSize: 12.5, fontWeight: 800, color: 'var(--paper-ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             <span style={{ position: 'absolute', top: 0, right: 0, width: 12, height: 12, background: 'linear-gradient(225deg, var(--paper-fold) 50%, transparent 50%)', borderBottomLeftRadius: 4 }} />
             {tr(t)}
           </span>
         ))}
         {/* front */}
-        <div style={{ position: 'relative', background: `linear-gradient(180deg, rgba(255,255,255,var(--fold-gloss)), rgba(255,255,255,0) 40%), ${front}`, color: fg, borderRadius: 26, padding: '16px 18px 18px', display: 'flex', flexDirection: 'column', gap: 2, boxShadow: 'inset 0 1.5px 0 rgba(255,255,255,0.55), 0 -6px 14px rgba(0,0,0,0.10)' }}>
+        <div className="fh-front" style={{ position: 'relative', background: `linear-gradient(180deg, rgba(255,255,255,var(--fold-gloss)), rgba(255,255,255,0) 40%), ${front}`, color: fg, borderRadius: 26, padding: '16px 18px 18px', display: 'flex', flexDirection: 'column', gap: 2, boxShadow: 'inset 0 1.5px 0 rgba(255,255,255,0.55), 0 -6px 14px rgba(0,0,0,0.10), 0 10px 18px rgba(0,0,0,0.12), 0 2px 3px rgba(0,0,0,0.08)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', background: 'var(--surface)', color: TEXT, borderRadius: 10, padding: '6px 12px', boxShadow: '0 1px 2px rgba(0,0,0,0.12), inset 0 0 0 1px rgba(0,0,0,0.05)' }}>
               {kicker && <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-neutral-700)' }}>{kicker}</span>}
@@ -403,7 +425,7 @@ function FolderPage({ name, exps, total, when, onBack, onRenamed }: { name: stri
         {head('Inside', <button onClick={() => setSorting(!sorting)} aria-expanded={sorting} aria-label="Sort categories" style={{ height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
           <span aria-hidden="true" style={{ display: 'flex', transform: 'rotate(90deg)' }}><I.Swap size={14} /></span>{SORTS.find(x => x[0] === order)![1]}</button>)}
         {sorting && <Segmented items={SORTS} value={order} onPick={v => { setData(x => ({ settings: { ...x.settings, catSort: v } })); setSorting(false); }} mt={0} />}
-        <div className="folder-hero sub-cards" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="folder-hero sub-cards fh-out" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {subRows.map(([s, x]) => <SwipeRow key={s} pins={{ pinned: pinned(s), pin: () => pin(s), del: () => del(s) }}><SubCard pinned={pinned(s)} name={s} sum={x.sum} n={x.n} pct={sum ? Math.round(x.sum / sum * 100) : 0} last={x.last && `last: ${x.last.note || catName(x.last)}, ${relDay(x.last.date, today).replace(/^Today$/, 'today')}`} hue={h} onOpen={() => setSub(s)} /></SwipeRow>)}
           {newSub === null
             ? <button onClick={() => setNewSub('')} style={{ height: 52, borderRadius: 18, border: '2px dashed var(--color-neutral-300)', background: 'transparent', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><I.Plus size={16} sw={2.5} />New category</button>
@@ -478,7 +500,7 @@ function ExpenseList({ list: raw, folder, hue: h, unc, when, head }: { list: Exp
           </button>
         );
       })}
-      {list.length === 0 && <span style={{ display: 'block', padding: '14px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>{when === ALL_TIME ? 'No expenses here.' : `No expenses here in ${when}.`}</span>}
+      {list.length === 0 && <span style={{ display: 'block', padding: '14px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>{when === ALL_TIME ? 'No expenses here.' : when === THIS_WEEK ? 'No expenses here this week.' : `No expenses here in ${when}.`}</span>}
       {list.length > 60 && <button onClick={() => setAll(v => !v)} style={{ ...link, display: 'block', padding: '10px 0' }}>{all ? 'Show less' : `See all ${list.length}`}</button>}
     </div>
   </>;
