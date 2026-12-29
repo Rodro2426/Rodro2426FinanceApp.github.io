@@ -8,6 +8,7 @@ Bugs already hit, approaches that failed, and fragile areas. Read this before to
   - What happened: `BillBadge` set the `background` shorthand together with `backgroundImage`/`backgroundSize`. When the logo changed, React rewrote the shorthand and wiped the image settings, so a new logo showed only the color, or appeared zoomed, until the app restarted.
   - Fix: every photo is now `<Fill src>` (an absolutely positioned `<img>` with `object-fit: cover`) inside a `position: relative; overflow: hidden` box.
   - Card design photos in `CardFace` still use one `background` shorthand. That's safe because it's a single property; keep it that way.
+- **Blue above a page when it's pulled down comes from the page's own background** (`.page:has(.page-band)` in `styles.css`), not from the band's extra 600px: iOS doesn't draw what sits above scrolled content. Only an iPhone or the simulator shows this; a computer browser doesn't.
 - **Don't mix the `background` shorthand with `background*` longhands in one React style object.** It's the same bug as above.
 - **Avatars made of a `<span>` need `display`** (inline-block or flex), or they collapse to nothing.
 - **iPhones in Colombia or Europe show a comma as the decimal key.** In $, € or £ the amount box shows commas between thousands, so `MoneyInput` turns a comma that was *just typed* into the decimal point (`typedComma`). Before this fix, typing 12,50 became 1,250.
