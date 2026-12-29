@@ -18,7 +18,8 @@ function args(defaults) {
 /** Opens Pockets with the sample data loaded, at phone or desktop size, in light or dark, English or Spanish. */
 // `date` ('2026-11-30') pretends today is that day (noon), to look at month and week edges.
 async function openApp({ url = 'http://localhost:5199/', size = 'phone', theme = 'light', lang = 'en', date = '' } = {}) {
-  const browser = await chromium.launch();
+  // Linux (GitHub's computer) rounds each letter's width up unless told not to; iPhones and Macs don't, so amounts looked too wide there.
+  const browser = await chromium.launch({ args: ['--font-render-hinting=none'] });
   const desk = size === 'desktop';
   const ctx = await browser.newContext(desk
     ? { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: theme }
