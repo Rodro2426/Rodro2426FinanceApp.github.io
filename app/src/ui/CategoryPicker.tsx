@@ -160,7 +160,7 @@ export function FolderIcon({ hue, name, icon, size = 36, plain }: { hue: number;
   const own = icon ?? (name ? catIcon(name) : ''), mark = own ? glyph(own) : name ? initialOf(name) : null;
   const w = size, h = Math.round(size * 0.8);
   // A picked custom color stays as it is; the palette colors take the folder shade (deeper in dark mode).
-  const custom = isCustomColor(hue), body = custom ? mid(hue) : `oklch(var(--folder-l) var(--folder-c) ${hue})`, letterInk = custom ? '#fff' : `oklch(var(--folder-ink-l) var(--folder-ink-c) ${hue})`;
+  const custom = isCustomColor(hue), body = custom ? mid(hue) : `oklch(var(--folder-l) var(--folder-c) ${hue})`, letterInk = custom ? ink(hue) : `oklch(var(--folder-ink-l) var(--folder-ink-c) ${hue})`;
   return (
     <span aria-hidden="true" style={{ position: 'relative', width: w, height: h, flex: 'none', display: 'inline-block' }}>
       <span style={{ position: 'absolute', left: 0, top: 0, width: w * 0.45, height: h * 0.3, borderRadius: `${h * 0.12}px ${h * 0.12}px 0 0`, background: plain ? 'currentColor' : body, opacity: 0.6 }} />

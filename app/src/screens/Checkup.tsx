@@ -2,8 +2,9 @@
 // 1. Your accounts against the bank. 2. Automatic checks. 3. Back to the plan if the pockets promise too much. 4. Done.
 import { useState } from 'react';
 import { useApp, openSheet, setData, setUI, flash, getData } from '../lib/store';
-import { LINE, RED, TEXT, ink, mid, tint } from '../lib/constants';
+import { LINE, RED, TEXT, ink, tint, vivid } from '../lib/constants';
 import { ctxOf, fmt, livePockets, num } from '../lib/derive';
+import { fixBalance } from '../lib/cards';
 import { adjustBalance, adjustGap } from '../lib/adjust';
 import { applyCut, findings, markOk, restOfMonthCut, type Finding } from '../lib/checkup';
 import { leftovers, monthSummary, shortfallNow } from '../lib/plan';
@@ -57,7 +58,7 @@ function Accounts({ did, next }: { did: (s: string) => void; next: () => void })
     if (!a) return;
     const c = ctxOf(getData());
     if (Math.abs(gap) >= 0.005) {
-      if (how === 'fix') setData(x => ({ accounts: x.accounts.map(y => (y.id === a.id ? { ...y, bal: real } : y)) }));
+      if (how === 'fix') setData(x => ({ accounts: x.accounts.map(y => (y.id === a.id ? fixBalance(y, real, c.today) : y)) }));
       else setData(x => adjustBalance(x, c, a.id, real, gap > 0 ? { pocket } : { income: true, note: "Income I didn't log" }) ?? {});
       const what = how === 'fix' ? `${a.name}: balance fixed to ${fmt(real)}` : gap > 0 ? `${a.name}: ${fmt(gap)} expense added` : `${a.name}: ${fmt(-gap)} income added`;
       did(what); flash(what);
@@ -96,7 +97,7 @@ function Accounts({ did, next }: { did: (s: string) => void; next: () => void })
                 ))}
                 {how === 'log' && gap > 0 && livePockets(d).length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {[{ id: '', name: 'No pocket', hue: -1 }, ...livePockets(d)].map(p => (
-                    <button key={p.id} onClick={() => setPocket(p.id)} style={{ height: 36, padding: '0 14px', borderRadius: 999, border: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, fontWeight: 700, background: pocket === p.id ? (p.hue < 0 ? TEXT : mid(p.hue)) : 'var(--color-neutral-100)', color: pocket === p.id ? '#fff' : TEXT }}>{p.name}</button>
+                    <button key={p.id} onClick={() => setPocket(p.id)} aria-pressed={pocket === p.id} className={pocket === p.id && p.hue >= 0 ? 'glow' : undefined} style={{ height: 36, padding: '0 14px', borderRadius: 999, border: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, fontWeight: 700, backgroundColor: pocket === p.id ? (p.hue < 0 ? TEXT : vivid(p.hue)) : 'var(--color-neutral-100)', color: pocket === p.id ? (p.hue < 0 ? 'var(--on-text)' : ink(p.hue)) : TEXT }}>{p.name}</button>
                   ))}
                 </div>}
               </>}
@@ -206,10 +207,10 @@ function Done({ log }: { log: string[] }) {
   const allGood = !(short > 0) && left === 0;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'stretch' }}>
-      <div style={{ background: allGood ? 'var(--safe-g-bg)' : 'var(--warn-bg)', borderRadius: 28, padding: '28px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <span style={{ width: 64, height: 64, borderRadius: 99, background: allGood ? 'var(--safe-g-label)' : 'var(--warn-ink)', color: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><I.Check size={32} /></span>
-        <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', color: allGood ? 'var(--safe-g-amt)' : 'var(--warn-ink)' }}>{allGood ? 'Everything adds up' : 'Almost there'}</span>
-        <span style={{ fontSize: 15, lineHeight: 1.45, color: allGood ? 'var(--safe-g-label)' : 'var(--warn-ink)' }}>{allGood ? 'Your accounts, your pockets and your bills say the same thing.' : short > 0 ? `Your pockets still promise ${fmt(short)} more than you have. You can come back to it any time.` : 'A few things were left to look at. You can come back to them any time.'}</span>
+      <div style={{ background: allGood ? 'var(--safe-g-bg)' : 'var(--band)', borderRadius: 28, padding: '28px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <span style={{ width: 64, height: 64, borderRadius: 99, background: allGood ? 'var(--safe-g-label)' : '#fff', color: allGood ? 'var(--surface)' : 'var(--band)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><I.Check size={32} /></span>
+        <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', color: allGood ? 'var(--safe-g-amt)' : '#fff' }}>{allGood ? 'Everything adds up' : 'Almost there'}</span>
+        <span style={{ fontSize: 15, lineHeight: 1.45, color: allGood ? 'var(--safe-g-label)' : '#fff' }}>{allGood ? 'Your accounts, your pockets and your bills say the same thing.' : short > 0 ? `Your pockets still promise ${fmt(short)} more than you have. You can come back to it any time.` : 'A few things were left to look at. You can come back to them any time.'}</span>
       </div>
       {log.length > 0 && <div style={box}>
         {log.map((s, i) => <div key={i} style={{ padding: '10px 0', borderTop: i ? `1px solid ${LINE}` : 0, fontSize: 14 }}>{s}</div>)}

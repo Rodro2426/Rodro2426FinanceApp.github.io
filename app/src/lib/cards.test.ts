@@ -2,7 +2,9 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import type { Account, Bill, Data, Expense } from './types';
 import { emptyData, sampleData } from './seed';
-import { cardCycle, cardDueFor, cutOnOrAfter, cutOnOrBefore, payAfter, payDayOf, cashbackPct, cashbackOn } from './cards';
+import { adjustBalance } from './adjust';
+import { ctxAt } from './dates';
+import { fixBalance, cardCycle, cardDueFor, cutOnOrAfter, cutOnOrBefore, payAfter, payDayOf, cashbackPct, cashbackOn } from './cards';
 import { cardPayAmount } from './schedule';
 import { neededBy } from './debts';
 
@@ -167,5 +169,30 @@ describe('cashback', () => {
     expect(cashbackOn(24490, 1)).toBe(245);
     expect(cashbackOn(50000, 3)).toBe(1500);
     expect(cashbackOn(50000, 0)).toBe(0);
+  });
+});
+
+describe('a card balance typed by hand', () => {
+  // Statement paid in full on the 5th, one purchase after the cutoff: nothing is overdue.
+  const paid = data(visa({ bal: 300000 }), [buy('a', '2026-10-20', 200000), buy('b', '2026-11-12', 300000)], [{ date: '2026-11-05', amt: 200000 }]);
+  const set = (d: Data, bal: number, day: string): Data => ({ ...d, accounts: d.accounts.map(a => (a.id === 'visa' ? fixBalance(a, bal, day) : a)) });
+  const cy = (d: Data, day = '2026-11-14') => cardCycle(d, d.accounts[1], day);
+  it('going up after the cutoff goes on the next statement, not on the paid one', () => {
+    expect(cy(paid)).toMatchObject({ statement: 0, later: 300000, overdue: false });
+    expect(cy(set(paid, 322310.13, '2026-11-14'))).toMatchObject({ statement: 0, later: 322310.13, overdue: false });
+    expect(cy(set(paid, 322310.13, '2026-11-14'), '2026-11-26').statement).toBe(322310.13);
+  });
+  it('going down comes off the statement first, and other accounts keep no record', () => {
+    const owed = data(visa({ bal: 500000 }), [buy('a', '2026-10-20', 200000), buy('b', '2026-11-12', 300000)]);
+    expect(cy(set(owed, 450000, '2026-11-14')).statement).toBe(150000);
+    expect(fixBalance(paid.accounts[0], 5, '2026-11-14').fixes).toBeUndefined();
+  });
+  it('a correction saved before this was recorded is undone by typing the old balance and then adjusting', () => {
+    const old = { ...paid, accounts: paid.accounts.map(a => (a.id === 'visa' ? { ...a, bal: 322310.13 } : a)) };
+    expect(cy(old)).toMatchObject({ statement: 22310.13, overdue: true });
+    const back = set(old, 300000, '2026-11-14');
+    const c = ctxAt('2026-11-14');
+    expect(cy({ ...back, ...adjustBalance(back, c, 'visa', 322310.13) })).toMatchObject({ statement: 0, later: 322310.13, overdue: false });
+    expect(cy(set(back, 322310.13, '2026-11-14'))).toMatchObject({ statement: 0, overdue: false });
   });
 });

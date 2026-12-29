@@ -46,6 +46,12 @@ export interface CardCycle {
   /** The pay-by day passed and the statement isn't fully paid. */ overdue: boolean;
 }
 
+/** An account with its balance typed by hand. A card remembers the day: what appears after the cutoff isn't part of the statement already due. */
+export function fixBalance(a: Account, bal: number, today: string): Account {
+  const amt = cents(bal - a.bal);
+  return a.type === 'card' && amt ? { ...a, bal, fixes: [...(a.fixes ?? []), { date: today, amt }].slice(-20) } : { ...a, bal };
+}
+
 /** Where a card stands in its billing cycle today. */
 export function cardCycle(d: Data, a: Account, today: string): CardCycle {
   const owed = Math.max(0, a.bal), cutDay = okDay(a.cutDay), payDay = payDayOf(a);
@@ -59,10 +65,11 @@ export function cardCycle(d: Data, a: Account, today: string): CardCycle {
   }
   const lastCut = cutOnOrBefore(cutDay, today), nextCut = dayIn(shiftMonth(lastCut.slice(0, 7), 1), cutDay);
   // What the card owed at the cutoff, then every payment or refund since comes off that statement first.
-  const after = acctTxns(d, a.id).list.filter(t => t.date > lastCut);
+  const after = [...acctTxns(d, a.id).list, ...(a.fixes ?? []).map(f => ({ date: f.date, effect: f.amt }))].filter(t => t.date > lastCut);
   const atCut = a.bal - after.reduce((s, t) => s + t.effect, 0);
   const paid = after.reduce((s, t) => s + (t.effect < 0 ? -t.effect : 0), 0);
-  const statement = cents(Math.min(owed, Math.max(0, atCut - paid)));
+  const left = cents(Math.min(owed, Math.max(0, atCut - paid)));
+  const statement = roundAmt(left) ? left : 0; // cents too small to show ("Show cents" off) are never overdue
   const later = cents(owed - statement);
   const thisDue = payAfter(payDay, lastCut);
   const due = statement > 0.004 ? thisDue : payAfter(payDay, nextCut);

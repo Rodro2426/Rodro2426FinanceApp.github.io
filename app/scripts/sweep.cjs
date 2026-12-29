@@ -108,7 +108,7 @@ function look() {
     }
     // Text cut in half by its own box, with no "…" to say so.
     if (!scrolls && !cut && /hidden|clip/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 3) out.push(`TEXT CUT OFF: ${t.slice(0, 60)}`);
-    if (!scrolls && !el.closest('[disabled],[aria-disabled=true]')) { const c = contrast(el, cs); const big = parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.6 && +cs.fontWeight >= 700); if (!/^(0|[$€£]|US\$)$/.test(t) && c > 1.3 && c < (big ? 3 : 4.5) - 0.05) out.push(`HARD TO READ (${c.toFixed(1)}:1, ${cs.color} ${cs.fontSize}): ${t.slice(0, 40)}`); }
+    if (!scrolls && !el.closest('[disabled],[aria-disabled=true]')) { const c = contrast(el, cs); const big = parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.6 && +cs.fontWeight >= 700); if (!/^(0|[$€£]|US\$)$/.test(t) && c && (c > 1.3 || (el.closest('button') && /^(rgb\(|color\(srgb [^/]*\)$)/.test(getComputedStyle(el.closest('button')).backgroundColor))) && c < (big ? 3 : 4.5) - 0.05) out.push(`HARD TO READ (${c.toFixed(1)}:1, ${cs.color} ${cs.fontSize}): ${t.slice(0, 40)}`); }
     if (!scrolls && !cut && (b.right > W + 1.5 || b.left < -1.5)) out.push(`TEXT OFF THE SCREEN: ${t.slice(0, 60)}`);
   }
   // The big rolling amounts are hidden from screen readers, so the walk above skips them: they need room on both sides too.

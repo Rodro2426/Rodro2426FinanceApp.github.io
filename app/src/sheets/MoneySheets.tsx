@@ -5,7 +5,7 @@ import { refreshUsdRate } from '../lib/invest';
 import { CURRENCIES, CURRENCY_LIST, codeOf, infoOf } from '../lib/currency';
 import { takeScrollBack } from '../lib/restart';
 import { glyph } from '../ui/PocketIcons';
-import { cardCycle, payDayOf } from '../lib/cards';
+import { cardCycle, fixBalance, payDayOf } from '../lib/cards';
 import { linkCard } from '../lib/quickadd';
 import { getLang, setLang, type Lang } from '../lib/i18n';
 import { dateLocale } from '../lib/i18n';
@@ -397,7 +397,7 @@ export function EditAcctSheet({ id }: { id: string }) {
         initial={{ box: a.box, name: a.name, type: a.type, bal: String(roundAmt(a.bal)), limit: String(a.limit || ''), due: a.due || '', cutDay: a.cutDay ? String(a.cutDay) : '', payDay: payDayOf(a) ? String(payDayOf(a)) : '', photo: a.photo || null, hue: a.hue, rate: a.rate ? String(a.rate) : '', cardImg: a.cardImg ?? null, cardText: a.cardText, notMine: a.notMine, cashback: a.cashback?.pct ? { pct: String(a.cashback.pct), all: a.cashback.all } : undefined }}
         onSave={f => {
           const card = f.type === 'card';
-          setData(x => ({ accounts: x.accounts.map(y => (y.id === id ? { ...y, name: f.name.trim(), type: f.type, kind: ACCT_KIND[f.type], bal: editedBalance(num(f.bal), y.bal), limit: card ? num(f.limit) : undefined, ...(card ? cycleFields(f) : { cutDay: undefined, payDay: undefined, minPay: undefined, due: undefined }), photo: f.photo, hue: f.hue, cardImg: card ? f.cardImg : undefined, cardText: card && f.cardImg ? f.cardText : undefined, notMine: f.notMine || undefined, ...(card ? cashbackFields(f) : { cashback: undefined }), ...rateFields(y, f) } : y)) }));
+          setData(x => ({ accounts: x.accounts.map(y => (y.id === id ? { ...fixBalance(y, editedBalance(num(f.bal), y.bal), todayISO()), name: f.name.trim(), type: f.type, kind: ACCT_KIND[f.type], limit: card ? num(f.limit) : undefined, ...(card ? cycleFields(f) : { cutDay: undefined, payDay: undefined, minPay: undefined, due: undefined }), photo: f.photo, hue: f.hue, cardImg: card ? f.cardImg : undefined, cardText: card && f.cardImg ? f.cardText : undefined, notMine: f.notMine || undefined, ...(card ? cashbackFields(f) : { cashback: undefined }), ...rateFields(y, f) } : y)) }));
           openSheet({ name: 'acct', id }); flash('Account updated');
         }}
         onDelete={() => {
