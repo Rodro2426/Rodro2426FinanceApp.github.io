@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { openSheet, setUI, useApp } from '../lib/store';
 import { todayISO } from '../lib/dates';
+import { nativeBar } from '../lib/native';
 import type { Notif, Tab } from '../lib/types';
 import { BackupNowButton, NOTIF_TONE, NotifIcon } from '../sheets/ScheduleSheets';
 
@@ -32,6 +33,7 @@ export function BottomBar({ tabs, notice, onOpen, onDrop }: { tabs: TabDef[]; no
     document.addEventListener('scroll', on, true);
     return () => { document.removeEventListener('scroll', on, true); shell()?.removeAttribute('data-past'); };
   }, []);
+  useEffect(nativeBar, []);
   useEffect(() => { setDown(false); document.querySelector('.shell')?.removeAttribute('data-past'); }, [ui.tab]);
 
   return <>

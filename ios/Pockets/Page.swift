@@ -1,0 +1,153 @@
+import SwiftUI
+import UniformTypeIdentifiers
+import WebKit
+
+/// What the page says about its bar (app/src/lib/native.ts).
+struct Bar: Decodable, Equatable {
+    struct Item: Decodable, Equatable, Identifiable {
+        let label, name, icon: String
+        var id: String { label }
+    }
+    let show, mini, dark: Bool
+    let at: Int
+    let x, y, w, h: CGFloat
+    let add: String
+    let tabs: [Item]
+}
+
+/// The same POCKETS as on the web, packed inside the app: it opens without a connection and keeps its data on the phone.
+@Observable
+final class Page: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+    private(set) var bar: Bar?
+    @ObservationIgnored private(set) var web: WKWebView!
+    @ObservationIgnored private var saving: [ObjectIdentifier: URL] = [:]
+    private static let home = URL(string: "pockets://app/index.html")!
+
+    override init() {
+        super.init()
+        let setup = WKWebViewConfiguration()
+        setup.setURLSchemeHandler(Files(), forURLScheme: "pockets")
+        setup.userContentController.add(self, name: "pockets")
+        // The page behaves as when it's on the Home Screen: no website and no install guide.
+        // The first time, it speaks the phone's language.
+        let language = Locale.preferredLanguages.first?.hasPrefix("es") == true ? "es" : "en"
+        setup.userContentController.addUserScript(.init(source: "Object.defineProperty(navigator,'standalone',{value:true});localStorage.getItem('pockets-lang')||localStorage.setItem('pockets-lang','\(language)')", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        setup.allowsInlineMediaPlaybackIfPossible()
+        web = WKWebView(frame: .zero, configuration: setup)
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        #if DEBUG
+        web.isInspectable = true
+        #endif
+        #if os(iOS)
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.scrollView.bounces = false
+        web.isOpaque = false
+        web.backgroundColor = .clear
+        #endif
+        web.load(URLRequest(url: Self.home))
+    }
+
+    /// A tap on Apple's bar is a click on the page's own.
+    func tap(_ tab: String?) {
+        let target = tab.map { "nav>[data-tour=\"\($0)\"]" } ?? ".add-flower"
+        web.evaluateJavaScript("document.querySelector('.tabbar \(target)')?.click()")
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, let data = try? JSONSerialization.data(withJSONObject: message.body), let new = try? JSONDecoder().decode(Bar.self, from: data) else { return }
+        withAnimation(.smooth(duration: 0.35)) { bar = new }
+    }
+
+    /// Only POCKETS lives in here: any other address opens in Safari.
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        if action.shouldPerformDownload { return .download }
+        guard let url = action.request.url, action.targetFrame?.isMainFrame ?? true else { return .allow }
+        if url.scheme == "pockets", url.path().hasPrefix("/site/") { Self.open(Self.website(url)); return .cancel }
+        if url.scheme == "pockets" || url.scheme == "blob" || url.scheme == "about" { return .allow }
+        if ["https", "mailto", "tel"].contains(url.scheme) { Self.open(url) }
+        return .cancel
+    }
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = action.request.url {
+            if url.scheme == "https" { Self.open(url) } else if url.scheme == "pockets", url.path().hasPrefix("/site/") { Self.open(Self.website(url)) }
+        }
+        return nil
+    }
+    /// iOS can close the page's process to free memory: open it again instead of showing a blank screen.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { bar = nil; webView.load(URLRequest(url: Self.home)) }
+
+    /// Backups and Excel files: the page makes them and iOS asks where they go.
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
+    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String) async -> URL? {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil else { return nil }
+        let file = folder.appending(path: suggestedFilename)
+        saving[ObjectIdentifier(download)] = file
+        return file
+    }
+    func downloadDidFinish(_ download: WKDownload) {
+        guard let file = saving.removeValue(forKey: ObjectIdentifier(download)) else { return }
+        #if os(iOS)
+        let share = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+        share.popoverPresentationController?.sourceView = web
+        // The file has your money in it: once it's saved or sent, this copy goes.
+        share.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        web.window?.rootViewController?.present(share, animated: true)
+        #else
+        print("saved", file.path)
+        #endif
+    }
+    func download(_ download: WKDownload, didFailWithError error: any Error, resumeData: Data?) {
+        if let file = saving.removeValue(forKey: ObjectIdentifier(download)) { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+    }
+
+    /// The website (the privacy policy) isn't packed in the app: it opens where it is published.
+    private static func website(_ url: URL) -> URL { URL(string: "https://rodro2426.github.io/Rodro2426FinanceApp.github.io" + url.path())! }
+
+    private static func open(_ url: URL) {
+        #if os(iOS)
+        UIApplication.shared.open(url)
+        #else
+        NSWorkspace.shared.open(url)
+        #endif
+    }
+}
+
+private extension WKWebViewConfiguration {
+    func allowsInlineMediaPlaybackIfPossible() {
+        #if os(iOS)
+        allowsInlineMediaPlayback = true
+        #endif
+    }
+}
+
+/// Hands the page its files from inside the app.
+final class Files: NSObject, WKURLSchemeHandler {
+    func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
+        let root = Bundle.main.resourceURL!.appending(path: "web").standardizedFileURL
+        guard let url = task.request.url else { return task.didFailWithError(URLError(.badURL)) }
+        let file = root.appending(path: url.path() == "/" ? "index.html" : url.path(percentEncoded: false)).standardizedFileURL
+        guard file.path.hasPrefix(root.path + "/"), let data = try? Data(contentsOf: file) else { return task.didFailWithError(URLError(.fileDoesNotExist)) }
+        let kind = file.pathExtension == "js" ? "text/javascript" : UTType(filenameExtension: file.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+        task.didReceive(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": kind, "Content-Length": "\(data.count)"])!)
+        task.didReceive(data)
+        task.didFinish()
+    }
+    func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {}
+}
+
+#if os(iOS)
+struct PageView: UIViewRepresentable {
+    let page: Page
+    func makeUIView(context: Context) -> WKWebView { page.web }
+    func updateUIView(_ view: WKWebView, context: Context) {}
+}
+#else
+// Only to try the app on a Mac without Xcode (ios/preview.sh).
+struct PageView: NSViewRepresentable {
+    let page: Page
+    func makeNSView(context: Context) -> WKWebView { page.web }
+    func updateNSView(_ view: WKWebView, context: Context) {}
+}
+#endif

@@ -1,7 +1,17 @@
-import { defineConfig } from 'vite';
-// Packs the money logic into one file for the iPhone app (ios/). Run `npm run native` after changing anything in src/lib.
-export default defineConfig({
-  define: { 'process.env.NODE_ENV': '"production"' },
+import { cpSync, rmSync } from 'node:fs';
+import { defineConfig, mergeConfig } from 'vite';
+import base from './vite.config';
+// The same app, packed inside the iPhone app (ios/web). Run `npm run native` before building in Xcode.
+const out = '../ios/web';
+export default mergeConfig(base, defineConfig({
   publicDir: false,
-  build: { target: 'safari18', outDir: '../ios/Pockets', emptyOutDir: false, lib: { entry: 'src/native/brain.ts', name: 'POCKETS', formats: ['iife'], fileName: () => 'brain.jsbundle' } }
-});
+  build: { outDir: out, emptyOutDir: true },
+  plugins: [{
+    name: 'native-files',
+    closeBundle() {
+      // Everything in public/ except the website, the install guide, the service worker and the videos (22 MB).
+      cpSync('public', out, { recursive: true, filter: f => !/^public\/(site|install|tutorial|sw\.js|manifest\.webmanifest)/.test(f) });
+      rmSync(out + '/manifest.webmanifest', { force: true });
+    }
+  }]
+}));

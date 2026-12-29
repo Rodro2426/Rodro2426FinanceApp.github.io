@@ -4,7 +4,7 @@ Last updated: 2026-12-22. Everything in "Done" is deployed to GitHub Pages.
 
 ## Done
 
-- **First version of the real iPhone app (2026-12-28).** `ios/`, in SwiftUI with Apple's Liquid Glass and the same money logic. See `docs/native-app.md`. Waiting on the owner: installing Xcode.
+- **The real iPhone app (2026-12-28).** `ios/`: the whole POCKETS inside, the same as on the web, with the bottom bar in Apple's Liquid Glass. See `docs/native-app.md`. Waiting on the owner: installing Xcode.
 - **Excel in Spanish, ready-made layouts, and the iPhone's text size (2026-12-28).** The Excel and its "For AI" sheet come out in the app's language (`tr` in `lib/xlsx.ts`, `lib/aiSheet.ts`); merchants, accounts, tags and notes stay as typed. Six ready-made layouts plus the original sit at the top of the block store (`ui/profiles.ts`). With a bigger text size in the iPhone's Settings, the app is laid out narrower and shown bigger, down to 320px (`lib/textSize.ts`).
 - **Reports are back (2026-12-28).** A Reports button in Insights, under Categories and Tags, opens four: where your money goes, spending month by month, money in and out, your net worth. Category colors match the Insights band (`catFill`), tables use `.dt` in `styles.css`. The pocket budget report was dropped on purpose: Budget already shows it.
 - **Easier to read and tap (2026-12-28).** No text under 12px, small round buttons and switches answer in a 44px area without looking bigger (`.hit` in `styles.css`), and every question uses POCKETS' own box (`ui/Ask.tsx`: `ask`, `askText`) instead of the browser's pop-up.

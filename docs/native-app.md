@@ -5,11 +5,13 @@ Add to it whenever the iPhone stops a web app from doing something.
 
 ## The native app has started (`ios/`, 2026-12-28)
 
-- **Screens in Swift (SwiftUI), numbers from the web app.** `app/src/native/brain.ts` packs the tested files of `lib/` into `ios/Pockets/brain.jsbundle`, which Swift runs on the phone with Apple's JavaScriptCore. One set of money rules, one set of tests. After changing anything in `app/src/lib`, run `npm run native` in `app/` and commit the bundle.
-- **What it has:** Home, Accounts, Budget and Calendar; add and delete an expense; mark a bill as paid; bring the data from a backup without a password; light, dark, English and Spanish. It saves in its own encrypted file.
-- **Apple's Liquid Glass:** tab bar, sheets, menus, the Today/Week/Month switch and the "safe to spend" pill over the tab bar. Blocks of colour stay flat.
-- **What's missing:** friends and trips, insights and reports, investments, income, editing pockets, accounts and bills, vacation and "just the month" modes, sign in and sync, Face ID, notifications, widgets.
-- **To look at it:** `ios/preview.sh` opens it in a Mac window without Xcode (no iPhone tab bar there). With Xcode, open `ios/Pockets.xcodeproj`. The project file has never been opened in Xcode yet, and the bundle id `com.pockets.app` is a placeholder until there is an Apple Developer account.
+- **The same POCKETS, inside an app.** The owner wants it to look and work exactly like the web app, so the app carries the web app itself (`ios/Pockets/Page.swift`) and opens it without a connection. A first version with screens redrawn in SwiftUI was dropped the same day because it looked different.
+- **Apple's own Liquid Glass** draws the bar at the bottom (`ios/Pockets/GlassBar.swift`). The page says which tabs there are, which one is open and where the bar goes (`app/src/lib/native.ts`); a tap on Apple's bar is a click on ours, which stays hidden under it. It isn't Apple's `TabView`, which shows five tabs at most on an iPhone. Next pieces to move to real glass: the pill at the top, the notice, sheets.
+- **`npm run native`** (in `app/`) packs the web app into `ios/web` (not in git). Run it before building the app; the website, the install guide and the videos stay out.
+- **Backups and Excel files** go through Apple's share sheet. Links open in Safari.
+- **What doesn't work inside the app yet:** Google sign-in (Google blocks it inside apps; it needs its own Swift step, plus Sign in with Apple), the Face ID lock and reminders (both need Swift), the Apple Pay video (it isn't packed). Its data is separate from the Home Screen app's: bring it with a backup file or by signing in with email.
+- **To look at it:** `ios/preview.sh` opens it in a Mac window without Xcode. With Xcode, open `ios/Pockets.xcodeproj`. The project file has never been opened in Xcode yet, nor the app run on an iPhone, and the bundle id `com.pockets.app` is a placeholder until there is an Apple Developer account.
+- **To check the bar:** `node scripts/native-bar.cjs` in `app/` (dev server running).
 
 ## Things the iPhone doesn't let a web app do
 

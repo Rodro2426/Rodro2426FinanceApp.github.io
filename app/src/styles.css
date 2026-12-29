@@ -406,6 +406,8 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 
 /* Tab bar drag (ui/swipe.ts): a pill follows the finger; the tab under it lights up. */
 .tabbar { position: absolute; left: 14px; right: 14px; bottom: var(--tb); z-index: 20; display: flex; gap: 10px; align-items: center; }
+/* In the iPhone app Apple's glass bar is drawn on top of this one (lib/native.ts). */
+[data-native-bar] .tabbar { opacity: 0; }
 .tabbar nav { position: relative; flex: 1 1 62px; min-width: 0; display: flex; border-radius: 999px; padding: 5px; box-sizing: border-box; overflow: hidden; transition: flex-grow .42s var(--ease-drawer); }
 .tabbar nav > button { position: relative; z-index: 1; background: transparent; flex: 1 1 0; min-width: 0; height: 52px; border: 0; border-radius: 999px; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; overflow: hidden; }
 .tabbar nav > button, .tabbar nav > button:active { transition: transform .16s var(--ease-out), background-color .2s, flex-grow .42s var(--ease-drawer), opacity .2s; }
