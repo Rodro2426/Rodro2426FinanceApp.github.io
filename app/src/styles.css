@@ -163,7 +163,7 @@ input::placeholder { color: var(--color-neutral-500); }
 .pr92:active { transform: scale(.92); }
 /* Everything else you can tap gives way too. Wrapped in :where() so it has no weight: any rule above or below,
    and any inline transform or transition, still wins. A swipe row itself is left out because the finger drag sets its transform. */
-:where(button:not(:disabled), [role=button], [style*="cursor: pointer"]):where(:not(.swipe-front)) { transition: transform .34s cubic-bezier(.34, 1.56, .64, 1); }
+:where(button:not(:disabled), [role=button], [style*="cursor: pointer"]):where(:not(.swipe-front)) { transition: transform .3s var(--ease-out); }
 :where(button:not(:disabled), [role=button], [style*="cursor: pointer"]):where(:not(.swipe-front)):where(:active) { transform: scale(.97); transition: transform .08s ease-out; }
 
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
@@ -180,10 +180,10 @@ input::placeholder { color: var(--color-neutral-500); }
 /* iPhone date boxes keep a fixed width of their own unless the native look is turned off. */
 input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; box-sizing: border-box; display: block; }
 input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
-.sheet-panel { animation: sheet-in .32s var(--ease-drawer); }
-.sheet-scrim { animation: fade-in .2s ease; }
+.sheet-panel { animation: sheet-in .42s var(--ease-drawer); }
+.sheet-scrim { animation: fade-in .3s ease; }
 /* The amount keypad (ui/AmountPad.tsx) slides up like a sheet. */
-.pad-panel { animation: sheet-in .32s var(--ease-drawer); }
+.pad-panel { animation: sheet-in .42s var(--ease-drawer); }
 .pad-scrim { animation: fade-in .2s ease; }
 @media (prefers-reduced-motion: reduce) { .pad-panel, .pad-scrim { animation: none; } }
 .pad-key { background: var(--color-neutral-100); }
@@ -195,18 +195,13 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 @keyframes fade-out { to { opacity: 0; } }
 [data-sheet].closing > .sheet-panel { animation: sheet-out .22s var(--ease-drawer) forwards; }
 [data-sheet].closing > .sheet-scrim { animation: fade-out .22s ease forwards; }
-/* Full pages (Investments, Friends & trips…) slide in from the right like on iPhone; going from one page to another just fades. */
-@keyframes page-in { from { transform: translateX(100%); } to { transform: none; } }
-.shell:not(.desk) .page { animation: page-in .34s cubic-bezier(.22, 1, .36, 1); box-shadow: -12px 0 30px rgba(0,0,0,.10); }
-/* Page to page (a trip's chat back to the trip): the page itself is solid at once and only its content fades in,
-   so the tab underneath (Friends & trips) never shows through for a moment. */
-.shell:not(.desk)[data-nav="swap"] .page { animation: none; }
-.shell:not(.desk)[data-nav="swap"] .page > * { animation: fade-in .2s ease; }
+/* Full pages (Investments, Friends & trips…) slide in from the right and back out: ui/swipe.ts. */
+.shell:not(.desk) :is(.page, .chatpage) { box-shadow: -8px 0 30px rgba(0,0,0,.10); }
 /* Tapping a tab: the new tab glides in from its side. */
 @keyframes tab-in-r { from { transform: translateX(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes tab-in-l { from { transform: translateX(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
-.tab-in-r { animation: tab-in-r .18s var(--ease-out); }
-.tab-in-l { animation: tab-in-l .18s var(--ease-out); }
+.tab-in-r { animation: tab-in-r .28s var(--ease-out); }
+.tab-in-l { animation: tab-in-l .28s var(--ease-out); }
 /* A section that folds open and closed smoothly. */
 .fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .3s cubic-bezier(.22, 1, .36, 1), opacity .25s ease; }
 .fold.open { grid-template-rows: 1fr; opacity: 1; }
@@ -215,7 +210,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .dot { animation: pulse 1.2s ease-in-out infinite; }
 .dot:nth-child(2) { animation-delay: .15s; }
 .dot:nth-child(3) { animation-delay: .3s; }
-@media (prefers-reduced-motion: reduce) { .sheet-panel, .sheet-scrim, .dot, .banner, .page, .tab-in-r, .tab-in-l, [data-sheet].closing > * { animation: none !important; } .fold { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sheet-panel, .sheet-scrim, .dot, .banner, .tab-in-r, .tab-in-l, [data-sheet].closing > * { animation: none !important; } .fold { transition: none; } }
 
 /* Brand lockup shown behind the content when pulling down at the top. */
 .brand-reveal {
@@ -408,8 +403,8 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .tabbar { position: absolute; left: 14px; right: 14px; bottom: var(--tb); z-index: 20; display: flex; gap: 10px; align-items: center; }
 /* The help card sits on top of the notice: one at a time. */
 .shell:has(.first-tip) .notice { visibility: hidden; }
-/* In the iPhone app Apple's glass bar is drawn on top of this one (lib/native.ts). */
-[data-native-bar] .tabbar { opacity: 0; }
+/* In the iPhone app Apple's own glass is drawn in place of these (lib/native.ts). */
+[data-native-bar] :is(.tabbar, .band-pill, .notice) { opacity: 0 !important; }
 /* Its keyboard has round corners: what shows there is the page, not the cobalt kept for the status bar. */
 [data-native].kb, [data-native].kb body { background: var(--page); }
 .tabbar nav { position: relative; flex: 1 1 62px; min-width: 0; display: flex; border-radius: 999px; padding: 5px; box-sizing: border-box; overflow: hidden; transition: flex-grow .42s var(--ease-drawer); }
@@ -731,10 +726,12 @@ body:has(.guided) .banner { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .mc-step, .mc-month, .mc-cal, .mc-hello { animation: none; } .mc-tear { animation: none; opacity: 0; } .mc-fill { transition: none; } }
 
 /* ---------- Home's band: the Today / Week / Month switch and the glass tiles on cobalt ---------- */
-.hero-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(0,0,0,.18); }
+.hero-seg { position: relative; display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(0,0,0,.18); }
 .hero-seg button { position: relative; border: 0; background: transparent; color: #fff; font: inherit; font-size: 13px; font-weight: 700; padding: 7px 14px; border-radius: 999px; cursor: pointer; opacity: .8; transition: background-color .2s, color .2s, opacity .2s; }
 .hero-seg button::after { content: ""; position: absolute; inset: -6px 0; }
-.hero-seg button.on { background: #fff; color: var(--band); opacity: 1; }
+.hero-seg button.on { color: var(--band); opacity: 1; }
+.hero-seg > i { position: absolute; left: 0; top: 3px; bottom: 3px; border-radius: 999px; background: #fff; transition: transform .36s var(--ease-drawer), width .36s var(--ease-drawer); }
+@media (prefers-reduced-motion: reduce) { .hero-seg > i { transition: none; } }
 .on-band .hv-w75, .on-band .hv-w75:hover { background: rgba(255,255,255,.16) !important; }
 .band-glass { background: rgba(255,255,255,.13); border-radius: 22px; padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 1px; color: #fff; min-width: 0; }
 .band-glass:active { background: rgba(255,255,255,.2); }

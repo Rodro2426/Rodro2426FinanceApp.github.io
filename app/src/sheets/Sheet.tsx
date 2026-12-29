@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, type PointerEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
 import { EASE, FLICK } from '../ui/swipe';
 import { closeSheet, getState } from '../lib/store';
 import { tr } from '../lib/i18n';
@@ -17,38 +17,78 @@ export function SheetFrame({ title, children, topOnFocus, action, tool }: { titl
   const host = useContext(SheetHost);
   // Keep the top of the sheet in view while the keyboard slides up.
   const toTop = () => { if (!topOnFocus) return; [0, 120, 350].forEach(t => setTimeout(() => panel.current?.scrollTo({ top: 0 }), t)); };
-  // Dragging the bar on top: the sheet follows the finger down; let go past a third of it, or with a quick
-  // flick, and it slides away and closes; otherwise it slides back. Moved directly, no re-render per frame.
-  const drag = useRef<{ y: number; lastY: number; lastT: number; v: number } | null>(null);
+  // The sheet follows the finger down, from the bar on top or from anywhere once its content is at the start; let go past
+  // a third of it, or with a quick flick, and it slides away and closes; otherwise it slides back. It can be caught while
+  // it's still moving. Moved directly, no re-render per frame.
+  const drag = useRef<{ y: number; from: number; lastY: number; lastT: number; v: number } | null>(null);
   const scrim = () => panel.current?.previousElementSibling as HTMLElement | null;
-  const down = (e: PointerEvent) => {
-    const p = panel.current; if (!p) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { y: e.clientY, lastY: e.clientY, lastT: e.timeStamp, v: 0 };
-    p.style.animation = 'none'; p.style.transition = 'none';
+  const start = (y: number, t: number) => {
+    const p = panel.current; if (!p || p.parentElement?.dataset.going != null) return;
+    const from = new DOMMatrix(getComputedStyle(p).transform).m42; // where it is right now, also halfway through opening
+    drag.current = { y, from, lastY: y, lastT: t, v: 0 };
+    p.style.animation = 'none'; p.style.transition = 'none'; p.style.transform = `translateY(${from}px)`;
+    const s = scrim(); if (s) { s.style.animation = 'none'; s.style.transition = 'none'; }
   };
-  const move = (e: PointerEvent) => {
+  const follow = (y: number, t: number) => {
     const g = drag.current, p = panel.current; if (!g || !p) return;
-    const dt = e.timeStamp - g.lastT; if (dt > 0) g.v = 0.6 * ((e.clientY - g.lastY) / dt) + 0.4 * g.v;
-    g.lastY = e.clientY; g.lastT = e.timeStamp;
-    const dy = e.clientY - g.y, y = dy > 0 ? dy : Math.max(-24, dy / 4); // a little give upwards, like iOS
-    p.style.transform = `translateY(${y}px)`;
-    const s = scrim(); if (s) s.style.opacity = String(Math.max(0, 1 - Math.max(0, y) / p.offsetHeight));
+    const dt = t - g.lastT; if (dt > 0) g.v = 0.6 * ((y - g.lastY) / dt) + 0.4 * g.v;
+    g.lastY = y; g.lastT = t;
+    const dy = g.from + y - g.y, to = dy > 0 ? dy : Math.max(-24, dy / 4); // a little give upwards, like iOS
+    p.style.transform = `translateY(${to}px)`;
+    const s = scrim(); if (s) s.style.opacity = String(Math.max(0, 1 - Math.max(0, to) / p.offsetHeight));
   };
-  const up = (e: PointerEvent) => {
+  const letGo = (y: number, t: number, cancelled: boolean) => {
     const g = drag.current, p = panel.current; drag.current = null; if (!g || !p) return;
-    const dy = e.clientY - g.y, h = p.offsetHeight, s = scrim();
-    if (e.type === 'pointerup' && (dy > h / 3 || (dy > 10 && g.v > FLICK))) {
+    if (t - g.lastT > 80) g.v = 0; // it stopped before letting go
+    const dy = g.from + y - g.y, h = p.offsetHeight, s = scrim();
+    // Past a third closes, unless the finger was already going back up.
+    if (!cancelled && ((dy > h / 3 && g.v > -0.2) || (dy > 10 && g.v > FLICK))) {
       const ms = Math.round(Math.min(300, Math.max(140, (h - dy) / Math.max(g.v, 1.2))));
       p.style.transition = `transform ${ms}ms ${EASE}`; p.style.transform = `translateY(${h + 40}px)`;
       if (s) { s.style.transition = `opacity ${ms}ms ease`; s.style.opacity = '0'; }
+      if (p.parentElement) p.parentElement.dataset.going = '';
       setTimeout(closeSheet, ms);
       return;
     }
-    p.style.transition = `transform 300ms ${EASE}`; p.style.transform = 'translateY(0)';
+    p.style.transition = `transform 380ms ${EASE}`; p.style.transform = 'translateY(0)';
     if (s) { s.style.transition = 'opacity 300ms ease'; s.style.opacity = ''; }
-    setTimeout(() => { if (!drag.current) { p.style.transition = ''; p.style.transform = ''; } }, 320);
+    setTimeout(() => { if (!drag.current && p.parentElement?.dataset.going == null) { p.style.transition = ''; p.style.transform = ''; } }, 400);
   };
+  // Mouse: only from the bar on top. Fingers: the listeners below.
+  const down = (e: PointerEvent) => { if (e.pointerType === 'touch') return; e.currentTarget.setPointerCapture(e.pointerId); start(e.clientY, e.timeStamp); };
+  const move = (e: PointerEvent) => { if (e.pointerType !== 'touch') follow(e.clientY, e.timeStamp); };
+  const up = (e: PointerEvent) => { if (e.pointerType !== 'touch') letGo(e.clientY, e.timeStamp, e.type !== 'pointerup'); };
+  useEffect(() => {
+    const p = panel.current; if (!p) return;
+    let at: { x: number; y: number; grab: boolean } | null = null, on = false;
+    // Text boxes, sliders and what has its own drag or its own scroll keep their touches.
+    const free = (el: Element | null) => {
+      for (let n = el; n && n !== p; n = n.parentElement) if (n.matches('input, textarea, select, [data-noswipe]') || n.scrollTop > 0 || getComputedStyle(n).touchAction === 'none') return false;
+      return p.scrollTop <= 0;
+    };
+    const begin = (e: TouchEvent) => {
+      if (on) return;
+      const t = e.touches[0], el = e.target as Element, grab = !!el.closest('.grab');
+      at = e.touches.length === 1 && (grab || free(el)) ? { x: t.clientX, y: t.clientY, grab } : null;
+    };
+    const go = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!on) {
+        if (!at) return;
+        const dx = t.clientX - at.x, dy = t.clientY - at.y;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 4) return;
+        if (!at.grab && (dy <= 0 || dy < Math.abs(dx) * 1.2 || p.scrollTop > 0)) { at = null; return; } // it's a scroll or a sideways swipe
+        start(t.clientY, e.timeStamp); on = !!drag.current; at = null;
+        if (!on) return;
+      }
+      if (e.cancelable) e.preventDefault();
+      follow(t.clientY, e.timeStamp);
+    };
+    const end = (e: TouchEvent) => { at = null; if (!on || e.touches.length) return; on = false; letGo(e.changedTouches[0].clientY, e.timeStamp, e.type !== 'touchend'); };
+    p.addEventListener('touchstart', begin, { passive: true }); p.addEventListener('touchmove', go, { passive: false });
+    p.addEventListener('touchend', end); p.addEventListener('touchcancel', end);
+    return () => { p.removeEventListener('touchstart', begin); p.removeEventListener('touchmove', go); p.removeEventListener('touchend', end); p.removeEventListener('touchcancel', end); };
+  }, []);
   if (host) return (
     <div className="story-skin" role="group" aria-label={title} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 34 }}>

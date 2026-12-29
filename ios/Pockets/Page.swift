@@ -2,23 +2,40 @@ import SwiftUI
 import UniformTypeIdentifiers
 import WebKit
 
-/// What the page says about its bar (app/src/lib/native.ts).
+/// What the page says about its bar and what floats with it (app/src/lib/native.ts).
 struct Bar: Decodable, Equatable {
     struct Item: Decodable, Equatable, Identifiable {
         let label, name, icon: String
         var id: String { label }
     }
-    let show, mini, dark: Bool
+    /// The number on top, once the band has scrolled away.
+    struct Pill: Decodable, Equatable {
+        let value, word, name: String
+        let y: CGFloat
+    }
+    struct Notice: Decodable, Equatable {
+        let title, body, bye, icon: String
+        let act: String?
+        let back, ink: [Double]
+    }
+    /// `away`: a sheet or a full page covers it. `k`: how much larger the iPhone's text size makes everything.
+    let show, away, mini, dark: Bool
     let at: Int
-    let x, y, w, h: CGFloat
+    let k, x, y, w, h: CGFloat
     let add: String
     let tabs: [Item]
+    let pill: Pill?
+    let notice: Notice?
 }
 
 /// The same POCKETS as on the web, packed inside the app: it opens without a connection and keeps its data on the phone.
 @Observable
 final class Page: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
     private(set) var bar: Bar?
+    /// Where the bar's mark is while a finger swipes the page from one tab to the next.
+    private(set) var slide: CGFloat?
+    /// The page is there: until then you see the opening screen.
+    private(set) var ready = false
     @ObservationIgnored private(set) var web: WKWebView!
     @ObservationIgnored private var saving: [ObjectIdentifier: URL] = [:]
     private static let home = URL(string: "pockets://app/index.html")!
@@ -48,16 +65,29 @@ final class Page: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDe
         web.load(URLRequest(url: Self.home))
     }
 
-    /// A tap on Apple's bar is a click on the page's own.
-    func tap(_ tab: String?) {
-        let target = tab.map { "nav>[data-tour=\"\($0)\"]" } ?? ".add-flower"
-        web.evaluateJavaScript("document.querySelector('.tabbar \(target)')?.click()")
-    }
+    /// A tap on Apple's glass is a click on the page's own.
+    func click(_ selector: String) { web.evaluateJavaScript("document.querySelector('\(selector)')?.click()") }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.frameInfo.isMainFrame, let data = try? JSONSerialization.data(withJSONObject: message.body), let new = try? JSONDecoder().decode(Bar.self, from: data) else { return }
+        guard message.frameInfo.isMainFrame, let body = message.body as? [String: Any] else { return }
+        if let kind = body["haptic"] as? String { return Self.vibrate(kind) }
+        if let at = body["slide"] as? Double {
+            let to = at < 0 ? nil : CGFloat(at), ms = body["ms"] as? Double ?? 0
+            if ms > 0 { withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: ms / 1000)) { slide = to } } else { slide = to }
+            return
+        }
+        guard let data = try? JSONSerialization.data(withJSONObject: body), let new = try? JSONDecoder().decode(Bar.self, from: data) else { return }
+        if new.at != bar?.at { slide = nil }
         withAnimation(.smooth(duration: 0.35)) { bar = new }
     }
+
+    private static func vibrate(_ kind: String) {
+        #if os(iOS)
+        if kind == "success" { UINotificationFeedbackGenerator().notificationOccurred(.success) } else { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        #endif
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { withAnimation(.easeOut(duration: 0.2)) { ready = true } }
 
     /// Only POCKETS lives in here: any other address opens in Safari.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {

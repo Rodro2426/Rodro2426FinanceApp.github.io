@@ -1,13 +1,25 @@
 // What sits on the cobalt band of every tab but Home (phone): a switch, one big number with its label and caption, and
 // two glass tiles. Same sizes as Home's, so the band is about as tall on every tab. ScreenBand draws the blue behind it.
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
 export interface Tile { label: string; value: ReactNode; onClick: () => void; /** Drawn on the right of the tile. */ mark?: ReactNode }
 
-/** The switch on the band. */
+/** The switch on the band: its white mark slides to the option you choose. */
 export function BandSeg<K extends string>({ label, options, value, onChange }: { label: string; options: [K, string][]; value: K; onChange: (k: K) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current; if (!el) return;
+    const place = () => {
+      const on = el.querySelector<HTMLElement>('.on'), mark = el.firstElementChild as HTMLElement;
+      mark.style.width = `${on?.offsetWidth ?? 0}px`; mark.style.transform = `translateX(${on?.offsetLeft ?? 0}px)`;
+    };
+    place();
+    const ro = new ResizeObserver(place); ro.observe(el);
+    return () => ro.disconnect();
+  }, [value]);
   return (
-    <div className="hero-seg" role="tablist" aria-label={label}>
+    <div ref={box} className="hero-seg" role="tablist" aria-label={label}>
+      <i aria-hidden="true" />
       {options.map(([k, name]) => <button key={k} role="tab" aria-selected={value === k} className={value === k ? 'on' : ''} onClick={() => onChange(k)}>{name}</button>)}
     </div>
   );

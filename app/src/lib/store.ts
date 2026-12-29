@@ -106,9 +106,9 @@ export function closeSheet() {
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!root || !panel || panel.style.transform || still) { setUI({ sheet: null }); return; }
   if (root.classList.contains('closing')) return;
-  root.classList.add('closing');
+  root.classList.add('closing'); root.dataset.going = '';
   const open = state.ui.sheet;
-  setTimeout(() => { if (state.ui.sheet === open) setUI({ sheet: null }); else root.classList.remove('closing'); }, 220);
+  setTimeout(() => { if (state.ui.sheet === open) setUI({ sheet: null }); else { root.classList.remove('closing'); delete root.dataset.going; } }, 220);
 }
 // Development builds only: lets screenshot scripts open a page directly. Not in the live app.
 if (import.meta.env.DEV && typeof window !== 'undefined') Object.assign(window, { __setUI: setUI, __setData: setData });

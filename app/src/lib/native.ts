@@ -1,8 +1,17 @@
-// Inside the iPhone app (ios/) this page draws everything except the bar at the bottom, which is Apple's own glass over
-// the page. The page tells it which tabs there are, which one is open and where the bar goes; its taps come back as
-// clicks on our own hidden bar, so both do exactly the same.
+// Inside the iPhone app (ios/) this page draws everything except what floats: the bar at the bottom, today's notice and
+// the number that stays on top are Apple's own glass, over the page. The page tells it what they say and where they go;
+// taps come back as clicks on our own hidden ones, so both do exactly the same.
 interface Port { postMessage(m: unknown): void }
 const port = typeof window === 'undefined' ? undefined : (window as { webkit?: { messageHandlers?: { pockets?: Port } } }).webkit?.messageHandlers?.pockets;
+
+/** The phone's own vibration. False outside the app. */
+export function nativeHaptic(kind: 'tap' | 'success'): boolean { port?.postMessage({ haptic: kind }); return !!port; }
+/** While a finger swipes between tabs: where the bar's mark is (1.4 = between the second and the third). -1: back to the open tab. */
+export const nativeSlide = (at: number, ms = 0) => port?.postMessage({ slide: at, ms });
+
+let sync = () => {};
+/** Something that covered the bar is on its way out, in a way the page's own watcher can't see. */
+export const nativeSync = () => sync();
 
 /** Our icon as a picture Apple's bar can colour. */
 const picture = (svg: SVGElement) => new Promise<string>(done => {
@@ -12,36 +21,54 @@ const picture = (svg: SVGElement) => new Promise<string>(done => {
   img.onerror = () => done('');
   img.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(s));
 });
+/** Any CSS colour as red, green and blue from 0 to 1. */
+const rgb = (color: string) => {
+  const c = document.createElement('canvas'); c.width = c.height = 1;
+  const g = c.getContext('2d')!; g.fillStyle = color; g.fillRect(0, 0, 1, 1);
+  return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v / 255);
+};
+/** What covers the whole bar, unless it's already leaving. */
+const COVER = '[data-sheet]:not([data-going]), :is(.page, .chatpage):not([style*="pointer-events: none"])';
 
-/** Keeps Apple's bar in step with ours. While a sheet, a page or a question covers the bar, ours comes back under it. */
+/** Keeps Apple's glass in step with ours. When a dialog or the guided tour dims the screen, ours comes back under it. */
 export function nativeBar(): (() => void) | undefined {
   if (!port) return;
   document.documentElement.dataset.native = '';
   let last = '', wait = 0;
   const icons = new Map<Element, string>();
+  const icon = async (el: Element) => { if (!icons.has(el)) icons.set(el, await picture(el.querySelector('svg')!)); return icons.get(el)!; };
   const send = async () => {
     wait = 0;
     const bar = document.querySelector<HTMLElement>('.tabbar'), nav = bar?.querySelector('nav');
     if (!bar || !nav) return;
     const tabs = [...nav.querySelectorAll('button')], r = bar.getBoundingClientRect();
-    for (const b of tabs) if (!icons.has(b)) icons.set(b, await picture(b.querySelector('svg')!));
     const at = tabs.findIndex(b => b.hasAttribute('aria-current'));
     // The tab that's open is always there to touch, also with the bar folded.
     const t = tabs[Math.max(0, at)].getBoundingClientRect();
-    const show = r.width > 0 && !!document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2)?.closest('.tabbar');
-    document.documentElement.toggleAttribute('data-native-bar', show);
-    const m = { show, at, mini: nav.hasAttribute('data-mini'), dark: document.documentElement.dataset.theme === 'dark', x: r.left, y: r.top, w: r.width, h: r.height,
-      add: bar.querySelector('.add-flower')!.getAttribute('aria-label'), tabs: tabs.map(b => ({ label: b.dataset.tour, name: b.getAttribute('aria-label'), icon: icons.get(b) })) };
+    const away = !!document.querySelector(COVER);
+    const top = document.elementsFromPoint(t.left + t.width / 2, t.top + t.height / 2).find(e => !e.closest('[data-going]'));
+    const show = r.width > 0 && !away && !!top?.closest('.tabbar');
+    document.documentElement.toggleAttribute('data-native-bar', show || away);
+    // With larger text the page is laid out narrower and enlarged (lib/textSize.ts): Apple's glass grows with it.
+    const k = navigator.maxTouchPoints ? screen.width / innerWidth : 1;
+    const pill = document.querySelector<HTMLElement>('.shell[data-past] .band-pill'), n = document.querySelector<HTMLElement>('.notice');
+    // VoiceOver reads Apple's, not both.
+    for (const el of [bar, pill, n]) el?.setAttribute('aria-hidden', String(show));
+    const ic = n?.querySelector('.ic'), look = ic && getComputedStyle(ic);
+    const m = { show, away, at, k, mini: nav.hasAttribute('data-mini'), dark: document.documentElement.dataset.theme === 'dark', x: r.left * k, y: r.top * k, w: r.width * k, h: r.height * k,
+      add: bar.querySelector('.add-flower')!.getAttribute('aria-label'), tabs: await Promise.all(tabs.map(async b => ({ label: b.dataset.tour, name: b.getAttribute('aria-label'), icon: await icon(b) }))),
+      pill: pill && { value: pill.querySelector('b')!.textContent, word: pill.querySelector('span')!.textContent, name: pill.getAttribute('aria-label'), y: pill.offsetTop * k },
+      notice: n && ic && look && getComputedStyle(n).visibility !== 'hidden' ? { title: n.querySelector('b')!.textContent, body: n.querySelector('small')!.textContent, act: n.querySelector('button:not(.open, .bye)')?.textContent?.trim() ?? null,
+        bye: n.querySelector('.bye')!.getAttribute('aria-label'), icon: await icon(ic), back: rgb(look.backgroundColor), ink: rgb(look.color) } : null };
     const s = JSON.stringify(m); if (s !== last) { last = s; port.postMessage(m); }
   };
-  const soon = () => { if (!wait) wait = requestAnimationFrame(send); };
+  const soon = sync = () => { if (!wait) wait = requestAnimationFrame(send); };
   const seen = new MutationObserver(soon);
-  seen.observe(document.body, { childList: true, subtree: true });
+  seen.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-current', 'data-mini', 'aria-label', 'data-past', 'data-going'] });
   seen.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
-  const nav = document.querySelector('.tabbar nav'); if (nav) seen.observe(nav, { attributes: true, subtree: true, attributeFilter: ['aria-current', 'data-mini', 'aria-label'] });
   window.addEventListener('resize', soon);
   // What closes with an animation is gone a moment after the last change.
   const end = () => setTimeout(soon, 450); document.addEventListener('transitionend', end); document.addEventListener('animationend', end);
   soon();
-  return () => { seen.disconnect(); window.removeEventListener('resize', soon); document.removeEventListener('transitionend', end); document.removeEventListener('animationend', end); };
+  return () => { sync = () => {}; seen.disconnect(); window.removeEventListener('resize', soon); document.removeEventListener('transitionend', end); document.removeEventListener('animationend', end); };
 }

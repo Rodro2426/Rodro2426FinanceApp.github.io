@@ -137,11 +137,11 @@ export default function ReportPage({ id: asked }: { id: string }) {
 }
 
 /** A full page over the Insights tab, with a back button and a title. */
-export function SubPage({ title, icon, back, backLabel, children, raw, top }: { /** On the band, under the title. */ top?: ReactNode; title: string; icon?: ReactNode; back: () => void; backLabel: string; children: ReactNode; /** The title is the user's own words (a tag): never translated. */ raw?: boolean }) {
+export function SubPage({ title, icon, back, backLabel, children, raw, top, step }: { step?: boolean; /** On the band, under the title. */ top?: ReactNode; title: string; icon?: ReactNode; back: () => void; backLabel: string; children: ReactNode; /** The title is the user's own words (a tag): never translated. */ raw?: boolean }) {
   return (
     <div className="page noscroll scroller" style={{ position: 'absolute', inset: 0, zIndex: 25, background: 'var(--page)' }}>
       <div className="scroll-body" style={{ padding: 'var(--top) 18px calc(var(--tb) + 30px)', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <PageBand {...{ title, icon, back, backLabel, raw }}>{top}</PageBand>
+        <PageBand {...{ title, icon, back, backLabel, raw, step }}>{top}</PageBand>
         {children}
       </div>
     </div>

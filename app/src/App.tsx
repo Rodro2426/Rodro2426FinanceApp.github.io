@@ -253,10 +253,6 @@ export default function App() {
     tabAnim.current = desk || bySwipe.current ? '' : order.indexOf(ui.tab) > order.indexOf(lastTab.current) ? 'tab-in-r' : 'tab-in-l';
     lastTab.current = ui.tab;
   }
-  // Opening a page from a tab slides it in; going from one page to another only fades.
-  const lastPage = useRef(ui.page);
-  const nav = useRef('push');
-  if (lastPage.current !== ui.page) { nav.current = lastPage.current && ui.page ? 'swap' : 'push'; lastPage.current = ui.page; }
   // Quick add from an iPhone Shortcut: collect the inbox when the app opens or comes back, and keep the Shortcut's pocket list current.
   const quickKey = data.settings.quickAdd?.key;
   const quickOn = !!quickKey && !ui.welcome;
@@ -316,7 +312,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className={desk ? 'shell desk' : 'shell'} data-nav={nav.current}>
+    <div className={desk ? 'shell desk' : 'shell'}>
       {desk && <TopBar tabs={TABS} />}
       <div className="main">
       {ui.tab === 'social' && <div ref={brand} className={`brand-reveal${ptr === 'hold' ? ' holding' : ptr === 'letgo' ? ' letgo' : ''}`} aria-hidden="true">

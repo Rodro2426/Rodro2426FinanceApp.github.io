@@ -7,12 +7,13 @@
 // Swipes that start on something that scrolls sideways, a slider, a text box or a chart are left alone.
 // While the finger is down, elements are moved directly (no React re-render per frame), so it stays smooth.
 import { useEffect, type RefObject } from 'react';
+import { nativeSlide, nativeSync } from '../lib/native';
 import { getState, setUI } from '../lib/store';
 import type { Tab } from '../lib/types';
 
 const EDGE = 28;        // px from the left edge that counts as an edge swipe
 const LOCK = 10;        // px of movement before deciding sideways vs. up-and-down
-const COMMIT = 0.28;    // back swipe: share of the width past which a released swipe completes
+const COMMIT = 0.4;     // back swipe: share of the width past which it completes, counting where the finger was heading
 const TAB_COMMIT = 0.5; // tab swipe: a slow drag opens the next tab only if more than half of it is showing when you let go
 export const FLICK = 0.5; // px/ms: a quick flick completes even if short
 const MS = 300;         // longest slide after letting go (a fast flick finishes sooner)
@@ -60,15 +61,17 @@ const slide = (el: HTMLElement | null, x: string, animate: boolean, ms = MS, eas
   el.style.transform = x;
 };
 /** The tab bar keeping pace with a tab swipe: the drop under the current tab stretches over to the next one, in step with the page. */
-type Bar = { a: HTMLElement; b: HTMLElement; drop: HTMLElement; saved: [string, string, string]; tr: string } | null;
+type Bar = { a: HTMLElement; b: HTMLElement; drop: HTMLElement; saved: [string, string, string]; tr: string; i: number; j: number } | null;
 const barBtn = (t: Tab) => document.querySelector<HTMLElement>(`.tabbar nav button[data-tour="tab-${t}"]`);
 function barStart(from: Tab, to: Tab): Bar {
   const a = barBtn(from), b = barBtn(to), drop = document.querySelector<HTMLElement>('.tabbar nav:not([data-mini]) .drop');
-  return a && b && drop ? { a, b, drop, saved: [a.style.cssText, b.style.cssText, drop.style.cssText], tr: a.style.transition } : null;
+  const all = [...a?.parentElement?.querySelectorAll('button') ?? []] as HTMLElement[];
+  return a && b && drop ? { i: all.indexOf(a), j: all.indexOf(b), a, b, drop, saved: [a.style.cssText, b.style.cssText, drop.style.cssText], tr: a.style.transition } : null;
 }
 /** p: 0 = the current tab is selected, 1 = the next one is. ms > 0 glides there. */
 function barAt(bar: Bar, p: number, ms = 0) {
   if (!bar) return;
+  nativeSlide(bar.i + (bar.j - bar.i) * p, ms);
   const pct = Math.round(p * 100), set = (el: HTMLElement, on: number) => {
     el.style.transition = ms ? `color ${ms}ms ${EASE}` : 'none';
     el.style.color = `color-mix(in srgb, var(--brand) ${on}%, var(--color-text))`;
@@ -84,7 +87,7 @@ function barAt(bar: Bar, p: number, ms = 0) {
   st.right = `${at(end(bar.a), end(bar.b), fwd ? lead : tail)}px`;
 }
 /** Back to exactly what React drew (after a swipe that sprang back). */
-const barReset = (bar: Bar) => { if (bar) { bar.a.style.cssText = bar.saved[0]; bar.b.style.cssText = bar.saved[1]; bar.drop.style.cssText = bar.saved[2]; } };
+const barReset = (bar: Bar) => { if (bar) { nativeSlide(-1); bar.a.style.cssText = bar.saved[0]; bar.b.style.cssText = bar.saved[1]; bar.drop.style.cssText = bar.saved[2]; } };
 
 /* ---- The cobalt band at the top of each tab (Home's, and ui/ScreenBand's): `.tab-band`, its own height in data-h.
    While you swipe, both tabs' bands end at the same spot on screen, moving from the height of the tab you leave to the
@@ -119,25 +122,16 @@ const clear = (el: HTMLElement | null) => {
   if (el) { el.style.transition = ''; el.style.transform = ''; el.style.boxShadow = ''; el.style.borderRadius = ''; el.style.opacity = ''; el.style.transformOrigin = ''; el.style.willChange = ''; el.style.pointerEvents = ''; }
 };
 
-/* ---- Back swipe on a full page: it shrinks into a rounded card that follows the finger over a dimmed screen,
-   and on letting go it shrinks away (or springs back to full size). ---- */
-const ZOOM = 0.3;   // how much smaller the page gets when dragged all the way across
-const RADIUS = 38;  // corner roundness of the card, close to the iPhone screen's
-const DIM = 0.22;   // how dark the screen behind the card gets
-/** Turns the page into a card once, when the swipe starts. Corners and shadow never change while dragging:
-    changing them every frame makes the phone repaint the whole page, which is what made the start stutter. */
-const cardStart = (el: HTMLElement) => {
-  el.style.animation = 'none';
-  el.style.transition = 'none';
-  el.style.willChange = 'transform';
-  el.style.transformOrigin = '50% 50%';
-  el.style.borderRadius = `${RADIUS}px`;
-  el.style.boxShadow = '0 24px 70px rgba(0,0,0,.28)';
-};
-/** While dragging only the position and size change (the phone's graphics chip does that without repainting). */
-const cardAt = (el: HTMLElement, dx: number, dy: number, w: number) => {
-  el.style.transform = `translate(${dx * 0.55}px, ${dy * 0.35}px) scale(${1 - ZOOM * Math.min(1, dx / w)})`;
-};
+/* ---- Full pages, like in Apple's own apps: a page comes in from the right while the screen under it moves a little to the
+   left and dims; going back is the same road in reverse, with the finger or with the back button. Only position and
+   opacity change, which the phone's graphics chip does without repainting. ---- */
+const UNDER = 0.3; // how far the screen underneath moves, as a share of the width
+const DIM = 0.12;  // how dark it gets
+const PAGE_MS = 420;
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** The tab and the full pages over it, from bottom to top. */
+const layers = () => [...document.querySelectorAll<HTMLElement>('.main > .scroller:not([aria-hidden]), .main > .chatpage')];
+const isPage = (n: Node): n is HTMLElement => n instanceof HTMLElement && n.matches('.page, .chatpage');
 /** The dim layer drawn just under the page. */
 function dimUnder(el: HTMLElement): HTMLElement {
   const d = document.createElement('div');
@@ -146,14 +140,40 @@ function dimUnder(el: HTMLElement): HTMLElement {
   el.parentElement?.insertBefore(d, el);
   return d;
 }
-/** Letting go: shrink away and fade (go = true), or back to full size. */
-function cardEnd(el: HTMLElement, dim: HTMLElement | null, go: boolean, ms: number, dx: number, dy: number, w: number) {
-  el.style.transition = `transform ${ms}ms ${EASE}, opacity ${ms}ms ease`;
-  el.style.transform = go ? `translate(${dx * 0.55 + w * 0.08}px, ${dy * 0.35}px) scale(.55)` : 'translate(0px, 0px) scale(1)';
-  // A page on its way out lets touches through, so you can scroll the screen underneath right away
-  // (a touch on a page that is about to disappear would freeze until you lift your finger).
-  if (go) { el.style.opacity = '0'; el.style.pointerEvents = 'none'; }
-  if (dim) { dim.style.transition = `opacity ${ms}ms ease`; dim.style.opacity = '0'; }
+type Pop = { layer: HTMLElement; under: HTMLElement | null; dim: HTMLElement; w: number };
+function popStart(layer: HTMLElement): Pop {
+  const all = layers(), under = all[all.indexOf(layer) - 1] ?? null;
+  for (const el of [layer, under]) if (el) { el.getAnimations().forEach(a => a.cancel()); el.style.willChange = 'transform'; }
+  const p = { layer, under, dim: dimUnder(layer), w: layer.clientWidth || window.innerWidth };
+  popAt(p, 0);
+  return p;
+}
+/** dx: how far to the right the page is. ms > 0 glides there. */
+function popAt({ layer, under, dim, w }: Pop, dx: number, ms = 0, ease = EASE) {
+  const left = 1 - Math.min(1, dx / w);
+  slide(layer, `translateX(${dx}px)`, ms > 0, ms, ease);
+  slide(under, `translateX(${-UNDER * left * w}px)`, ms > 0, ms, ease);
+  dim.style.transition = ms ? `opacity ${ms}ms ${ease}` : 'none';
+  dim.style.opacity = String(DIM * left);
+}
+/** The page leaves. It lets touches through, so you can use the screen underneath right away. */
+function popOut(p: Pop, ms: number, ease: string) { popAt(p, p.w, ms, ease); p.layer.style.pointerEvents = 'none'; nativeSync(); }
+const popClear = (p: Pop) => { clear(p.layer); clear(p.under); p.dim.remove(); };
+/** Pages that just appeared come in from the right. One that takes another's place (a person to a trip) is solid at once
+ *  and only its content fades in, so the tab underneath never shows for a moment. */
+function pageIn(changes: MutationRecord[]) {
+  const added = changes.flatMap(c => [...c.addedNodes]).filter(isPage).filter(n => n.isConnected);
+  if (!added.length) return;
+  const fade = { duration: 200, easing: 'ease' }, quiet = still();
+  if (quiet || changes.some(c => [...c.removedNodes].some(isPage))) {
+    for (const el of added) for (const x of quiet ? [el] : el.children) x.animate([{ opacity: 0 }, { opacity: 1 }], fade);
+    return;
+  }
+  const how = { duration: PAGE_MS, easing: TAB_EASE };
+  const under = layers().filter(l => !added.includes(l)).pop(), first = layers().find(l => added.includes(l))!, dim = dimUnder(first);
+  for (const el of added) el.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], how);
+  under?.animate([{ transform: 'none' }, { transform: `translateX(${-UNDER * 100}%)` }], how);
+  dim.animate([{ opacity: 0 }, { opacity: DIM }], how).finished.finally(() => dim.remove());
 }
 
 export function useSwipeNav({ tabs, enabled, scroller, peek, setPeek }: {
@@ -162,7 +182,7 @@ export function useSwipeNav({ tabs, enabled, scroller, peek, setPeek }: {
   useEffect(() => {
     if (!enabled) return;
     type Mode = 'undecided' | 'none' | 'back' | 'tab' | 'bar';
-    let s: { x: number; y: number; t: number; edge: boolean; free: boolean; mode: Mode; dx: number; dy: number; layer: HTMLElement | null; dim: HTMLElement | null; side: 1 | -1; to: Tab | null; nav: HTMLElement | null; pill: HTMLElement | null; bar: Bar } | null = null;
+    let s: { x: number; y: number; t: number; edge: boolean; free: boolean; mode: Mode; dx: number; layer: HTMLElement | null; pop: Pop | null; v: number; lastX: number; lastT: number; side: 1 | -1; to: Tab | null; nav: HTMLElement | null; pill: HTMLElement | null; bar: Bar } | null = null;
     let busy = false;
     // What's left to do when the current glide ends. A new touch runs it right away, so you never wait for an animation.
     let pending: { timer: number; fn: () => void } | null = null;
@@ -209,7 +229,7 @@ export function useSwipeNav({ tabs, enabled, scroller, peek, setPeek }: {
       if (e.touches.length !== 1 || blocked()) { s = null; return; }
       const p = e.touches[0], target = e.target as Element;
       const nav = target.closest?.('.tabbar nav:not([data-mini])') as HTMLElement | null;
-      s = { x: p.clientX, y: p.clientY, t: Date.now(), edge: p.clientX <= EDGE, free: !ownsSwipe(target), mode: 'undecided', dx: 0, dy: 0, layer: null, dim: null, side: 1, to: null, nav, pill: null, bar: null };
+      s = { x: p.clientX, y: p.clientY, t: Date.now(), edge: p.clientX <= EDGE, free: !ownsSwipe(target), mode: 'undecided', dx: 0, layer: null, pop: null, v: 0, lastX: p.clientX, lastT: e.timeStamp, side: 1, to: null, nav, pill: null, bar: null };
     };
 
     const move = (e: TouchEvent) => {
@@ -221,8 +241,10 @@ export function useSwipeNav({ tabs, enabled, scroller, peek, setPeek }: {
         const { ui } = getState();
         if (s.nav) s.mode = 'bar';
         else if (s.edge && dx > 0 && backButton()) {
-          s.mode = 'back'; s.layer = backLayer();
-          if (s.layer?.classList.contains('page')) { cardStart(s.layer); s.dim = dimUnder(s.layer); }
+          const b = backButton()!;
+          if (b.dataset.back === 'step') { s.mode = 'none'; b.click(); return; }
+          s.mode = 'back'; s.layer = backLayer(); s.x = p.clientX; // counted from here, so the page doesn't jump
+          if (s.layer && isPage(s.layer)) s.pop = popStart(s.layer);
         }
         else if (s.free && !ui.sheet && !ui.page) {
           const side: 1 | -1 = dx < 0 ? 1 : -1, i = tabs.indexOf(ui.tab), to = tabs[i + side];
@@ -235,12 +257,10 @@ export function useSwipeNav({ tabs, enabled, scroller, peek, setPeek }: {
       e.preventDefault();
       if (s.mode === 'bar') { moveBar(p.clientX); return; }
       if (s.mode === 'back') {
-        s.dx = Math.max(0, dx); s.dy = dy;
-        if (s.dim && s.layer) {
-          cardAt(s.layer, s.dx, dy, s.layer.clientWidth || window.innerWidth);
-          s.dim.style.opacity = String(DIM * Math.min(1, s.dx / 60));
-          return;
-        }
+        s.dx = Math.max(0, p.clientX - s.x);
+        const dt = e.timeStamp - s.lastT; if (dt > 0) s.v = 0.6 * ((p.clientX - s.lastX) / dt) + 0.4 * s.v;
+        s.lastX = p.clientX; s.lastT = e.timeStamp;
+        if (s.pop) { popAt(s.pop, s.dx); return; }
         slide(s.layer, `translateX(${s.dx}px)`, false);
         if (s.layer) s.layer.style.boxShadow = '-12px 0 30px rgba(0,0,0,.18)';
         return;
@@ -264,19 +284,21 @@ export function useSwipeNav({ tabs, enabled, scroller, peek, setPeek }: {
       const w = (g.mode === 'back' ? g.layer?.clientWidth : scroller.current?.clientWidth) || window.innerWidth;
       const ms = Math.max(1, Date.now() - g.t), p = e.changedTouches[0];
       const v = Math.abs((p ? p.clientX - g.x : g.dx) / ms);
-      // A slow drag must pass the line; a quick flick completes even if short.
-      const done = Math.abs(g.dx) > w * (g.mode === 'tab' ? TAB_COMMIT : COMMIT) || (g.mode === 'tab' ? v > TAB_FLICK && Math.abs(g.dx) > 20 : v > FLICK && Math.abs(g.dx) > 30);
+      if (e.timeStamp - g.lastT > 80) g.v = 0; // it stopped before letting go
+      // A slow drag must pass the line; a quick flick completes even if short. Going back also counts which way the finger was heading.
+      const done = g.mode === 'back' ? g.dx + g.v * 250 > w * COMMIT : Math.abs(g.dx) > w * TAB_COMMIT || (v > TAB_FLICK && Math.abs(g.dx) > 20);
       // The time left depends on how far is left to go and how fast the finger was moving.
       const rest = done ? w - Math.abs(g.dx) : Math.abs(g.dx);
       const dur = Math.round(Math.max(170, Math.min(MS, rest / Math.max(v, 0.9) * 1.6)));
       busy = true;
       if (g.mode === 'tab' && !g.to) { slide(scroller.current, 'translateX(0)', true, 320); later(() => { clear(scroller.current); busy = false; }, 320); return; }
-      if (g.mode === 'back' && g.dim && g.layer) {
-        const layer = g.layer, dim = g.dim, ms = done ? 280 : 340;
-        cardEnd(layer, dim, done, ms, g.dx, g.dy, w);
+      if (g.pop) {
+        // The glide starts at the finger's speed (this curve starts 4.5 times faster than its average).
+        const pop = g.pop, ms = Math.round(Math.max(240, Math.min(PAGE_MS, 4.5 * rest / Math.max(Math.abs(g.v), 0.1))));
+        if (done) popOut(pop, ms, EASE); else popAt(pop, 0, ms);
         later(() => {
           if (done) { const b = backButton(); if (b) { b.dataset.going = '1'; b.click(); delete b.dataset.going; } }
-          clear(layer); layer.style.animation = ''; dim.remove(); busy = false;
+          popClear(pop); busy = false;
         }, ms);
         return;
       }
@@ -318,26 +340,25 @@ export function useSwipeNav({ tabs, enabled, scroller, peek, setPeek }: {
       const g = s; s = null;
       if (!g) return;
       if (g.mode === 'bar') endBar(g, false);
-      if (g.mode === 'back') { clear(g.layer); if (g.layer) g.layer.style.animation = ''; g.dim?.remove(); }
+      if (g.mode === 'back') { if (g.pop) popClear(g.pop); else clear(g.layer); }
       if (g.mode === 'tab') { bandsReset(scroller.current, peek.current); clear(scroller.current); setPeek(null); barReset(g.bar); }
     };
+
+    const pages = new MutationObserver(pageIn);
+    const main = document.querySelector('.main'); if (main) pages.observe(main, { childList: true });
 
     // Tapping a page's back button: the page slides away to the right first, then goes back.
     const backTap = (e: MouseEvent) => {
       const b = (e.target as Element | null)?.closest?.<HTMLElement>('[data-back]');
-      const layer = b?.closest<HTMLElement>('.page');
-      if (!b || !layer || b.dataset.going || getState().ui.sheet || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const layer = b?.closest<HTMLElement>('.page, .chatpage');
+      if (!b || !layer || b.dataset.going || b.dataset.back === 'step' || getState().ui.sheet || still()) return;
       e.preventDefault(); e.stopPropagation();
       if (busy) return;
       busy = true;
-      layer.style.animation = 'none';
-      // Same shrink-away as the back swipe, as if a short swipe had been let go.
-      const w = layer.clientWidth || window.innerWidth, dim = dimUnder(layer);
-      dim.style.opacity = String(DIM);
-      cardStart(layer);
-      void layer.offsetWidth; // start from full size, so the shrink animates
-      cardEnd(layer, dim, true, 280, w * 0.2, 0, w);
-      later(() => { b.dataset.going = '1'; b.click(); delete b.dataset.going; clear(layer); layer.style.animation = ''; dim.remove(); busy = false; }, 270);
+      const pop = popStart(layer);
+      void layer.offsetWidth; // start from where it is, so it glides
+      popOut(pop, PAGE_MS, TAB_EASE);
+      later(() => { b.dataset.going = '1'; b.click(); delete b.dataset.going; popClear(pop); busy = false; }, PAGE_MS);
     };
     window.addEventListener('click', backTap, true);
     window.addEventListener('touchstart', down, { passive: true });
@@ -345,6 +366,7 @@ export function useSwipeNav({ tabs, enabled, scroller, peek, setPeek }: {
     window.addEventListener('touchend', up, { passive: true });
     window.addEventListener('touchcancel', cancel, { passive: true });
     return () => {
+      pages.disconnect();
       window.removeEventListener('click', backTap, true);
       window.removeEventListener('touchstart', down);
       window.removeEventListener('touchmove', move);

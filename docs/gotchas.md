@@ -127,6 +127,9 @@ Bugs already hit, approaches that failed, and fragile areas. Read this before to
 - `.shell` and `.page` get the textured `--ground` with `!important`, because full pages set `background: var(--page)` inline.
 - The safe-to-spend amount is drawn by `RollingMoney`: each digit is a column of 0–9, so `innerText` of the card reads oddly (the real value is in a visually hidden span for screen readers). Scripts that read the amount should read that hidden span, or `fmt()` the number themselves.
 - `closeSheet` waits 220ms; the `.closing` sheet animation is also 220ms. Change them together.
+- **Full pages slide in and out from `ui/swipe.ts`** (`pageIn`, `popAt`), not from CSS: the screen underneath moves with them, like in Apple's apps (the owner asked for it on 2026-12-28, instead of the page shrinking away). It finds the screen underneath by its place inside `.main`, so a page opened from another page must keep that one drawn below it (see `Pages.tsx`), or the tab shows for a moment. A back button that only goes to the step before passes `step`.
+- A sheet on its way out carries `data-going` (set by `closeSheet` and by the drag in `Sheet.tsx`). `lib/native.ts` reads it to bring Apple's bar back while the sheet is still leaving.
+- Sheets follow a finger from anywhere when their content is at the top. Something inside a sheet with its own up-and-down drag needs `touch-action: none` or `data-noswipe`, or pulling it closes the sheet.
 
 ## Swipe rows and the held number
 

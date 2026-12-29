@@ -9,6 +9,7 @@ import { relDay, type Ctx } from '../lib/dates';
 import { AmountField, padText } from './AmountPad';
 import { MoneyInput } from './MoneyInput';
 import { tr } from '../lib/i18n';
+import { haptic } from './haptic';
 
 export const s = (o: CSSProperties) => o;
 
@@ -213,7 +214,7 @@ export function PctSlider({ amount, total, max = total, hue, label, onChange }: 
 /** iOS-style on/off switch. */
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <button role="switch" className="hit" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} style={{ width: 52, height: 32, borderRadius: 999, border: 0, padding: 3, background: on ? 'oklch(0.62 0.12 160)' : 'var(--color-neutral-300)', cursor: 'pointer', flex: 'none', transition: 'background .2s' }}>
+    <button role="switch" className="hit" aria-checked={on} aria-label={label} onClick={() => { haptic(); onChange(!on); }} style={{ width: 52, height: 32, borderRadius: 999, border: 0, padding: 3, background: on ? 'oklch(0.62 0.12 160)' : 'var(--color-neutral-300)', cursor: 'pointer', flex: 'none', transition: 'background .2s' }}>
       <span style={{ display: 'block', width: 26, height: 26, borderRadius: 999, background: 'var(--knob, var(--surface))', boxShadow: 'var(--shadow-sm)', transform: on ? 'translateX(20px)' : 'none', transition: 'transform .2s' }} />
     </button>
   );

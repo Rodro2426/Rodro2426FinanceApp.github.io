@@ -20,7 +20,8 @@ export default function Pages({ page }: { page: NonNullable<UI['page']> }) {
   return (
     <>
       {page === 'investments' && <Investments />}
-      {page === 'reports' && <ReportsIndex />}
+      {/* The list stays drawn under the report you open, so going back slides onto it. */}
+      {(page === 'reports' || page.startsWith('report:')) && <ReportsIndex />}
       {page === 'categories' && <CategoriesPage />}
       {page === 'tags' && <TagsPage />}
       {page === 'checkup' && <CheckupPage />}
@@ -29,7 +30,7 @@ export default function Pages({ page }: { page: NonNullable<UI['page']> }) {
       {page.startsWith('blocks:') && <BlockStore key={page} page={page.slice(7) as Screen} />}
       {page === 'trophies' && <TrophiesPage />}
       {page.startsWith('pockets:') && <PocketManager id={page.slice(8)} />}
-      {page.startsWith('report:') && <ReportPage id={page.slice(7)} />}
+      {page.startsWith('report:') && <ReportPage key={page} id={page.slice(7)} />}
       {/* A trip stays drawn under its chat and its spending, so going back (button or swipe) lands on it at once
           instead of showing Friends & trips for a moment while it comes back. */}
       {tripUnder && <PageSafety key={tripUnder}><TripPage key={tripUnder} id={tripUnder} /></PageSafety>}

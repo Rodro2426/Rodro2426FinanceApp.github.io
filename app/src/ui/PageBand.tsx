@@ -4,11 +4,11 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as I from './icons';
 
-export function PageBand({ title, sub, icon, back, backLabel, right, raw, children }: { title: ReactNode; sub?: ReactNode; icon?: ReactNode; back: () => void; backLabel: string; right?: ReactNode; /** The title is the user's own words: never translated. */ raw?: boolean; children?: ReactNode }) {
+export function PageBand({ title, sub, icon, back, backLabel, step, right, raw, children }: { /** Back only goes to the step before, in this same page: nothing slides away. */ step?: boolean; title: ReactNode; sub?: ReactNode; icon?: ReactNode; back: () => void; backLabel: string; right?: ReactNode; /** The title is the user's own words: never translated. */ raw?: boolean; children?: ReactNode }) {
   return (
     <div className="page-band">
       <div className="row">
-        <button onClick={back} aria-label={backLabel} data-back className="pb-btn"><I.ChevronLeft size={20} /></button>
+        <button onClick={back} aria-label={backLabel} data-back={step ? 'step' : ''} className="pb-btn"><I.ChevronLeft size={20} /></button>
         {icon}
         <span className="ttl"><span translate={raw ? 'no' : undefined}>{title}</span>{sub && <small>{sub}</small>}</span>
         {right}

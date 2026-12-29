@@ -27,6 +27,7 @@ import { freeMode, freeView, homeMode, nextMonthKey, overWithoutNext } from '../
 import { byDay } from '../lib/homeBoxes';
 import { BOX_IDS, HOME_BOXES } from '../ui/HomeBoxes';
 import { BandPill } from '../ui/BandPill';
+import { BandSeg } from '../ui/BandTop';
 import { arrange, LayoutIcon } from '../ui/Blocks';
 import { foreignBlocks } from '../ui/blockCatalog';
 
@@ -204,9 +205,7 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
             </div>
             <div className="dh-hero-tools">
               {mode === 'pockets' && <PButton size={38} />}
-              <div className="hero-seg" role="tablist" aria-label="Safe to spend">
-                {(['day', 'week', 'month'] as const).map((k, i) => <button key={k} role="tab" aria-selected={view === k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{['Today', 'Week', fv?.kind === 'trip' ? 'Vacation' : 'Month'][i]}</button>)}
-              </div>
+              <BandSeg label="Safe to spend" options={[['day', 'Today'], ['week', 'Week'], ['month', fv?.kind === 'trip' ? 'Vacation' : 'Month']]} value={view} onChange={setView} />
               <EyeToggle size={38} tone="#fff" />
             </div>
           </div>
@@ -392,9 +391,7 @@ function Pager({ pages, label, names, tabs, initial = 0, onPage, pinned, onPin, 
       {/* With tabs (Home's band), a Today / Week / Month switch sits above the pages instead of dots below. */}
       {tabs && <div style={{ position: 'relative', display: 'flex', justifyContent: 'center' }}>
         {corner}
-        <div className="hero-seg" role="tablist" aria-label={label}>
-          {tabs.map((t, k) => <button key={k} role="tab" aria-selected={k === i} className={k === i ? 'on' : ''} onClick={() => go(k)}>{t}</button>)}
-        </div>
+        <BandSeg label={label} options={tabs.map((t, k): [string, string] => [String(k), t])} value={String(i)} onChange={k => go(Number(k))} />
         {pin}
       </div>}
       {/* The height lives on a clipping wrapper, never on the scroller: resizing a snap scroller mid-swipe leaves iOS stuck between pages. */}
