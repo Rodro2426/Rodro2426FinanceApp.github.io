@@ -3307,6 +3307,14 @@ Ready-made layouts|Diseños ya armados
 Pick one and your five main screens are arranged. You can change it whenever you want.|Escoge uno y se arman tus cinco pantallas principales. Lo puedes cambiar cuando quieras.
 Change your layout? The blocks you arranged on the five main screens are replaced. Your money and your data stay the same.|¿Cambiar tu diseño? Se reemplazan los bloques que acomodaste en las cinco pantallas principales. Tu plata y tus datos quedan igual.
 Layout changed|Diseño cambiado
+Planned over your income|Planeado por encima de tu ingreso
+Not assigned yet|Sin asignar
+It arrived|Ya llegó
+Mark as paid|Marcar como pagado
+Bring my data from a backup|Traer mis datos de una copia
+Bank and savings|Banco y ahorros
+Your saved data couldn't be opened. It is still on this phone and nothing will be written over it.|No se pudieron abrir tus datos guardados. Siguen en este iPhone y no se va a escribir nada encima.
+This backup has a password. Make one without a password to bring it here.|Esta copia tiene contraseña. Haz una sin contraseña para traerla aquí.
 `;
 
 export const ES_PATTERNS = `

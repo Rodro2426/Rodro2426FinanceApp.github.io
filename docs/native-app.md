@@ -3,6 +3,14 @@
 Pockets is a home-screen web app (PWA) today. This is the list of things to change if it becomes a real App Store app.
 Add to it whenever the iPhone stops a web app from doing something.
 
+## The native app has started (`ios/`, 2026-12-28)
+
+- **Screens in Swift (SwiftUI), numbers from the web app.** `app/src/native/brain.ts` packs the tested files of `lib/` into `ios/Pockets/brain.jsbundle`, which Swift runs on the phone with Apple's JavaScriptCore. One set of money rules, one set of tests. After changing anything in `app/src/lib`, run `npm run native` in `app/` and commit the bundle.
+- **What it has:** Home, Accounts, Budget and Calendar; add and delete an expense; mark a bill as paid; bring the data from a backup without a password; light, dark, English and Spanish. It saves in its own encrypted file.
+- **Apple's Liquid Glass:** tab bar, sheets, menus, the Today/Week/Month switch and the "safe to spend" pill over the tab bar. Blocks of colour stay flat.
+- **What's missing:** friends and trips, insights and reports, investments, income, editing pockets, accounts and bills, vacation and "just the month" modes, sign in and sync, Face ID, notifications, widgets.
+- **To look at it:** `ios/preview.sh` opens it in a Mac window without Xcode (no iPhone tab bar there). With Xcode, open `ios/Pockets.xcodeproj`. The project file has never been opened in Xcode yet, and the bundle id `com.pockets.app` is a placeholder until there is an Apple Developer account.
+
 ## Things the iPhone doesn't let a web app do
 
 | Today (web app) | Where it lives | In a real app |

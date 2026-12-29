@@ -12,6 +12,7 @@ More context lives in `docs/`:
 - `docs/decisions.md`: key choices and why.
 - `docs/gotchas.md`: bugs already hit, fragile areas, things that look wrong but aren't.
 - `docs/native-app.md`: what the iPhone doesn't let a web app do, and what to change when Pockets becomes a real App Store app. Add to it whenever a new limit shows up.
+- `ios/`: the native iPhone app (SwiftUI), started 2026-12-28; how it works is in `docs/native-app.md`.
 - `docs/firestore.rules`: a copy of the Firestore security rules published in the Firebase console.
 - `docs/pc-todo.md`: what's waiting on the owner's computer (Cloudflare, Firebase console, Apple). When the owner asks what's left to do from their PC, read it back with the steps. Add to it whenever a change needs a console step.
 
@@ -81,8 +82,9 @@ cd app
 npm ci
 npm run dev -- --port 5199        # dev server
 npx tsc --noEmit -p .              # typecheck (also part of npm run build)
-npx vitest run                     # unit tests (lib/*.test.ts, ui/*.test.ts), currently 747
+npx vitest run                     # unit tests (lib/*.test.ts, ui/*.test.ts), currently 763
 npm run build                      # what CI runs
+npm run native                     # packs lib/ for the iPhone app (ios/); run after any change in src/lib and commit the bundle
 ```
 
 **Whole-app check:** `node scripts/sweep.cjs` (dev server running, about a minute). It opens every screen and sheet in 7 setups (phone, desktop, dark, Spanish, a small phone with huge numbers, an empty app, month end and start), then taps at random. It reports crashes, NaN, text out of its box or hard to read, English left in Spanish, and buttons with no name. It must say `0 problem(s)` before shipping. GitHub also runs it with the tests after every push and every Monday (`.github/workflows/check.yml`) and emails the owner if it fails. New sheet or page: add it to the lists at the top of the script.
