@@ -482,6 +482,12 @@ Spending month by month|Gastos mes a mes
 More options|Más opciones
 Your privacy|Tu privacidad
 I already have an account|Ya tengo una cuenta
+Good to see you again|Qué bueno verte otra vez
+Create your account|Crea tu cuenta
+Create an account|Crear una cuenta
+or with your email|o con tu correo
+Your data lives on your phone.|Tus datos viven en tu teléfono.
+See how|Ver cómo
 Split your income into pockets and always know what's safe to spend.|Divide tu ingreso en bolsillos y ten siempre claro cuánto puedes gastar.
 Your data lives on your phone. We never sell or share it.|Tus datos viven en tu teléfono. Nunca los vendemos ni los compartimos.
 How we protect your privacy|Cómo protegemos tu privacidad

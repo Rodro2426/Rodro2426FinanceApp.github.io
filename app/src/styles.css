@@ -951,3 +951,46 @@ body:has(.guided) .banner { display: none !important; }
 .catpie-key { display: block; margin: 8px 16px 0; font-size: 12.5px; font-weight: 600; line-height: 1.4; color: var(--color-neutral-700); }
 .catpie-say { margin: 10px 16px 6px; font-size: 15px; font-weight: 600; line-height: 1.45; text-wrap: pretty; }
 @media (prefers-reduced-motion: reduce) { .cat-btns .i { transition: none; } }
+
+/* ---------------- Welcome (screens/Welcome.tsx): the same cobalt band as every tab, tall here; signing in folds it up ---------------- */
+.wl { position: absolute; inset: 0; z-index: 80; overflow-y: auto; background: var(--veil-bg); display: flex; flex-direction: column; }
+.wl .wordmark { color: #fff; font-weight: 800; }
+.wl-band { position: relative; flex: 1 0 auto; min-height: 290px; box-sizing: border-box; overflow: hidden; background: var(--band); color: #fff; border-radius: 0 0 36px 36px; display: flex; flex-direction: column; justify-content: center; padding: calc(var(--top) + 52px) 28px 26px; transition: flex-grow .5s var(--ease-drawer), min-height .5s var(--ease-drawer); }
+.wl-band .band-p { width: 330px; height: 428px; margin-left: -165px; }
+.wl-top { position: absolute; z-index: 1; top: calc(var(--top) + 2px); left: 18px; right: 18px; height: 44px; display: flex; align-items: center; justify-content: space-between; }
+.wl-top > :last-child { margin-left: auto; }
+.wl-top .wordmark { position: absolute; left: 50%; translate: -50% 0; font-size: 19px; }
+.wl-round { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 999px; background: rgba(255,255,255,.16); color: #fff; font: inherit; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.wl-round:active { background: rgba(255,255,255,.28); }
+.wl-brand { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; transition: opacity .2s, transform .5s var(--ease-drawer); }
+.wl-brand .wordmark { font-size: 36px; line-height: 1.2; }
+.wl-brand p { margin: 8px 0 0; max-width: 300px; font-size: 16px; line-height: 1.45; text-wrap: balance; }
+.wl[data-in] .wl-band { flex-grow: 0; min-height: calc(var(--top) + 66px); padding-block: 0; height: 0; }
+.wl[data-in] .wl-brand { position: absolute; left: 28px; right: 28px; opacity: 0; transform: translateY(-40px) scale(.7); pointer-events: none; }
+.wl-body { flex: none; display: flex; flex-direction: column; gap: 12px; padding: 24px 24px calc(var(--tb) + 18px); animation: wl-in .45s var(--ease-drawer); }
+.wl[data-in] .wl-body { flex: 1 0 auto; }
+@keyframes wl-in { from { opacity: 0; transform: translateY(16px); } }
+.wl-btn { height: 54px; flex: none; border: 0; border-radius: 999px; background: var(--action); color: var(--action-ink); font: inherit; font-size: 16.5px; font-weight: 800; cursor: pointer; }
+.wl-btn.soft { background: var(--brand-tint); color: var(--brand); }
+.wl-more summary { list-style: none; min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: var(--brand); cursor: pointer; }
+.wl-more summary::-webkit-details-marker { display: none; }
+.wl-more > div { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
+@media (max-height: 720px) { .wl:not(.wl-desk) .wl-band { min-height: 230px; } .wl[data-in]:not(.wl-desk) .wl-band { min-height: calc(var(--top) + 66px); } .wl-brand img { width: 56px; height: 56px; } .wl-brand .wordmark { font-size: 30px; } .wl-brand p { margin-top: 4px; font-size: 14.5px; } }
+/* On a computer: the band behind the headline and the top of the sign-in card. */
+.wl-desk { display: block; }
+.wl-desk .wl-band { position: absolute; inset: 0 0 auto; height: 440px; min-height: 0; border-radius: 0 0 48px 48px; }
+.wl-desk .band-p { left: auto; right: 38%; margin: 0; }
+.wl-desk header, .wl-desk main { position: relative; max-width: 1200px; margin: 0 auto; padding: 28px 48px 0; }
+.wl-desk header { display: flex; align-items: center; gap: 12px; }
+.wl-desk header .wordmark { flex: 1; font-size: 26px; }
+.wl-desk main { padding: 40px 48px 56px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(360px, 440px); gap: 64px; align-items: start; }
+.wl-say { height: 330px; box-sizing: border-box; padding-top: 34px; color: #fff; }
+.wl-say h1 { margin: 0; font-size: 52px; line-height: 1.06; font-weight: 800; letter-spacing: -.04em; text-wrap: balance; }
+.wl-say p { margin: 20px 0 0; max-width: 540px; font-size: 19px; line-height: 1.5; color: rgba(255,255,255,.92); }
+.wl-feats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 32px; padding-top: 34px; color: var(--color-text); }
+.wl-feats span { display: flex; font-size: 26px; color: var(--brand); }
+.wl-feats b { display: block; margin-top: 8px; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+.wl-feats p { margin: 4px 0 0; font-size: 15px; line-height: 1.45; color: var(--color-neutral-700); }
+.wl-card { border-radius: 28px; padding: 26px 24px 20px; background: var(--surface-solid); box-shadow: 0 24px 60px -16px rgba(20,34,110,.35); }
+@media (max-width: 980px) { .wl-say h1 { font-size: 40px; } .wl-say p { font-size: 17px; } .wl-desk main { gap: 36px; grid-template-columns: minmax(0, 1fr) 360px; } .wl-feats { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .wl-band, .wl-brand { transition: none; } .wl-body { animation: none; } }

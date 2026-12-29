@@ -343,7 +343,8 @@ Where the browser supports scroll-driven animation, each website chapter's band 
 - **The faint p:** Home's band carries the logo p large and faint (white at 7%) behind the number; the website hero repeats it.
 - **Eye:** hiding or showing amounts blurs the content in for 200ms instead of swapping in one frame.
 - **Motion:** presses 160ms with no overshoot; tab switch 8px over 180ms; full pages slide in from the right; bars fill with `clip-path` or width transitions on the meter only.
-- **Brand screens** (welcome, sign-in, lock) stay light in both themes (`.force-light`).
+- **Welcome and sign-in** (`.wl` in `styles.css`): the cobalt band, tall, with the mark on it; signing in folds it up to the size of a tab's header. Follows dark mode.
+- **Lock screen** stays light in both themes (`.force-light`).
 
 ### Desktop app: "Tu semana"
 - **Home:** the verdict sentence as H1 (46px), the safe panel full width (72px number, Hoy / Esta semana / Este mes switch driving the panel and the pocket lines together, tinted by the week's tone), a figures line on hairlines, pocket lines with long bars in each pocket's tint and ink, then Próximamente | Recientes.

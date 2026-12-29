@@ -10,11 +10,11 @@ import { PrivacyBody } from '../sheets/PrivacySheet';
 import { emptyData, sampleData } from '../lib/seed';
 import { pickBackupFile, readBackup } from '../lib/backup';
 import { TEXT } from '../lib/constants';
+import { textInput } from '../ui/bits';
 import * as I from '../ui/icons';
 import { useDesk } from '../ui/Desk';
+import { holdTopBand } from '../lib/bg';
 import { LangSwitch } from '../ui/LangSwitch';
-
-const NAVY = '#2f4fe0', NAVY2 = '#5a73e8';
 
 /**
  * First open on a device. On the phone: one big "Start" that opens the setup, "I have an account" for people
@@ -33,6 +33,8 @@ export default function Welcome() {
   const [privacy, setPrivacy] = useState(false);
   const who = name.trim();
   const desk = useDesk();
+  // The band reaches the iPhone's status bar, like on every tab.
+  useEffect(() => (desk ? undefined : holdTopBand()), [desk]);
 
   const scratch = (n = who) => {
     const d = emptyData(sampleData());
@@ -76,26 +78,24 @@ export default function Welcome() {
   }, []);
 
   const option = (icon: string, title: string, sub: string, onClick: () => void) => (
-    <button onClick={onClick} disabled={!!busy} style={{ width: '100%', textAlign: 'left', border: 0, borderRadius: 24, padding: '14px 16px', background: 'var(--surface)', color: TEXT, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, boxShadow: 'inset 0 0 0 1px rgba(47,79,224,.12)' }}>
+    <button onClick={onClick} disabled={!!busy} style={{ width: '100%', textAlign: 'left', border: 0, borderRadius: 24, padding: '14px 16px', background: 'var(--surface)', color: TEXT, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, boxShadow: 'inset 0 0 0 1px var(--color-neutral-200)' }}>
       <span aria-hidden="true" style={{ fontSize: 20, width: 30, display: 'flex', justifyContent: 'center', color: 'var(--brand)' }}>{glyph(icon)}</span>
       <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span style={{ fontSize: 17, fontWeight: 700 }}>{title}</span>
-        <span style={{ fontSize: 13, opacity: 0.65 }}>{sub}</span>
+        <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{sub}</span>
       </span>
       <I.Chevron size={18} />
     </button>
   );
 
-  const link = { border: 0, background: 'transparent', color: NAVY, fontSize: 15, fontWeight: 700, cursor: 'pointer', textAlign: 'center' as const, padding: '8px 0', width: '100%' };
   const promise = (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'rgba(255,255,255,.6)', borderRadius: 24, padding: '12px 14px', boxShadow: 'inset 0 0 0 1px rgba(47,79,224,.08)' }}>
-      <span aria-hidden="true" style={{ display: 'flex', fontSize: 20, color: NAVY }}>{glyph('pk:lock')}</span>
-      <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.35, color: NAVY }}>Your data lives on your phone. We never sell or share it.</span>
-        <button onClick={() => setPrivacy(true)} style={{ alignSelf: 'flex-start', border: 0, background: 'transparent', padding: 0, color: NAVY2, fontSize: 13, fontWeight: 600, textDecoration: 'underline', cursor: 'pointer' }}>How we protect your privacy</button>
-      </span>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: '0 6px', fontSize: 13, color: 'var(--color-neutral-700)' }}>
+      <span aria-hidden="true" style={{ display: 'flex', fontSize: 15 }}>{glyph('pk:lock')}</span>
+      <span>Your data lives on your phone.</span>
+      <button onClick={() => setPrivacy(true)} aria-label="How we protect your privacy" style={{ border: 0, background: 'transparent', padding: 0, minHeight: 44, color: 'inherit', font: 'inherit', fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}>See how</button>
     </div>
   );
+  const waiting = <div role="status" style={{ padding: '40px 0', textAlign: 'center', fontSize: 15, fontWeight: 600, color: TEXT }}>{busy}</div>;
 
   const privacyModal = privacy && (
     <div data-modal role="dialog" aria-label="Your privacy" className="noscroll" style={{ position: 'fixed', inset: 0, zIndex: 90, overflowY: 'auto', background: 'var(--veil-bg)', padding: 'calc(var(--top) + 14px) 20px calc(var(--tb) + 24px)', display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -115,47 +115,43 @@ export default function Welcome() {
   ];
   if (arriving) return <ArrivalScreen text="Bringing back your data…" />;
   if (desk) return (
-    <div className="noscroll force-light" style={{ position: 'absolute', inset: 0, zIndex: 80, overflowY: 'auto', background: 'linear-gradient(160deg, #f6f8ff 0%, #dfe6ff 100%)' }}>
-      <header style={{ maxWidth: 1200, margin: '0 auto', padding: '28px 48px 0', display: 'flex', alignItems: 'center', gap: 12 }}>
-        <img src="./pockets-mark.svg" alt="" width={40} height={40} />
-        <span className="wordmark" style={{ fontSize: 28, fontWeight: 800, color: NAVY }}>Pockets</span>
-        <span style={{ flex: 1 }} />
-        <span style={{ fontSize: 13, fontWeight: 600, color: NAVY2 }}>On your computer and your iPhone</span>
+    <div className="noscroll wl wl-desk">
+      <div className="wl-band" aria-hidden="true"><span className="band-p" /></div>
+      <header>
+        <img src="./pockets-mark-dark.svg" alt="" width={40} height={40} />
+        <span className="wordmark">Pockets</span>
         <LangSwitch />
       </header>
-      <main style={{ maxWidth: 1200, margin: '0 auto', padding: '48px 48px 56px', display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(380px, 460px)', gap: 64, alignItems: 'start' }}>
-        <section aria-label="About Pockets" style={{ display: 'flex', flexDirection: 'column', gap: 22, paddingTop: 12 }}>
-          <h1 style={{ margin: 0, fontSize: 44, lineHeight: 1.04, fontWeight: 800, letterSpacing: '-0.045em', color: NAVY, textWrap: 'balance' }}>Always know what's safe to spend.</h1>
-          <p style={{ margin: 0, fontSize: 20, lineHeight: 1.5, color: NAVY2, maxWidth: 540 }}>Pockets splits your income into weekly pockets, tracks every account and card, and keeps you and your friends even on shared trips.</p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 14, marginTop: 10 }}>
+      <main>
+        <section aria-label="About Pockets">
+          <div className="wl-say">
+            <h1>Always know what's safe to spend.</h1>
+            <p>Pockets splits your income into weekly pockets, tracks every account and card, and keeps you and your friends even on shared trips.</p>
+          </div>
+          <div className="wl-feats">
             {features.map(([icon, title, body]) => (
-              <div key={title} style={{ background: 'rgba(255,255,255,.6)', borderRadius: 24, padding: '18px 18px 20px', display: 'flex', flexDirection: 'column', gap: 6, boxShadow: 'inset 0 0 0 1px rgba(47,79,224,.08)' }}>
-                <span aria-hidden="true" style={{ fontSize: 28, display: 'flex', color: NAVY }}>{glyph(icon)}</span>
-                <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: '-0.01em', color: NAVY }}>{title}</span>
-                <span style={{ fontSize: 15, lineHeight: 1.45, color: NAVY2 }}>{body}</span>
+              <div key={title}>
+                <span aria-hidden="true">{glyph(icon)}</span>
+                <b>{title}</b>
+                <p>{body}</p>
               </div>
             ))}
           </div>
         </section>
 
         <section aria-label="Your account" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ background: 'rgba(255,255,255,.75)', borderRadius: 24, padding: '22px 20px 20px', boxShadow: '0 24px 60px rgba(47,79,224,.12), inset 0 0 0 1px rgba(47,79,224,.08)' }}>
-            <span style={{ display: 'block', margin: '0 6px 12px', fontSize: 20, fontWeight: 800, letterSpacing: '-0.025em', color: NAVY }}>Sign in to Pockets</span>
-            {busy ? <div style={{ padding: '40px 0', textAlign: 'center', fontSize: 15, fontWeight: 600, color: NAVY }}>{busy}</div>
-              : <SignInForm onDone={afterSignIn} askName dark />}
-          </div>
-          <span style={{ margin: '0 10px', fontSize: 12, lineHeight: 1.45, color: NAVY2, opacity: 0.85 }}>Use the same account as on your iPhone and your data comes right back. Only you can see it.</span>
-          {promise}
-          <details style={{ marginTop: 6, background: 'rgba(255,255,255,.45)', borderRadius: 24, padding: '14px 16px' }}>
-            <summary style={{ cursor: 'pointer', fontSize: 15, fontWeight: 700, color: NAVY }}>Start without an account</summary>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
-              <input value={name} onChange={e => setName(e.target.value)} placeholder="What should we call you?" autoComplete="given-name" aria-label="Name for starting without an account"
-                style={{ border: 0, borderRadius: 14, background: 'var(--surface)', fontSize: 15, color: TEXT, padding: '13px 16px', outline: 'none' }} />
+          <div className="wl-card">{busy ? waiting : <SignInForm onDone={afterSignIn} welcome="Sign in to Pockets" />}</div>
+          <span style={{ margin: '0 10px', fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)', textAlign: 'center' }}>Use the same account as on your iPhone and your data comes right back. Only you can see it.</span>
+          <details className="wl-more">
+            <summary>Start without an account</summary>
+            <div>
+              <input value={name} onChange={e => setName(e.target.value)} placeholder="What should we call you?" autoComplete="given-name" aria-label="Name for starting without an account" style={textInput} />
               {option('pk:sparkle', 'Start from scratch', 'Data stays only in this browser', () => scratch())}
               {option('pk:flask', 'Try it with sample data', 'Made-up accounts and expenses', sample)}
               {option('pk:folder', 'Restore a backup file', 'Bring back a Pockets backup', restore)}
             </div>
           </details>
+          {promise}
         </section>
       </main>
       {privacyModal}
@@ -163,36 +159,38 @@ export default function Welcome() {
   );
 
   return (
-    <div className="noscroll force-light" style={{ position: 'absolute', inset: 0, zIndex: 80, overflowY: 'auto', background: 'linear-gradient(180deg, #f6f8ff 0%, #dfe6ff 100%)' }}>
-      <section aria-label="Start" style={{ minHeight: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 12, padding: 'calc(var(--top) + 18px) 22px calc(var(--tb) + 24px)' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center' }}>
-          <img src="./pockets-mark.svg" alt="" width={64} height={64} />
-          <span className="wordmark" style={{ fontSize: 34, fontWeight: 800, color: NAVY }}>Pockets</span>
-          <span style={{ fontSize: 15, lineHeight: 1.4, color: NAVY2, maxWidth: 300 }}>Split your income into pockets and always know what's safe to spend.</span>
-          <div style={{ marginTop: 6 }}><LangSwitch /></div>
+    <div className="noscroll wl" data-in={signIn || undefined}>
+      <div className="wl-band">
+        <span className="band-p" aria-hidden="true" />
+        <div className="wl-top">
+          {signIn && <>
+            <button onClick={() => setSignIn(false)} className="wl-round" aria-label="Back" data-back><I.ChevronLeft size={20} sw={2.4} /></button>
+            <span className="wordmark">Pockets</span>
+          </>}
+          <LangSwitch />
         </div>
-        {promise}
-        <div style={{ flex: 1, minHeight: 8 }} />
-        {busy ? <div style={{ padding: '40px 0', textAlign: 'center', fontSize: 15, fontWeight: 600, color: NAVY }}>{busy}</div> : signIn ? (
-          <div style={{ background: 'rgba(255,255,255,.55)', borderRadius: 24, padding: '12px 14px 14px' }}>
-            <SignInForm onDone={afterSignIn} askName dark />
-            <button onClick={() => setSignIn(false)} style={{ ...link, marginTop: 8 }}>Back</button>
-          </div>
-        ) : <>
+        <div className="wl-brand" aria-hidden={signIn || undefined}>
+          <img src="./pockets-mark-dark.svg" alt="" width={92} height={92} />
+          <span className="wordmark">Pockets</span>
+          <p>Split your income into pockets and always know what's safe to spend.</p>
+        </div>
+      </div>
+      <section key={signIn ? 'in' : 'start'} aria-label="Start" className="wl-body">
+        {busy ? waiting : signIn ? <SignInForm onDone={afterSignIn} welcome="Good to see you again" /> : <>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ margin: '0 4px', fontSize: 13, fontWeight: 600, color: NAVY2 }}>What should we call you?</span>
-            <input value={name} onChange={e => setName(e.target.value)} placeholder="Your name" autoComplete="given-name" aria-label="Your name"
-              style={{ border: 0, borderRadius: 14, background: 'var(--surface)', fontSize: 17, color: TEXT, padding: '15px 18px', outline: 'none' }} />
+            <span style={{ margin: '0 4px', fontSize: 13.5, fontWeight: 600, color: 'var(--color-neutral-700)' }}>What should we call you?</span>
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="Your name" autoComplete="given-name" aria-label="Your name" style={textInput} />
           </label>
-          <button onClick={() => scratch()} className="pr97" style={{ height: 58, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 17, fontWeight: 800, cursor: 'pointer' }}>Start</button>
-          <button onClick={() => setSignIn(true)} style={{ height: 50, borderRadius: 999, border: 0, background: 'rgba(255,255,255,.7)', color: NAVY, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>I already have an account</button>
-          <details style={{ marginTop: 2 }}>
-            <summary style={{ ...link, listStyle: 'none' }}>More options</summary>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
+          <button onClick={() => scratch()} className="pr97 wl-btn">Start</button>
+          <button onClick={() => setSignIn(true)} className="pr97 wl-btn soft">I already have an account</button>
+          <details className="wl-more">
+            <summary>More options</summary>
+            <div>
               {option('pk:flask', 'Try it with sample data', 'Explore with made-up accounts and expenses', sample)}
               {option('pk:folder', 'Restore a backup file', 'Bring back your data from a backup file', restore)}
             </div>
           </details>
+          {promise}
         </>}
       </section>
       {privacyModal}
