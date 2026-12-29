@@ -5,7 +5,7 @@ import { makeCtx } from './dates';
 import { sampleData } from './seed';
 import { monthSummary, shortfallNow } from './plan';
 import { applyCut, findings, markOk, restOfMonthCut } from './checkup';
-import { catDeltas, catPie, offUsual, topStores, weekdayAverages } from './insights';
+import { catDeltas, catPie, catSubs, offUsual, topStores, weekdayAverages } from './insights';
 
 const TODAY = '2026-11-11', c = makeCtx(4, TODAY);
 const base = (): Data => ({ ...sampleData(TODAY), moves: [] });
@@ -175,5 +175,11 @@ describe('insights: the pie against what is usual', () => {
     const d0 = base(), mine = d0.accounts.find(a => !a.notMine)!.id;
     const d = { ...d0, accounts: [...d0.accounts.map(a => ({ ...a })), { ...d0.accounts[0], id: 'theirs', notMine: true }], expenses: [exp({ a: mine, amt: 1000 }), exp({ a: mine, amt: 7777, sub: 'Balance adjustment' }), exp({ a: 'theirs', amt: 5555 })] };
     expect(catPie(d, c, 'month').total).toBe(1000);
+  });
+  it("what's inside a folder adds up to the folder, only over its dates", () => {
+    const d = { ...base(), expenses: [exp({ amt: 300, sub: 'Coffee' }), exp({ amt: 900, sub: 'Lunch' }), exp({ amt: 50 }), exp({ amt: 70, cat: 'Home' }), exp({ amt: 5000, sub: 'Lunch', date: '2026-10-20' }), exp({ amt: 80, sub: 'Balance adjustment' })] };
+    const p = catPie(d, c, 'month');
+    expect(catSubs(d, p, 'Food')).toEqual([{ sub: 'Lunch', sum: 900 }, { sub: 'Coffee', sum: 300 }, { sub: '', sum: 50 }]);
+    expect(p.rows.find(r => r.name === 'Food')!.sum).toBe(1250);
   });
 });

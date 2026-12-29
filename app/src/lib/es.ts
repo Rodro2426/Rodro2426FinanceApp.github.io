@@ -44,7 +44,6 @@ The rest|Las demás
 Like other weeks by now|Como otras semanas a esta altura
 Like other months by now|Como otros meses a esta altura
 Nothing spent yet.|Aún no hay gastos.
-Your smaller categories together.|Aquí van juntas tus categorías más pequeñas.
 As many purchases as always, but each one cost more.|Las mismas compras de siempre, pero cada una salió más cara.
 As many purchases as always, but each one cost less.|Las mismas compras de siempre, pero cada una salió más barata.
 As many purchases as always.|Las mismas compras de siempre.
@@ -3212,6 +3211,8 @@ Name, like night out|Nombre, como salida
 Delete tag|Eliminar etiqueta
 Join|Unir
 1 tag|1 etiqueta
+Tags and reports|Etiquetas y reportes
+Open your tags or your reports|Abre tus etiquetas o tus reportes
 Categories, tags and reports|Categorías, etiquetas y reportes
 Open your categories, your tags or your reports|Abre tus categorías, tus etiquetas o tus reportes
 Your money month by month|Tu plata mes a mes

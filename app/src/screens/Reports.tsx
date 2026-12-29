@@ -10,7 +10,7 @@ import {
 import { Columns, DataTable, Lines, Pie, RankedBars, VIZ } from '../ui/charts';
 import * as I from '../ui/icons';
 import { PageBand } from '../ui/PageBand';
-import { catFill } from '../ui/CatButtons';
+import { catFill } from '../ui/CatFolders';
 
 type Icon = 'pie' | 'bars' | 'table' | 'pulse';
 export interface ReportDef { id: string; title: string; icon: Icon; tone: string }

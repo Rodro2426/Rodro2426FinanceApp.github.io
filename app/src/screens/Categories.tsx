@@ -10,6 +10,7 @@ import { byDateDesc, catName, catOf, ctxOf, fmt, initialOf, pctOf, plural, myExp
 import type { Expense } from '../lib/types';
 import { UNCAT } from '../lib/folders';
 import { CategoryPicker, FolderIcon, catHue } from '../ui/CategoryPicker';
+import { FolderCard } from '../ui/CatFolders';
 import { HuePicker } from '../ui/HuePicker';
 import { POCKET_ICONS, glyph, lastEmoji } from '../ui/PocketIcons';
 import { useDesk } from '../ui/Desk';
@@ -227,21 +228,7 @@ function Folders() {
       {spanPick}
       <OnBand><BandNumber label={inWhen('Spent', when)} value={fmt(total)} sub={`${plural(rows.filter(r => r.sum > 0).length, 'folder')} · ${plural(exps.length, 'expense')}`} parts={rows.filter(r => r.sum > 0).map(r => ({ key: r.f, v: r.sum, color: r.f === UNCAT ? 'rgba(255,255,255,.5)' : vivid(catHue(r.f)) }))} /></OnBand>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
-        {rows.map(r => {
-          const h = catHue(r.f), unc = r.f === UNCAT;
-          return (
-            <button key={r.f} onClick={() => setOpen(r.f)} aria-label={`${tr(r.f)}, ${fmt(r.sum)}`} className="hv-n100"
-              style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: 14, borderRadius: 22, border: 0, background: 'var(--surface)', color: TEXT, textAlign: 'left', cursor: 'pointer', font: 'inherit', opacity: r.sum > 0 ? 1 : 0.72 }}>
-              {unc ? <span aria-hidden="true" style={{ width: 44, height: 35, borderRadius: 10, border: '2px dashed var(--color-neutral-400)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-neutral-600)', fontSize: 16, fontWeight: 800 }}>?</span>
-                : <FolderIcon hue={h} name={r.f} size={44} />}
-              {r.subs > 0 && <span style={{ position: 'absolute', top: 16, right: 14, fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{`${r.subs} inside`}</span>}
-              <span style={{ marginTop: 8, fontSize: 15, fontWeight: 700, maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.f}</span>
-              <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.02em' }}>{fmt(r.sum)}</span>
-              <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{plural(r.n, 'expense')}</span>
-              <span style={{ alignSelf: 'stretch', marginTop: 8 }}><Bar h={5} pct={pctOf(r.sum, top)} track="var(--color-neutral-100)" fill={unc ? 'var(--color-neutral-400)' : mid(h)} /></span>
-            </button>
-          );
-        })}
+        {rows.map(r => <FolderCard key={r.f} name={r.f} sum={r.sum} n={r.n} top={top} corner={r.subs > 0 ? `${r.subs} inside` : undefined} onClick={() => setOpen(r.f)} />)}
         {adding === null
           ? <button onClick={() => setAdding('')} style={{ minHeight: 120, borderRadius: 22, border: '2px dashed var(--color-neutral-300)', background: 'transparent', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6 }}><I.Plus size={18} sw={2.5} />New folder</button>
           : <div style={{ borderRadius: 22, background: 'var(--surface)', padding: 12, display: 'flex', flexDirection: 'column', gap: 8, justifyContent: 'center' }}>

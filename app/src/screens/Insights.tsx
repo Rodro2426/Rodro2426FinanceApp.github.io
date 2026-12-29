@@ -15,7 +15,7 @@ import { Columns, Donut, VIZ, compactNum, niceTicks, useWidth } from '../ui/char
 import * as I from '../ui/icons';
 import { ReportIcon } from './Reports';
 import { TagIcon, openTag } from './Tags';
-import { CatButtons } from '../ui/CatButtons';
+import { CatFolders } from '../ui/CatFolders';
 import { BandSeg } from '../ui/BandTop';
 import { EyeToggle } from '../ui/EyeToggle';
 import { catPie } from '../lib/insights';
@@ -81,11 +81,12 @@ export default function Insights({ only }: { only?: string }) {
   );
 
   const blocks: Block[] = [
-    { id: 'hubs', name: 'Categories, tags and reports', desc: 'Open your categories, your tags or your reports', node: (
+    // On Insights the folders are already on top; on another screen this block also opens them.
+    { id: 'hubs', name: only ? 'Categories, tags and reports' : 'Tags and reports', desc: only ? 'Open your categories, your tags or your reports' : 'Open your tags or your reports', node: (
       <div className="hubs" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 12 }}>
-        {hubCard('Categories', topCat ? `Top: ${topCat[0]}` : plural(d.cats.length, 'category', 'categories'), <ReportIcon icon="pie" tone="#e5484d" />, () => setUI({ page: 'categories' }))}
+        {only && hubCard('Categories', topCat ? `Top: ${topCat[0]}` : plural(d.cats.length, 'category', 'categories'), <ReportIcon icon="pie" tone="#e5484d" />, () => setUI({ page: 'categories' }))}
         {hubCard('Tags', topTag ? `Top: #${topTag.t}` : plural(d.tags.length, 'tag'), <TagIcon size={34} />, () => setUI({ page: 'tags' }))}
-        {hubCard('Reports', 'Your money month by month', <ReportIcon icon="bars" tone="#30a46c" />, () => setUI({ page: 'reports' }), true)}
+        {hubCard('Reports', 'Your money month by month', <ReportIcon icon="bars" tone="#30a46c" />, () => setUI({ page: 'reports' }), !!only)}
       </div>
     ) },
     { id: 'percent', name: 'Your percentages', desc: 'Needs, wants and savings against the 50/30/20 guide', node: <Percents d={d} c={c} /> },
@@ -154,7 +155,7 @@ export default function Insights({ only }: { only?: string }) {
         <span className="band-title"><small>{mode === 'week' ? `${fmtDay(c.weekStart, { day: 'numeric', month: 'short' })} – ${fmtDay(c.weekEnd, { day: 'numeric', month: 'short' })}` : mode === 'year' ? c.today.slice(0, 4) : monthLabel(c.month)}</small>Insights</span>
         {!desk && <EyeToggle size={44} />}
       </div>
-      <CatButtons key={mode} d={d} c={c} mode={mode} p={pie} nav={<BandSeg label="Insights period" value={mode} onChange={setMode} options={[['week', 'Week'], ['month', 'Month'], ['year', 'Year']]} />} />
+      <CatFolders key={mode} d={d} c={c} mode={mode} p={pie} nav={<BandSeg label="Insights period" value={mode} onChange={setMode} options={[['week', 'Week'], ['month', 'Month'], ['year', 'Year']]} />} />
       {mode === 'month' && <Blocks page="insights" title="Insights" blocks={blocks.filter(b => b.id !== 'where')} />}
       {mode === 'week' && <>
         {pick('hubs')}

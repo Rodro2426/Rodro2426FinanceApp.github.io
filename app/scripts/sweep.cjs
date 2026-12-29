@@ -176,6 +176,8 @@ const DATA = {
         await check(label(p));
         // Insights has three views.
         if (p === 'tab:insights') for (const w of [/^(Week|Semana)$/, /^(Year|Año)$/, /^(Month|Mes)$/]) { await page.getByText(w).first().click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(400); await check(`${label(p)} ${w.source.slice(2, 6)}`); }
+        // …and a folder that opens in place.
+        if (p === 'tab:insights') { await page.locator('.cat-folders button').first().click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(400); await check(`${label(p)} folder`); }
       }
       // Tap around: the same random path every time for a given seed, so a crash can be repeated.
       let r = +a.seed; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;

@@ -100,5 +100,12 @@ export function catPie(d: Data, c: Ctx, mode: PieMode): CatPie {
   return { from, to, missing: missing ? { name: missing[0], sum: 0, n: 0, usual: missing[1].sum / k, usualN: missing[1].n / k } : null, rows: rows.sort((a, b) => b.sum - a.sum), total: sum(rows.map(r => r.sum)), usual: k ? sum([...before.values()].map(t => t.sum)) / k : null, periods: k };
 }
 
+/** What's inside one category over the pie's dates, biggest first ('' is spending in the folder itself). */
+export function catSubs(d: Data, p: Pick<CatPie, 'from' | 'to'>, name: string): { sub: string; sum: number }[] {
+  const m = new Map<string, number>();
+  for (const e of myExpenses(d)) if (counted(e) && e.date >= p.from && e.date <= p.to && catOf(e)[0] === name) m.set(catOf(e)[1], (m.get(catOf(e)[1]) ?? 0) + e.amt);
+  return [...m].map(([sub, sum]) => ({ sub, sum })).sort((a, b) => b.sum - a.sum);
+}
+
 /** More or less than usual, or null when it's about the same (under 5%) or there's nothing to compare. */
 export const offUsual = (r: { sum: number; usual: number | null }) => (r.usual == null || Math.abs(r.sum - r.usual) < Math.max(1, r.usual * 0.05) ? null : r.sum - r.usual);

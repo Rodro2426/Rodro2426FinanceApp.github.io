@@ -931,26 +931,20 @@ body:has(.guided) .banner { display: none !important; }
   -webkit-mask: var(--cut); -webkit-mask-composite: source-in; mask: var(--cut); mask-composite: intersect;
 }
 
-/* ---------- Insights' pie of categories, on the band ---------- */
-.cat-btns { display: flex; justify-content: center; gap: 8px; height: 74px; font-variant-numeric: tabular-nums; }
-.cat-btns button { width: 58px; padding: 0; border: 0; background: transparent; color: #fff; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; transition: opacity .2s; -webkit-tap-highlight-color: transparent; }
-.cat-btns button.dim { opacity: .45; }
-.cat-btns .i { width: 52px; height: 52px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; line-height: 1; transition: transform .16s var(--ease-out); }
-.cat-btns button:active .i { transform: scale(.94); }
-.cat-btns small { font-size: 12.5px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
-.cat-btns .over small { color: #ffe474; }
-.catpie-list { background: var(--surface); border-radius: 24px; padding: 6px 0 14px; color: var(--color-text); font-variant-numeric: tabular-nums; }
-.catpie-rows button { width: 100%; min-height: 46px; padding: 4px 14px; border: 0; border-radius: 18px; background: transparent; color: inherit; font: inherit; font-size: 15px; display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer; transition: background-color .16s; }
-.catpie-rows button.on { background: var(--color-neutral-100); }
-.catpie-rows button:focus-visible { outline: 3px solid var(--brand); outline-offset: -3px; }
-.catpie-rows i { width: 14px; height: 14px; border-radius: 5px; flex: none; }
-.catpie-rows .t { flex: 1; min-width: 0; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
-.catpie-rows .c { font-size: 13px; font-weight: 600; color: var(--color-neutral-700); white-space: nowrap; }
-.catpie-rows b { min-width: 88px; text-align: right; font-weight: 700; white-space: nowrap; }
-.catpie-rows button.go { width: auto; min-height: 44px; margin: 6px 12px 10px; padding: 0 18px; border-radius: 999px; background: var(--band); color: #fff; font-size: 14px; font-weight: 700; }
-.catpie-key { display: block; margin: 8px 16px 0; font-size: 12.5px; font-weight: 600; line-height: 1.4; color: var(--color-neutral-700); }
-.catpie-say { margin: 10px 16px 6px; font-size: 15px; font-weight: 600; line-height: 1.45; text-wrap: pretty; }
-@media (prefers-reduced-motion: reduce) { .cat-btns .i { transition: none; } }
+/* ---------- Insights' folders (ui/CatFolders.tsx) ---------- */
+.band-top .parts { display: flex; gap: 3px; height: 9px; margin: 0 0 8px; }
+.band-top .parts i { flex: 1 1 0; min-width: 5px; border-radius: 999px; }
+.cat-folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-flow: dense; gap: 10px; font-variant-numeric: tabular-nums; }
+@media (max-width: 360px) { .cat-folders { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cat-in { display: flex; flex-direction: column; padding: 0 14px 14px; font-size: 15px; animation: cat-in .28s var(--ease-out); }
+.cat-in p { margin: 0 0 8px; line-height: 1.45; text-wrap: pretty; }
+.cat-in .r { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--color-neutral-200); font-weight: 600; }
+.cat-in .r > span { min-width: 0; overflow-wrap: anywhere; }
+.cat-in .r b { font-weight: 700; white-space: nowrap; }
+.cat-in button { align-self: flex-start; min-height: 44px; margin-top: 6px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--band); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.cat-key { margin: 0 4px; font-size: 12.5px; font-weight: 600; line-height: 1.4; color: var(--color-neutral-700); }
+@keyframes cat-in { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .cat-in { animation: none; } }
 
 /* ---------------- Welcome (screens/Welcome.tsx): the same cobalt band as every tab, tall here; signing in folds it up ---------------- */
 .wl { position: absolute; inset: 0; z-index: 80; overflow-y: auto; background: var(--veil-bg); display: flex; flex-direction: column; }
