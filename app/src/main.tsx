@@ -7,8 +7,10 @@ import { returnAfterRestart } from './lib/restart';
 import { watchForUpdates } from './lib/update';
 import './styles.css';
 import { startTranslator } from './lib/i18n';
+import { followTextSize } from './lib/textSize';
 
 startTranslator();
+followTextSize();
 
 // Keep the app sized to the visible area when the iPhone keyboard opens, and stop
 // Safari from scrolling the whole page (which pushed sheets out of view).

@@ -4,6 +4,7 @@ Last updated: 2026-12-22. Everything in "Done" is deployed to GitHub Pages.
 
 ## Done
 
+- **Excel in Spanish, ready-made layouts, and the iPhone's text size (2026-12-28).** The Excel and its "For AI" sheet come out in the app's language (`tr` in `lib/xlsx.ts`, `lib/aiSheet.ts`); merchants, accounts, tags and notes stay as typed. Six ready-made layouts plus the original sit at the top of the block store (`ui/profiles.ts`). With a bigger text size in the iPhone's Settings, the app is laid out narrower and shown bigger, down to 320px (`lib/textSize.ts`).
 - **Reports are back (2026-12-28).** A Reports button in Insights, under Categories and Tags, opens four: where your money goes, spending month by month, money in and out, your net worth. Category colors match the Insights band (`catFill`), tables use `.dt` in `styles.css`. The pocket budget report was dropped on purpose: Budget already shows it.
 - **Easier to read and tap (2026-12-28).** No text under 12px, small round buttons and switches answer in a 44px area without looking bigger (`.hit` in `styles.css`), and every question uses POCKETS' own box (`ui/Ask.tsx`: `ask`, `askText`) instead of the browser's pop-up.
 - **New notification server live (2026-12-28).** The owner published the new Worker, added the `LIMIT` rate limiter and turned its logs off; the test notification arrived. The new Firestore rules are published too: sync, chat, GIF, photo and trip expense tested by the owner. Sign-in settings closed the same day: 8-character passwords, no `localhost`, and the Google key only works from our pages.
@@ -186,10 +187,8 @@ Console and computer steps are listed in `docs/pc-todo.md` (privacy policy, App 
 
 ## Next / ideas (not started)
 
-- **Reports (charts) are hidden, pending (owner, 2026-12-20).** The Reports card in Insights (and Reports in the desktop More menu) was replaced by Tags. The pages still exist (`screens/Reports.tsx`, `page: 'reports'` and `report:<id>`), just with no way in. Decide with the owner where the charts come back, or which ones are worth keeping.
-- Layout profiles (parked by the owner, Dec 2026; mock in `mocks/perfiles-layout/`, not committed): six ready-made layouts for the five screens built only from block-store blocks: Día a día, Ahorrador, Patrimonio, Al día con pagos, Con amigos, Lo básico. Ideas for where to offer them: a setup question "¿Cómo manejas tu plata?", a "Perfiles" row at the top of the block store with "Usar este", and a suggestion from the person's data (card debt → Al día con pagos, investments → Patrimonio, shared expenses → Con amigos) that never changes anything on its own.
+- Layout profiles: built (see Done). Not built: asking in setup, and suggesting one from the person's data.
 - Known limits left by recent features:
-  - The Excel/"For AI" export is English only.
   - Friends' notifications are worded in the sender's language.
   - Sample-data pocket names show in Spanish on Home but in English in the Budget edit boxes (they're stored data).
 - Add Spanish lines for any new text (the translator leaves unknown text in English).
@@ -197,7 +196,7 @@ Console and computer steps are listed in `docs/pc-todo.md` (privacy policy, App 
 - Apple design guidelines (HIG) check, Dec 2026. Quick ones first:
   2–4 (text under 12px, tap targets, own question box): built 2026-12-28. 1 (pinch zoom): tried and removed the same day, the owner doesn't want it; keep `maximum-scale=1`. Still under 44px on purpose: filter chips and the ±amount shortcuts (34px high, side by side).
   - Bigger ones (show screenshots before shipping):
-  5. Body text is a fixed 15px; Apple's default is 17 pt and it should follow the iPhone's text size (Dynamic Type, `-apple-system-body` in CSS).
+  5. Text size: follows the iPhone's setting when it is bigger than normal (`lib/textSize.ts`), up to about 1.23x. Not smaller, and not on Android.
   6. Contrast at least 4.5:1 (7:1 for small text) in light and dark: done for text on plain colours (2026-12-22, the sweep checks it); text over pictures and gradients isn't checked.
   7. Don't use colour alone: an over-budget pocket in red should also get an icon or a word.
   8. Charts: familiar tick steps (0, 5, 10…) and start at 0 when zero means something (`ui/charts.tsx`).

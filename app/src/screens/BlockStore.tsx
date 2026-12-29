@@ -1,7 +1,10 @@
 // The block store ("Layout" at the bottom of any main screen): every block of every screen, grouped by the screen it
 // comes from, each with a small picture and a round + to put it on the screen you're editing.
 import { useLayoutEffect, useRef, useState } from 'react';
-import { useApp, setUI } from '../lib/store';
+import { useApp, flash, setData, setUI } from '../lib/store';
+import { ask } from '../ui/Ask';
+import { PROFILES, layoutsOf, profileInUse, type Profile } from '../ui/profiles';
+import { ink, vivid } from '../lib/constants';
 import { saveLayout } from '../ui/Blocks';
 import { CATALOG, Foreign, SCREENS, idOn, isNative, isShown, type Entry, type Screen } from '../ui/blockCatalog';
 import { useDesk } from '../ui/Desk';
@@ -32,6 +35,8 @@ export default function BlockStore({ page }: { page: Screen }) {
           {SCREENS.map(([s, t]) => <option key={s} value={s}>{t}</option>)}
         </select>
       </label>
+
+      <Profiles />
 
       <div style={{ display: 'grid', gridTemplateColumns: saved ? '1fr 1fr' : '1fr', gap: 10, maxWidth: 560 }}>
         {!(desk && page === 'home') && <Hero tint title="Move or hide" sub="The blocks you have now" onClick={() => setUI({ page: null, tab: page, editLayout: page })} />}
@@ -73,6 +78,37 @@ export default function BlockStore({ page }: { page: Screen }) {
         </div>
       </section>)}
     </SubPage>
+  );
+}
+
+/** Six ready-made layouts and the original one: a tap arranges the five main screens at once. */
+function Profiles() {
+  const { data: d } = useApp();
+  const now = profileInUse(d);
+  const use = async (p: Profile | null) => {
+    // Blocks someone placed by hand would be lost: ask first.
+    if (now === null && !(await ask('Change your layout? The blocks you arranged on the five main screens are replaced. Your money and your data stay the same.', 'Change', { calm: true }))) return;
+    setData(x => ({ settings: { ...x.settings, layouts: p ? layoutsOf(p) : undefined } }));
+    flash('Layout changed');
+  };
+  const card = (id: string, name: string, desc: string, p: Profile | null) => {
+    const on = now === id;
+    return (
+      <button key={id} onClick={() => use(p)} disabled={on} aria-pressed={on} className="pr97 profile-card" style={{ background: p ? vivid(p.hue) : 'var(--surface)', color: p ? ink(p.hue) : 'var(--color-text)' }}>
+        <b>{name}</b><span>{desc}</span>
+        <em>{on ? 'In use' : 'Use this one'}</em>
+      </button>
+    );
+  };
+  return (
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <h2 style={{ margin: '6px 4px 0', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Ready-made layouts</h2>
+      <span style={{ margin: '-6px 4px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>Pick one and your five main screens are arranged. You can change it whenever you want.</span>
+      <div className="profile-grid">
+        {PROFILES.map(p => card(p.id, p.name, p.desc, p))}
+        {card('original', 'Original', 'The way POCKETS comes', null)}
+      </div>
+    </section>
   );
 }
 

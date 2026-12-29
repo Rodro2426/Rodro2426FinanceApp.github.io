@@ -169,3 +169,4 @@ Bugs already hit, approaches that failed, and fragile areas. Read this before to
 
 ## Setup remembers its answers on the phone (`pockets-setup-kept`)
 Each setup step keeps what it had on screen, and which accounts, cards and salary bills it saved, in `localStorage` under `pockets-setup-kept` (`useKept` / `keep` in `screens/Setup.tsx`). Saving a step again updates those same items, removes the ones taken out and adds the new ones. It has to survive a reload: the app reloads itself after an update, and with the memory only in RAM, going back and picking the same banks again created them twice (2026-12-07). It is cleared when the setup opens at the welcome (a new setup), on Start over, and when the setup finishes.
+- **The viewport tag changes on iPhones with bigger text.** `lib/textSize.ts` rewrites it with a narrower `width` and a matching scale instead of changing font sizes. If something looks huge on one phone only, check its text size in Settings first.

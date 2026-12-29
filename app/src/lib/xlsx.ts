@@ -3,6 +3,7 @@
 // survive sorting, totals that follow the filter). Loaded on demand to keep the library out of the main bundle.
 import XLSX from 'xlsx-js-style';
 import type { ExportPayload } from './exportData';
+import { tr } from './i18n';
 
 type Style = Record<string, any>;
 const PCT = '0.0%';
@@ -36,14 +37,14 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 interface TableSpec { name: string; r: number; c0: number; cols: string[]; n: number; sums: number[] }
 interface SheetExtra { tables: TableSpec[]; freeze?: number }
-interface PutOpts { s?: Style | null; z?: string; f?: string; date?: boolean; c0?: number }
+interface PutOpts { s?: Style | null; z?: string; f?: string; date?: boolean; c0?: number; /** What the person typed (merchants, accounts, tags): never translated. */ raw?: boolean }
 
 function sheet() {
   const ws: Record<string, any> = {}; let maxR = 0, maxC = 0;
   const extra: SheetExtra = { tables: [] };
   const rows: { hpt: number }[] = [];
   const put = (r: number, c: number, v: unknown, o: PutOpts = {}) => {
-    const cell: Record<string, any> = o.f ? { t: 'n', f: o.f, v: typeof v === 'number' ? v : 0 } : typeof v === 'number' ? { t: 'n', v } : { t: 's', v: v == null ? '' : String(v) };
+    const cell: Record<string, any> = o.f ? { t: 'n', f: o.f, v: typeof v === 'number' ? v : 0 } : typeof v === 'number' ? { t: 'n', v } : { t: 's', v: v == null ? '' : o.raw ? String(v) : tr(String(v)) };
     let z = o.z;
     if (o.date) { cell.t = 'n'; cell.v = serial(String(v)); z = DATE; }
     if (z) cell.z = z;
@@ -69,15 +70,16 @@ function sheet() {
     height(r, 18); height(r + 1, 28);
   };
   // Excel Table: header row at r, n data rows (caller fills them), a totals row with SUBTOTAL so it follows filters.
-  const table = (name: string, r: number, c0: number, cols: string[], n: number, sums: number[], money: string) => {
+  const table = (name: string, r: number, c0: number, names: string[], n: number, sums: number[], money: string) => {
+    const cols = names.map(tr);
     const t = { name, r, c0, cols, n: Math.max(n, 1), sums };
     extra.tables.push(t);
-    row(r, cols, { s: S.head, c0 }); height(r, 22);
-    const tr = r + t.n + 1;
+    row(r, cols, { s: S.head, c0, raw: true }); height(r, 22);
+    const end = r + t.n + 1;
     cols.forEach((col, i) => sums.includes(i)
-      ? put(tr, c0 + i, 0, { f: `SUBTOTAL(109,${name}[${col}])`, z: money, s: S.total })
-      : put(tr, c0 + i, i ? '' : 'Total', { s: S.total }));
-    return tr;
+      ? put(end, c0 + i, 0, { f: `SUBTOTAL(109,${name}[${col}])`, z: money, s: S.total })
+      : put(end, c0 + i, i ? '' : 'Total', { s: S.total }));
+    return end;
   };
   const finish = (cols: number[]) => {
     if (merges.length) ws['!merges'] = merges;
@@ -93,9 +95,9 @@ export function buildWorkbook(d: ExportPayload): Uint8Array {
   const MONEY = d.currency === 'COP' ? '"$"#,##0' : `"${d.currency}"#,##0.00`;
   const wb = XLSX.utils.book_new();
   const extras: SheetExtra[] = [];
-  const add = (sb: ReturnType<typeof sheet>, cols: number[], name: string) => { XLSX.utils.book_append_sheet(wb, sb.finish(cols), name); extras.push(sb.extra); };
+  const add = (sb: ReturnType<typeof sheet>, cols: number[], name: string) => { XLSX.utils.book_append_sheet(wb, sb.finish(cols), tr(name)); extras.push(sb.extra); };
   const det = d.details, nD = det.length, D0 = 6, D1 = D0 + Math.max(nD, 1) - 1;
-  const rng = (col: string) => `Details!$${col}$${D0}:$${col}$${D1}`;
+  const rng = (col: string) => `'${tr('Details')}'!$${col}$${D0}:$${col}$${D1}`;
   const zebra = (i: number) => i % 2 ? merge(S.cell, S.zebra) : S.cell;
 
   // ---------- For AI (first sheet) ----------
@@ -118,7 +120,7 @@ export function buildWorkbook(d: ExportPayload): Uint8Array {
       sec.rows.forEach((row, i) => {
         row.forEach((cell, c) => {
           if (cell !== null && typeof cell === 'object') sb.put(r, c, cell.v, { z: cell.fmt === 'money' ? MONEY : PCT, s: zebra(i) });
-          else sb.put(r, c, cell, { s: zebra(i) });
+          else sb.put(r, c, cell, { s: zebra(i), raw: true });
         });
         r++;
       });
@@ -139,7 +141,7 @@ export function buildWorkbook(d: ExportPayload): Uint8Array {
       const fin = det.filter(x => x.month === m && x.category === 'Financial').reduce((a, x) => a + x.amount, 0);
       const z = zebra(i);
       sb.put(r, 0, m, { s: z });
-      sb.put(r, 2, fin, { f: `SUMIFS(${rng('F')},${rng('A')},A${r + 1},${rng('C')},"Financial")`, z: MONEY, s: z });
+      sb.put(r, 2, fin, { f: `SUMIFS(${rng('F')},${rng('A')},A${r + 1},${rng('C')},"${tr('Financial')}")`, z: MONEY, s: z });
       sb.put(r, 3, tot, { f: `SUMIFS(${rng('F')},${rng('A')},A${r + 1})`, z: MONEY, s: z });
       sb.put(r, 1, tot - fin, { f: `D${r + 1}-C${r + 1}`, z: MONEY, s: z });
       r++;
@@ -172,7 +174,7 @@ export function buildWorkbook(d: ExportPayload): Uint8Array {
     sb.tile(3, 1, 1, 'PURCHASES', grand - fees, { f: `B${mTot}`, z: MONEY }, TILES[1]);
     sb.tile(3, 2, 2, 'FEES & INTEREST', fees, { f: `C${mTot}`, z: MONEY }, TILES[2]);
     sb.tile(3, 3, 3, 'TRANSACTIONS', nD, { f: `COUNT(${rng('F')})` }, TILES[3]);
-    sb.tile(3, 5, 7, 'TOP CATEGORY', top ? `${top[0]} · ${Math.round(grand ? top[1] / grand * 100 : 0)}%` : '—', {}, TILES[4]);
+    sb.tile(3, 5, 7, 'TOP CATEGORY', top ? `${tr(top[0])} · ${Math.round(grand ? top[1] / grand * 100 : 0)}%` : '—', {}, TILES[4]);
 
     r = Math.max(r, cr) + 2;
     d.notes.forEach(n => sb.put(r++, 0, n, { s: S.note }));
@@ -227,9 +229,10 @@ export function buildWorkbook(d: ExportPayload): Uint8Array {
       const r = D0 - 1 + i;
       sb.put(r, 0, x.month, { s: S.cell });
       sb.put(r, 1, x.date, { date: true, s: S.cell });
-      sb.row(r, [x.group, x.category, x.merchant], { c0: 2, s: S.cell });
+      sb.row(r, [x.group, x.category], { c0: 2, s: S.cell });
+      sb.put(r, 4, x.merchant, { s: S.cell, raw: true });
       sb.put(r, 5, x.amount, { z: MONEY, s: S.cell });
-      sb.row(r, [x.account, x.tags, x.id], { c0: 6, s: S.cell });
+      sb.row(r, [x.account, x.tags, x.id], { c0: 6, s: S.cell, raw: true });
     });
     sb.extra.freeze = D0 - 1;
     add(sb, [10, 12, 18, 18, 30, 15, 18, 20, 8], 'Details');
@@ -246,7 +249,7 @@ export function buildWorkbook(d: ExportPayload): Uint8Array {
       sb.put(r, 1, p.date, { date: true, s: S.cell });
       sb.put(r, 2, p.desc, { s: S.cell });
       sb.put(r, 3, p.amount, { z: MONEY, s: S.cell });
-      sb.row(r, [p.from, p.to, p.id], { c0: 4, s: S.cell });
+      sb.row(r, [p.from, p.to, p.id], { c0: 4, s: S.cell, raw: true });
     });
     sb.extra.freeze = 5;
     add(sb, [10, 12, 30, 15, 18, 18, 8], 'Card payments');
@@ -262,7 +265,8 @@ export function buildWorkbook(d: ExportPayload): Uint8Array {
     st.rows.forEach((x, i) => {
       const r = 6 + i;
       sb.put(r, 0, x.date, { date: true, s: S.cell });
-      sb.row(r, [x.desc, x.category], { c0: 1, s: S.cell });
+      sb.put(r, 1, x.desc, { s: S.cell, raw: true });
+      sb.put(r, 2, x.category, { s: S.cell });
       sb.put(r, 3, x.amount, { z: MONEY, s: S.cell });
       sb.put(r, 4, x.after, { z: MONEY, s: S.cell });
     });

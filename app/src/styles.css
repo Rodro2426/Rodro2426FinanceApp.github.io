@@ -303,6 +303,8 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 /* A pocket's tile: flat, with a thin meter along the bottom edge. */
 .pk-tile { background-color: var(--pt); color: var(--pi); display: flex; flex-direction: column; border-radius: 24px; padding: 14px 14px 20px; cursor: pointer; min-width: 0; }
 .pk-tile .pk-dot { position: relative; overflow: hidden; width: 38px; height: 38px; border-radius: 999px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 700; color: inherit; background: var(--pg); }
+/* Narrow screens, and big text on the iPhone: a smaller icon leaves room for the pocket's name on one line. */
+@media (max-width: 360px) { .pk-tile { padding: 13px 11px 19px; } .pk-tile .pk-dot { width: 26px; height: 26px; font-size: 14px; } .pk-tile > span:first-child { gap: 6px !important; } .pk-tile > span:first-child > :last-child { font-size: 14px !important; hyphens: auto; } }
 .pk-tile .meter { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255,255,255,.42); }
 .pk-tile .meter i { display: block; height: 100%; border-radius: 0 99px 99px 0; background: currentColor; transition: width .5s var(--ease-out); }
 :root[data-theme="dark"] .banner { background: #2a2826; }
@@ -779,6 +781,13 @@ body:has(.guided) .banner { display: none !important; }
 .hubs > .wide > span:first-child { display: contents !important; }
 .hubs > .wide > span:first-child > :last-child { order: 3; }
 .hubs > .wide > span:last-child { order: 2; flex: 1; }
+.profile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.profile-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.profile-card { --ink-l: .27; --ink-c: .075; border: 0; border-radius: 24px; padding: 16px; min-height: 132px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 4px; font-family: inherit; }
+.profile-card b { font-size: 17px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+.profile-card span { font-size: 13px; line-height: 1.3; }
+.profile-card em { margin-top: auto; padding-top: 8px; font-style: normal; font-size: 13px; font-weight: 700; }
+.profile-card:disabled { cursor: default; box-shadow: inset 0 0 0 3px var(--brand); }
 .page-band { position: relative; isolation: isolate; color: #fff; display: flex; flex-direction: column; gap: 14px; padding: 4px 0 18px; margin-bottom: 2px; }
 .page-band::before { content: ""; position: absolute; z-index: -1; left: -18px; right: -18px; top: calc(-1 * var(--top) - 600px); bottom: 0; background: var(--band); border-radius: 0 0 28px 28px; }
 .page-band .row { display: flex; align-items: center; gap: 10px; min-height: 44px; }

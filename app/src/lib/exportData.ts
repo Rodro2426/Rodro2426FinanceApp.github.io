@@ -2,7 +2,8 @@ import type { Data } from './types';
 import { NO_POCKET } from './folders';
 import { codeOf, infoOf } from './currency';
 import { acctTxns, catOf, monthPlanOf, myExpenses } from './derive';
-import { ctxAt, fmtDay, monthLabel, todayISO } from './dates';
+import { tr } from './i18n';
+import { ctxAt, fmtDay, lastOfMonth, monthLabel, shortDate, todayISO } from './dates';
 import { buildAiSheet, type AiSheet } from './aiSheet';
 
 /** `group`: the pocket the expense came out of, or Fixed & other. */
@@ -53,12 +54,12 @@ export function exportData(d: Data, month: string, acctId: string): ExportPayloa
     const list = full.list.filter(t => months.includes(t.date.slice(0, 7)));
     const opening = list.length ? list[list.length - 1].after - list[list.length - 1].effect : a.bal;
     const closing = list.length ? list[0].after : a.bal;
-    statement = { account: a.name, card: full.card, opening, closing, rows: [...list].reverse().map(t => ({ date: t.date, desc: t.note, category: t.category, amount: t.show, after: t.after })) };
+    statement = { account: a.name, card: full.card, opening, closing, rows: [...list].reverse().map(t => ({ date: t.date, desc: t.kind === 'expense' || t.kind === 'income' ? t.note : tr(t.note), category: t.category, amount: t.show, after: t.after })) };
   }
   const label = monthLabel(month), accLabel = acctId === 'all' ? 'All accounts' : a?.name || '';
   const cur = d.settings.currency;
-  const curName = `${infoOf(cur).name} (${codeOf(cur)})`;
-  const endOfMonth = fmtDay(curMonth + '-01', { month: 'short' }) + ' ' + new Date(+curMonth.slice(0, 4), +curMonth.slice(5, 7), 0).getDate();
+  const curName = `${tr(infoOf(cur).name)} (${codeOf(cur)})`;
+  const endOfMonth = shortDate(lastOfMonth(today));
   const notes = [
     'Card payments are listed on the "Card payments" sheet and are not counted as spending.',
     months.includes(curMonth) ? `${monthLabel(curMonth)} is still in progress (closes ${endOfMonth}), so its totals are partial.` : null,
@@ -75,8 +76,8 @@ export function exportData(d: Data, month: string, acctId: string): ExportPayloa
 
 export function downloadCSV(d: ExportPayload) {
   const esc = (v: unknown) => { const s = String(v ?? ''); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const lines = ['Month,Date,Pocket,Category,Merchant,Amount,Account,Tags,ID',
-    ...d.details.map(x => [x.month, x.date, x.group, x.category, x.merchant, x.amount, x.account, x.tags, x.id].map(esc).join(','))];
+  const lines = [['Month', 'Date', 'Pocket', 'Category', 'Merchant', 'Amount', 'Account', 'Tags', 'ID'].map(tr).join(','),
+    ...d.details.map(x => [x.month, x.date, tr(x.group), tr(x.category), x.merchant, x.amount, x.account, x.tags, x.id].map(esc).join(','))];
   const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob), el = document.createElement('a');
   el.href = url; el.download = d.filename + '.csv'; document.body.appendChild(el); el.click(); el.remove();
