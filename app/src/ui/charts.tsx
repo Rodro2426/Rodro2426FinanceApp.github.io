@@ -12,10 +12,10 @@ export const isDark = () => typeof document !== 'undefined' && document.document
  * not an automatic flip.
  */
 export const VIZ = {
-  get surface() { return isDark() ? '#1d1c1b' : '#ffffff'; },
+  get surface() { return isDark() ? '#131a30' : '#ffffff'; },
   get ink() { return isDark() ? '#f0efec' : '#0b0b0b'; },
   get ink2() { return isDark() ? '#c3c2b7' : '#52514e'; },
-  muted: '#898781',
+  muted: 'var(--color-neutral-700)',
   get grid() { return isDark() ? '#2c2c2a' : '#e1e0d9'; },
   get axis() { return isDark() ? '#383835' : '#c3c2b7'; },
   get series() { return isDark() ? ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767'] : ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948']; },
@@ -87,8 +87,8 @@ function Readout({ title, rows, fmt }: { title: string; rows: { name: string; co
   );
 }
 
-/** Ranked horizontal bars, one hue, largest first; value at the tip. */
-export function RankedBars({ rows, color, fmt, onPick }: { rows: { label: string; value: number; note?: string }[]; color: string; fmt: (n: number) => string; onPick?: (label: string) => void }) {
+/** Ranked horizontal bars, each in its own color, largest first; value at the tip. */
+export function RankedBars({ rows, fmt, onPick }: { rows: { label: string; value: number; note?: string; color: string }[]; fmt: (n: number) => string; onPick?: (label: string) => void }) {
   const max = Math.max(1, ...rows.map(r => Math.abs(r.value)));
   return (
     <div role="list" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -101,7 +101,7 @@ export function RankedBars({ rows, color, fmt, onPick }: { rows: { label: string
               <span style={{ color: VIZ.ink, fontWeight: 700, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{fmt(r.value)}</span>
             </div>
             <div style={{ height: 14, background: 'transparent' }}>
-              <div style={{ width: `${Math.max(w, r.value ? 1.5 : 0)}%`, height: 14, background: neg ? VIZ.neg : color, borderRadius: '0 4px 4px 0' }} />
+              <div style={{ width: `${Math.max(w, r.value ? 1.5 : 0)}%`, height: 14, background: neg ? VIZ.neg : r.color, borderRadius: '0 4px 4px 0' }} />
             </div>
           </div>
         );
@@ -184,37 +184,14 @@ export function Lines({ labels, series, fmt }: { labels: string[]; series: Serie
   );
 }
 
-/** Planned vs used, one meter per row: the track is a light step of the fill's ramp; over budget is flagged with text, not color alone. */
-export function Meters({ rows, fmt }: { rows: { label: string; used: number; total: number }[]; fmt: (n: number) => string }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {rows.map(r => {
-        const over = r.used > r.total + 0.004, pct = r.total > 0 ? Math.min(100, (r.used / r.total) * 100) : r.used > 0 ? 100 : 0;
-        return (
-          <div key={r.label} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13 }}>
-              <span style={{ fontWeight: 600, color: VIZ.ink }}>{r.label}</span>
-              <span style={{ color: VIZ.ink2, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}><b style={{ color: VIZ.ink }}>{fmt(r.used)}</b> of {fmt(r.total)}{over && <b style={{ color: '#b42318' }}> · ⚠ over by {fmt(r.used - r.total)}</b>}</span>
-            </div>
-            <div style={{ height: 10, borderRadius: 999, background: over ? '#fbe3e3' : VIZ.track, overflow: 'hidden' }}>
-              <div style={{ width: `${pct}%`, height: 10, borderRadius: 999, background: over ? '#d03b3b' : VIZ.series[0] }} />
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/** A plain data table: the accessible view of every chart. */
+/** A plain data table: the accessible view of every chart. Looks in styles.css (.dt). */
 export function DataTable({ head, rows, foot }: { head: ReactNode[]; rows: ReactNode[][]; foot?: ReactNode[] }) {
-  const cell = (i: number) => ({ padding: '7px 4px', textAlign: (i ? 'right' : 'left') as 'right' | 'left', whiteSpace: 'nowrap' as const, fontVariantNumeric: 'tabular-nums' as const });
   return (
     <div className="noscroll" style={{ overflowX: 'auto', margin: '0 -4px' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, color: VIZ.ink }}>
-        <thead><tr>{head.map((h, i) => <th key={i} style={{ ...cell(i), fontSize: 12, color: VIZ.muted, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.02em', borderBottom: `1px solid ${VIZ.grid}`, position: i ? undefined : 'sticky', left: 0, background: 'var(--surface)' }}>{h}</th>)}</tr></thead>
-        <tbody>{rows.map((r, ri) => <tr key={ri}>{r.map((v, i) => <td key={i} style={{ ...cell(i), borderBottom: `1px solid ${VIZ.grid}`, fontWeight: i ? 500 : 600, position: i ? undefined : 'sticky', left: 0, background: 'var(--surface)' }}>{v}</td>)}</tr>)}</tbody>
-        {foot && <tfoot><tr>{foot.map((v, i) => <td key={i} style={{ ...cell(i), fontWeight: 800, position: i ? undefined : 'sticky', left: 0, background: 'var(--surface)' }}>{v}</td>)}</tr></tfoot>}
+      <table className="dt">
+        <thead><tr>{head.map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
+        <tbody>{rows.map((r, ri) => <tr key={ri}>{r.map((v, i) => <td key={i}>{v}</td>)}</tr>)}</tbody>
+        {foot && <tfoot><tr>{foot.map((v, i) => <td key={i}>{v}</td>)}</tr></tfoot>}
       </table>
     </div>
   );

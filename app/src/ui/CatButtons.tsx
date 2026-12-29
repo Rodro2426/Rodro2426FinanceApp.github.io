@@ -26,6 +26,9 @@ function colors(name: string | null): { fill: string; ink: string } {
   return { fill: `rgb(${rgb.join(',')})`, ink: '#141a33' };
 }
 
+/** The category's bright color, for charts. */
+export const catFill = (name: string) => colors(name).fill;
+
 type Slice = Omit<PieRow, 'name'> & { name: string | null };
 const label = (x: Slice) => x.name ?? 'The rest';
 const pct = (x: number) => (x > 0 && x < 0.01 ? '<1%' : `${Math.round(x * 100)}%`);

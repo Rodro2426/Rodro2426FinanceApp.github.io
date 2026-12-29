@@ -70,8 +70,8 @@ export default function Insights({ only }: { only?: string }) {
   const catSums = new Map<string, number>();
   monthExp.forEach(e => { const k = catOf(e)[0]; catSums.set(k, (catSums.get(k) ?? 0) + e.amt); });
   const topCat = [...catSums.entries()].sort((a, b) => b[1] - a[1])[0];
-  const hubCard = (title: string, sub: string, icon: ReactNode, go: () => void) => (
-    <button onClick={go} className="hv-n100" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: 16, borderRadius: 24, border: 0, background: 'var(--surface)', color: 'var(--color-text)', textAlign: 'left', cursor: 'pointer', minWidth: 0 }}>
+  const hubCard = (title: string, sub: string, icon: ReactNode, go: () => void, wide = false) => (
+    <button onClick={go} className={wide ? 'hv-n100 wide' : 'hv-n100'} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: 16, borderRadius: 24, border: 0, background: 'var(--surface)', color: 'var(--color-text)', textAlign: 'left', cursor: 'pointer', minWidth: 0 }}>
       <span style={{ display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>{icon}<I.Chevron size={16} color="var(--color-neutral-500)" /></span>
       <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, width: '100%' }}>
         <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em' }}>{title}</span>
@@ -81,10 +81,11 @@ export default function Insights({ only }: { only?: string }) {
   );
 
   const blocks: Block[] = [
-    { id: 'hubs', name: 'Categories and tags', desc: 'Open your categories or your tags', node: (
+    { id: 'hubs', name: 'Categories, tags and reports', desc: 'Open your categories, your tags or your reports', node: (
       <div className="hubs" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 12 }}>
         {hubCard('Categories', topCat ? `Top: ${topCat[0]}` : plural(d.cats.length, 'category', 'categories'), <ReportIcon icon="pie" tone="#e5484d" />, () => setUI({ page: 'categories' }))}
         {hubCard('Tags', topTag ? `Top: #${topTag.t}` : plural(d.tags.length, 'tag'), <TagIcon size={34} />, () => setUI({ page: 'tags' }))}
+        {hubCard('Reports', 'Your money month by month', <ReportIcon icon="bars" tone="#30a46c" />, () => setUI({ page: 'reports' }), true)}
       </div>
     ) },
     { id: 'percent', name: 'Your percentages', desc: 'Needs, wants and savings against the 50/30/20 guide', node: <Percents d={d} c={c} /> },

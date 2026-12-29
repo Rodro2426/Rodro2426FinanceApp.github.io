@@ -568,7 +568,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   /* Red is for "+ Agregar" and destructive actions only: links, tags and small actions read in ink. */
   .desk .sec-link, .desk .d-ink { color: var(--color-text) !important; text-decoration: underline; text-decoration-color: var(--color-neutral-400); text-underline-offset: 3px; }
   .desk .tagline { color: var(--color-neutral-700) !important; }
-  /* Análisis: Categories and Reports as two rows in one card, not two same-size tiles. */
+  /* Análisis: Categories, Tags and Reports as rows in one card, not tiles. */
   .desk .hubs { grid-template-columns: 1fr !important; gap: 0 !important; background: var(--surface); border-radius: 24px; padding: 4px 8px; }
   .desk .hubs > * { background: transparent !important; box-shadow: none !important; border-radius: 16px !important; }
   .desk .hubs > button { flex-direction: row !important; align-items: center !important; gap: 14px !important; padding: 14px 12px !important; }
@@ -767,6 +767,18 @@ body:has(.guided) .banner { display: none !important; }
 .shell .has-band > :nth-child(3) button { background: rgba(255,255,255,.16) !important; border-color: transparent !important; box-shadow: none !important; }
 
 /* ---------- The band on full pages (ui/PageBand.tsx) ---------- */
+.dt { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--color-text); }
+.dt th, .dt td { padding: 9px 4px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 500; }
+.dt th { font-size: 12px; font-weight: 600; color: var(--color-neutral-700); padding-top: 0; }
+.dt :is(th, td):first-child { text-align: left; font-weight: 600; }
+.dt tbody tr, .dt tfoot tr { border-top: 1px solid var(--color-neutral-200); }
+.dt tfoot td, .dt tfoot td:first-child { font-weight: 800; }
+.dt small { font-size: 12px; color: var(--color-neutral-700); }
+/* Análisis on the phone: Reports as one wide row under Categories and Tags. */
+.hubs > .wide { grid-column: 1 / -1; flex-direction: row !important; align-items: center !important; gap: 12px !important; }
+.hubs > .wide > span:first-child { display: contents !important; }
+.hubs > .wide > span:first-child > :last-child { order: 3; }
+.hubs > .wide > span:last-child { order: 2; flex: 1; }
 .page-band { position: relative; isolation: isolate; color: #fff; display: flex; flex-direction: column; gap: 14px; padding: 4px 0 18px; margin-bottom: 2px; }
 .page-band::before { content: ""; position: absolute; z-index: -1; left: -18px; right: -18px; top: calc(-1 * var(--top) - 600px); bottom: 0; background: var(--band); border-radius: 0 0 28px 28px; }
 .page-band .row { display: flex; align-items: center; gap: 10px; min-height: 44px; }

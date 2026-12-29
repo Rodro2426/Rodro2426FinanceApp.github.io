@@ -479,9 +479,6 @@ Europe|Europa
 United Kingdom|Reino Unido
 Where your money goes|En qué se va tu plata
 Spending month by month|Gastos mes a mes
-Money in vs. money out|Lo que entra vs. lo que sale
-Pockets: budget vs. spent|Bolsillos: presupuesto vs. gastado
-Your net worth over time|Tu patrimonio en el tiempo
 More options|Más opciones
 Your privacy|Tu privacidad
 I already have an account|Ya tengo una cuenta
@@ -954,7 +951,6 @@ Delete category|Eliminar categoría
 New category, like Pets|Nueva categoría, como Mascotas
 New category|Nueva categoría
 Create|Crear
-Categories and reports|Categorías y reportes
 Open the categories hub or the charts|Abre las categorías o los gráficos
 Deleting a category only removes it from these lists. Expenses and incomes already in it keep their category, so your history doesn't change.|Eliminar una categoría solo la quita de estas listas. Los gastos e ingresos que ya la tienen la conservan, así que tu historial no cambia.
 Expense categories|Categorías de gastos
@@ -1682,7 +1678,6 @@ Nothing to show right now|Por ahora no hay nada que mostrar
 Without pockets|Sin bolsillos
 What the pockets take from your month|Lo que los bolsillos toman de tu mes
 Stocks, CDTs and funds|Acciones, CDTs y fondos
-Your categories, reports and payments|Tus categorías, reportes y pagos
 This week against your plan|Esta semana contra tu plan
 Spending so far against last week|Lo gastado hasta ahora contra la semana pasada
 Add a bank account to have your pay arrive on its own. Until then, Pockets reminds you on payday.|Agrega una cuenta para que tu pago llegue solo. Mientras tanto, Pockets te avisa el día de pago.
@@ -3204,8 +3199,14 @@ Name, like night out|Nombre, como salida
 Delete tag|Eliminar etiqueta
 Join|Unir
 1 tag|1 etiqueta
-Categories and tags|Categorías y etiquetas
-Open your categories or your tags|Abre tus categorías o tus etiquetas
+Categories, tags and reports|Categorías, etiquetas y reportes
+Open your categories, your tags or your reports|Abre tus categorías, tus etiquetas o tus reportes
+Your money month by month|Tu plata mes a mes
+All expenses|Todos los gastos
+In and out|Entra y sale
+Bar chart|Gráfica de barras
+Difference|Diferencia
+Your net worth|Tu patrimonio
 Renaming changes it on every expense, not only the ones you see here.|Al cambiar el nombre cambia en todos los gastos, no solo en los que ves aquí.
 The expenses stay; they just lose this tag. Or move them to another tag:|Los gastos se quedan; solo pierden esta etiqueta. O pásalos a otra etiqueta:
 No tags yet. Create one here, or add one when you save an expense.|Aún no tienes etiquetas. Crea una aquí, o agrégala cuando guardes un gasto.

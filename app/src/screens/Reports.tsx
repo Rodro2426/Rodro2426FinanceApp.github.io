@@ -5,11 +5,12 @@ import { TEXT } from '../lib/constants';
 import { ctxOf, fmt } from '../lib/derive';
 import { fmtDay } from '../lib/dates';
 import {
-  PERIODS, RANGES, allExpenseCats, cashflow, catOverTime, compareBudgets, expenseCats, monthsIn, netWorthSeries, pieSlices, type Period, type Range
+  PERIODS, RANGES, allExpenseCats, cashflow, catOverTime, expenseCats, monthsIn, netWorthSeries, pieSlices, type Period, type Range
 } from '../lib/reports';
-import { Columns, DataTable, Lines, Meters, Pie, RankedBars, VIZ } from '../ui/charts';
+import { Columns, DataTable, Lines, Pie, RankedBars, VIZ } from '../ui/charts';
 import * as I from '../ui/icons';
 import { PageBand } from '../ui/PageBand';
+import { catFill } from '../ui/CatButtons';
 
 type Icon = 'pie' | 'bars' | 'table' | 'pulse';
 export interface ReportDef { id: string; title: string; icon: Icon; tone: string }
@@ -17,9 +18,8 @@ export interface ReportDef { id: string; title: string; icon: Icon; tone: string
 export const REPORTS: ReportDef[] = [
   { id: 'cat-exp', title: 'Where your money goes', icon: 'pie', tone: '#e5484d' },
   { id: 'cattime-exp', title: 'Spending month by month', icon: 'bars', tone: '#ef8f3c' },
-  { id: 'cashflow', title: 'Money in vs. money out', icon: 'bars', tone: '#30a46c' },
-  { id: 'compare-budgets', title: 'Pockets: budget vs. spent', icon: 'pie', tone: '#e7b416' },
-  { id: 'networth', title: 'Your net worth over time', icon: 'pulse', tone: '#3fb6c9' }
+  { id: 'cashflow', title: 'Money in and out', icon: 'bars', tone: '#30a46c' },
+  { id: 'networth', title: 'Your net worth', icon: 'pulse', tone: '#3fb6c9' }
 ]
 
 export function ReportIcon({ icon, tone, size = 34 }: { icon: Icon; tone: string; size?: number }) {
@@ -61,25 +61,26 @@ function Picker({ label, value, options, onChange }: { label: string; value: str
   return (
     <label style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface)', borderRadius: 14, padding: '6px 6px 6px 14px' }}>
       <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{label}</span>
-      <select aria-label={label} value={value} onChange={e => onChange(e.target.value)} style={{ flex: 1, minWidth: 0, height: 36, borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', fontSize: 15, fontWeight: 700, color: TEXT, padding: '0 8px' }}>
+      <select aria-label={label} value={value} onChange={e => onChange(e.target.value)} style={{ flex: 1, minWidth: 0, height: 36, borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', fontFamily: 'inherit', fontSize: 15, fontWeight: 700, color: TEXT, padding: '0 8px' }}>
         {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
     </label>
   );
 }
 const card = (children: ReactNode, label?: string) => <div aria-label={label} style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>{children}</div>;
+/** Two lines in one cell, so big amounts still fit on a small phone. */
+const inOut = (i: number, o: number) => <>{fmt(i, true)}<br /><small>{fmt(-o, true)}</small></>;
 const pct = (v: number, t: number) => (t ? `${Math.round((v / t) * 100)}%` : '—');
 
 /** One report, full screen. */
-export default function ReportPage({ id }: { id: string }) {
+export default function ReportPage({ id: asked }: { id: string }) {
   const { data: d } = useApp();
   const c = ctxOf(d);
-  const def = REPORTS.find(r => r.id === id) ?? REPORTS[0];
+  const def = REPORTS.find(r => r.id === asked) ?? REPORTS[0], id = def.id;
   const [period, setPeriod] = useState<Period>('month');
   const [range, setRange] = useState<Range>(6);
   const expCats = allExpenseCats(d);
   const [cat, setCat] = useState<string>('');
-  const [scope, setScope] = useState<'week' | 'month'>('week');
   const [view, setView] = useState<'bars' | 'pie'>(() => { try { return localStorage.getItem('pockets-cat-view') === 'pie' ? 'pie' : 'bars'; } catch { return 'bars'; } });
   const pickView = (v: 'bars' | 'pie') => { setView(v); try { localStorage.setItem('pockets-cat-view', v); } catch { /* not saved */ } };
   const months = monthsIn(d, c, range), withYear = months.some(m => m.slice(0, 4) !== c.month.slice(0, 4));
@@ -96,21 +97,20 @@ export default function ReportPage({ id }: { id: string }) {
     body = <>
       {periodChips}
       {card(<>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{id === 'cat-exp' ? 'Spent' : 'Received'}</span><span style={{ fontSize: 28, fontWeight: 700 }}>{fmt(total)}</span></div>
-        {chipRow(<><Chip on={view === 'bars'} onClick={() => pickView('bars')}>Bars</Chip><Chip on={view === 'pie'} onClick={() => pickView('pie')}>Pie chart</Chip></>)}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>Spent</span><span style={{ fontSize: 28, fontWeight: 700 }}>{fmt(total)}</span></div>
+        {chipRow(<><Chip on={view === 'bars'} onClick={() => pickView('bars')}>Bar chart</Chip><Chip on={view === 'pie'} onClick={() => pickView('pie')}>Pie chart</Chip></>)}
         {!rows.length ? <Empty /> : view === 'pie'
-          ? <Pie slices={pieSlices(d, rows, id === 'cat-exp' ? 'expense' : 'income', S, '#9b9797')} fmt={fmt} />
-          : <RankedBars rows={rows.map(r => ({ label: r.name, value: r.sum, note: pct(r.sum, total) }))} color={S[0]} fmt={fmt} />}
+          ? <Pie slices={pieSlices(d, rows, 'expense', S, '#9b9797').map(s => (s.label === 'Other' ? s : { ...s, color: catFill(s.label) }))} fmt={fmt} />
+          : <RankedBars rows={rows.map(r => ({ label: r.name, value: r.sum, note: pct(r.sum, total), color: catFill(r.name) }))} fmt={fmt} />}
       </>, 'Chart')}
       {rows.length > 0 && card(<DataTable head={['Category', '#', 'Total', '%']} rows={rows.map(r => [r.name, r.n, fmt(r.sum), pct(r.sum, total)])} foot={['Total', rows.reduce((a, r) => a + r.n, 0), fmt(total), '100%']} />, 'Table')}
     </>;
   } else if (id === 'cattime-exp') {
-    const kind = 'expense', names = expCats;
-    const values = catOverTime(d, months, kind, cat || null), total = values.reduce((a, x) => a + x, 0);
+    const values = catOverTime(d, months, 'expense', cat || null), total = values.reduce((a, x) => a + x, 0);
     body = <>
-      <Picker label="Category" value={cat} onChange={setCat} options={[['', `All ${kind === 'expense' ? 'expenses' : 'income'}`], ...names.map(n => [n, n] as [string, string])]} />
+      <Picker label="Category" value={cat} onChange={setCat} options={[['', 'All expenses'], ...expCats.map(n => [n, n] as [string, string])]} />
       {rangeChips}
-      {card(<Columns labels={labels} series={[{ name: cat || 'All', values, color: S[0] }]} fmt={fmt} />, 'Chart')}
+      {card(<Columns labels={labels} series={[{ name: cat || 'All', values, color: cat ? catFill(cat) : 'var(--brand)' }]} fmt={fmt} />, 'Chart')}
       {card(<DataTable head={['Month', 'Total']} rows={months.map((m, i) => [monthShort(m, true), fmt(values[i])]).reverse()} foot={['Total', fmt(total)]} />, 'Table')}
       <span style={{ margin: '0 4px', fontSize: 12, color: 'var(--color-neutral-700)' }}>Monthly average: <b>{fmt(total / Math.max(1, months.length))}</b></span>
     </>;
@@ -118,8 +118,8 @@ export default function ReportPage({ id }: { id: string }) {
     const values = netWorthSeries(d, months, c);
     body = <>
       {rangeChips}
-      {card(<Lines labels={labels} series={[{ name: 'Net worth', values, color: S[0] }]} fmt={fmt} />, 'Chart')}
-      {card(<DataTable head={['Month end', 'Net worth', 'Change']} rows={months.map((m, i) => [monthShort(m, true), fmt(values[i]), i ? fmt(values[i] - values[i - 1], true) : '—']).reverse()} />, 'Table')}
+      {card(<Lines labels={labels} series={[{ name: 'Net worth', values, color: 'var(--brand)' }]} fmt={fmt} />, 'Chart')}
+      {card(<DataTable head={['Month end', 'Net worth', 'Difference']} rows={months.map((m, i) => [monthShort(m, true), fmt(values[i]), i ? fmt(values[i] - values[i - 1], true) : '—']).reverse()} />, 'Table')}
       <Note>Accounts minus card debt{d.settings.excludeInvestments ? '' : ', plus stocks and open CDTs'}{(d.groups ?? []).some(g => g.inNetWorth) ? ', plus your groups at their current value' : ''}, at the end of each month (today for this month). Rebuilt from your transactions; past stock values use today's prices.</Note>
     </>;
   } else if (id === 'cashflow') {
@@ -127,17 +127,9 @@ export default function ReportPage({ id }: { id: string }) {
     const tin = rows.reduce((a, r) => a + r.income, 0), tout = rows.reduce((a, r) => a + r.expenses, 0);
     body = <>
       {rangeChips}
-      {card(<Columns labels={labels} series={[{ name: 'Income', values: rows.map(r => r.income), color: S[0] }, { name: 'Expenses', values: rows.map(r => r.expenses), color: S[1] }]} fmt={fmt} />, 'Chart')}
-      {card(<DataTable head={['Month', 'Income', 'Expenses', 'Net']} rows={rows.map(r => [monthShort(r.month, true), fmt(r.income), fmt(r.expenses), fmt(r.net, true)]).reverse()} foot={['Total', fmt(tin), fmt(tout), fmt(tin - tout, true)]} />, 'Table')}
+      {card(<Columns labels={labels} series={[{ name: 'Income', values: rows.map(r => r.income), color: S[2] }, { name: 'Expenses', values: rows.map(r => r.expenses), color: 'var(--brand)' }]} fmt={fmt} />, 'Chart')}
+      {card(<DataTable head={['Month', 'In and out', 'Net']} rows={rows.map(r => [monthShort(r.month, true), inOut(r.income, r.expenses), fmt(r.net, true)]).reverse()} foot={['Total', inOut(tin, tout), fmt(tin - tout, true)]} />, 'Table')}
       <Note>Card payments, CDT deposits and moves between pockets aren't income or spending, so they're left out.</Note>
-    </>;
-  } else if (id === 'compare-budgets') {
-    const rows = compareBudgets(d, c, scope);
-    const tb = rows.reduce((a, r) => a + r.budget, 0), ts = rows.reduce((a, r) => a + r.spent, 0);
-    body = <>
-      {chipRow(<><Chip on={scope === 'week'} onClick={() => setScope('week')}>This week</Chip><Chip on={scope === 'month'} onClick={() => setScope('month')}>This month</Chip></>)}
-      {card(rows.length ? <Meters rows={rows.map(r => ({ label: r.name, used: r.spent, total: r.budget }))} fmt={fmt} /> : <Empty text="No pockets yet." />, 'Chart')}
-      {rows.length > 0 && card(<DataTable head={['Pocket', 'Budget', 'Spent', 'Left', 'Used']} rows={rows.map(r => [r.name, fmt(r.budget), fmt(r.spent), fmt(r.left), pct(r.spent, r.budget)])} foot={['Total', fmt(tb), fmt(ts), fmt(tb - ts), pct(ts, tb)]} />, 'Table')}
     </>;
   }
 
