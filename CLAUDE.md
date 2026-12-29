@@ -87,7 +87,7 @@ npm run build                      # what CI runs
 npm run native                     # packs the app into ios/web for the iPhone app; run before building or previewing it
 ```
 
-**Whole-app check:** `node scripts/sweep.cjs` (dev server running, about a minute). It opens every screen and sheet in 7 setups (phone, desktop, dark, Spanish, a small phone with huge numbers, an empty app, month end and start), then taps at random. It reports crashes, NaN, text out of its box or hard to read, English left in Spanish, and buttons with no name. It must say `0 problem(s)` before shipping. GitHub also runs it with the tests after every push and every Monday (`.github/workflows/check.yml`) and emails the owner if it fails. New sheet or page: add it to the lists at the top of the script.
+**Whole-app check:** `node scripts/sweep.cjs` (dev server running, about a minute). It opens every screen and sheet in 7 setups (phone, desktop, dark, Spanish, a small phone with huge numbers, an empty app, month end and start), plus Home and Budget in a month that went over, then taps at random. It reports crashes, NaN, text out of its box, too close to a pill's edge or hard to read, big amounts with no room, English left in Spanish, and buttons with no name. It must say `0 problem(s)` before shipping. GitHub also runs it with the tests after every push and every Monday (`.github/workflows/check.yml`) and emails the owner if it fails. New sheet or page: add it to the lists at the top of the script.
 
 **Browser checks:** for one screen, use Playwright against the dev server with a throwaway script in the scratchpad.
 - Start from the welcome screen: dismiss the install dialog, tap "More ways to start", then "Try it with sample data".

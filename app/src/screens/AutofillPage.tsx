@@ -107,7 +107,7 @@ function Editor({ start, taken, onClose }: { start: { key: string | null; name: 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {d.tags.map(t => {
             const on = f.tags.includes(t);
-            return <button key={t} onClick={() => setF(y => ({ ...y, tags: on ? y.tags.filter(z => z !== t) : [...y.tags, t] }))} aria-pressed={on} style={{ height: 36, padding: '0 12px', borderRadius: 999, border: 0, background: on ? 'var(--brand)' : 'var(--color-neutral-100)', color: on ? '#fff' : TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>#{t}</button>;
+            return <button key={t} className="chip1" onClick={() => setF(y => ({ ...y, tags: on ? y.tags.filter(z => z !== t) : [...y.tags, t] }))} aria-pressed={on} style={{ height: 36, padding: '0 12px', borderRadius: 999, border: 0, background: on ? 'var(--brand)' : 'var(--color-neutral-100)', color: on ? '#fff' : TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>#{t}</button>;
           })}
         </div>
       </>}

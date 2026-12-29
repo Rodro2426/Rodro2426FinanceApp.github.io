@@ -158,7 +158,7 @@ function TagPage({ tag, exps, when, onBack, onRenamed }: { tag: string; exps: Ex
           {confirm && <>
             <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>The expenses stay; they just lose this tag. Or move them to another tag:</span>
             {others.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {others.map(o => <button key={o} onClick={() => del(o)} style={{ ...small, background: tint(tagHueOf(d.tags, o)), color: ink(tagHueOf(d.tags, o)) }}>#{o}</button>)}
+              {others.map(o => <button key={o} className="chip1" onClick={() => del(o)} style={{ ...small, background: tint(tagHueOf(d.tags, o)), color: ink(tagHueOf(d.tags, o)) }}>#{o}</button>)}
             </div>}
           </>}
         </div>

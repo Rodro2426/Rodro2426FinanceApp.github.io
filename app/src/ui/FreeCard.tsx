@@ -133,15 +133,19 @@ function Group({ title, parts, counts, today, line, tone }: { title: string; par
   );
 }
 
+/** The same deep red in light and dark: RED turns pale in dark mode, and the letters on it are white. */
+const DEEP_RED = '#ae1800';
 /** The result: a solid cobalt block (red when short) with what it all adds up to, big and white. */
 const Result = ({ label, sub, amt, note }: { label: string; sub?: string; amt: number; note?: string }) => (
-  <div style={{ marginTop: 14, borderRadius: 18, padding: '14px 16px', background: amt < 0 ? RED : 'var(--band)', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-    <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-      <span style={{ fontSize: 15, fontWeight: 700 }}>{label}</span>
-      {sub && <span style={{ fontSize: 12.5, color: 'rgba(255,255,255,.85)' }}>{sub}</span>}
-      {note && <span style={{ alignSelf: 'flex-start', fontSize: 12.5, fontWeight: 700, color: '#fff', marginTop: 4, padding: '3px 9px', borderRadius: 999, background: 'rgba(255,255,255,.16)', border: `1.5px solid ${amt < 0 ? '#fff' : 'var(--meter-bad)'}` }}>{note}</span>}
+  <div style={{ marginTop: 14, borderRadius: 18, padding: '14px 16px', background: amt < 0 ? DEEP_RED : 'var(--band)', color: '#fff', display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px' }}>
+      <span style={{ flex: '1 1 72px', display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+        <span style={{ fontSize: 15, fontWeight: 700 }}>{label}</span>
+        {sub && <span style={{ fontSize: 12.5, color: 'rgba(255,255,255,.85)' }}>{sub}</span>}
+      </span>
+      <span style={{ fontSize: fmt(amt).length > 13 ? 24 : 28, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1, marginLeft: 'auto', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{fmt(amt)}</span>
     </span>
-    <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{fmt(amt)}</span>
+    {note && <span className="note-pill" style={{ borderColor: amt < 0 ? '#fff' : undefined }}>{note}</span>}
   </div>
 );
 const freeSub = (v: FreeView) => (v.left > 0 ? `${fmt(v.today.budget)} a day` : undefined);

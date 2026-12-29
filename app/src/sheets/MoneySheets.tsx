@@ -94,7 +94,7 @@ export function ExportSheet({ acct }: { acct: string }) {
           </div>
           {cats.map(([n, v]) => (
             <div key={n} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, gap: 8 }}><span style={{ whiteSpace: 'nowrap' }}>{n}</span><span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(v)}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, gap: 8 }}><span className="chip1">{n}</span><span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(v)}</span></div>
               <Bar h={6} pct={pctOf(v, tot)} track="var(--color-neutral-200)" fill="oklch(0.68 0.12 150)" ease="0s" />
             </div>
           ))}

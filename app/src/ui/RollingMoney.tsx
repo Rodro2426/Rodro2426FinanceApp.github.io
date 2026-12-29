@@ -57,7 +57,7 @@ export function RollingMoney({ value, chip = true }: { value: number; chip?: boo
   const n = chars.length;
   return (
     <>
-      <span className={'roll' + (quiet ? ' still' : '')} aria-hidden="true">
+      <span className="fit-num" style={{ ['--n' as string]: n }}><span className={'roll' + (quiet ? ' still' : '')} aria-hidden="true">
         {chars.map((ch, i) => {
           const place = n - i;
           if (!/\d/.test(ch)) return <span key={'c' + place + ch}>{ch}</span>;
@@ -69,7 +69,7 @@ export function RollingMoney({ value, chip = true }: { value: number; chip?: boo
             </span>
           );
         })}
-      </span>
+      </span></span>
       <span style={SR}>{text}</span>
       {moved && <span key={moved.key} className="spent-chip" aria-hidden="true" onAnimationEnd={() => setMoved(null)}>{moved.text}</span>}
     </>

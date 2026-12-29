@@ -179,7 +179,7 @@ function TagsBox() {
       {rows.length ? rows.map(r => (
         <div key={r.t} onClick={() => openSheet({ name: 'search', tag: r.t })} style={{ display: 'flex', flexDirection: 'column', gap: 6, cursor: 'pointer' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, fontSize: 14.5 }}>
-            <span style={{ fontWeight: 700, padding: '3px 10px', borderRadius: 999, background: tint(hue(r.t)), color: ink(hue(r.t)) }}>#{r.t}</span>
+            <span className="chip1" style={{ fontWeight: 700, padding: '3px 10px', borderRadius: 999, background: tint(hue(r.t)), color: ink(hue(r.t)) }}>#{r.t}</span>
             <b style={{ fontVariantNumeric: 'tabular-nums' }}>{fmt(r.sum)}</b>
           </div>
           <Bar pct={pctOf(r.sum, top)} h={6} track="var(--color-neutral-100)" fill={ink(hue(r.t))} />

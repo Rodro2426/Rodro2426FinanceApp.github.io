@@ -165,7 +165,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {d.tags.map(x => {
                 const on = tags.includes(x);
-                return <button key={x} onClick={() => setTags(s => (s.includes(x) ? s.filter(y => y !== x) : [...s, x]))} style={{ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: on ? ink(tagHue(x)) : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>#{x}</button>;
+                return <button key={x} className="chip1" onClick={() => setTags(s => (s.includes(x) ? s.filter(y => y !== x) : [...s, x]))} style={{ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: on ? ink(tagHue(x)) : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>#{x}</button>;
               })}
             </div>
           </>}

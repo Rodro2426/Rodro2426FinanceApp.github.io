@@ -59,8 +59,8 @@ export function CategoryPicker({ value, onChange, compact, needSub, without }: {
   };
   const on = (v: CatPick) => v[0] === cat && v[1] === sub;
   const chip = (v: CatPick, key: string, hint?: boolean) => (
-    <button key={key} onClick={() => pick(v)} aria-pressed={on(v)} style={{ height: 34, padding: '0 13px', borderRadius: 999, border: 0, background: on(v) ? 'var(--action)' : 'var(--color-neutral-100)', color: on(v) ? 'var(--action-ink)' : TEXT, fontSize: 14, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
-      {catLabel(v)}{hint && v[1] && <span style={{ fontSize: 12, fontWeight: 500, opacity: 0.7 }}>{v[0]}</span>}
+    <button key={key} className="chip1" onClick={() => pick(v)} aria-pressed={on(v)} style={{ height: 34, padding: '0 13px', borderRadius: 999, border: 0, background: on(v) ? 'var(--action)' : 'var(--color-neutral-100)', color: on(v) ? 'var(--action-ink)' : TEXT, fontSize: 14, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
+      <span className="chip1">{catLabel(v)}</span>{hint && v[1] && <span style={{ fontSize: 12, fontWeight: 500, opacity: 0.7 }}>{v[0]}</span>}
     </button>
   );
   const head = (t: string) => <span style={{ margin: '6px 8px 0', fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--color-neutral-600)' }}>{t}</span>;
@@ -96,9 +96,9 @@ export function CategoryPicker({ value, onChange, compact, needSub, without }: {
           {d.cats.map(k => {
             const isOpen = openF === k.name, h = catHue(k.name);
             return (
-              <button key={k.name} onClick={() => (k.subs.length || needSub ? setOpenF(isOpen ? null : k.name) : pick([k.name, '']))} aria-expanded={k.subs.length || needSub ? isOpen : undefined}
+              <button key={k.name} className="chip1" onClick={() => (k.subs.length || needSub ? setOpenF(isOpen ? null : k.name) : pick([k.name, '']))} aria-expanded={k.subs.length || needSub ? isOpen : undefined}
                 style={{ height: 34, padding: '0 12px 0 6px', borderRadius: 999, border: 0, background: isOpen ? ink(h) : tint(h), color: isOpen ? 'var(--on-text)' : ink(h), fontSize: 14, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <FolderIcon hue={h} name={k.icon ? k.name : undefined} size={k.icon ? 28 : 22} plain={isOpen} />{k.name}
+                <FolderIcon hue={h} name={k.icon ? k.name : undefined} size={k.icon ? 28 : 22} plain={isOpen} /><span className="chip1">{k.name}</span>
               </button>
             );
           })}
@@ -134,7 +134,7 @@ export function CategoryPicker({ value, onChange, compact, needSub, without }: {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 4px' }}>
             <span style={{ fontSize: 13, fontWeight: 700 }}>{`Which folder does “${q.trim()}” go in?`}</span>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {d.cats.map(k => <button key={k.name} onClick={() => create(k.name)} style={{ height: 34, padding: '0 13px', borderRadius: 999, border: 0, background: tint(catHue(k.name)), color: ink(catHue(k.name)), fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>{k.name}</button>)}
+              {d.cats.map(k => <button key={k.name} className="chip1" onClick={() => create(k.name)} style={{ height: 34, padding: '0 13px', borderRadius: 999, border: 0, background: tint(catHue(k.name)), color: ink(catHue(k.name)), fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>{k.name}</button>)}
               {!needSub && <button onClick={() => create('')} style={{ height: 34, padding: '0 13px', borderRadius: 999, border: '2px dashed var(--color-neutral-300)', background: 'transparent', color: TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Its own folder</button>}
             </div>
           </div>

@@ -63,12 +63,12 @@ export function TagsSheet() {
                   {n > 0 ? <>
                     <span style={{ fontSize: 13, lineHeight: 1.4 }}>{`#${t} is on ${plural(n, 'expense')}. Move them to another tag?`}</span>
                     {others.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                      {others.map(o => <button key={o} onClick={() => remove(t, o)} style={{ ...pill, background: tint(hue(o)), color: ink(hue(o)) }}>#{o}</button>)}
+                      {others.map(o => <button key={o} className="chip1" onClick={() => remove(t, o)} style={{ ...pill, background: tint(hue(o)), color: ink(hue(o)) }}>#{o}</button>)}
                     </div>}
-                    <button onClick={() => remove(t)} style={{ ...pill, height: 40, background: 'var(--surface)', color: RED }}>Delete without moving</button>
+                    <button className="chip1" onClick={() => remove(t)} style={{ ...pill, height: 40, background: 'var(--surface)', color: RED }}>Delete without moving</button>
                   </> : <>
                     <span style={{ fontSize: 13, lineHeight: 1.4 }}>{`No expense uses #${t}.`}</span>
-                    <button onClick={() => remove(t)} style={{ ...pill, height: 40, background: 'var(--surface)', color: RED }}>{`Delete #${t}`}</button>
+                    <button className="chip1" onClick={() => remove(t)} style={{ ...pill, height: 40, background: 'var(--surface)', color: RED }}>{`Delete #${t}`}</button>
                   </>}
                   <button onClick={() => setDeleting(null)} style={{ ...pill, background: 'transparent', color: TEXT }}>Cancel</button>
                 </div>

@@ -13,6 +13,8 @@ const SETUPS = {
   'desktop-es': { size: 'desktop', lang: 'es' },
   'small-big-numbers': { lang: 'es', width: 320, data: 'big' },
   'empty': { lang: 'es', data: 'empty' },
+  'over': { lang: 'es', theme: 'dark', width: 320, data: 'over', places: ['tab:home', 'tab:budget'] },
+  'over-desktop': { size: 'desktop', data: 'over', places: ['tab:home', 'tab:budget'] },
   'month-end': { date: '2026-12-31' },
   'month-start': { date: '2027-03-01', lang: 'es' }
 };
@@ -69,9 +71,18 @@ function look() {
     let bg = layers.pop(); while (layers.length) bg = [...over(layers.pop(), bg), 1];
     const a = lum(over(rgb(cs.color), bg)), b = lum(bg.slice(0, 3)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   };
+  /** The pill (a box with fully round ends you can see) that holds this text, if any. */
+  const pillOf = el => {
+    for (let p = el, i = 0; p && i < 4; p = p.parentElement, i++) {
+      const s = getComputedStyle(p), q = p.getBoundingClientRect();
+      if (s.backgroundColor === 'rgba(0, 0, 0, 0)' && !parseFloat(s.borderTopWidth)) continue;
+      return q.height > 14 && q.height < 110 && q.width > q.height * 1.3 && parseFloat(s.borderTopLeftRadius) >= q.height / 2 - 1 ? p : null;
+    }
+    return null;
+  };
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    const t = n.nodeValue.trim(), el = n.parentElement; if (!t || !el || el.closest('script,style,select,svg')) continue;
+    const t = n.nodeValue.trim(), el = n.parentElement; if (!t || !el || el.closest('script,style,select,svg,details:not([open]) > :not(summary)')) continue;
     if (/\bNaN\b|\bundefined\b|\bInfinity\b|Invalid Date|\[object |\bnull\b|\$\{|\{0\}/.test(t)) out.push(`BROKEN TEXT: ${t.slice(0, 80)}`);
     const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity === 0) continue;
     const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); if (b.width < 2 || b.height < 2) continue;
@@ -86,13 +97,28 @@ function look() {
       const edge = parseFloat(s.borderRadius) > 0 && (s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.backgroundImage !== 'none' || parseFloat(s.borderWidth) > 0);
       if (edge && q.width > 20 && (b.right > q.right + 1.5 || b.left < q.left - 1.5)) { out.push(`TEXT OUT OF ITS BOX by ${Math.round(Math.max(b.right - q.right, q.left - b.left))}px: ${t.slice(0, 60)}`); cut = true; break; }
     }
+    // In a pill, letters stay clear of the round ends, and text that takes two lines sits in the middle (a notice with an icon reads from the left).
+    const pill = !scrolls && !cut && pillOf(el);
+    if (pill) {
+      const q = pill.getBoundingClientRect(), R = Math.min(parseFloat(getComputedStyle(pill).borderTopLeftRadius), q.height / 2, q.width / 2), fs = parseFloat(cs.fontSize);
+      const lines = [...r.getClientRects()].filter(l => l.width > 1);
+      const gap = Math.min(...lines.map(l => { const mid = (l.top + l.bottom) / 2, dy = Math.max(0, Math.min(mid - fs * 0.36 - q.top, q.bottom - mid - fs * 0.36)); const curve = dy < R ? R - Math.sqrt(R * R - (R - dy) ** 2) : 0; return Math.min(l.left - q.left, q.right - l.right) - curve; }));
+      if (gap < 4) out.push(`TEXT TOO CLOSE TO THE EDGE (${gap.toFixed(1)}px): ${t.slice(0, 60)}`);
+      if (new Set(lines.map(l => Math.round(l.top / 4))).size > 1 && cs.textAlign !== 'center' && !pill.querySelector('svg')) out.push(`TWO LINES OFF CENTRE IN A PILL: ${t.slice(0, 60)}`);
+    }
     // Text cut in half by its own box, with no "…" to say so.
     if (!scrolls && !cut && /hidden|clip/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 3) out.push(`TEXT CUT OFF: ${t.slice(0, 60)}`);
     if (!scrolls && !el.closest('[disabled],[aria-disabled=true]')) { const c = contrast(el, cs); const big = parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.6 && +cs.fontWeight >= 700); if (!/^(0|[$€£]|US\$)$/.test(t) && c > 1.3 && c < (big ? 3 : 4.5) - 0.05) out.push(`HARD TO READ (${c.toFixed(1)}:1, ${cs.color} ${cs.fontSize}): ${t.slice(0, 40)}`); }
     if (!scrolls && !cut && (b.right > W + 1.5 || b.left < -1.5)) out.push(`TEXT OFF THE SCREEN: ${t.slice(0, 60)}`);
   }
+  // The big rolling amounts are hidden from screen readers, so the walk above skips them: they need room on both sides too.
+  root.querySelectorAll('.roll').forEach(el => {
+    const r = el.getBoundingClientRect(), box = el.closest('.band-glass,.pk-tile,button') ?? document.body, q = box.getBoundingClientRect();
+    if (!r.width || el.closest('[inert]') || (r.left + r.right) / 2 < 0 || (r.left + r.right) / 2 > W) return; // the next face of the swipe row
+    if (r.height < 10 || r.left < q.left + 8 || r.right > q.right - 8) out.push(`AMOUNT WITH NO ROOM (${Math.round(r.left - q.left)}/${Math.round(q.right - r.right)}px, ${Math.round(r.height)}px tall): ${el.closest('.fit-num').nextElementSibling?.textContent}`);
+  });
   root.querySelectorAll('button,a[href],[role=button]').forEach(el => {
-    const r = el.getBoundingClientRect(); if (!r.width || el.closest('[aria-hidden=true]')) return;
+    const r = el.getBoundingClientRect(); if (!r.width || el.closest('[aria-hidden=true]') || getComputedStyle(el).visibility === 'hidden') return;
     if (!(el.innerText.trim() || el.getAttribute('aria-label') || el.title || el.closest('details:not([open])') || el.querySelector('img[alt]:not([alt=""]),[aria-label],svg title'))) out.push(`BUTTON WITH NO NAME: ${el.outerHTML.slice(0, 110)}`);
   });
   root.querySelectorAll('input:not([type=hidden]),select,textarea').forEach(el => {
@@ -107,13 +133,21 @@ const DATA = {
   big: x => ({
     accounts: x.accounts.map((a, i) => ({ ...a, bal: (a.bal || 1) * 100, name: i % 2 ? a.name : `${a.name} de la familia Rodríguez Santamaría` })),
     pockets: x.pockets.map((p, i) => ({ ...p, weeklyStr: String((parseInt(p.weeklyStr) || 1) * 10), name: i % 2 ? p.name : `${p.name} y otras cosas del apartamento` })),
-    expenses: x.expenses.map(e => ({ ...e, amt: e.amt * 10 })), incomes: x.incomes.map(e => ({ ...e, amt: e.amt * 10 }))
+    cats: x.cats.map((k, i) => (i % 2 || k.name === 'Other' ? k : { ...k, name: `${k.name} y gastos de toda la familia` })), tags: x.tags.map(t => `${t}-con-la-familia-en-diciembre`),
+    expenses: x.expenses.map(e => ({ ...e, amt: e.amt * 10, tags: (e.tags ?? []).map(t => `${t}-con-la-familia-en-diciembre`), cat: e.cat !== 'Other' && x.cats.findIndex(k => k.name === e.cat) % 2 === 0 ? `${e.cat} y gastos de toda la familia` : e.cat })), incomes: x.incomes.map(e => ({ ...e, amt: e.amt * 10 }))
+  }),
+  /** This month is over what there was, and next month's pay is switched on to try it. */
+  over: x => ({
+    pockets: x.pockets.map(p => ({ ...p, off: true })),
+    settings: { ...x.settings, homeAll: true, tipsSeen: ['home', 'budget', 'accounts'], layouts: { ...x.settings.layouts, budget: { order: ['free'], hidden: [] } }, freeOn: x.bills.filter(b => b.kind === 'Income').map(b => 'next:' + b.id) },
+    bills: x.bills.map(b => (b.kind === 'Income' ? { ...b, paidMonths: [...b.paidMonths, new Date().toISOString().slice(0, 7)] } : b)),
+    accounts: x.accounts.map(a => (a.type === 'card' ? { ...a, bal: 900000000 } : a))
   }),
   empty: () => ({ accounts: [], pockets: [], expenses: [], incomes: [], moves: [], goals: [], debts: [], schedule: [], notifications: [] })
 };
 
 (async () => {
-  const a = args({ only: Object.keys(SETUPS).join(','), places: '', taps: '120', url: 'http://localhost:5199/', seed: '7', atonce: '7' });
+  const a = args({ only: Object.keys(SETUPS).join(','), places: '', taps: '120', url: 'http://localhost:5199/', seed: '7', atonce: '9' });
   const found = new Map();
   const note = (what, where) => { if (!found.has(what)) found.set(what, new Set()); found.get(what).add(where); };
   const run = async name => {
@@ -127,7 +161,7 @@ const DATA = {
       if (s.width) await page.addStyleTag({ content: 'body *{letter-spacing:0.3px!important}' });
       if (s.data) { await page.evaluate(`window.__setData(${DATA[s.data]})`); await page.waitForTimeout(400); }
       const d = await page.evaluate(() => { let y; window.__setData(x => { y = x; return {}; }); return JSON.parse(JSON.stringify(y)); });
-      const places = a.places ? a.places.split(',') : placesOf(d);
+      const places = a.places ? a.places.split(',') : s.places ?? placesOf(d);
       const flushErrors = where => { errors.splice(0).forEach(e => note('ERROR: ' + e.split('\n')[0].slice(0, 220), `${name} ${where}`)); };
       flushErrors('opening');
       const open = async p => (typeof p === 'string' ? go(page, p, 380) : (await page.evaluate(x => window.__setUI({ sheet: x }), p), page.waitForTimeout(380)));
