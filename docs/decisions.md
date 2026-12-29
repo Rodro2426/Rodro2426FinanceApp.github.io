@@ -169,3 +169,8 @@ The owner found pockets, categories and subcategories confusing. We kept one ide
 - Glass is a hint, not the show (2026-12-23): after seeing it finished, the owner asked to tone it down. Blocks are flat colour, and the bar is lightly frosted, halfway between clear and solid. Don't add shine, gradients or decorative icons back to blocks.
 - The meter along the band's bottom edge means "money running out", so only Home has it. On other tabs it measured other things and confused.
 - **The iPhone app is the web app inside, with Apple's glass on top (2026-12-28).** The owner asked for Apple's own code and its official Liquid Glass, saw a first version with screens redrawn in SwiftUI, and said it should be the same as what they had. So the app carries the web app and Swift draws only the controls that need Apple's glass, starting with the bottom bar. One code, one look, one set of money rules. The cost: App Review can turn down an app that feels like a website in a frame, so Face ID, notifications and widgets in Swift come before sending it.
+
+## Three moments that move (2026-12-29)
+- Saving an expense drops a ticket into its pocket on Home, and the pocket's number only changes once the ticket is in. Paying a bill stamps "PAID" under its amount, and the stamp stays. Deleting by swipe tears the row in two. Chosen from six mocks because they confirm something people do often.
+- The ticket is drawn over the screen, not inside the pockets' carousel, which would cut it off. It's skipped while amounts are hidden. All three are off with Reduce Motion.
+- Left out on purpose: tab changes, the number pad and lists while scrolling, where motion would only make people wait.

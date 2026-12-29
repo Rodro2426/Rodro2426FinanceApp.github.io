@@ -3,7 +3,7 @@
 //   with rubber-band resistance past the end.
 // - Letting go opens or closes it by distance OR by a quick flick, finishing at the release speed.
 // - Only one row is open at a time; tapping the row, scrolling or touching anywhere else closes it.
-// - Delete asks once ("Delete?"), then the row folds away and the amounts update.
+// - Delete asks once ("Delete?"), then the row tears in two like a ticket and the amounts update.
 // The row is marked data-noswipe so the tab swipe in ui/swipe.ts leaves it alone.
 // With `pins` (categories in a folder) the buttons are Pin and Delete (which asks in its own sheet).
 // With `hide` (Investments) there's one button instead: an eye to hide the row's investment from the chart, or show it again.
@@ -125,9 +125,9 @@ export function SwipeRow({ kind = 'expense', id = '', back, hide, pins, children
   const edit = () => { close(); openSheet({ name: 'txn', kind, id, back }); };
   const del = () => {
     if (!ask) { setAsk(true); return; }
-    setGone(true);
-    // Let the row fold away, then remove it (the amounts above update at the same moment).
-    setTimeout(() => { if (!deleteTxn(kind, id)) { setGone(false); close(); } }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220);
+    place(0, 160); setOpen(false); setGone(true);
+    // The row slides back, tears in two and the list closes up (styles.css); then it's removed and the amounts above update.
+    setTimeout(() => { if (!deleteTxn(kind, id)) { setGone(false); close(); } }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 720);
   };
   useEffect(() => { if (!ask) return; const t = setTimeout(() => setAsk(false), 3000); return () => clearTimeout(t); }, [ask]);
 
@@ -158,6 +158,7 @@ export function SwipeRow({ kind = 'expense', id = '', back, hide, pins, children
           </button>}
         </div>
         <div ref={front} className="swipe-front" onClickCapture={guard}>{children}</div>
+        {gone && <div className="swipe-torn" aria-hidden="true">{children}</div>}
       </div>
     </div>
   );

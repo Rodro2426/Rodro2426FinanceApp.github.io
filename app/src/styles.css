@@ -500,8 +500,16 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 
 /* ---------- Swipe a transaction row for Edit / Delete (ui/SwipeRow.tsx) ---------- */
 .swipe-row { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .22s var(--ease-drawer), opacity .18s ease; }
-.swipe-row.gone { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
-.swipe-clip { position: relative; overflow: hidden; min-height: 0; }
+.swipe-row.gone { grid-template-rows: 0fr; pointer-events: none; transition-delay: .48s; position: relative; z-index: 2; }
+/* Deleted: two copies of the row, each showing its side of the cut, swing apart and fall. */
+.gone .swipe-clip { overflow: visible; }
+.gone .swipe-front, .swipe-torn { background: var(--surface-row); animation: .5s .17s cubic-bezier(.5, 0, .8, .5) forwards; }
+.gone .swipe-front { animation-name: torn-l; }
+.swipe-torn { position: absolute; inset: 0; z-index: 1; opacity: 0; clip-path: inset(0 0 0 68%); animation-name: torn-r; }
+.swipe-torn::before { content: ""; position: absolute; left: 68%; top: 0; bottom: 0; border-left: 2px dashed var(--color-neutral-500); }
+@keyframes torn-l { 0%, 100% { clip-path: inset(0 32% 0 0); } 0% { transform: none; opacity: 1; } 28% { transform: translateX(-5px) rotate(-1.2deg); opacity: 1; } 100% { transform: translate(-22px, 90px) rotate(-9deg); opacity: 0; } }
+@keyframes torn-r { 0% { transform: none; opacity: 1; } 28% { transform: translateX(6px) rotate(2deg); opacity: 1; } 100% { transform: translate(20px, 100px) rotate(14deg); opacity: 0; } }
+.swipe-clip { position: relative; overflow: hidden; min-height: 0; min-width: 0; }
 .swipe-front { position: relative; z-index: 1; background: transparent; touch-action: pan-y; }
 .swipe-row.slid .swipe-front { background: var(--surface-row); }
 .swipe-row:not(.slid) .swipe-actions { visibility: hidden; }
@@ -521,7 +529,24 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .swipe-del { background: var(--color-accent); color: #fff; }
 .swipe-hide { background: var(--action); color: var(--action-ink); }
 .swipe-del.ask { width: 146px; }
-@media (prefers-reduced-motion: reduce) { .swipe-row, .swipe-actions button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .swipe-row, .swipe-actions button { transition: none; } .gone .swipe-front, .swipe-torn { animation: none; } }
+
+/* ---------- An expense just added falls into its pocket on Home (ui/PocketHold.tsx) ---------- */
+/* The box ends at the tile's top edge and hides what goes past it, so the ticket seems to slip inside. */
+.tk { position: absolute; height: 120px; z-index: 3; overflow: hidden; pointer-events: none; display: flex; justify-content: center; align-items: flex-end; }
+.tk > span { width: calc(100% - 52px); max-width: 190px; height: 74px; box-sizing: border-box; margin-bottom: 14px; padding: 11px 14px; border-radius: 12px; background: #fff; color: #161a2e; box-shadow: 0 5px 16px rgba(20,28,80,.2); display: flex; flex-direction: column; font-size: 14px; line-height: 1.35; animation: tk-fall .95s both; }
+.tk b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tk b + b { font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
+@keyframes tk-fall { 0% { transform: translateY(-50px) rotate(-7deg); opacity: 0; animation-timing-function: var(--ease-out); } 38% { transform: rotate(-3deg); opacity: 1; animation-timing-function: ease-in-out; } 55% { transform: translateY(-5px) rotate(-3deg); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .85, .6); } 100% { transform: translateY(92px); opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .pk-tile.tk-in { transform-origin: 50% 100%; animation: tk-land .42s var(--ease-out); }
+}
+@keyframes tk-land { 35% { transform: scale(1.02, .965); } }
+
+/* ---------- "PAID" on a bill (Calendar, FixedPage) ---------- */
+.paid-stamp { padding: 0 6px; border: 2px solid currentColor; border-radius: 7px; color: var(--money-in); font-size: 11px; font-weight: 800; line-height: 1.35; letter-spacing: .05em; text-transform: uppercase; transform: rotate(-4deg); }
+.paid-stamp.hit { animation: paid-hit .44s cubic-bezier(.32, .72, 0, 1); }
+@keyframes paid-hit { 0% { transform: scale(2.6) rotate(8deg); opacity: 0; } 62% { transform: scale(.9) rotate(-5deg); opacity: 1; } 100% { transform: rotate(-4deg); } }
+@media (prefers-reduced-motion: reduce) { .paid-stamp.hit { animation: none; } }
 
 /* ---------- Desktop Home: "Tu semana" (screens/Home.tsx, desk branch) ---------- */
 @media (min-width: 1024px) and (min-height: 560px) {

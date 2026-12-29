@@ -4,15 +4,16 @@ import { getLang } from '../lib/i18n';
 import { EyeToggle } from '../ui/EyeToggle';
 import { LINE, RED, glassOn, ink, mid, tint, vivid } from '../lib/constants';
 import { allStats, liveStats, ctxOf, dayLabel, dayStats, fmt, fmtIn, monthAhead, monthExpenses, pctOf, weekShare, type PocketStats } from '../lib/derive';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { holdTopBand } from '../lib/bg';
 import { addDays, daysBetween, daysInMonth } from '../lib/dates';
-import type { Bill, PocketView } from '../lib/types';
+import type { Bill, Expense, PocketView } from '../lib/types';
 import { fmtDay, monthName, shortDate, weekDays } from '../lib/dates';
 import { billRows } from '../lib/bills';
 import { BillBadge, Fill, ExpRow, ListCard, SectionHead, expView } from '../ui/bits';
 import * as I from '../ui/icons';
 import { PocketHold } from '../ui/PocketHold';
+import { moneyHidden } from '../lib/privacy';
 import { netWorth } from '../lib/networth';
 import { Blocks, type Block } from '../ui/Blocks';
 import { RollingMoney, useSettled } from '../ui/RollingMoney';
@@ -429,10 +430,24 @@ function SafeHero({ title, left: leftNow, sub, alt, tour, extra, note }: { title
 }
 
 function PocketGrid({ items, tour, view }: { items: { p: PocketStats; left: number; budget: number; off?: string }[]; tour?: boolean; view: PocketView }) {
+  const { data: { expenses } } = useApp();
+  // Numbers wait for the sheet to close, so the ticket of the expense just added is seen falling in (.tk in styles.css).
+  const now = useSettled(useMemo(() => ({ items, expenses }), [items, expenses]));
+  const last = useRef(now), born = useRef(Date.now()), fall = useRef<{ e: Expense; before: typeof items } | null>(null), [landed, setLanded] = useState('');
+  if (last.current.expenses !== now.expenses) {
+    const old = new Set(last.current.expenses.map(e => e.id)), added = now.expenses.filter(e => !old.has(e.id)), e = added[0];
+    const leftOf = (l: typeof items) => l.find(x => x.p.id === e?.p)?.left;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches || moneyHidden() || Date.now() - born.current < 1500;
+    fall.current = !still && added.length === 1 && leftOf(last.current.items) !== leftOf(now.items) ? { e, before: last.current.items } : null;
+  }
+  last.current = now;
+  const f = fall.current && fall.current.e.id !== landed ? fall.current : null, at = f ? now.items.findIndex(x => x.p.id === f.e.p) : -1;
+  // The pocket keeps its old number until the ticket is in.
+  const shown = now.items.map((x, i) => (i === at && f!.before.find(y => y.p.id === x.p.id)) || x);
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
-      {items.map(({ p, left, budget, off }, i) => (
-        <PocketHold key={p.id} id={p.id} name={p.name} hue={p.hue} left={p.left} tour={tour ? 'pocket' : undefined} onOpen={() => openSheet({ name: 'pocket', id: p.id, view })} style={{ ['--pt' as string]: vivid(p.hue), ['--pi' as string]: ink(p.hue), ['--pg' as string]: glassOn(p.hue), gridColumn: i === items.length - 1 && i % 2 === 0 ? '1 / -1' : undefined }}>
+      {shown.map(({ p, left, budget, off }, i, all) => (
+        <PocketHold key={p.id} id={p.id} landed={!!landed && fall.current?.e.id === landed && fall.current.e.p === p.id} ticket={i === at ? f!.e : undefined} onLanded={setLanded} name={p.name} hue={p.hue} left={p.left} tour={tour ? 'pocket' : undefined} onOpen={() => openSheet({ name: 'pocket', id: p.id, view })} style={{ ['--pt' as string]: vivid(p.hue), ['--pi' as string]: ink(p.hue), ['--pg' as string]: glassOn(p.hue), gridColumn: i === all.length - 1 && i % 2 === 0 ? '1 / -1' : undefined }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 9, minHeight: 38 }}>
             <span className="pk-dot">{glyph(p.initial)}<Fill src={p.photoBg} /></span>
             <span style={{ minWidth: 0, fontSize: 15, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'break-word' }}>{p.name}</span>

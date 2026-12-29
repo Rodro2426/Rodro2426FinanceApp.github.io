@@ -111,7 +111,7 @@ export function SheetFrame({ title, children, topOnFocus, action, tool }: { titl
           style={{ margin: '-10px -20px 0', padding: '10px 0 10px', display: 'flex', justifyContent: 'center', touchAction: 'none', cursor: 'grab', flex: 'none' }}>
           <div className="grabber" style={{ width: 40, height: 5, borderRadius: 999, background: 'var(--color-neutral-300)' }} />
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, gap: 10, ...(action ? { position: 'sticky', top: -10, zIndex: 3, background: 'var(--page)', margin: '0 -20px 6px', padding: '10px 20px 8px' } : {}) }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '0 0 6px', gap: 10, ...(action ? { position: 'sticky', top: -10, zIndex: 3, background: 'var(--page)', margin: '0 -20px 6px', padding: '10px 20px 8px' } : {}) }}>
           <span style={{ flex: 1, minWidth: 0, fontSize: tr(title).length > 16 ? 21 : 24, lineHeight: 1.15, fontWeight: 700, letterSpacing: '-0.025em', overflowWrap: 'break-word' }}>{title}</span>
           {action && <button onClick={action.onClick} disabled={action.disabled} className="hit pr97" style={{ flex: 'none', height: 34, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: action.disabled ? 'default' : 'pointer', opacity: action.disabled ? 0.4 : 1, transition: 'opacity .15s' }}>{action.label}</button>}
           {tool}

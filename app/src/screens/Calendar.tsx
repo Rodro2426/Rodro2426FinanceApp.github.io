@@ -1,5 +1,6 @@
 import { ScreenBand } from '../ui/ScreenBand';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useSettled } from '../ui/RollingMoney';
 import { Seal, StreakStrip, ZeroDayButton } from '../ui/Streak';
 import { BandTop } from '../ui/BandTop';
 import { useDesk } from '../ui/Desk';
@@ -236,6 +237,13 @@ function FixedCard({ f, open }: { f: ReturnType<typeof monthFixed>; open?: () =>
   );
 }
 
+/** "PAID" under the amount. It lands like a rubber stamp when the item gets paid while you look, once any sheet has closed. */
+function PaidStamp({ paid }: { paid: boolean }) {
+  const shown = useSettled(paid), was = useRef(shown);
+  if (!shown) was.current = false;
+  return shown ? <span className={'paid-stamp' + (was.current ? '' : ' hit')}>Paid</span> : null;
+}
+
 /** Every scheduled item this month in one calm card per kind with its total; tick a bill or subscription once it's paid. */
 export function FixedPage() {
   const { data: d } = useApp();
@@ -252,7 +260,7 @@ export function FixedPage() {
   const num = { fontVariantNumeric: 'tabular-nums' } as const;
   const row = (r: BillRow) => {
     const inc = r.kind === 'Income', on = startedBy(r), tick = !inc && r.kind !== 'CardPayment' && !r.others && on;
-    const sub = r.others ? `${shortDate(r.due)} · Not paid by you` : !on ? `Starts ${shortDate(r.start!)}` : inc ? [r.paid ? 'Received' : shortDate(r.due), r.acctName].filter(Boolean).join(' · ') : r.dueLabel;
+    const sub = r.others ? `${shortDate(r.due)} · Not paid by you` : !on ? `Starts ${shortDate(r.start!)}` : inc ? [r.paid ? 'Received' : shortDate(r.due), r.acctName].filter(Boolean).join(' · ') : tick && r.paid && r.acctName ? r.acctName : r.dueLabel;
     const quiet = r.others || !on || (r.paid && !inc);
     return (
       <div key={r.id} onClick={() => openSheet({ name: 'schedule', id: r.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderTop: `1px solid ${LINE}`, cursor: 'pointer' }}>
@@ -261,7 +269,10 @@ export function FixedPage() {
           <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: quiet ? 'var(--color-neutral-600)' : TEXT }}>{r.name}</span>
           <span style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: tick && !r.paid ? r.dueColor : 'var(--color-neutral-700)' }}>{sub}</span>
         </div>
-        <span style={{ ...num, fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: inc ? GREEN_TEXT : quiet ? 'var(--color-neutral-600)' : TEXT }}>{inc ? '+' : ''}{billAmount(r)}</span>
+        <span style={{ ...num, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, fontSize: 15, lineHeight: 1.3, fontWeight: 700, whiteSpace: 'nowrap', color: inc ? GREEN_TEXT : quiet ? 'var(--color-neutral-600)' : TEXT }}>
+          <span>{inc ? '+' : ''}{billAmount(r)}</span>
+          {tick && <PaidStamp paid={r.paid} />}
+        </span>
         {tick && <button onClick={e => { e.stopPropagation(); toggle(r.id); }} aria-label={r.paid ? 'Mark unpaid' : 'Mark paid'} aria-pressed={r.paid} style={{ width: 44, height: 44, margin: '-6px -8px -6px -4px', border: 0, background: 'transparent', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
           <span style={{ width: 28, height: 28, borderRadius: 999, boxSizing: 'border-box', border: r.paid ? 0 : '2px solid var(--color-neutral-300)', background: r.paid ? GREEN : 'transparent', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{r.paid && <I.Check size={15} />}</span>
         </button>}
