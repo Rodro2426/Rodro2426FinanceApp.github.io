@@ -88,8 +88,12 @@ final class Page: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDe
             return
         }
         guard let data = try? JSONSerialization.data(withJSONObject: body), let new = try? JSONDecoder().decode(Bar.self, from: data) else { return }
-        if new.at != bar?.at { slide = nil }
-        withAnimation(.smooth(duration: 0.35)) { bar = new }
+        withAnimation(.smooth(duration: 0.35)) {
+            // The swipe left the mark on this tab: let go in the same step, or it jumps to the old tab for a moment.
+            // Anywhere else, a new swipe is already moving it.
+            if slide == CGFloat(new.at) { slide = nil }
+            bar = new
+        }
     }
 
     private static func vibrate(_ kind: String) {
