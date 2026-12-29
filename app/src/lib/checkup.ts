@@ -7,6 +7,7 @@ import { billRows, startedBy } from './bills';
 import { findMismatches, monthSummary, pocketToSpend, shortfallNow } from './plan';
 import { applyRestOfMonth } from './monthChange';
 import { ADJUST_NOTE } from './adjust';
+import { unitsFor } from './split';
 
 export type FindingKind = 'dup' | 'future' | 'noPocket' | 'bill' | 'big' | 'twice' | 'short';
 export interface Finding { id: string; kind: FindingKind; /** Expenses or the bill it is about. */ ids: string[]; amt: number }
@@ -62,12 +63,12 @@ export function restOfMonthCut(d: Data, c: Ctx): { before: Record<string, number
   const total = Object.values(before).reduce((a, x) => a + x, 0);
   if (!(total > 0)) return null;
   const cut = Math.min(need, total);
-  // Whole pesos, biggest remainders first, so the cuts add up to exactly `cut`.
-  const ids = Object.keys(before), raw = ids.map(id => (before[id] / total) * cut);
-  const base = raw.map(Math.floor); let rest = Math.round(cut) - base.reduce((a, x) => a + x, 0);
-  ids.map((_, i) => i).sort((a, b) => (raw[b] - base[b]) - (raw[a] - base[a])).forEach(i => { if (rest > 0 && base[i] < before[ids[i]]) { base[i]++; rest--; } });
-  const after = Object.fromEntries(ids.map((id, i) => [id, Math.max(0, before[id] - base[i])]));
-  return { before, after, cut: base.reduce((a, x) => a + x, 0) };
+  // Whole pesos (or cents), biggest remainders first, so the cuts add up to exactly `cut`.
+  const ids = Object.keys(before), u = unitsFor(d.settings), raw = ids.map(id => (before[id] / total) * cut * u);
+  const base = raw.map(Math.floor); let rest = Math.round(cut * u) - base.reduce((a, x) => a + x, 0);
+  ids.map((_, i) => i).sort((a, b) => (raw[b] - base[b]) - (raw[a] - base[a])).forEach(i => { if (rest > 0 && base[i] < before[ids[i]] * u) { base[i]++; rest--; } });
+  const after = Object.fromEntries(ids.map((id, i) => [id, Math.max(0, before[id] - base[i] / u)]));
+  return { before, after, cut: base.reduce((a, x) => a + x, 0) / u };
 }
 export function applyCut(d: Data, c: Ctx): Partial<Data> | null {
   // An adjustment already set this month is spread again from today with the new one, which can leave a few pesos

@@ -1,7 +1,7 @@
 // The same month of money, run in every currency the app offers. Pesos have no cents; $, € and £ do.
 // Nothing may turn into NaN, and every split must add up exactly.
 import 'fake-indexeddb/auto';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Currency, Data } from './types';
 import { sampleData } from './seed';
 import { makeCtx } from './dates';
@@ -17,16 +17,18 @@ import { getData, setData } from './store';
 
 const TODAY = '2026-11-11';
 const CURRENCIES: Currency[] = ['COP', '$', '€', '£'];
-const before = getData().settings.currency;
-afterAll(() => setData(x => ({ settings: { ...x.settings, currency: before } })));
+const before = getData().settings;
+afterAll(() => setData({ settings: before }));
+/** Pesos run twice: whole, and with Settings → Show cents on. */
+let cents = false;
 
 /** The sample month, in pesos as it is, or scaled down with cents for the other currencies. */
 function world(cur: Currency): Data {
   const d = sampleData(TODAY);
   const e = (n: number) => (cur === 'COP' ? n : Math.round((n / 4000) * 100 + 37) / 100);
-  setData(x => ({ settings: { ...x.settings, currency: cur } })); // fmt and roundAmt read the live setting
+  setData(x => ({ settings: { ...x.settings, currency: cur, cents } })); // fmt and roundAmt read the live setting
   return {
-    ...d, settings: { ...d.settings, currency: cur }, incomeStr: String(e(Number(d.incomeStr))),
+    ...d, settings: { ...d.settings, currency: cur, cents }, incomeStr: String(e(Number(d.incomeStr))),
     accounts: d.accounts.map(a => ({ ...a, bal: e(a.bal), ...(a.limit ? { limit: e(a.limit) } : {}) })),
     pockets: d.pockets.map(p => ({ ...p, weeklyStr: String(e(Number(p.weeklyStr))) })),
     expenses: d.expenses.map(t => ({ ...t, amt: e(t.amt) })), incomes: d.incomes.map(t => ({ ...t, amt: e(t.amt) })),
@@ -35,11 +37,12 @@ function world(cur: Currency): Data {
     debts: (d.debts ?? []).map(x => ({ ...x, amt: e(x.amt), pays: x.pays.map(p => ({ ...p, amt: e(p.amt) })) }))
   };
 }
-const units = (cur: Currency, n: number) => Math.round(n * unitsFor(cur));
-const exact = (cur: Currency, n: number) => Math.abs(n * unitsFor(cur) - Math.round(n * unitsFor(cur))) < 1e-6;
+const units = (cur: Currency, n: number) => Math.round(n * unitsFor({ currency: cur, cents }));
+const exact = (cur: Currency, n: number) => Math.abs(n * unitsFor({ currency: cur, cents }) - Math.round(n * unitsFor({ currency: cur, cents }))) < 1e-6;
 const finite = (o: object) => Object.values(o).every(v => typeof v !== 'number' || Number.isFinite(v));
 
-describe.each(CURRENCIES)('all the money math in %s', cur => {
+describe.each([...CURRENCIES.map(x => [x, false] as const), ['COP', true] as const])('all the money math in %s (cents switched on: %s)', (cur, on) => {
+  beforeAll(() => { cents = on; });
   const c = makeCtx(4, TODAY);
 
   it('pockets: budget − spent = left, with no broken numbers', () => {
@@ -104,7 +107,7 @@ describe.each(CURRENCIES)('all the money math in %s', cur => {
   });
 
   it('trips: an awkward bill split three ways settles to zero', () => {
-    const scale = unitsFor(cur), amount = cur === 'COP' ? 100000 : 100;
+    const scale = unitsFor({ currency: cur, cents }), amount = cur === 'COP' ? 100000 : 100;
     const it1: TripItem = { id: 'a', kind: 'expense', desc: 'Dinner', amount, paidBy: 'me', split: { mode: 'equal', among: ['me', 'ana', 'leo'] }, date: TODAY, createdBy: 'me', createdAt: 1 };
     const members = [{ id: 'me', name: 'Me' }, { id: 'ana', name: 'Ana' }, { id: 'leo', name: 'Leo' }];
     const bal = balances(members, [it1], scale);
@@ -123,8 +126,8 @@ describe.each(CURRENCIES)('all the money math in %s', cur => {
 
   it('amounts are written the right way', () => {
     world(cur);
-    expect(fmt(1234.5)).toBe(cur === 'COP' ? '$1.235' : `${cur}1,234.50`);
-    expect(fmt(-0.5)).toBe(cur === 'COP' ? '−$1' : `−${cur}0.50`);
+    expect(fmt(1234.5)).toBe(on ? '$1.234,50' : cur === 'COP' ? '$1.235' : `${cur}1,234.50`);
+    expect(fmt(-0.5)).toBe(on ? '−$0,50' : cur === 'COP' ? '−$1' : `−${cur}0.50`);
   });
 });
 

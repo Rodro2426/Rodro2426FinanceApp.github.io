@@ -92,7 +92,7 @@ function look() {
       const s = getComputedStyle(p), q = p.getBoundingClientRect();
       if (p.closest('[aria-hidden=true]')) { scrolls = true; break; }
       if (/auto|scroll/.test(s.overflowX) && p.scrollWidth > p.clientWidth + 1 && q.height < 260) { scrolls = true; break; }
-      if (s.textOverflow === 'ellipsis' || (s.webkitLineClamp && s.webkitLineClamp !== 'none')) { cut = true; break; }
+      if (s.textOverflow === 'ellipsis' || (s.webkitLineClamp && s.webkitLineClamp !== 'none')) { cut = true; if (t.length < 24 && /\d[.,]\d{2,3}/.test(t) && p.scrollWidth > p.clientWidth + 1) out.push(`AMOUNT CUT SHORT WITH "…": ${t}`); break; }
       if (s.position === 'fixed' || q.width < 3) { scrolls = q.width < 3; break; }
       const edge = parseFloat(s.borderRadius) > 0 && (s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.backgroundImage !== 'none' || parseFloat(s.borderWidth) > 0);
       if (edge && q.width > 20 && (b.right > q.right + 1.5 || b.left < q.left - 1.5)) { out.push(`TEXT OUT OF ITS BOX by ${Math.round(Math.max(b.right - q.right, q.left - b.left))}px: ${t.slice(0, 60)}`); cut = true; break; }

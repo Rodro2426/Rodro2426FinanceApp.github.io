@@ -1,4 +1,5 @@
 // A savings goal: its page (what it has and where), and the sheet that sets money aside for it in a box (lib/goals.ts, lib/boxes.ts).
+import { Fit } from '../ui/Fit';
 import { useState, type ReactNode } from 'react';
 import { useApp, closeSheet, flash, openSheet, setData } from '../lib/store';
 import { LINE, RED, TEXT, glassOn, ink, tint, vivid } from '../lib/constants';
@@ -62,7 +63,7 @@ export function SetAsideSheet({ goal, income, place, amt: amt0 }: { goal?: strin
     setData(x => (a ? setAsideIn(x, ctxOf(x), { goal: g.id, amt: v, acct: a.id, box: box === 'new' ? { name, rate: num(rate) } : { id: box }, kept: place }) : saveToGoal(x, ctxOf(x), g.id, v)));
     closeSheet(); flash(`${fmt(v)} set aside for ${g.name}`);
   };
-  const quick = inc ? ([[10, '10%'], [25, '25%'], [50, '50%'], [100, 'All of it']] as const).map(([p, label]) => ({ label, n: roundAmt(Math.round(inc.amt * p / 100)) }))
+  const quick = inc ? ([[10, '10%'], [25, '25%'], [50, '50%'], [100, 'All of it']] as const).map(([p, label]) => ({ label, n: roundAmt(inc.amt * p / 100) }))
     : place ? [] : infoOf(d.settings.currency).quick.map(n => ({ label: `+${fmt(n)}`, n }));
   return (
     <SheetFrame title={inc ? 'Save some of it?' : place ? 'Put it in a box' : 'Set money aside'}>
@@ -135,7 +136,7 @@ export function GoalSheet({ id }: { id: string }) {
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <div className="glow" style={{ backgroundColor: vivid(g.hue), color: k, borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: 13, fontWeight: 700 }}>Saved</span>
-          <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.2 }}>{fmt(g.saved)}</span>
+          <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.2 }}><Fit t={fmt(g.saved)} /></span>
           <div style={{ margin: '10px 0 8px' }}><Bar pct={pctOf(g.saved, g.target)} track={glassOn(g.hue)} fill={k} /></div>
           <span style={{ fontSize: 13, fontWeight: 600 }}>{`${Math.round(g.saved / g.target * 100)}% of ${fmt(g.target)}`}</span>
         </div>

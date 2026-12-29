@@ -47,6 +47,11 @@ Bugs already hit, approaches that failed, and fragile areas. Read this before to
 - **Income splits are linked to their income by `Move.income`.** Very old splits were matched by the shared id timestamp (`incomeMoves`). Don't break that fallback.
 - **`loadPhotos` failures must keep cached friend photos.** An earlier version wiped them on any error.
 
+## Cents
+- Don't use `Math.round` on money: use `roundAmt`, or split with `unitsFor(d.settings)`. `unitsOf` ignores the "Show cents" switch; only trips want that (`tripScale`).
+- Adding and subtracting cents leaves dust such as −0.00000003, which used to show as "−$0,00". `noDust` cleans the pocket and month numbers, and `fmt` drops the minus of a zero.
+- A big amount in a tight box goes in `<Fit t={fmt(n)} />`. The sweep reports `AMOUNT CUT SHORT WITH "…"` when one is cut.
+
 ## Firebase
 
 - **The Firestore rules that Firebase uses live in the Firebase console**, and the owner pastes them in by hand. `docs/firestore.rules` is a copy of the published rules (saved Nov 2026). Nothing deploys it, so whenever the rules change, update it in the same commit and give the owner that whole file to paste.

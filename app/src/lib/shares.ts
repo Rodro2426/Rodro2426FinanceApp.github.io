@@ -197,7 +197,7 @@ export function sharesOf(d: Data, today: Ctx, month = today.month): Shares | nul
     const ok = p === 'save' ? pcts[i] >= GUIDE.save : pcts[i] <= GUIDE[p];
     return { now: sum(p, false), left: sum(p, true), total: totals[i], pct: pcts[i], ok, gap: ok ? 0 : Math.abs(totals[i] - income * GUIDE[p] / 100) };
   };
-  const [need, want, save] = PARTS.map(share), u = unitsFor(d.settings.currency);
+  const [need, want, save] = PARTS.map(share), u = unitsFor(d.settings);
   // Your accounts also hold the vacation's money: what its budget needs beyond what the pockets leave unused.
   const inHand = () => coverView(d, c).left - Math.max(0, (trip?.left ?? 0) - ahead.rested);
   const can = closed || save.ok ? 0 : Math.max(0, Math.floor(Math.min(save.gap, free, inHand()) * u) / u);

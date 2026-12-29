@@ -1,25 +1,26 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { infoOf } from '../lib/currency';
+import { infoFor, infoOf } from '../lib/currency';
 import { getData } from '../lib/store';
 import { STARS, moneyHidden } from '../lib/privacy';
 import { haptic } from './haptic';
 
+/** The look of a currency; without one, yours (with cents if Settings → Cents is on). */
+const lookOf = (code?: string) => (code ? infoOf(code) : infoFor(getData().settings));
 /** "16000" or "12.5" (how amounts are kept while typed) in a currency's own look: "16.000", "12,5". */
 export function padText(raw: string, code?: string, hide = moneyHidden()) {
   if (hide) return STARS;
-  const i = infoOf(code ?? getData().settings.currency), [a, b] = (raw || '0').split('.');
+  const i = lookOf(code), [a, b] = (raw || '0').split('.');
   const int = (a || '0').replace(/\B(?=(\d{3})+(?!\d))/g, i.group);
   return b !== undefined ? int + i.dec + b : int;
 }
 const n = (s: string) => Number(s) || 0;
 /**
- * A quick "+" amount. In money without cents (pesos) a number under 1.000 is read as thousands, the way people say
- * "1" for "1 mil": 1 then +500 is 1.500, the same as 1.000 then +500, and 45 then +1.000 is 46.000. With cents
- * (dollars) or another unit (a rate, months) it just adds.
+ * A quick "+" amount. In pesos (COP, CLP, PYG) a number under 1.000 is read as thousands, the way people say
+ * "1" for "1 mil": 1 then +500 is 1.500, the same as 1.000 then +500, and 45 then +1.000 is 46.000. In dollars and the like, or another unit (a rate, months) it just adds.
  */
 export function quickAdd(draft: number, step: number, thousands: boolean) {
-  return (thousands && draft > 0 && draft < 1000 ? draft * 1000 : draft) + step;
+  return (thousands && draft > 0 && draft < 1000 && Number.isInteger(draft) ? draft * 1000 : draft) + step;
 }
 
 /**
@@ -41,7 +42,9 @@ export function AmountField({ value, onChange, title, sub, code, symbol, ariaLab
 }
 
 function AmountPad({ value, title, sub, code, symbol, unit, onDone, onClose }: { value: string; title: string; sub?: string; code?: string; symbol: string; unit?: PadUnit; onDone: (v: string) => void; onClose: () => void }) {
-  const info = infoOf(code ?? getData().settings.currency), cents = unit ? unit.decimals : info.decimals > 0;
+  const cents = unit ? unit.decimals : lookOf(code).decimals > 0;
+  // Pesos keep their thousands keys, with or without cents.
+  const thousands = !unit && !infoOf(code ?? getData().settings.currency).decimals;
   const [draft, setDraft] = useState(value);
   // Until the first key, typing starts a new number (the old one stays struck through below); ⌫ edits the old one.
   const [fresh, setFresh] = useState(true);
@@ -53,11 +56,12 @@ function AmountPad({ value, title, sub, code, symbol, unit, onDone, onClose }: {
     let next = d;
     if (k === '⌫') next = d.slice(0, -1);
     else if (k === '.') next = d.includes('.') ? d : (d || '0') + '.';
-    else if (!(d.includes('.') && d.split('.')[1].length >= 2)) next = (d + k).replace(/^0+(?=\d)/, '');
+    else if (d.includes('.')) next = d + k.slice(0, Math.max(0, 2 - d.split('.')[1].length));
+    else next = (d + k).replace(/^0+(?=\d)/, '');
     if (next.replace('.', '').length <= 12) setDraft(next);
     setFresh(false);
   };
-  const add = (x: number) => { haptic(); setDraft(round(quickAdd(n(draft), x, !cents && !unit))); setFresh(false); };
+  const add = (x: number) => { haptic(); setDraft(round(quickAdd(n(draft), x, thousands))); setFresh(false); };
   const done = () => { haptic('success'); onDone(draft.replace(/\.$/, '')); };
   // A computer keyboard works too: digits, comma or point, ⌫, Enter and Esc.
   useEffect(() => {
@@ -75,9 +79,15 @@ function AmountPad({ value, title, sub, code, symbol, unit, onDone, onClose }: {
     return () => window.removeEventListener('keydown', key);
   });
   const diff = n(draft) - n(value), changed = !!value && Math.abs(diff) > 0.004;
-  const steps = unit?.steps ?? (cents ? [1, 5, 10] : [500, 1000, 5000]);
+  const steps = unit?.steps ?? (thousands ? [500, 1000, 5000] : [1, 5, 10]);
   const chip: CSSProperties = { height: 34, padding: '0 12px', borderRadius: 999, border: 0, color: 'var(--color-text)', fontSize: 13, fontWeight: 700, cursor: 'pointer' };
   const text = padText(draft, code, false);
+  const padBtn = (k: string) => (
+    <button key={k} onClick={() => press(k)} aria-label={k === '⌫' ? 'Delete' : k === '.' ? 'Decimal point' : undefined} className="hv-n200 pad-key"
+      style={{ height: 54, borderRadius: 16, border: 0, color: 'var(--color-text)', flex: 1, minWidth: 0, padding: 0, fontSize: k === '000' && thousands && cents ? 20 : 24, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      {k === '⌫' ? <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M8 1h15a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8L1 10z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /><path d="M12 6.5l7 7M19 6.5l-7 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg> : k === '.' ? lookOf(code).dec : k}
+    </button>
+  );
   return createPortal(
     <div className="pad-wrap" style={{ position: 'fixed', inset: 0, zIndex: 300, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
       <div className="pad-scrim" onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.35)' }} />
@@ -103,11 +113,8 @@ function AmountPad({ value, title, sub, code, symbol, unit, onDone, onClose }: {
           {changed && <button onClick={() => { haptic(); setDraft(value); setFresh(true); }} className="hv-n200 pad-key" style={chip}>As it was</button>}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginTop: 14 }}>
-          {['1', '2', '3', '4', '5', '6', '7', '8', '9', cents ? '.' : unit ? '' : '000', '0', '⌫'].map(k => k === '' ? <span key="_" /> : (
-            <button key={k} onClick={() => press(k)} aria-label={k === '⌫' ? 'Delete' : k === '.' ? 'Decimal point' : undefined} className="hv-n200 pad-key"
-              style={{ height: 54, borderRadius: 16, border: 0, color: 'var(--color-text)', fontSize: 24, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {k === '⌫' ? <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M8 1h15a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8L1 10z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /><path d="M12 6.5l7 7M19 6.5l-7 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg> : k === '.' ? info.dec : k}
-            </button>))}
+          {['1', '2', '3', '4', '5', '6', '7', '8', '9', thousands && cents ? '000.' : cents ? '.' : unit ? '' : '000', '0', '⌫'].map(k => k === '' ? <span key="_" />
+            : k === '000.' ? <span key={k} style={{ display: 'flex', gap: 6 }}>{padBtn('000')}{padBtn('.')}</span> : padBtn(k))}
         </div>
       </div>
     </div>, document.body);

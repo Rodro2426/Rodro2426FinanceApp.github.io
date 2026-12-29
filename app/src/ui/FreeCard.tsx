@@ -143,7 +143,7 @@ const Result = ({ label, sub, amt, note }: { label: string; sub?: string; amt: n
         <span style={{ fontSize: 15, fontWeight: 700 }}>{label}</span>
         {sub && <span style={{ fontSize: 12.5, color: 'rgba(255,255,255,.85)' }}>{sub}</span>}
       </span>
-      <span style={{ fontSize: fmt(amt).length > 13 ? 24 : 28, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1, marginLeft: 'auto', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{fmt(amt)}</span>
+      <span style={{ fontSize: fmt(amt).length > 15 ? 20 : fmt(amt).length > 13 ? 24 : 28, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1, marginLeft: 'auto', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{fmt(amt)}</span>
     </span>
     {note && <span className="note-pill" style={{ borderColor: amt < 0 ? '#fff' : undefined }}>{note}</span>}
   </div>

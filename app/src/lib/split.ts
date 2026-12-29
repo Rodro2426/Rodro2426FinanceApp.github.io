@@ -1,8 +1,8 @@
-import { unitsOf } from './currency';
+import { infoFor, type MoneyLook } from './currency';
 // Splitting money into whole units (pesos, or cents for other currencies) so the parts add up exactly.
 
-/** Units per currency unit: COP has no cents. */
-export const unitsFor = (currency: string) => unitsOf(currency);
+/** Units per currency unit in your settings: 100 with cents, 1 in pesos with Settings → Cents off. */
+export const unitsFor = (s: MoneyLook) => (infoFor(s).decimals ? 100 : 1);
 
 /**
  * Largest-remainder split of `total` by `weights`. Every part is a whole unit and the parts add up to

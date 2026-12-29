@@ -69,5 +69,9 @@ export const countryOf = (id: string | undefined) => COUNTRIES.find(x => x.id ==
 /** The country saved in setup, or the one a currency belongs to (dollars: the United States). */
 export const countryFor = (id: string | undefined, cur: string | undefined) => countryOf(id) ?? COUNTRIES.find(x => x.cur === codeOf(cur)) ?? COUNTRIES[0];
 
+/** How *your* amounts look: the currency's own way, plus cents in a peso without them (COP, CLP, PYG) while Settings → Cents is on. */
+export type MoneyLook = { currency: string; cents?: boolean };
+export const infoFor = (s: MoneyLook): CurrencyInfo => { const i = infoOf(s.currency); return s.cents && !i.decimals ? { ...i, decimals: 2 } : i; };
+
 /** Units per currency unit for splitting money: 1 for currencies without cents, 100 with them. */
 export const unitsOf = (c: string | undefined) => (infoOf(c).decimals === 0 ? 1 : 100);

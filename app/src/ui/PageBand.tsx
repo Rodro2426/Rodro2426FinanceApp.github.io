@@ -1,5 +1,6 @@
 // The cobalt band at the top of every full page (Categories, Tags, Investments, a trip…): the back button, the title and,
 // under them, the page's switch or main number. Anything inside the page can put its own there with <OnBand>.
+import { Fit, hasCents } from './Fit';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as I from './icons';
@@ -31,7 +32,7 @@ export function OnBand({ children }: { children: ReactNode }) {
 export function BandNumber({ label, value, sub, parts }: { label: ReactNode; value: ReactNode; sub?: ReactNode; parts?: { key: string; v: number; color: string }[] }) {
   return (
     <div className="pb-num">
-      <span className="l">{label}</span><span className="n">{value}</span>{sub && <span className="s">{sub}</span>}
+      <span className="l">{label}</span><span className="n">{typeof value === 'string' && hasCents(value) ? <Fit t={value} /> : value}</span>{sub && <span className="s">{sub}</span>}
       {!!parts?.length && <span className="parts" aria-hidden="true">{parts.map(p => <i key={p.key} style={{ flexGrow: p.v, background: p.color }} />)}</span>}
     </div>
   );

@@ -477,7 +477,11 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
    --n = how many characters it has; one is never wider than .58em. */
 :has(> .fit-num) { align-self: stretch; min-width: 0; }
 .fit-num { display: block; container-type: inline-size; }
-.fit-num > .roll { font-size: min(1em, calc(100cqi / (var(--n) * .58))); }
+.fit-num > .roll { font-size: min(1em, calc(100cqi / (var(--n) * .61))); }
+.fit-num > .fit-t { font-size: min(1em, calc(100cqi / (var(--n) * .67))); white-space: nowrap; }
+/* Cents, smaller than the pesos (ui/Fit.tsx). The rolling ones are lifted onto the same baseline. */
+.cts { font-size: .65em; letter-spacing: -.02em; }
+.roll > .cts { align-self: flex-end; margin-bottom: .15em; }
 /* A chip with a name someone typed: one line, "…" if it doesn't fit, its side margins always there. */
 .chip1 { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .roll { display: inline-flex; font-variant-numeric: tabular-nums; position: relative; line-height: 1.05; }
@@ -793,7 +797,7 @@ body:has(.guided) .banner { display: none !important; }
 .band-num .s button { display: inline-flex; align-items: center; gap: 4px; padding: 12px 14px; margin: -12px 0; }
 .band-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .band-tiles .band-glass { border: 0; font: inherit; text-align: left; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; }
-.band-tiles .t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.band-tiles .t { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .band-tiles small { font-size: 12.5px; color: rgba(255,255,255,.96); } .band-tiles b { font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
 .band-tiles small, .band-tiles b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .band-seal { --stamp: #fff; --surface-solid: var(--band); width: 42px; height: 42px; flex: none; margin: -4px -4px -4px 0; }
@@ -815,7 +819,7 @@ body:has(.guided) .banner { display: none !important; }
 .dt tfoot td, .dt tfoot td:first-child { font-weight: 800; }
 .dt small { font-size: 12px; color: var(--color-neutral-700); }
 /* 320px phones and big text: long amounts keep to one line, a little smaller, and the header may wrap. */
-@media (max-width: 360px) { .dt { font-size: 12px; letter-spacing: -.03em; } .dt th, .dt td { padding-left: 2px; padding-right: 2px; } .dt th { white-space: normal; } }
+@media (max-width: 360px) { .dt { font-size: 11px; letter-spacing: -.04em; } .dt th, .dt td { padding-left: 2px; padding-right: 2px; } .dt th { white-space: normal; } }
 /* Análisis on the phone: Reports as one wide row under Categories and Tags. */
 .hubs > .wide { grid-column: 1 / -1; flex-direction: row !important; align-items: center !important; gap: 12px !important; }
 .hubs > .wide > span:first-child { display: contents !important; }

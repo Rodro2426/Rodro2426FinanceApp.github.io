@@ -1,5 +1,6 @@
 import type { Bill, Data } from './types';
 import { RED } from './constants';
+import { roundAmt } from './derive';
 import { daysBetween, shortDate, type Ctx } from './dates';
 import { approxLocal, dueDate, isAuto, notMine, offIn } from './schedule';
 
@@ -31,7 +32,7 @@ export function monthFixed(d: Data, c: Ctx) {
   const rows = billRows(d, c, true, true).sort((a, b) => a.due.localeCompare(b.due) || a.name.localeCompare(b.name));
   const amt = (r: BillRow) => {
     const paid = r.kind === 'CardPayment' ? d.payments.filter(p => p.ruleId === r.id && p.ruleMonth === c.month) : [];
-    return paid.length ? paid.reduce((a, p) => a + p.amt, 0) : Math.round(approxLocal(d, r, c.month));
+    return paid.length ? paid.reduce((a, p) => a + p.amt, 0) : roundAmt(approxLocal(d, r, c.month));
   };
   const groups = (['Bill', 'Subscription', 'CardPayment', 'Income'] as const).map(kind => {
     const rs = rows.filter(r => r.kind === kind);
@@ -40,6 +41,6 @@ export function monthFixed(d: Data, c: Ctx) {
   const income = groups.find(g => g.kind === 'Income')?.total ?? 0;
   /** What you still have to pay this month, soonest first (overdue ones lead): yours, started, and not paid yet. */
   const due = rows.filter(r => r.kind !== 'Income' && !r.others && !r.paid && startedBy(r));
-  const left = due.reduce((a, r) => a + Math.round(approxLocal(d, r, c.month)), 0);
+  const left = due.reduce((a, r) => a + roundAmt(approxLocal(d, r, c.month)), 0);
   return { groups, income, due, left, fixed: groups.filter(g => g.kind !== 'Income').reduce((a, g) => a + g.total, 0) };
 }

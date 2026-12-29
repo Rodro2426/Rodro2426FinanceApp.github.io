@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from 'react';
 import { useApp } from '../lib/store';
 import { RED, ink, tint } from '../lib/constants';
-import { fmt, moneyScale } from '../lib/derive';
+import { fmt, tripScale } from '../lib/derive';
 import { balances } from '../lib/settle';
 import { getSocial, myUid, subscribeSocial, tripMembers, type Trip } from '../lib/social';
 import { Fill } from './bits';
@@ -22,6 +22,6 @@ export function Avatar({ name, size = 34, uid }: { name: string; size?: number; 
 
 /** Your balance in a trip, in words. */
 export function myBalance(t: Trip, items = getSocial().items[t.id] ?? []) {
-  const b = balances(tripMembers(t), items, moneyScale())[myUid()] ?? 0;
+  const b = balances(tripMembers(t), items, tripScale())[myUid()] ?? 0;
   return { value: b, text: b > 0.004 ? `You're owed ${fmt(b)}` : b < -0.004 ? `You owe ${fmt(-b)}` : 'You\'re even', color: b > 0.004 ? GREEN : b < -0.004 ? RED : 'var(--color-neutral-700)' };
 }

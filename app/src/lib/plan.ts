@@ -2,12 +2,12 @@
 import { goalBoxes, inBoxes } from './boxes';
 import type { Data, Income, Move } from './types';
 import { addDays, ctxAt, monthKey, weekParts, type Ctx } from './dates';
-import { daysOf, incomeMoves, livePockets, isHalf, isMonthly, monthPlanOf, monthStats, moveMonth, periodAt, pocketCtx, pocketStats, uid, weekdayOf, weeksLeft } from './derive';
+import { daysOf, incomeMoves, livePockets, isHalf, isMonthly, monthPlanOf, monthStats, moveMonth, noDust, periodAt, pocketCtx, pocketStats, uid, weekdayOf, weeksLeft } from './derive';
 import { largestRemainder, unitsFor } from './split';
 import { debtOutlook } from './debts';
 import { baseIncome } from './salary';
 
-const scale = (d: Data) => unitsFor(d.settings.currency);
+const scale = (d: Data) => unitsFor(d.settings);
 const sum = (xs: number[]) => xs.reduce((a, x) => a + x, 0);
 /** Rounds to whole units of the currency (pesos, or cents). */
 const whole = (d: Data, n: number) => Math.round(n * scale(d)) / scale(d);
@@ -50,7 +50,7 @@ export function monthSummary(d: Data, c: Ctx): MonthSummary {
   const debts = debtOutlook(d, c.today).net;
   const balance = sum(d.accounts.filter(a => !a.notMine).map(a => (a.type === 'card' ? -a.bal : a.bal))) + debts;
   const income = base + extra, goals = goalsSaved(d);
-  return { base, extra, income, plan, planGap: income - plan, toSpend, balance, debts, goals, real: toSpend - balance + goals };
+  return { base, extra, income, plan, planGap: noDust(income - plan), toSpend, balance, debts, goals, real: noDust(toSpend - balance + goals) };
 }
 
 /** The last day of each period of this month's plan that has already ended. */

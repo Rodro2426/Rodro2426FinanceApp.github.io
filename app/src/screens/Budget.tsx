@@ -1,3 +1,4 @@
+import { Fit, hasCents } from '../ui/Fit';
 import { useState } from 'react';
 import { ADJUST_NOTE } from '../lib/adjust';
 import { ScreenBand } from '../ui/ScreenBand';
@@ -17,12 +18,14 @@ import { Bar, Fill, SectionHead, Toggle } from '../ui/bits';
 import { CoverBreakdown, FreeBreakdown } from '../ui/FreeCard';
 import { freeMode, freeView } from '../lib/free';
 import * as I from '../ui/icons';
-import { AmountField, padText } from '../ui/AmountPad';
+import { AmountField } from '../ui/AmountPad';
 
 export default function Budget({ only }: { only?: string }) {
   const { data: d } = useApp(), desk = useDesk();
   const [view, setView] = useState<'income' | 'pockets' | 'free'>('income');
   const c = ctxOf(d), cur = curSymbol();
+  const income = fmt(num(d.incomeStr)).replace(cur, '').trim(), cut = income.length - (hasCents(income) ? 3 : 0);
+  const incomeText = <>{income.slice(0, cut)}{cut < income.length && <span className="cts">{income.slice(cut)}</span>}</>;
   const all = allStats(d, c), sum = monthSummary(d, c);
   const setOn = (id: string, on: boolean) => setData(x => ({ pockets: x.pockets.map(p => p.id === id ? { ...p, off: on ? undefined : true } : p) }));
   // One switch for all of them: with every pocket off the app counts the whole month instead (lib/free.ts freeMode).
@@ -39,7 +42,7 @@ export default function Budget({ only }: { only?: string }) {
         <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>Monthly income</span>
         <AmountField value={d.incomeStr} onChange={v => setData(x => withIncome(x, v))} ariaLabel="Monthly income" title="Monthly income" symbol={cur}
           style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'baseline', fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--color-text)' }}>
-          <span>{cur}</span><span style={{ textDecoration: 'underline dotted', textDecorationColor: 'var(--color-neutral-400)', textDecorationThickness: 2, textUnderlineOffset: 8 }}>{padText(d.incomeStr)}</span>
+          <span>{cur}</span><span style={{ textDecoration: 'underline dotted', textDecorationColor: 'var(--color-neutral-400)', textDecorationThickness: 2, textUnderlineOffset: 8 }}>{incomeText}</span>
         </AmountField>
         <IncomeRows />
       </div>
@@ -82,7 +85,7 @@ export default function Budget({ only }: { only?: string }) {
                 <span onClick={e => e.stopPropagation()} style={{ display: 'flex' }}><Toggle on={!p.off} onChange={on => setOn(s.id, on)} label={`${p.name}: on`} /></span>
               </div>
               <button style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left', color: 'inherit', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer', font: 'inherit', fontSize: 15, fontWeight: 700 }}>{p.name}</button>
-              <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.03em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{fmt(num(p.weeklyStr))}</span>
+              <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.03em', whiteSpace: 'nowrap' }}><Fit t={fmt(num(p.weeklyStr))} /></span>
               <span style={{ fontSize: 12.5, fontWeight: 600 }}>{p.off ? 'Off' : isMonthly(p) ? 'per month' : isHalf(p) ? 'every 15 days' : 'per week'}</span>
             </div>
           );
@@ -149,7 +152,7 @@ export default function Budget({ only }: { only?: string }) {
       {!desk && <BandTop label={top.l} sub={top.s} tour="income"
         nav={<BandSeg label="What to show" value={view} onChange={setView} options={[['income', 'Income'], ['pockets', 'In pockets'], ['free', 'Free']]} />}
         amount={view === 'income' ? <AmountField value={d.incomeStr} onChange={v => setData(x => withIncome(x, v))} ariaLabel="Monthly income" title="Monthly income" symbol={cur} style={{ color: '#fff' }}>
-          {cur}<span style={{ textDecoration: 'underline dotted', textDecorationColor: 'rgba(255,255,255,.5)', textDecorationThickness: 2, textUnderlineOffset: 7 }}>{padText(d.incomeStr)}</span>
+          {cur}<span style={{ textDecoration: 'underline dotted', textDecorationColor: 'rgba(255,255,255,.5)', textDecorationThickness: 2, textUnderlineOffset: 7 }}>{incomeText}</span>
         </AmountField> : <RollingMoney value={top.a} chip={false} />}
         tiles={[{ label: 'Salary', value: pays.length ? pays.length === 2 ? `Days ${pays[0].dueDay} and ${pays[1].dueDay}` : `Day ${pays.map(b => b.dueDay).join(', ')}` : 'Add it', onClick: () => openSheet({ name: 'schedule', id: pays[0]?.id ?? null }) },
           { label: 'This month', value: different ? fmt(d.monthIncome![c.month].amt) : 'was different', onClick: () => openSheet({ name: 'incomeMonth' }) }]} />}

@@ -21,7 +21,7 @@ export interface GoalCut {
  * bills need.
  */
 export function goalCut(d: Data, c: Ctx, amt: number): GoalCut {
-  const u = unitsFor(d.settings.currency), whole = (n: number) => Math.round(n * u) / u, floor = (n: number) => Math.floor(n * u + 1e-9) / u;
+  const u = unitsFor(d.settings), whole = (n: number) => Math.round(n * u) / u, floor = (n: number) => Math.floor(n * u + 1e-9) / u;
   const X = Math.max(0, whole(amt));
   const spare = Math.min(X, Math.max(0, floor(coverView(d, c).left)));
   const room = Object.entries(remainingAmounts(d, c)).map(([id, left]) => [id, Math.max(0, floor(left - tiedBills(d, c, id)))] as const).filter(([, v]) => v > 0);

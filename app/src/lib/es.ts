@@ -457,6 +457,9 @@ Leave|Salir
 Which currency do you use?|¿Qué moneda usas?
 Amounts in Pockets use it. You can still add a purchase in dollars, and change this later in Profile.|Todos tus montos se muestran en esta moneda. Igual puedes anotar compras en dólares, y cambiarla después en Perfil.
 Changing it changes how amounts look, not the numbers you saved.|Cambiarla cambia cómo se ven los montos, no los números que guardaste.
+Show cents|Mostrar centavos
+Amounts show 2 decimals and you can type them.|Los valores salen con 2 decimales y los puedes escribir.
+Amounts are rounded to whole numbers. Nothing you saved changes.|Los valores se redondean sin decimales. Lo que guardaste no cambia.
 Currency of this expense|Moneda de este gasto
 Amount in US dollars|Monto en dólares
 On the day it runs, it uses that day's rate.|El día que se ejecuta, usa la tasa de ese día.

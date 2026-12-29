@@ -1,5 +1,6 @@
 // What sits on the cobalt band of every tab but Home (phone): a switch, one big number with its label and caption, and
 // two glass tiles. Same sizes as Home's, so the band is about as tall on every tab. ScreenBand draws the blue behind it.
+import { Fit } from './Fit';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
 export interface Tile { label: string; value: ReactNode; onClick: () => void; /** Drawn on the right of the tile. */ mark?: ReactNode }
@@ -36,7 +37,7 @@ export function BandTop({ nav, label, amount, sub, tiles, children, tour }: { na
       </div>
       {tiles && <div className="band-tiles">{tiles.map(t => (
         <button key={t.label} onClick={t.onClick} className="band-glass">
-          <span className="t"><small>{t.label}</small><b>{t.value}</b></span>{t.mark}
+          <span className="t"><small>{t.label}</small><b>{typeof t.value === 'string' && /\d[.,]\d/.test(t.value) ? <Fit t={t.value} /> : t.value}</b></span>{t.mark}
         </button>
       ))}</div>}
       {children}

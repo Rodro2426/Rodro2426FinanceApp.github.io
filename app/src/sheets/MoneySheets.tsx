@@ -1,7 +1,8 @@
+import { Fit } from '../ui/Fit';
 import { ask, askText } from '../ui/Ask';
 import { useEffect, useRef, useState } from 'react';
 import { refreshUsdRate } from '../lib/invest';
-import { CURRENCIES, CURRENCY_LIST, codeOf } from '../lib/currency';
+import { CURRENCIES, CURRENCY_LIST, codeOf, infoOf } from '../lib/currency';
 import { takeScrollBack } from '../lib/restart';
 import { glyph } from '../ui/PocketIcons';
 import { cardCycle, payDayOf } from '../lib/cards';
@@ -164,7 +165,7 @@ export function AcctSheet({ id }: { id: string }) {
               <span style={{ fontSize: 13, color: k, whiteSpace: 'nowrap' }}>{card ? 'Balance owed' : 'Current balance'}</span>
             </div>
           </div>
-          <span style={{ marginTop: 10, fontSize: 'min(34px, 9.5vw)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: k }}>{fmt(a.bal)}</span>
+          <span style={{ marginTop: 10, fontSize: 'min(34px, 9.5vw)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: k }}><Fit t={fmt(a.bal)} /></span>
           {earnsInterest(a) && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
               <span style={{ fontSize: 12, fontWeight: 700, color: GREEN_TEXT, background: glassOn(a.hue), padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>+{fmt(a.earned || 0)} earned</span>
@@ -587,6 +588,15 @@ export function AppSettingsSheet() {
           {CURRENCY_LIST.map(k => <option key={k} value={k}>{`${CURRENCIES[k].flag} ${k} · ${CURRENCIES[k].country}`}</option>)}
         </select>
         <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Changing it changes how amounts look, not the numbers you saved.</span>
+        {!infoOf(st.currency).decimals && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 14, background: 'var(--surface)', borderRadius: 18, padding: '12px 14px' }}>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+              <span style={{ fontWeight: 600 }}>Show cents</span>
+              <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{st.cents ? 'Amounts show 2 decimals and you can type them.' : 'Amounts are rounded to whole numbers. Nothing you saved changes.'}</span>
+            </div>
+            <Toggle on={!!st.cents} onChange={v => setS({ cents: v })} label="Show cents" />
+          </div>
+        )}
         <FieldLabel m="18px 4px 0">Language</FieldLabel>
         <Segmented items={[['en', 'English'], ['es', 'Español']]} value={getLang()} onPick={v => { if (v !== getLang()) setLang(v as Lang); }} mt={8} />
         <PushToggle />

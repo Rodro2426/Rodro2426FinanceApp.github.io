@@ -3,7 +3,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Blocks, type Block } from '../ui/Blocks';
 import { useApp, openSheet, setUI } from '../lib/store';
 import { HUES, LINE, RED, ink, mid, tint } from '../lib/constants';
-import { allStats, catOf, ctxOf, fmt, livePockets, monthExpenses, pctOf, plural, myExpenses } from '../lib/derive';
+import { allStats, catOf, ctxOf, fmt, fmtRound, livePockets, monthExpenses, pctOf, plural, myExpenses } from '../lib/derive';
 import { monthLabel, fmtDay, inRange, monthName, prevMonthKey } from '../lib/dates';
 import { cashflow } from '../lib/reports';
 import { goalRoom, spareSoFar } from '../lib/plan';
@@ -316,7 +316,7 @@ function Noticed({ d, c }: { d: Data; c: Ctx }) {
     const i = wd.avg.indexOf(Math.max(...wd.avg)), others = wd.avg.filter((_, k) => k !== i), mean = others.reduce((a, x) => a + x, 0) / others.length;
     if (wd.avg[i] > 0 && wd.avg[i] >= mean * 1.4) {
       const dayName = fmtDay(addDaysLocal(c.weekStart, i), { weekday: 'long' });
-      out.push({ text: `Your priciest day is ${dayName}: ${fmt(Math.round(wd.avg[i]))} on average, the other days ${fmt(Math.round(mean))}.`, tone: 'info' });
+      out.push({ text: `Your priciest day is ${dayName}: ${fmt(wd.avg[i])} on average, the other days ${fmt(mean)}.`, tone: 'info' });
     }
   }
   const up = catDeltas(d, c).find(r => r.pct != null && r.pct >= 0.25 && r.sum - r.prev >= 20000);
@@ -484,7 +484,7 @@ function ComingUp({ d, c }: { d: Data; c: Ctx }) {
 function YearTable({ d, c }: { d: Data; c: Ctx }) {
   const y = c.today.slice(0, 4), groups = yearTable(d, y, c.today), ci = Number(c.month.slice(5)) - 1;
   const months = Array.from({ length: 12 }, (_, i) => fmtDay(`${y}-${String(i + 1).padStart(2, '0')}-15`, { month: 'short' }));
-  const n = (v: number) => (Math.abs(v) < 0.5 ? '–' : fmt(v).replace(/^[^\d-]+/, ''));
+  const n = (v: number) => (Math.abs(v) < 0.5 ? '–' : fmtRound(v).replace(/^[^\d-]+/, ''));
   const td = (i: number, extra?: CSSProperties): CSSProperties => ({ padding: '7px 6px', textAlign: 'right', whiteSpace: 'nowrap', borderTop: `1px solid ${LINE}`, background: i === ci ? 'var(--brand-tint, rgba(47,79,224,0.06))' : undefined, ...extra });
   const spark = (cells: Group['rows'][number]['cells']) => {
     const mx = Math.max(1, ...cells.map(x => x.v));

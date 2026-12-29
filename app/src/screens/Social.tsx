@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { glyph } from '../ui/PocketIcons';
 import { useApp, setUI, openSheet, closeSheet, flash } from '../lib/store';
 import { LINE, RED, TEXT, ink, tint, vivid } from '../lib/constants';
-import { fmt, moneyScale } from '../lib/derive';
+import { fmt, tripScale } from '../lib/derive';
 import { shortDate } from '../lib/dates';
 import { auth, checkVerified, resendVerification } from '../lib/cloud';
 import { useSync } from '../sheets/CloudSheet';
@@ -42,7 +42,7 @@ const card = { background: 'var(--surface)', borderRadius: 24, padding: 16, disp
 export function usePeople() {
   const so = useSocial();
   const { data: d } = useApp();
-  return peopleOf(d, so, myUid(), moneyScale());
+  return peopleOf(d, so, myUid(), tripScale());
 }
 
 export default function SocialPage({ only }: { only?: string }) {
@@ -324,8 +324,8 @@ export function TripPage({ id }: { id: string }) {
   if (!t) return page(so.loading ? <Skeleton rows={4} /> : <div style={card}>This trip was deleted or you are no longer in it.</div>, 'Trip', () => setUI({ tab: 'social', page: null }));
   const items = so.items[t.id] ?? [], members = tripMembers(t), uid = myUid();
   const nameOf = (x: string) => (x === uid ? 'You' : members.find(m => m.id === x)?.name ?? 'Someone');
-  const bal = balances(members, items, moneyScale()), plan = settleUp(bal, moneyScale()), mb = myBalance(t, items);
-  const mine = personTotals(uid, items, moneyScale()), total = items.filter(i => i.kind === 'expense').reduce((a, i) => a + i.amount, 0);
+  const bal = balances(members, items, tripScale()), plan = settleUp(bal, tripScale()), mb = myBalance(t, items);
+  const mine = personTotals(uid, items, tripScale()), total = items.filter(i => i.kind === 'expense').reduce((a, i) => a + i.amount, 0);
   const logged = new Set(d.tripLogged ?? []);
 
   return page(<>
@@ -377,7 +377,7 @@ export function TripPage({ id }: { id: string }) {
     <div style={card}>
       <span style={{ fontSize: 15, fontWeight: 700 }}>Activity</span>
       {items.map((it, i) => {
-        const share = sharesOf(it, moneyScale())[uid] ?? 0, key = `${t.id}:${it.id}`;
+        const share = sharesOf(it, tripScale())[uid] ?? 0, key = `${t.id}:${it.id}`;
         return (
           <div key={it.id} onClick={() => openSheet({ name: 'tripItem', trip: t.id, id: it.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderTop: i ? `1px solid ${LINE}` : 0, cursor: 'pointer' }}>
             <span style={{ width: 38, height: 38, borderRadius: 14, background: it.kind === 'payment' ? 'oklch(0.95 0.045 155)' : 'var(--color-neutral-100)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, flex: 'none', color: 'var(--brand)' }}>{glyph(it.kind === 'payment' ? 'pk:people' : 'pk:receipt')}</span>

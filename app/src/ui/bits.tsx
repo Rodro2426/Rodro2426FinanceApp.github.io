@@ -1,3 +1,4 @@
+import { Fit } from './Fit';
 import type { CSSProperties, ReactNode } from 'react';
 import { bankLook } from '../lib/banks';
 import { glyph } from './PocketIcons';
@@ -97,7 +98,7 @@ export function BigAmount({ value, onChange, autoFocus, mt = 12, title = 'Amount
     <AmountField value={value} onChange={onChange} title={title} sub={sub} code={code} symbol={symbol} ariaLabel={title} autoOpen={autoFocus}
       style={{ width: '100%', display: 'flex', alignItems: 'baseline', gap: 4, marginTop: mt, background: 'var(--surface)', borderRadius: 24, padding: '16px 20px', textAlign: 'left' }}>
       <span style={{ fontSize: 44, fontWeight: 700, color: 'var(--color-neutral-400)' }}>{symbol}</span>
-      <span style={{ flex: 1, minWidth: 0, fontSize: 44, fontWeight: 700, letterSpacing: '-0.03em', color: value ? TEXT : 'var(--color-neutral-400)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{padText(value, code)}</span>
+      <span style={{ flex: 1, minWidth: 0, fontSize: 44, fontWeight: 700, letterSpacing: '-0.03em', color: value ? TEXT : 'var(--color-neutral-400)' }}><Fit t={padText(value, code)} /></span>
     </AmountField>
   );
 }

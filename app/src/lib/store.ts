@@ -64,6 +64,8 @@ export function normalize(d: Data): Data {
   if (d.settings.name === 'there') d = { ...d, settings: { ...d.settings, name: '' } };
   // "Just the month" used to be its own setting; now it is every pocket switched off (Budget → Turn all off).
   if (d.settings.noPockets) { const settings = { ...d.settings }; delete settings.noPockets; d = { ...d, settings, pockets: d.pockets.map(p => ({ ...p, off: true })) }; }
+  // Cents are on for everyone until switched off in Settings (2026-12-29).
+  if (d.settings.cents === undefined) d = { ...d, settings: { ...d.settings, cents: true } };
   return nestCats(migrateSalary({ ...d, fx: { trm: {}, tried: {}, ...((d as Partial<Data>).fx || {}) }, incomes: d.incomes ?? [], groups: d.groups ?? [], debts: d.debts ?? [], notifications: d.notifications ?? [], investments: { ...{ cdts: [], trades: [], quotes: {}, usdRate: 4000, usdRateAt: 0 }, ...((d as Partial<Data>).investments || {}) }, bills: (d.bills ?? []).map(b => ({ ...b, paidMonths: b.paidMonths ?? [] })) }));
 }
 

@@ -14,7 +14,7 @@ export const baseIncome = (d: Pick<Data, 'incomeStr' | 'monthIncome'>, month: st
 /** What one payday brings in a month: the income split evenly over the paydays (the last one takes the rounding). */
 export function salaryShare(d: Pick<Data, 'bills' | 'incomeStr' | 'monthIncome' | 'settings'>, b: Bill, month: string, total = baseIncome(d, month)) {
   const list = salaryBills(d), n = Math.max(1, list.length), i = Math.max(0, list.findIndex(x => x.id === b.id));
-  const u = unitsFor(d.settings.currency), all = Math.round(total * u), each = Math.floor(all / n);
+  const u = unitsFor(d.settings), all = Math.round(total * u), each = Math.floor(all / n);
   return (i === n - 1 ? all - each * (n - 1) : each) / u;
 }
 

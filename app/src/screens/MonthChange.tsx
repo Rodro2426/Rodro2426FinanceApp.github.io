@@ -6,11 +6,12 @@
 import { freeBal } from '../lib/boxes';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flash, openSheet, setData, setUI, useApp } from '../lib/store';
-import { ctxOf, curSymbol, fmt, num } from '../lib/derive';
+import { ctxOf, curInfo, curSymbol, fmt, num, roundAmt } from '../lib/derive';
 import { addDays, daysInMonth, fmtDay, monthName } from '../lib/dates';
 import { allDebts, applyMonthChange, applyRestOfMonth, daysLeft, moneyToDate, monthAmounts, owedToYou, perDayWeek, prevMonth, recapOf, recommend, remainingAmounts, sliderStep, startIncome } from '../lib/monthChange';
 import { baseIncome } from '../lib/salary';
 import { MoneyInput } from '../ui/MoneyInput';
+import { padText } from '../ui/AmountPad';
 import { haptic } from '../ui/haptic';
 
 type Step = 'recap' | 'income' | 'money' | 'ask' | 'debt' | 'owedYou' | 'debtAsk' | 'split';
@@ -99,8 +100,9 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
   const key = (k: string) => {
     haptic();
     setIncomeStr(s => {
-      const cur = fresh ? '' : s.replace(/^0+/, '');
-      const next = k === 'del' ? cur.slice(0, -1) : (cur + k).slice(0, 12);
+      const cur = fresh ? '' : s.replace(/^0+(?!\.)/, '');
+      const [, frac] = cur.split('.');
+      const next = k === 'del' ? cur.slice(0, -1) : k === '.' ? (frac !== undefined ? cur : (cur || '0') + '.') : frac !== undefined ? (frac.length < 2 ? cur + k.slice(0, 2 - frac.length) : cur) : (cur + k).slice(0, 12);
       return next || '0';
     });
     setFresh(false);
@@ -108,7 +110,7 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
   const next1: Step = anyDay ? (due.length ? 'debt' : 'split') : 'ask';
   useEffect(() => {
     if ((step !== 'income' && step !== 'money') || intro || !typing) return;
-    const on = (e: KeyboardEvent) => { if (/^\d$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('del'); else if (e.key === 'Enter' && income > 0) go(next1); };
+    const on = (e: KeyboardEvent) => { if (/^\d$/.test(e.key)) key(e.key); else if ((e.key === ',' || e.key === '.') && curInfo().decimals) key('.'); else if (e.key === 'Backspace') key('del'); else if (e.key === 'Enter' && income > 0) go(next1); };
     addEventListener('keydown', on); return () => removeEventListener('keydown', on);
   });
 
@@ -129,11 +131,15 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
       </div>
     </div>
   );
+  // While you type, the comma and the cents show as you press them.
+  const shownIncome = fresh ? fmt(income) : curSymbol() + padText(incomeStr);
+  const keyBtn = (k: string) => (
+    <button key={k} onClick={() => key(k)} aria-label={k === 'del' ? 'Delete' : k === '.' ? 'Decimal point' : k} className="pr97" style={{ flex: 1, minWidth: 0, padding: 0, height: 54, borderRadius: 18, border: 0, background: 'rgba(255,255,255,0.1)', color: INK, fontSize: 22, fontWeight: 700, cursor: 'pointer' }}>{k === 'del' ? '⌫' : k === '.' ? curInfo().dec : k}</button>
+  );
   const keypad = (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-      {['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'del'].map(k => (
-        <button key={k} onClick={() => key(k)} aria-label={k === 'del' ? 'Delete' : k} className="pr97" style={{ height: 54, borderRadius: 18, border: 0, background: 'rgba(255,255,255,0.1)', color: INK, fontSize: 22, fontWeight: 700, cursor: 'pointer' }}>{k === 'del' ? '⌫' : k}</button>
-      ))}
+      {['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'del'].map(k => (k === '000' && curInfo().decimals
+        ? <span key={k} style={{ display: 'flex', gap: 6 }}>{keyBtn('000')}{keyBtn('.')}</span> : keyBtn(k)))}
     </div>
   );
 
@@ -156,7 +162,7 @@ export function MonthChange({ mode }: { mode: 'auto' | 'manual' }) {
       <Kicker>Starting</Kicker>
       <div style={{ fontSize: 'clamp(56px, 17vw, 84px)', fontWeight: 800, letterSpacing: '-0.05em', lineHeight: 1, marginTop: 4 }} className="mc-month">{Month}</div>
       <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em', marginTop: 22 }}>How much comes in this month?</span>
-      <span aria-live="polite" style={{ fontSize: 44, fontWeight: 800, letterSpacing: '-0.04em', marginTop: 6, color: fresh ? '#d9cdea' : '#fff' }}>{fmt(income)}</span>
+      <span aria-live="polite" style={{ fontSize: 44, fontWeight: 800, letterSpacing: '-0.04em', marginTop: 6, color: fresh ? '#d9cdea' : '#fff' }}>{shownIncome}</span>
       <span style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.6)' }}>{fresh ? `Last month: ${fmt(lastIncome)} · tap the numbers to change it` : `Last month: ${fmt(lastIncome)}`}</span>
       {income !== normal && income > 0 && <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 14, fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.85)' }}>
         <input type="checkbox" checked={asNormal} onChange={e => setAsNormal(e.target.checked)} style={{ width: 20, height: 20, accentColor: MINT }} />
@@ -367,7 +373,7 @@ export function Slide({ name, note, color, value, max, step, days, onChange, mar
   const [unit, setUnit] = useState<Unit>('month');
   const [str, setStr] = useState<string | null>(null);
   const pct = max > 0 ? Math.min(100, value / max * 100) : 0;
-  const per = (v: number, u: Unit) => Math.round(u === 'month' ? v : u === 'week' ? v / days * 7 : v / days);
+  const per = (v: number, u: Unit) => roundAmt(u === 'month' ? v : u === 'week' ? v / days * 7 : v / days);
   const from = (n: number, u: Unit) => Math.max(0, u === 'month' ? n : u === 'week' ? n / 7 * days : n * days);
   const units: [Unit, string][] = [['month', 'Month'], ['week', 'Week'], ['day', 'Day']];
   // The mark pulls the slider in like a magnet when it passes close, so landing exactly on it is easy.
@@ -405,7 +411,7 @@ export function Slide({ name, note, color, value, max, step, days, onChange, mar
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, height: 46, padding: '0 14px', borderRadius: 14, background: 'rgba(255,255,255,0.1)' }}>
           <span style={{ fontSize: 17, fontWeight: 800, color: SOFT }}>{curSymbol()}</span>
-          <MoneyInput value={str ?? String(per(value, unit))} ariaLabel={`${name} per ${unit}`} onChange={s => { setStr(s); onChange(Math.round(from(num(s), unit))); }}
+          <MoneyInput value={str ?? String(per(value, unit))} ariaLabel={`${name} per ${unit}`} onChange={s => { setStr(s); onChange(roundAmt(from(num(s), unit))); }}
             style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', color: INK, fontSize: 17, fontWeight: 800, outline: 'none', padding: 0 }} />
         </div>
       </div>}

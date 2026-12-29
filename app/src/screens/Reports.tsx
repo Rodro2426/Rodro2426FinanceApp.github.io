@@ -97,7 +97,7 @@ export default function ReportPage({ id: asked }: { id: string }) {
     body = <>
       {periodChips}
       {card(<>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>Spent</span><span style={{ fontSize: 28, fontWeight: 700 }}>{fmt(total)}</span></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>Spent</span><span style={{ fontSize: 'min(28px, 6.6vw)', fontWeight: 700 }}>{fmt(total)}</span></div>
         {chipRow(<><Chip on={view === 'bars'} onClick={() => pickView('bars')}>Bar chart</Chip><Chip on={view === 'pie'} onClick={() => pickView('pie')}>Pie chart</Chip></>)}
         {!rows.length ? <Empty /> : view === 'pie'
           ? <Pie slices={pieSlices(d, rows, 'expense', S, '#9b9797').map(s => (s.label === 'Other' ? s : { ...s, color: catFill(s.label) }))} fmt={fmt} />

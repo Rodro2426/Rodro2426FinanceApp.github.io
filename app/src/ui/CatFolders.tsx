@@ -1,10 +1,11 @@
 // Categories as folders. FolderCard is the card of one folder (Insights and the Categories page). CatFolders is the top of
 // Insights: the total on the band and, under it, what each folder took and how far that is from your usual by now.
 // Tapping a folder opens its page, over the same dates.
+import { Fit } from './Fit';
 import { useState, type ReactNode } from 'react';
 import { setUI } from '../lib/store';
 import { TEXT, hexOfColor, isCustomColor, mid } from '../lib/constants';
-import { fmt, pctOf, plural } from '../lib/derive';
+import { fmt, fmtRound, pctOf, plural } from '../lib/derive';
 import { fmtDay, monthName, shortDate, type Ctx } from '../lib/dates';
 import { UNCAT } from '../lib/folders';
 import { tr } from '../lib/i18n';
@@ -37,7 +38,7 @@ export function FolderCard({ name, sum, n, top, corner, onClick }: { name: strin
         : <FolderIcon hue={h} name={name} size={44} />}
       {corner && <span style={{ position: 'absolute', top: 16, right: 14, fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{corner}</span>}
       <span style={{ marginTop: 8, fontSize: 15, fontWeight: 700, maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
-      <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.02em' }}>{fmt(sum)}</span>
+      <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.02em' }}><Fit t={fmt(sum)} /></span>
       <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{plural(n, 'expense')}</span>
       <span style={{ alignSelf: 'stretch', marginTop: 8 }}><Bar h={5} pct={pctOf(sum, top)} track="var(--color-neutral-100)" fill={unc ? 'var(--color-neutral-400)' : mid(h)} /></span>
     </button>
@@ -103,7 +104,7 @@ export function CatFolders({ d, c, mode, p, nav }: { d: Data; c: Ctx; mode: PieM
         {(all ? p.rows : p.rows.slice(0, SHOWN)).map(r => {
           const o = offUsual(r);
           return <FolderCard key={r.name} name={r.name} sum={r.sum} n={r.n} top={p.rows[0].sum} onClick={() => setUI({ page: `folder:${mode}:${r.name}` })}
-            corner={p.usual == null ? pct(r.sum / p.total) : o == null ? '=' : o > 0 ? `↑ ${fmt(o)}` : `↓ ${fmt(-o)}`} />;
+            corner={p.usual == null ? pct(r.sum / p.total) : o == null ? '=' : o > 0 ? `↑ ${fmtRound(o)}` : `↓ ${fmtRound(-o)}`} />;
         })}
       </div>
       {p.rows.length > SHOWN && <button onClick={() => setAll(v => !v)} style={{ ...link, alignSelf: 'flex-start', margin: '0 4px' }}>{all ? 'Show less' : `See all ${p.rows.length}`}</button>}

@@ -1,5 +1,5 @@
 import { getLang, tr } from './i18n';
-import { codeOf, formatNumber, infoOf, unitsOf } from './currency';
+import { codeOf, formatNumber, infoFor, infoOf, unitsOf } from './currency';
 import type { Account, Data, Expense, Income, Move } from './types';
 import { debtAcctLines } from './debts';
 import { transferEffect } from './transfer';
@@ -12,22 +12,32 @@ import { largestRemainder, unitsFor } from './split';
 export const num = (s: unknown) => { const n = parseFloat(String(s ?? '').replace(',', '.')); return isFinite(n) ? n : 0; };
 /** The app's currency: its code and how its amounts look. */
 export const curCode = () => codeOf(getData().settings.currency);
-export const curInfo = () => infoOf(getData().settings.currency);
+export const curInfo = () => infoFor(getData().settings);
 export const isCOP = () => curCode() === 'COP';
 export const curSymbol = () => curInfo().symbol;
-/** Units per currency unit for splitting money: 1 without cents (COP, CLP, PYG), 100 with them. */
-export const moneyScale = () => unitsOf(getData().settings.currency);
+/** Units per currency unit for splitting money: 1 without cents, 100 with them. */
+export const moneyScale = () => unitsFor(getData().settings);
+/** The same for shared trips: always the currency's own, never your Cents setting, so everyone in the trip sees the same shares. */
+export const tripScale = () => unitsOf(getData().settings.currency);
 const money = (n: number) => { const i = curInfo(); return i.symbol + (i.space ? ' ' : '') + formatNumber(n, i); };
+/** Under half a cent (or half a peso) is nothing: no "−$0,00". */
+const seen = (n: number) => (Math.abs(n) * moneyScale() < 0.5 ? 0 : n);
+/** Takes off what adding cents leaves behind (−0,0000000001), so nothing at zero counts as over budget. */
+export const noDust = (n: number) => Math.round(n * 1e4) / 1e4 + 0;
 /** Like `fmt`, but never hidden by the eye (for notifications sent to friends). */
 export function fmtPlain(n: number) {
+  n = seen(n);
   const s = money(n);
   return n < 0 ? '−' + s : s;
 }
 export function fmt(n: number, sign?: boolean) {
+  n = seen(n);
   if (moneyHidden()) return (n < 0 ? '−' : sign && n > 0 ? '+' : '') + curSymbol() + STARS;
   const s = money(n);
   return n < 0 ? '−' + s : sign && n > 0 ? '+' + s : s;
 }
+/** For tight spots that only compare (an arrow on a folder, the year table): the currency's own look, without the extra cents. */
+export const fmtRound = (n: number) => (moneyHidden() || curInfo().decimals === infoOf(getData().settings.currency).decimals ? fmt(n) : fmt(Math.round(n)).slice(0, -3));
 /** A whole amount in another currency (a trip abroad): "€820", "US$250", "$1.500 MXN" (a "$" that isn't yours says which). */
 export function fmtIn(n: number, code: string) {
   const i = infoOf(code), other$ = i.symbol === '$' && code !== curCode();
@@ -37,7 +47,7 @@ export function fmtIn(n: number, code: string) {
 }
 /** Every money slider moves 500 at a time in pesos (currencies without cents), 0.50 in dollars, euros and the like. */
 // shortcut: CLP and PYG (also without cents) step by 500 too; give each its own step if one asks for it.
-export const sliderStep = (code?: string) => ((code ? infoOf(code) : curInfo()).decimals ? 0.5 : 500);
+export const sliderStep = (code?: string) => (infoOf(code ?? getData().settings.currency).decimals ? 0.5 : 500);
 export const roundAmt = (n: number) => { const u = moneyScale(); return Math.round(n * u) / u; };
 /** New account balance after editing it: the old exact balance if the box still shows it (interest adds tiny fractions), else what was typed. */
 export const editedBalance = (typed: number, old: number) => (typed === roundAmt(old) ? old : roundAmt(typed));
@@ -215,7 +225,7 @@ export function monthAdjShare(d: Data, p: Data['pockets'][number], start: string
   for (; own(s) === own(start) && starts.length < 7; s = nextStart(p, s)) starts.push(s);
   const i = starts.indexOf(start);
   // Weeks share it by their days (a 1-day week gets a day's worth); quincenas evenly.
-  const shares = largestRemainder(Math.abs(adj), starts.map(s => (isSpan(p) ? 1 : periodDays(p, s))), unitsFor(d.settings.currency));
+  const shares = largestRemainder(Math.abs(adj), starts.map(s => (isSpan(p) ? 1 : periodDays(p, s))), unitsFor(d.settings));
   return i < 0 ? 0 : Math.sign(adj) * shares[i];
 }
 
@@ -266,9 +276,9 @@ export function pocketStats(d: Data, id: string, c: Ctx = ctxOf(d)): PocketStats
   if (!p) return null;
   const { pc, weekly, mIn, mOut, spent } = periodParts(d, p, c);
   const carry = carryInto(d, p, pc.weekStart);
-  const budget = weekly + mIn + carry - mOut;
+  const budget = noDust(weekly + mIn + carry - mOut);
   return {
-    id, name: p.name, hue: p.hue, weekly, mIn, mOut, spent, budget, left: budget - spent, carry,
+    id, name: p.name, hue: p.hue, weekly, mIn, mOut, spent, budget, left: noDust(budget - spent), carry,
     initial: p.photo ? '' : p.emoji || p.name.trim().charAt(0).toUpperCase() || '·',
     photoBg: p.photo ? `url(${p.photo})` : 'none', emoji: p.emoji || '', photo: p.photo || null,
     period: p.period ?? 'week', from: pc.weekStart, to: pc.weekEnd
@@ -303,7 +313,7 @@ function spreadThisPeriod(d: Data, id: string, pc: Ctx) {
     // The weeks it's spread over, from the one with the day the income was split (so "this week" money lands in the current quincena).
     const weeks: [string, string][] = [];
     for (let s = m.day ?? m.week; weeks.length < n; s = addDays(weeks[weeks.length - 1][1], 1)) weeks.push(weekPart(s));
-    const shares = n === 1 ? [m.amt] : largestRemainder(m.amt, weeks.map(([x, y]) => daysBetween(x, y) + 1), unitsFor(d.settings.currency));
+    const shares = n === 1 ? [m.amt] : largestRemainder(m.amt, weeks.map(([x, y]) => daysBetween(x, y) + 1), unitsFor(d.settings));
     const at = (i: number) => (i === 0 && m.day ? m.day : weeks[i][0]);
     return a + shares.reduce((t, x, i) => (inRange(at(i), pc.weekStart, pc.weekEnd) ? t + x : t), 0);
   }, 0);
@@ -334,7 +344,7 @@ export function monthStats(d: Data, id: string, c: Ctx = ctxOf(d)): MonthStats {
   // Every pocket's first period of the month starts on the 1st.
   if (p?.carry) carry = carryInto(d, p, c.month + '-01');
   const budget = monthPlanOf(p, c) + extra + carry + (d.monthIncome?.[c.month]?.adj[id] ?? 0);
-  return { id, budget, spent, left: budget - spent, extra };
+  return { id, budget: noDust(budget), spent, left: noDust(budget - spent), extra };
 }
 /**
  * "This month" seen from today: what this period still has plus the full budgets of the periods still to start

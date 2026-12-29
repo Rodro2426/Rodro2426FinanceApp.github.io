@@ -37,7 +37,7 @@ export function localAmount(d: Data, b: Bill, date: string): { amt: number; orig
   const trm = trmFor(d, date);
   if (!trm && !d.fx?.tried[date]) return null;
   const rate = trm ?? latestRate(d);
-  return { amt: Math.round(own * rate), orig: { amt: own, cur: 'USD', rate, official: !!trm } };
+  return { amt: roundAmt(own * rate), orig: { amt: own, cur: 'USD', rate, official: !!trm } };
 }
 /** Text for a bill's amount: "$44.900" or "US$20,00". */
 export const billAmount = (b: Bill, month = todayISO().slice(0, 7)) => (isCardPay(b) && b.payMode !== 'fixed' ? 'Minimum payment' : b.salary ? fmt(salaryShare(getData(), b, month)) : isUsd(b) ? fmtUsd(amtOf(b, month)) : fmt(amtOf(b, month)));
@@ -116,7 +116,7 @@ function occur(d: Data, b: Bill, m: string, date: string, amtNow?: number): Part
   if (notMine(b)) return {};
   if (!isAuto(b, d) && !isAsk(b, d)) return { bills: d.bills.map(markPaid) };
   const ts = Date.now();
-  const local = localAmount(d, b, date) ?? { amt: isUsd(b) ? Math.round(b.amt * latestRate(d)) : b.amt };
+  const local = localAmount(d, b, date) ?? { amt: isUsd(b) ? roundAmt(b.amt * latestRate(d)) : b.amt };
   // A typed card payment never pays more than the card owes (the automatic one is capped the same way).
   const owed = isCardPay(b) ? Math.max(0, d.accounts.find(a => a.id === b.toCard)?.bal ?? 0) : Infinity;
   const { amt, orig } = amtNow !== undefined && Math.abs(amtNow - local.amt) > 0.004 ? { amt: Math.min(owed, roundAmt(Math.max(0, amtNow))), orig: undefined } : local;

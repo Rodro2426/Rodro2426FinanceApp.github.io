@@ -1,4 +1,5 @@
 // "Do your accounts cover your pockets?" in detail: the pockets' promise, each account, debts, and two what-ifs.
+import { Fit } from '../ui/Fit';
 import { useState } from 'react';
 import { useApp, openSheet, setUI } from '../lib/store';
 import { LINE, RED } from '../lib/constants';
@@ -53,7 +54,7 @@ export function MoneyCheckSheet() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ background: tone.bg, borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 13, fontWeight: 600, color: tone.label }}>{short ? 'Missing to cover your pockets' : 'Your accounts cover every pocket'}</span>
-          <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: tone.amt }}>{fmt(Math.abs(real))}</span>
+          <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: tone.amt }}><Fit t={fmt(Math.abs(real))} /></span>
           <span style={{ fontSize: 13, color: tone.label }}>{short ? (extra > 0 ? 'Even counting what you turned on below.' : 'Your pockets promise more than your accounts have.') : (extra > 0 ? 'Left over, counting what you turned on below.' : 'Left over after every pocket.')}</span>
         </div>
 
@@ -71,7 +72,7 @@ export function MoneyCheckSheet() {
           <WhatIf on={withNext} onChange={setWithNext} title={`Count ${monthName(next)}'s income`} sub={nextIncome > 0 ? `Adds ${fmt(nextIncome)}, the income you expect next month.` : 'You have no monthly income set yet.'} />
           {withNext && nextIncome > 0 && <div style={{ margin: '0 0 12px', background: 'var(--safe-g-bg)', color: 'var(--safe-g-label)', borderRadius: 14, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 2 }}>
             <span style={{ fontSize: 15, fontWeight: 600 }}>{`In ${monthName(next)} you'll start with`}</span>
-            <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--safe-g-amt)' }}>{fmt(startNext)}</span>
+            <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--safe-g-amt)' }}><Fit t={fmt(startNext)} /></span>
             <span style={{ fontSize: 12 }}>{borrowed <= 0.004 ? "This month doesn't need any of it." : startNext <= 0.004 ? 'This month uses all of it.' : `Your ${fmt(nextIncome)} income minus ${fmt(borrowed)} that covers this month.`}</span>
           </div>}
           <WhatIf on={withOwed} onChange={setWithOwed} title="Count what people owe you" sub={debts.late > 0.004 ? `Adds ${fmt(debts.late)} that friends owe you with no date or after this month.` : 'Nobody owes you money that is late or has no date.'} />

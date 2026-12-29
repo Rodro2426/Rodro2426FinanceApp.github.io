@@ -6,6 +6,7 @@
 // the card uses it for the number and the bar, so both move together.
 // Quiet on the first render, for 1.5s after mounting (while saved data loads), while amounts are hidden,
 // and with Reduce Motion (handled in styles.css).
+import { fitN, hasCents } from './Fit';
 import { useEffect, useRef, useState } from 'react';
 import { fmt } from '../lib/derive';
 import { moneyHidden } from '../lib/privacy';
@@ -54,15 +55,15 @@ export function RollingMoney({ value, chip = true }: { value: number; chip?: boo
 
   // Digits are keyed by their place from the right, so 1.000.000 → 999.000 keeps the columns lined up.
   const chars = text.split('');
-  const n = chars.length;
+  const n = chars.length, cents = hasCents(text) ? 3 : 0;
   return (
     <>
-      <span className="fit-num" style={{ ['--n' as string]: n }}><span className={'roll' + (quiet ? ' still' : '')} aria-hidden="true">
+      <span className="fit-num" style={{ ['--n' as string]: fitN(text) }}><span className={'roll' + (quiet ? ' still' : '')} aria-hidden="true">
         {chars.map((ch, i) => {
           const place = n - i;
-          if (!/\d/.test(ch)) return <span key={'c' + place + ch}>{ch}</span>;
+          if (!/\d/.test(ch)) return <span key={'c' + place + ch} className={place <= cents ? 'cts' : undefined}>{ch}</span>;
           return (
-            <span key={'d' + place} className="roll-d">
+            <span key={'d' + place} className={place <= cents ? 'roll-d cts' : 'roll-d'}>
               <span style={{ transform: `translateY(${-1.05 * Number(ch)}em)` }}>
                 {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => <i key={k}>{k}</i>)}
               </span>

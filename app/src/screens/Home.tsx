@@ -222,7 +222,7 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
             </button>
             <button className="band-glass" onClick={() => setUI({ tab: 'budget' })}>
               <span className="dh-fig-l">Monthly income</span>
-              <span className="dh-fig-n">{fmt(income)}</span>
+              <span className="dh-fig-n"><RollingMoney value={income} chip={false} /></span>
             </button>
           </div>
         </section>
@@ -457,7 +457,7 @@ function PocketGrid({ items, tour, view }: { items: { p: PocketStats; left: numb
             <span style={{ fontSize: 12.5, fontWeight: 600 }}>{off}</span>
           </> : <>
             <span style={{ marginTop: 12, fontSize: 24, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.15, color: left < 0 ? RED : undefined }}><RollingMoney value={left} chip={false} /></span>
-            <span style={{ fontSize: 12.5, fontWeight: 600 }}>left of {fmt(budget)}{view === 'day' ? ' today' : view === 'week' && p.period !== 'week' ? ` · until ${shortDate(p.to)}` : ''}</span>
+            <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: '-0.02em' }}>left of {fmt(budget)}{view === 'day' ? ' today' : view === 'week' && p.period !== 'week' ? ` · until ${shortDate(p.to)}` : ''}</span>
             <span className="meter" aria-hidden="true"><i style={{ width: `${budget > 0 ? Math.min(1, Math.max(0, left) / budget) * 100 : 0}%` }} /></span>
           </>}
         </PocketHold>

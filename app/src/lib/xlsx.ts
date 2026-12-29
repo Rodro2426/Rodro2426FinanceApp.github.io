@@ -92,7 +92,7 @@ function sheet() {
 }
 
 export function buildWorkbook(d: ExportPayload): Uint8Array {
-  const MONEY = d.currency === 'COP' ? '"$"#,##0' : `"${d.currency}"#,##0.00`;
+  const MONEY = d.currency === 'COP' ? `"$"#,##0${d.cents ? '.00' : ''}` : `"${d.currency}"#,##0.00`;
   const wb = XLSX.utils.book_new();
   const extras: SheetExtra[] = [];
   const add = (sb: ReturnType<typeof sheet>, cols: number[], name: string) => { XLSX.utils.book_append_sheet(wb, sb.finish(cols), tr(name)); extras.push(sb.extra); };

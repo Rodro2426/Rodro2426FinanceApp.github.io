@@ -16,12 +16,12 @@ const rateOf = (d: Data, b: Bill) => (isUsd(b) ? latestRate(d) : 1);
 /** An item worth saving for: it doesn't fall every month. */
 export const lumpy = (b: Bill) => b.kind !== 'Income' && b.kind !== 'CardPayment' && !b.salary && (!!b.months?.length && b.months.length < 12 || !!b.amts?.some(x => !(x > 0)));
 /** A twelfth of what the item costs in a year, in whole units of the currency. */
-export const monthlyFor = (d: Data, b: Bill) => { const u = unitsFor(d.settings.currency); return Math.ceil(yearAmt(b) * rateOf(d, b) / 12 * u) / u; };
+export const monthlyFor = (d: Data, b: Bill) => { const u = unitsFor(d.settings); return Math.ceil(yearAmt(b) * rateOf(d, b) / 12 * u) / u; };
 export const goalFor = (d: Data, id: string) => d.goals.find(g => g.bill === id);
 
 /** Starts saving for item `b` (or updates what's set aside each month if it already is). */
 export function startSaving(d: Data, b: Bill): Partial<Data> {
-  const g = goalFor(d, b.id), monthly = monthlyFor(d, b), u = unitsFor(d.settings.currency), target = Math.round(Math.max(...(b.amts ?? [b.amt])) * rateOf(d, b) * u) / u;
+  const g = goalFor(d, b.id), monthly = monthlyFor(d, b), u = unitsFor(d.settings), target = Math.round(Math.max(...(b.amts ?? [b.amt])) * rateOf(d, b) * u) / u;
   if (g) return { goals: d.goals.map(x => (x.id === g.id ? { ...x, name: b.name, monthly, target } : x)) };
   const goal: Goal = { id: uid('g'), name: b.name, saved: 0, target, months: 12, hue: b.hue, bill: b.id, monthly, filled: [] };
   return { goals: [...d.goals, goal] };

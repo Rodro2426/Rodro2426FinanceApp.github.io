@@ -12,7 +12,7 @@ import { currentStreak } from './achievements';
 import { pocketToSpend } from './plan';
 
 const sum = (xs: number[]) => xs.reduce((a, x) => a + x, 0);
-const whole = (d: Data, n: number) => { const u = unitsFor(d.settings.currency); return Math.round(n * u) / u; };
+const whole = (d: Data, n: number) => { const u = unitsFor(d.settings); return Math.round(n * u) / u; };
 export const prevMonth = (month: string) => monthKey(addDays(month + '-01', -1));
 const lastDay = (month: string) => `${month}-${String(daysInMonth(month)).padStart(2, '0')}`;
 
@@ -45,7 +45,7 @@ export const monthAmounts = (d: Data, c: Ctx) => Object.fromEntries(livePockets(
 export function recommend(d: Data, income: number, amounts: Record<string, number>, reserve: number): Record<string, number> {
   const ids = Object.keys(amounts), total = sum(ids.map(k => amounts[k])), cut = whole(d, total - Math.max(0, income - reserve));
   if (cut <= 0 || total <= 0) return { ...amounts };
-  const parts = largestRemainder(Math.min(cut, total), ids.map(k => amounts[k]), unitsFor(d.settings.currency));
+  const parts = largestRemainder(Math.min(cut, total), ids.map(k => amounts[k]), unitsFor(d.settings));
   return Object.fromEntries(ids.map((k, i) => [k, whole(d, amounts[k] - parts[i])]));
 }
 
@@ -71,7 +71,7 @@ export function applyMonthChange(d: Data, c: Ctx, x: MonthChange): Partial<Data>
     const n = periodsInMonth(p, c.month), base = Math.round(v / n);
     let best = base;
     for (let w = base - 3; w <= base + 3; w++) if (w >= 0 && Math.abs(monthPlanOf({ ...np, weeklyStr: String(w) }, c) - v) < Math.abs(monthPlanOf({ ...np, weeklyStr: String(best) }, c) - v)) best = w;
-    return { ...np, weeklyStr: String(unitsFor(d.settings.currency) === 1 ? best : whole(d, v / n)), perMonth: true };
+    return { ...np, weeklyStr: String(unitsFor(d.settings) === 1 ? best : whole(d, v / n)), perMonth: true };
   });
   return { incomeStr: cur.incomeStr, bills: cur.bills, monthIncome: cur.monthIncome, incomes: cur.incomes, accounts: cur.accounts, pockets, settings: { ...cur.settings, monthChange: c.month } };
 }

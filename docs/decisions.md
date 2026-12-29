@@ -118,6 +118,12 @@ Key choices, with the reason behind each one. Newest topics are near the end of 
 ## Home loans are a switch (2026-12-09)
 The Home loans section in Investments is off until the person turns it on (Settings.homeLoans), so people without a mortgage do not see it. Once a loan exists it stays visible.
 
+## Cents in every currency (2026-12-29)
+- Amounts show 2 decimals in pesos too, on by default for everyone. "Show cents" in Settings turns it off (`settings.cents`); currencies that already have cents don't show the switch.
+- Off only changes how amounts look and how new ones are split or rounded. What is saved stays as it was.
+- Trips and shared bills keep splitting in the currency's own units (whole pesos, `tripScale`): each friend has their own switch, and everyone must see the same shares.
+- On big numbers the cents are smaller (`ui/Fit.tsx`), and an amount shrinks to fit instead of ending in "…". Folder arrows and the year table in Insights leave the cents out.
+
 ## Insights starts with the category folders (2026-12-29)
 The categories showed twice (letter buttons on the band and a list under it) and the folders were behind a button. Now the same folder cards of the Categories page (`FolderCard` in `ui/CatFolders.tsx`) come first in Week, Month and Year, and everything else goes below. The owner picked equal folders, two per row, with the look they already had.
 - Tapping a folder opens the same folder page as in Categories (tickets and expenses), over the dates you were looking at; going back returns to Insights. Opening it in place and the colour bar on the band lasted a day: the owner didn't like them. "Organize" opens the Categories page.

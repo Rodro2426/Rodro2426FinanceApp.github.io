@@ -257,7 +257,7 @@ function HomeLoans() {
   return <>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, padding: '6px 4px 0' }}>
       <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Home loans</span>
-      {list.length ? <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{`You owe ${fmt(Math.round(owed))}`}</span>
+      {list.length ? <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{`You owe ${fmt(owed)}`}</span>
         : <button onClick={() => turn(false)} style={{ border: 0, background: 'none', padding: '6px 0', fontSize: 13, fontWeight: 700, color: 'var(--color-neutral-700)', cursor: 'pointer', fontFamily: 'inherit' }}>Turn off</button>}
     </div>
     <ListCard>
@@ -270,7 +270,7 @@ function HomeLoans() {
             {m.homeValue > 0 && <div style={{ marginTop: 6, height: 4, borderRadius: 99, background: 'var(--color-neutral-200)', overflow: 'hidden' }}><div style={{ width: `${Math.round(v.owned * 100)}%`, height: '100%', background: ink(m.hue) }} /></div>}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-            <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(Math.round(m.homeValue > 0 ? v.equity : v.balance))}</span>
+            <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(m.homeValue > 0 ? v.equity : v.balance)}</span>
             <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{m.homeValue > 0 ? `${Math.round(v.owned * 100)}% yours` : 'owed'}</span>
           </div>
         </div>
@@ -310,9 +310,11 @@ export function ChartColor({ k, color, note = 'Only its color in the Investments
 }
 
 export const fmtQty = (q: number) => q.toLocaleString('es-CO', { maximumFractionDigits: 6 });
+/** Pesos show cents when your own amounts do (or when the app runs in another currency, without them). */
+const copCents = () => (isCOP() ? curInfo().decimals : 0);
 export const fmtNative = (n: number, cur: 'USD' | 'COP') => moneyHidden() ? (cur === 'USD' ? 'US$' : '$') + STARS : cur === 'USD'
   ? 'US$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  : '$' + Math.round(n).toLocaleString('es-CO');
+  : '$' + n.toLocaleString('es-CO', { minimumFractionDigits: copCents(), maximumFractionDigits: copCents() });
 
 export function TickerLogo({ h, size = 40, color }: { h: { ticker: string; quote?: { logo?: string } }; size?: number; color: string }) {
   const [bad, setBad] = useState(false);

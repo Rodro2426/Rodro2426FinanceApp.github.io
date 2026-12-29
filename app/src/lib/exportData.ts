@@ -16,7 +16,7 @@ export interface ExportPayload {
   statement: { account: string; card: boolean; opening: number; closing: number; rows: { date: string; desc: string; category: string; amount: number; after: number }[] } | null;
   notes: string[];
   ai: AiSheet;
-  title: string; subtitle: string; filename: string; currency: string;
+  title: string; subtitle: string; filename: string; currency: string; cents?: boolean;
 }
 
 export function allMonths(d: Data) {
@@ -67,7 +67,7 @@ export function exportData(d: Data, month: string, acctId: string): ExportPayloa
     'Totals on this sheet are live formulas over the Details sheet.'
   ].filter((x): x is string => !!x);
   return {
-    months, details, payments, pockets, statement, notes, currency: cur, ai: buildAiSheet(d, months, acctId),
+    months, details, payments, pockets, statement, notes, currency: cur, cents: d.settings.cents, ai: buildAiSheet(d, months, acctId),
     title: 'Expense summary · ' + label,
     subtitle: `${curName} · ${accLabel} · Calendar month of each transaction · Generated ${fmtDay(today, { month: 'short', day: 'numeric', year: 'numeric' })}`,
     filename: ('Pockets ' + label + (acctId === 'all' ? '' : ' - ' + accLabel)).replace(/[\\/:*?"<>|]+/g, '').trim()

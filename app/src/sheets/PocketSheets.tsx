@@ -1,3 +1,4 @@
+import { Fit } from '../ui/Fit';
 import { moneyHidden } from '../lib/privacy';
 import { glyph, lastEmoji, POCKET_ICONS } from '../ui/PocketIcons';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -133,7 +134,7 @@ function IncomeForm({ day }: { day?: string }) {
   const [mode, setMode] = useState<SplitMode>('month');
   const [dist, setDist] = useState<SplitDist>('budget');
   const [manual, setManual] = useState<Record<string, string>>({});
-  const nWeeks = weeksLeft(c), scale = unitsFor(d.settings.currency);
+  const nWeeks = weeksLeft(c), scale = unitsFor(d.settings);
   const X = roundAmt(num(amt));
   const manualNums = Object.fromEntries(d.pockets.map(p => [p.id, roundAmt(num(manual[p.id]))]));
   const A = dist === 'manual' ? Object.values(manualNums).reduce((s, n) => s + n, 0) : Math.min(X, roundAmt(num(toP)));
@@ -520,7 +521,7 @@ export function PocketSheet({ id, view: v0 }: { id: string; view?: PocketView })
   const cantMove = s.left <= 0.004;
   const big = (label: string, n: number) => <>
     <span style={{ fontSize: 15, fontWeight: 600, color: k }}>{label}</span>
-    <span style={{ fontSize: 'min(44px, 12vw)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: n < 0 ? RED : k }}>{fmt(Math.abs(n))}</span>
+    <span style={{ fontSize: 'min(44px, 12vw)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: n < 0 ? RED : k }}><Fit t={fmt(Math.abs(n))} /></span>
   </>;
   const empty = vw === 'day' ? 'Nothing spent here today.' : vw === 'week' ? (mon ? `Nothing spent here in ${monthName(c.month)} yet.` : half ? 'Nothing spent here yet this quincena.' : 'Nothing spent here yet this week.') : `Nothing spent here in ${monthName(c.month)} yet.`;
 
@@ -794,7 +795,7 @@ export function SavedSheet({ id }: { id: string }) {
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <div className="glow" style={{ marginTop: 10, backgroundColor: vivid(s.hue), borderRadius: 24, padding: 22, display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span style={{ fontSize: 15, fontWeight: 600, color: k }}>{s.name} · {s.left < 0 ? 'Over budget this week' : 'Left this week'}</span>
-          <span style={{ fontSize: 44, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: s.left < 0 ? RED : k }}>{fmt(Math.abs(s.left))}</span>
+          <span style={{ fontSize: 44, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: s.left < 0 ? RED : k }}><Fit t={fmt(Math.abs(s.left))} /></span>
           <div style={{ marginTop: 12 }}><Bar pct={pctOf(s.spent, s.budget)} track={glassOn(s.hue)} fill={k} /></div>
           <span style={{ marginTop: 8, fontSize: 13, color: k }}>{fmt(s.spent)} spent of {fmt(s.budget)}</span>
         </div>
@@ -841,7 +842,7 @@ export function MoveSheet({ id, to, amt }: { id: string; to?: string; amt?: numb
   const k = ink(s.hue);
   const fill = (how: 'even' | 'budget' | 'clear') => {
     if (how === 'clear' || !others.length) return setParts({});
-    const shares = largestRemainder(leftover, others.map(o => (how === 'budget' ? o.weekly : 1)), unitsFor(d.settings.currency));
+    const shares = largestRemainder(leftover, others.map(o => (how === 'budget' ? o.weekly : 1)), unitsFor(d.settings));
     setParts(Object.fromEntries(others.map((o, i) => [o.id, shares[i] ? String(shares[i]) : ''])));
   };
   const confirm = () => {
@@ -872,7 +873,7 @@ export function MoveSheet({ id, to, amt }: { id: string; to?: string; amt?: numb
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <div className="glow" style={{ backgroundColor: vivid(s.hue), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 13, fontWeight: 600, color: k }}>Left in {s.name} this week</span>
-          <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: k }}>{fmt(leftover)}</span>
+          <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: k }}><Fit t={fmt(leftover)} /></span>
           <span style={{ fontSize: 13, color: tooMuch || goalTooMuch ? RED : k }}>{tooMuch ? `That's ${fmt(-remaining)} more than ${s.name} has left.` : goalTooMuch ? (room > 0 ? `Only ${fmt(room)} can go to goals: you're ${fmt(shortfall)} short, and leftovers cover that first.` : `You're ${fmt(shortfall)} short this month: cover that first, then save what's left.`) : total > 0 ? `${fmt(total)} moves · ${fmt(remaining)} stays in ${s.name}` : 'Tap a pocket to move it all, or slide to choose a percent.'}</span>
         </div>
 
@@ -929,7 +930,7 @@ export function CoverSheet() {
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <div style={{ background: before.real > 0.004 ? 'var(--color-accent-100)' : 'oklch(0.95 0.045 155)', borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 13, fontWeight: 600, color: before.real > 0.004 ? 'var(--color-accent-800)' : 'oklch(0.42 0.09 155)' }}>Your pockets promise more than you have</span>
-          <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: before.real > 0.004 ? 'var(--color-accent-900)' : 'oklch(0.3 0.07 155)' }}>{fmt(Math.max(0, before.real))}</span>
+          <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: before.real > 0.004 ? 'var(--color-accent-900)' : 'oklch(0.3 0.07 155)' }}><Fit t={fmt(Math.max(0, before.real))} /></span>
           <span style={{ fontSize: 13, color: before.real > 0.004 ? 'var(--color-accent-800)' : 'oklch(0.42 0.09 155)' }}>{total > 0 ? <>After this: <b>{after.real > 0.004 ? `${fmt(after.real)} short` : 'covered ✓'}</b></> : 'Give up some of this week\'s leftovers to close it.'}</span>
         </div>
         <span style={{ margin: '12px 6px 0', fontSize: 12, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Money you didn't spend this week stays in your account instead of being promised to the pocket. Only this week changes: next Monday every pocket starts again from its own budget.</span>
@@ -999,7 +1000,7 @@ export function RefillSheet({ id }: { id: string }) {
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <div style={{ background: ok ? 'var(--ok-bg)' : 'var(--color-accent-100)', borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 13, fontWeight: 600, color: ok ? 'var(--ok-ink)' : 'var(--color-accent-800)' }}>{over > 0.004 ? `${me.name} is over budget by` : `${me.name} isn't over budget`}</span>
-          <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: ok ? 'var(--ok-ink)' : 'var(--color-accent-900)' }}>{fmt(over)}</span>
+          <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: ok ? 'var(--ok-ink)' : 'var(--color-accent-900)' }}><Fit t={fmt(over)} /></span>
           <span style={{ fontSize: 13, color: ok ? 'var(--ok-ink)' : 'var(--color-accent-800)' }}>{total > 0 ? (after > 0.004 ? `After this: still ${fmt(after)} over` : after < -0.004 ? `After this: covered, with ${fmt(-after)} to spare` : 'After this: covered ✓') : 'Take money from pockets that still have some left.'}</span>
         </div>
         {over > 0.004 && (
