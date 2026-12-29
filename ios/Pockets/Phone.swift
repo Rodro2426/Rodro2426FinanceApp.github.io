@@ -1,0 +1,129 @@
+#if os(iOS)
+import AuthenticationServices
+import CryptoKit
+import LocalAuthentication
+import SwiftUI
+import UserNotifications
+import WebKit
+
+/// What only the iPhone can do for the page: Face ID, reminders and the Google window.
+/// The page asks with `phone(...)` (app/src/lib/native.ts) and gets an answer back.
+@Observable
+final class Phone: NSObject, WKScriptMessageHandlerWithReply, UNUserNotificationCenterDelegate, ASWebAuthenticationPresentationContextProviding {
+    /// Face ID's own prompt is up: the page behind it doesn't need hiding.
+    private(set) var asking = false
+    @ObservationIgnored weak var page: Page?
+    /// A notification that opened the app before the page was there.
+    @ObservationIgnored private var link: String?
+    @ObservationIgnored private var window: ASWebAuthenticationSession?
+    private let center = UNUserNotificationCenter.current()
+
+    override init() { super.init(); center.delegate = self }
+
+    /// What the page knows from the start (`window.pocketsPhone`). The Firebase file is only there once the app is registered (docs/pc-todo.md).
+    static var facts: String {
+        let lock = LAContext()
+        _ = lock.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
+        var facts: [String: Any] = ["bio": lock.biometryType == .touchID ? "Touch ID" : "Face ID", "google": google != nil]
+        if let key = firebase?["API_KEY"], let app = firebase?["GOOGLE_APP_ID"] { facts["firebase"] = ["apiKey": key, "appId": app] }
+        return String(data: try! JSONSerialization.data(withJSONObject: facts), encoding: .utf8)!
+    }
+    private static let firebase = Bundle.main.url(forResource: "GoogleService-Info", withExtension: "plist").flatMap { NSDictionary(contentsOf: $0) as? [String: Any] }?.compactMapValues { $0 as? String }
+    private static var google: (id: String, scheme: String)? {
+        guard let id = firebase?["CLIENT_ID"], let scheme = firebase?["REVERSED_CLIENT_ID"] else { return nil }
+        return (id, scheme)
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
+        guard message.frameInfo.isMainFrame, let body = message.body as? [String: Any], let ask = body["ask"] as? String else { return (nil, "bad request") }
+        switch ask {
+        case "canLock": return (LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil), nil)
+        case "unlock": return (await unlock(body["why"] as? String ?? "POCKETS"), nil)
+        case "allow": return ((try? await center.requestAuthorization(options: [.alert, .sound])) ?? false, nil)
+        case "remind": return (await remind(body["items"] as? [[String: Any]] ?? []), nil)
+        case "waiting":
+            let next = await center.pendingNotificationRequests().compactMap { ($0.trigger as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate()?.timeIntervalSince1970 }
+            return (["items": next.count, "next": (next.min() ?? 0) * 1000], nil)
+        case "test":
+            let note = UNMutableNotificationContent()
+            note.title = "POCKETS"; note.body = body["text"] as? String ?? ""; note.sound = .default; note.userInfo = ["url": "#calendar"]
+            return ((try? await center.add(.init(identifier: "test", content: note, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)))) != nil, nil)
+        case "google":
+            do { return (try await googleToken(), nil) } catch { return (nil, error is ASWebAuthenticationSessionError ? "popup" : "network") }
+        default: return (nil, "unknown")
+        }
+    }
+
+    // MARK: Face ID
+
+    /// Face ID, or the phone's passcode when it doesn't recognise you.
+    private func unlock(_ why: String) async -> Bool {
+        asking = true
+        defer { asking = false }
+        return (try? await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: why)) ?? false
+    }
+
+    // MARK: Reminders
+
+    /// Replaces every reminder waiting on this phone. -1: notifications were turned off in Settings. iOS keeps 64 at most; the page sends 60.
+    private func remind(_ items: [[String: Any]]) async -> Int {
+        center.removeAllPendingNotificationRequests()
+        if items.isEmpty { return 0 }
+        guard await center.notificationSettings().authorizationStatus == .authorized else { return -1 }
+        var saved = 0
+        for item in items {
+            guard let at = item["at"] as? Double, let title = item["title"] as? String, let tag = item["tag"] as? String else { continue }
+            let wait = at / 1000 - Date.now.timeIntervalSince1970
+            guard wait > 0 else { continue }
+            let note = UNMutableNotificationContent()
+            note.title = title; note.body = item["body"] as? String ?? ""; note.sound = .default
+            note.userInfo = ["url": item["url"] as? String ?? ""]
+            if (try? await center.add(.init(identifier: tag, content: note, trigger: UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)))) != nil { saved += 1 }
+        }
+        return saved
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .sound] }
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        link = response.notification.request.content.userInfo["url"] as? String
+        if page?.ready == true { openLink() }
+    }
+    /// Opens the screen the tapped notification talks about, the same way as on the web.
+    func openLink() {
+        guard let to = link, to.hasPrefix("#") else { return }
+        link = nil
+        page?.web.callAsyncJavaScript("location.hash = to", arguments: ["to": to], in: nil, in: .page)
+    }
+
+    // MARK: Google
+
+    /// Google's sign-in in Apple's own secure window: Google refuses to open inside an app's page.
+    private func googleToken() async throws -> String {
+        guard let (id, scheme) = Self.google else { throw URLError(.userAuthenticationRequired) }
+        let secret = Self.random(), state = Self.random(), back = scheme + ":/oauth2redirect"
+        var ask = URLComponents(string: "https://accounts.google.com/o/oauth2/v2/auth")!
+        ask.queryItems = ["client_id": id, "redirect_uri": back, "response_type": "code", "scope": "openid email profile", "state": state, "prompt": "select_account",
+                          "code_challenge": Self.web64(Data(SHA256.hash(data: Data(secret.utf8)))), "code_challenge_method": "S256"].map { URLQueryItem(name: $0, value: $1) }
+        let answer: URL = try await withCheckedThrowingContinuation { done in
+            let window = ASWebAuthenticationSession(url: ask.url!, callback: .customScheme(scheme)) { url, error in
+                if let url { done.resume(returning: url) } else { done.resume(throwing: error ?? URLError(.unknown)) }
+            }
+            window.presentationContextProvider = self
+            self.window = window
+            window.start()
+        }
+        window = nil
+        let got = URLComponents(url: answer, resolvingAgainstBaseURL: false)?.queryItems
+        guard got?.first(where: { $0.name == "state" })?.value == state, let code = got?.first(where: { $0.name == "code" })?.value else { throw ASWebAuthenticationSessionError(.canceledLogin) }
+        var trade = URLRequest(url: URL(string: "https://oauth2.googleapis.com/token")!)
+        trade.httpMethod = "POST"
+        trade.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        trade.httpBody = try JSONEncoder().encode(["client_id": id, "code": code, "code_verifier": secret, "grant_type": "authorization_code", "redirect_uri": back])
+        struct Tokens: Decodable { let id_token: String }
+        return try JSONDecoder().decode(Tokens.self, from: await URLSession.shared.data(for: trade).0).id_token
+    }
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor { page!.web.window! }
+    private static func random() -> String { web64(Data((0..<32).map { _ in UInt8.random(in: .min ... .max) })) }
+    private static func web64(_ data: Data) -> String { data.base64EncodedString().replacing("+", with: "-").replacing("/", with: "_").replacing("=", with: "") }
+}
+#endif

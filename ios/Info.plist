@@ -8,6 +8,7 @@
 	</dict>
 	<key>UIStatusBarStyle</key><string>UIStatusBarStyleLightContent</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key><false/>
+	<key>NSFaceIDUsageDescription</key><string>Para que solo tú puedas abrir POCKETS y ver tu plata.</string>
 	<key>NSCameraUsageDescription</key><string>Para tomar fotos de tus cuentas, recibos o tarjetas.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key><string>Para guardar las imágenes que compartes.</string>
 </dict></plist>

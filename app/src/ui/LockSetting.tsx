@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { flash } from '../lib/store';
 import { useSync } from '../sheets/CloudSheet';
 import { bioName, biometricAvailable, disableLock, enableLock, lockConfig, setLockAfter, unlockWithBiometrics } from '../lib/lock';
+import { phoneFacts } from '../lib/native';
 import { Segmented, Toggle } from './bits';
 
 export function LockSetting() {
@@ -13,9 +14,10 @@ export function LockSetting() {
   const [busy, setBusy] = useState(false);
   useEffect(() => { biometricAvailable().then(setAvail); }, []);
   const name = bioName();
-  const can = !!sync.uid && avail === true && !busy;
-  const sub = !sync.uid ? 'Sign in first: if Face ID ever fails, your Pockets password unlocks it.'
-    : avail === false ? `${name} isn't available here (iPhone needs iOS 16+ and iCloud Keychain on).`
+  const free = !!phoneFacts || !!sync.uid; // on the web your account's password is the way in if Face ID fails
+  const can = free && avail === true && !busy;
+  const sub = !free ? 'Sign in first: if Face ID ever fails, your Pockets password unlocks it.'
+    : avail === false ? phoneFacts ? 'Set a passcode on your iPhone first, in Settings.' : `${name} isn't available here (iPhone needs iOS 16+ and iCloud Keychain on).`
     : cfg ? `Pockets asks for ${name} when you come back.` : `Ask for ${name} when you open Pockets, so nobody else can see your money.`;
   const flip = async (on: boolean) => {
     setBusy(true);
@@ -29,7 +31,7 @@ export function LockSetting() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 14, background: 'var(--color-neutral-100)', alignItems: 'center', justifyContent: 'center', flex: 'none', fontSize: 20, color: 'var(--brand)', display: 'inline-flex' }}>{glyph('pk:lock')}</span>
         <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: 15, fontWeight: 700 }}>{name} lock</span>
+          <span style={{ fontSize: 15, fontWeight: 700 }}>{`${name} lock`}</span>
           <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{busy ? 'One moment…' : sub}</span>
         </span>
         <span style={{ opacity: can || cfg ? 1 : 0.4, pointerEvents: can || (cfg && !busy) ? 'auto' : 'none' }}><Toggle on={!!cfg} onChange={flip} label={`${name} lock`} /></span>

@@ -809,6 +809,11 @@ On iPhone, open Pockets from its home-screen icon to turn these on.|En iPhone, a
 This browser can't show notifications (iPhone needs iOS 16.4 or newer).|Este navegador no puede mostrar notificaciones (el iPhone necesita iOS 16.4 o más reciente).
 On for this phone: friends' messages and expenses, and reminders the day before bills are due.|Activadas en este celular: mensajes y gastos de amigos, y recordatorios el día antes de que venzan los servicios.
 Get friends' messages and expenses, and bill reminders, even when Pockets is closed.|Recibe mensajes y gastos de amigos, y recordatorios de servicios, aunque Pockets esté cerrado.
+On for this phone: your bills and your own reminders.|Activadas en este celular: tus pagos y tus recordatorios.
+Get your bills and your own reminders, even when Pockets is closed.|Recibe avisos de tus pagos y tus recordatorios, aunque Pockets esté cerrada.
+Set a passcode on your iPhone first, in Settings.|Primero ponle un código a tu iPhone, en Ajustes.
+Open POCKETS|Abrir POCKETS
+Your reminders arrive like this.|Así te llegan los recordatorios.
 Notifications on for this phone|Notificaciones activadas en este celular
 Notifications off for this phone|Notificaciones desactivadas en este celular
 Lock-screen notifications|Notificaciones en la pantalla bloqueada

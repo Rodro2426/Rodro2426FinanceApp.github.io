@@ -1,11 +1,12 @@
 # Progress
 
-Last updated: 2026-12-22. Everything in "Done" is deployed to GitHub Pages.
+Last updated: 2026-12-28. Everything in "Done" is deployed to GitHub Pages.
 
 ## Done
 
+- **The iPhone app on the owner's iPhone, with accounts, Face ID and reminders (2026-12-28).** Installed on the owner's iPhone 16 Pro and signed in. Google opens in Apple's own window, the lock uses the phone's Face ID (or its passcode), reminders are kept on the phone itself without account or server, and the money is covered in the app switcher (`ios/Pockets/Phone.swift`, `lib/native.ts`). The first sign-in hung on "One moment…": see `initializeAuth` in `docs/native-app.md`. Still open: `docs/pc-todo.md` 1e. The free install lasts 7 days.
 - **Smoother, and more Apple glass (2026-12-28).** In the iPhone app the notice and the number on top are Apple's glass too, the bar can be dragged with a finger, and it opens on a still coin. Everywhere: sheets follow the finger from any part and can be caught halfway, the white mark of the Today / Week / Month switch slides, switches vibrate, and buttons no longer bounce. Full pages slide in and out with the screen underneath, like in Apple's apps, instead of shrinking away. Not tried on a real iPhone yet.
-- **The real iPhone app (2026-12-28).** `ios/`: the whole POCKETS inside, the same as on the web, with the bottom bar in Apple's Liquid Glass. See `docs/native-app.md`. It runs on the simulated iPhone (Xcode 27.3). Next: Google sign-in, Face ID and reminders in Swift, and trying it on a real iPhone.
+- **The real iPhone app (2026-12-28).** `ios/`: the whole POCKETS inside, the same as on the web, with the bottom bar in Apple's Liquid Glass. See `docs/native-app.md`. It runs on the simulated iPhone (Xcode 27.3).
 - **Excel in Spanish, ready-made layouts, and the iPhone's text size (2026-12-28).** The Excel and its "For AI" sheet come out in the app's language (`tr` in `lib/xlsx.ts`, `lib/aiSheet.ts`); merchants, accounts, tags and notes stay as typed. Six ready-made layouts plus the original sit at the top of the block store (`ui/profiles.ts`). With a bigger text size in the iPhone's Settings, the app is laid out narrower and shown bigger, down to 320px (`lib/textSize.ts`).
 - **Reports are back (2026-12-28).** A Reports button in Insights, under Categories and Tags, opens four: where your money goes, spending month by month, money in and out, your net worth. Category colors match the Insights band (`catFill`), tables use `.dt` in `styles.css`. The pocket budget report was dropped on purpose: Budget already shows it.
 - **Easier to read and tap (2026-12-28).** No text under 12px, small round buttons and switches answer in a 44px area without looking bigger (`.hit` in `styles.css`), and every question uses POCKETS' own box (`ui/Ask.tsx`: `ask`, `askText`) instead of the browser's pop-up.

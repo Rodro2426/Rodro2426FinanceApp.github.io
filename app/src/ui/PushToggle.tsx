@@ -6,6 +6,7 @@ import { flash, useApp } from '../lib/store';
 import { useSync } from '../sheets/CloudSheet';
 import { disablePush, enablePush, pushOn, pushStatus, pushSupport, sendTestPush, syncRemindersNow, type PushStatus } from '../lib/push';
 import { pushLegacy } from '../lib/social';
+import { phoneFacts } from '../lib/native';
 import { FieldLabel, Toggle } from './bits';
 
 export function PushToggle() {
@@ -15,12 +16,13 @@ export function PushToggle() {
   const [busy, setBusy] = useState(false);
   const support = pushSupport();
   if (support === 'off') return null; // the server isn't set up yet
-  const sub = !sync.uid ? 'Sign in to Pockets first: notifications use your account.'
+  const sub = phoneFacts ? (on ? 'On for this phone: your bills and your own reminders.' : 'Get your bills and your own reminders, even when Pockets is closed.')
+    : !sync.uid ? 'Sign in to Pockets first: notifications use your account.'
     : support === 'install' ? 'On iPhone, open Pockets from its home-screen icon to turn these on.'
     : support === 'old' ? 'This browser can\'t show notifications (iPhone needs iOS 16.4 or newer).'
     : on ? 'On for this phone: friends\' messages and expenses, and reminders the day before bills are due.'
     : 'Get friends\' messages and expenses, and bill reminders, even when Pockets is closed.';
-  const can = !!sync.uid && support === 'ok' && !busy;
+  const can = (!!phoneFacts || !!sync.uid) && support === 'ok' && !busy;
   const flip = async (v: boolean) => {
     setBusy(true);
     if (v) { const e = await enablePush(pushLegacy, d); setOn(!e); flash(e ?? 'Notifications on for this phone'); }
@@ -63,7 +65,7 @@ function PushCheck() {
       {msg && <span style={{ fontSize: 12, lineHeight: 1.4, fontWeight: 600 }}>{msg}</span>}
       <div style={{ display: 'flex', gap: 6 }}>
         <button style={btn} onClick={async () => { setMsg('Sending…'); const r = await sendTestPush(); setMsg(!r ? 'Couldn\'t reach the notification server.' : r.ok ? 'Sent. Lock your phone: it should arrive in a few seconds.' : r.gone ? 'Apple says this phone turned notifications off. Turn the switch off and on again.' : `Not sent${r.status ? ` (Apple answered ${r.status})` : ''}${r.error ? `: ${r.error}` : ''}.`); }}>Send a test</button>
-        <button style={btn} onClick={async () => { setMsg('Sending reminders…'); const r = await syncRemindersNow(d); setMsg(r.saved ? `Saved ${r.items} reminder${r.items === 1 ? '' : 's'} on the server.` : r.error ?? 'Not saved.'); load(); }}>Send reminders now</button>
+        {!phoneFacts && <button style={btn} onClick={async () => { setMsg('Sending reminders…'); const r = await syncRemindersNow(d); setMsg(r.saved ? `Saved ${r.items} reminder${r.items === 1 ? '' : 's'} on the server.` : r.error ?? 'Not saved.'); load(); }}>Send reminders now</button>}
       </div>
     </div>
   );

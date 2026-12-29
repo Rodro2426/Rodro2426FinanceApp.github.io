@@ -36,6 +36,11 @@ final class Page: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDe
     private(set) var slide: CGFloat?
     /// The page is there: until then you see the opening screen.
     private(set) var ready = false
+    /// The lock is on: your money is hidden while you switch apps.
+    private(set) var locks = false
+    #if os(iOS)
+    let phone = Phone()
+    #endif
     @ObservationIgnored private(set) var web: WKWebView!
     @ObservationIgnored private var saving: [ObjectIdentifier: URL] = [:]
     private static let home = URL(string: "pockets://app/index.html")!
@@ -45,6 +50,11 @@ final class Page: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDe
         let setup = WKWebViewConfiguration()
         setup.setURLSchemeHandler(Files(), forURLScheme: "pockets")
         setup.userContentController.add(self, name: "pockets")
+        #if os(iOS)
+        phone.page = self
+        setup.userContentController.addScriptMessageHandler(phone, contentWorld: .page, name: "phone")
+        setup.userContentController.addUserScript(.init(source: "window.pocketsPhone=\(Phone.facts)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #endif
         // The page behaves as when it's on the Home Screen: no website and no install guide.
         // The first time, it speaks the phone's language.
         let language = Locale.preferredLanguages.first?.hasPrefix("es") == true ? "es" : "en"
@@ -71,6 +81,7 @@ final class Page: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDe
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame, let body = message.body as? [String: Any] else { return }
         if let kind = body["haptic"] as? String { return Self.vibrate(kind) }
+        if let on = body["lock"] as? Bool { locks = on; return }
         if let at = body["slide"] as? Double {
             let to = at < 0 ? nil : CGFloat(at), ms = body["ms"] as? Double ?? 0
             if ms > 0 { withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: ms / 1000)) { slide = to } } else { slide = to }
@@ -87,7 +98,12 @@ final class Page: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDe
         #endif
     }
 
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { withAnimation(.easeOut(duration: 0.2)) { ready = true } }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { 
+        withAnimation(.easeOut(duration: 0.2)) { ready = true }
+        #if os(iOS)
+        phone.openLink()
+        #endif
+    }
 
     /// Only POCKETS lives in here: any other address opens in Safari.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {

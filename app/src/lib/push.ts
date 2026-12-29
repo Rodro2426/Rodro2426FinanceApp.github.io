@@ -2,7 +2,8 @@
 // delivers the notifications. Each phone that turns them on gets a "notification address" from Apple (or Google,
 // Mozilla), saved on the Worker (/subscribe), where only the Worker can read it.
 import { auth } from './cloud';
-import { getLang } from './i18n';
+import { getLang, tr } from './i18n';
+import { phone, phoneFacts } from './native';
 import type { Data } from './types';
 import { upcomingReminders } from './reminders';
 import { getData } from './store';
@@ -20,12 +21,23 @@ const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.pla
 const standalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
 /** ok: can turn on. install: on iPhone, only from the home-screen app. old: this browser/iOS can't. off: not set up yet. */
 export function pushSupport(): 'ok' | 'install' | 'old' | 'off' {
+  if (phoneFacts) return 'ok';
   if (!PUSH_URL) return 'off';
   if (isIOS() && !standalone()) return 'install';
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'old';
   return 'ok';
 }
-export const pushOn = () => ls.get(ON) === '1' && typeof Notification !== 'undefined' && Notification.permission === 'granted';
+export const pushOn = () => ls.get(ON) === '1' && (!!phoneFacts || typeof Notification !== 'undefined' && Notification.permission === 'granted');
+
+/**
+ * In the iPhone app the phone keeps the reminders itself: no server and no account. Friends' messages can't ring there
+ * yet (that needs Apple's own push, which needs the paid developer account).
+ */
+async function keepOnPhone(d: Data) {
+  const items = upcomingReminders(d), saved = await phone<number>('remind', { items });
+  if (saved < 0) ls.del(ON); // turned off in the iPhone's Settings
+  return saved;
+}
 
 /** Registers the background script that shows notifications (harmless if notifications stay off). */
 export function registerSW() {
@@ -54,6 +66,11 @@ export interface Legacy { save: (device: string, sub: string) => Promise<void>; 
 
 /** Asks permission (must come from a tap), subscribes this phone and saves its address. null = done, else a message. */
 export async function enablePush(legacy: Legacy, d: Data): Promise<string | null> {
+  if (phoneFacts) {
+    if (!(await phone<boolean>('allow'))) return 'Notifications are blocked. Turn them on in Settings > Notifications > Pockets.';
+    ls.set(ON, '1'); await keepOnPhone(d);
+    return null;
+  }
   const s = pushSupport();
   if (s === 'off') return 'Lock-screen notifications aren\'t set up yet.';
   if (s === 'install') return 'On iPhone, open Pockets from its home-screen icon to turn on notifications.';
@@ -72,7 +89,7 @@ export async function enablePush(legacy: Legacy, d: Data): Promise<string | null
 
 /** Phones that turned notifications on with an older version: move the address from the public profile to the Worker. */
 export async function movePushAddress(legacy: Legacy) {
-  if (!pushOn() || ls.get(SAVED) === '1' || !auth.currentUser) return;
+  if (phoneFacts || !pushOn() || ls.get(SAVED) === '1' || !auth.currentUser) return;
   const sub = await subscription(false).catch(() => null);
   if (sub) await register(sub, legacy).catch(() => {});
 }
@@ -82,6 +99,7 @@ export async function disablePush(legacy: Legacy) {
   const was = ls.get(ON) === '1';
   ls.del(ON);
   if (!was) return;
+  if (phoneFacts) { await phone('remind', { items: [] }); return; }
   try { await post('/schedule', { device: deviceId(), items: [] }); } catch { /* fine */ }
   try { await post('/subscribe', { device: deviceId(), sub: null }); } catch { /* fine */ }
   try { const sub = await subscription(false); await sub?.unsubscribe(); } catch { /* fine */ }
@@ -121,6 +139,7 @@ export function notifyThread(thread: string, n: { title: string; body: string; u
 
 /** Sends this phone's upcoming reminders to the server when they change. */
 export async function syncReminders(d: Data, force = false) {
+  if (phoneFacts) { if (pushOn()) await keepOnPhone(d); return; }
   if (!PUSH_URL || !pushOn() || !auth.currentUser) return;
   const items = upcomingReminders(d);
   const sig = JSON.stringify(items.map(i => [i.at, i.tag, i.body]));
@@ -133,10 +152,12 @@ export async function syncReminders(d: Data, force = false) {
 export interface PushStatus { kv?: boolean; saved?: boolean; items?: number; next?: number; sent?: number; overdue?: number; error?: string }
 /** What the server has saved for this phone. null = couldn't reach it. */
 export async function pushStatus(): Promise<PushStatus | null> {
+  if (phoneFacts) return { saved: true, ...(await phone<{ items: number; next: number }>('waiting')) };
   return post('/status', { device: deviceId() }).catch(() => null);
 }
 /** Sends this phone a test notification right away (checks the whole chain: server, Apple, the phone). */
 export async function sendTestPush(): Promise<{ ok: boolean; status?: number; gone?: boolean; error?: string } | null> {
+  if (phoneFacts) return { ok: await phone<boolean>('test', { text: tr('Your reminders arrive like this.') }) };
   const sub = await subscription(false).catch(() => null);
   if (!sub) return { ok: false, error: 'This phone has no notification address. Turn the switch off and on again.' };
   return post('/test', { device: deviceId(), ...(await oldSub()) }).catch(() => null);

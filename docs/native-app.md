@@ -11,8 +11,15 @@ Add to it whenever the iPhone stops a web app from doing something.
 - **Opening screen:** `Launch` (page colour) and `Coin` in the assets match the page's own loading screen (`ui/ArrivalVeil.tsx`), so opening shows one still coin. Change them together.
 - **`npm run native`** (in `app/`) packs the web app into `ios/web` (not in git). Run it before building the app; the website, the install guide and the videos stay out.
 - **Backups and Excel files** go through Apple's share sheet. Links open in Safari.
-- **What doesn't work inside the app yet:** Google sign-in (Google blocks it inside apps; it needs its own Swift step, plus Sign in with Apple), the Face ID lock and reminders (both need Swift), the Apple Pay video (it isn't packed). Its data is separate from the Home Screen app's: bring it with a backup file or by signing in with email.
-- **To look at it:** `ios/preview.sh` opens it in a Mac window without Xcode. With Xcode, open `ios/Pockets.xcodeproj`. It builds with Xcode 27.3 and was tried on a simulated iPhone 18 Pro on 2026-12-28 (tabs, an expense, the keyboard, backup, Excel, dark); not yet on a real iPhone. The bundle id `com.pockets.app` is a placeholder until there is an Apple Developer account.
+- **What only the iPhone can do is in `ios/Pockets/Phone.swift`** (2026-12-28). The page asks with `phone(...)` in `lib/native.ts`; `phoneFacts` is undefined on the web.
+  - **Face ID lock:** Apple's own, with the phone's passcode as the way in if it fails, so it needs no account. With the lock on, the opening screen covers the app in the app switcher.
+  - **Reminders:** the same list as `upcomingReminders`, kept by the phone (no server, no account). iOS keeps 64 per app and the page sends 60, 35 days ahead at most. Tapping one opens its screen.
+  - **Google sign-in:** opens in Apple's secure window (PKCE). Hidden without `ios/Pockets/GoogleService-Info.plist`.
+  - **The app's own Firebase key** comes from that same file (out of git): the web's key only answers the website. `lib/cloud.ts` picks it. It also starts Firebase with `initializeAuth`, not `getAuth`: that one first loads Google's web pop-up, which never answers inside the app, and every sign-in waits for it (up to 60 s).
+- **What doesn't work inside the app yet:**
+  - **Friends' notifications** (need Apple's push and the paid developer account), Sign in with Apple (paid account too), and whatever goes through the Worker until its `ALLOWED_ORIGIN` has `pockets://app`.
+  - The Apple Pay video (it isn't packed). The app's data is separate from the Home Screen app's: bring it with a backup file or by signing in.
+- **To look at it:** `ios/preview.sh` opens it in a Mac window without Xcode. With Xcode, open `ios/Pockets.xcodeproj`. It builds with Xcode 27.3 and was tried on a simulated iPhone 18 Pro on 2026-12-28 (tabs, an expense, the keyboard, backup, Excel, dark); and it opened on the owner's iPhone 16 Pro the same day. The bundle id is `com.pocketsbyrodar.app`.
 - **To check the bar:** `node scripts/native-bar.cjs` in `app/` (dev server running).
 
 ## Things the iPhone doesn't let a web app do

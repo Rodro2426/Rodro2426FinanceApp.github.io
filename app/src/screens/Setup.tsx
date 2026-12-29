@@ -19,6 +19,7 @@ import { FolderIcon, catHue } from '../ui/CategoryPicker';
 import { cleanTag, tagUses } from '../lib/tags';
 import { enablePush, pushOn, pushSupport } from '../lib/push';
 import { pushLegacy } from '../lib/social';
+import { phoneFacts } from '../lib/native';
 import { biometricAvailable, disableLock, enableLock, lockOn } from '../lib/lock';
 import { useSync } from '../sheets/CloudSheet';
 import { haptic } from '../ui/haptic';
@@ -707,13 +708,14 @@ function SplitStep({ onDone }: { onDone: () => void }) {
  *  when its tile is tapped, since the phone only asks for your face right after a tap. Approved mock: mocks/ultimos-toques-3. */
 function TouchesStep({ onDone }: { onDone: () => void }) {
   const sync = useSync();
-  const pushCan = !!sync.uid && pushSupport() === 'ok';
+  const free = !!phoneFacts || !!sync.uid;
+  const pushCan = free && pushSupport() === 'ok';
   const [push, setPush] = useState(() => pushOn() || pushCan);
   const [lock, setLock] = useState(lockOn());
   const [bio, setBio] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { biometricAvailable().then(setBio); }, []);
-  const lockCan = !!sync.uid && bio === true;
+  const lockCan = free && bio === true;
   const flipLock = async () => {
     if (busy) return;
     if (lock) { disableLock(); setLock(false); return; }
@@ -726,7 +728,7 @@ function TouchesStep({ onDone }: { onDone: () => void }) {
     if (push && pushCan && !pushOn()) { setBusy(true); const e = await enablePush(pushLegacy, getData()); if (e) flash(e); setBusy(false); }
     onDone();
   };
-  const reason = !sync.uid ? 'Needs your Pockets account' : 'Not available on this phone';
+  const reason = !free ? 'Needs your Pockets account' : 'Not available on this phone';
   const tile = (on: boolean, can: boolean, onTap: () => void, icon: string, title: string, text: string, example: ReactNode) =>
     <button onClick={() => { if (!can) return; haptic(); onTap(); }} aria-pressed={on && can} aria-disabled={!can} className="pr97" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '22px 14px 18px', borderRadius: 28, border: 0, cursor: can ? 'pointer' : 'default', color: INK, opacity: can ? 1 : 0.55,
       background: on && can ? 'rgba(142,166,255,0.16)' : 'rgba(255,255,255,0.07)', boxShadow: on && can ? `inset 0 0 0 2px ${MINT}` : 'inset 0 0 0 1px rgba(255,255,255,0.12)', transition: 'background .25s, box-shadow .25s' }}>

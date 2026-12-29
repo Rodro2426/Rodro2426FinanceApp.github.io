@@ -8,6 +8,7 @@ Remove an item once the owner confirms it's done (and note it in `progress.md`).
 
 En este orden. Los pasos completos están más abajo, en la sección que dice cada línea.
 
+- [ ] **App del iPhone:** el ajuste de Cloudflare y el nombre en la ventana de Google (1e).
 - [ ] **Política de privacidad:** en pausa (2026-12-28). Falta tu nombre completo, lo que diga el abogado y una frase por corregir (1d).
 
 ## 1. Security update: Worker, then rules, then console checks — added 2026-12-19
@@ -43,6 +44,14 @@ la ley lo exige." The owner hasn't approved this wording yet.
 `app/public/site/privacidad.html` is a draft. Fill the yellow parts (your name or company, ID, address, support email,
 phone) — tell Claude the values — and have a lawyer read it once (Ley 1581 de 2012). Also register the database with
 the SIC (RNBD) only if you become a company with more than 100,000 UVT in assets; a person doesn't need to.
+
+## 1e. Accounts inside the iPhone app: registered 2026-12-28
+The iPhone app is in Firebase (`com.pocketsbyrodar.app`, "POCKETS iPhone") and its key answers; the owner signed in on the iPhone the same day.
+`GoogleService-Info.plist` lives in `ios/Pockets/`, out of git; if it's lost, download it again from Project settings → General → Your apps.
+Still open:
+- Firebase → Project settings → General → Public-facing name: Google's window says "project-223677884702"; it should say POCKETS.
+- Cloudflare → Worker `pockets-push` → Settings → Variables: `ALLOWED_ORIGIN` = `https://rodro2426.github.io,capacitor://localhost,pockets://app`.
+- Before the App Store: limit the iPhone app's key to its bundle id in Google Cloud (the page must then send the `X-Ios-Bundle-Identifier` header).
 
 ## 2. App Store (needs a Mac)
 

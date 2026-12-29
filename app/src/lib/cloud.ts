@@ -2,13 +2,14 @@
 // (users/{uid}). The phone keeps the full copy; the cloud is a second copy that follows every change.
 import { initializeApp } from 'firebase/app';
 import {
-  createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, GoogleAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup, getAuth, onAuthStateChanged, reload, sendEmailVerification, sendPasswordResetEmail,
+  browserLocalPersistence, createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, GoogleAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup, signInWithCredential, getAuth, indexedDBLocalPersistence, initializeAuth, onAuthStateChanged, reload, sendEmailVerification, sendPasswordResetEmail,
   signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile, type User
 } from 'firebase/auth';
 import { doc, getDoc, getFirestore, runTransaction } from 'firebase/firestore/lite';
 import { get, set } from 'idb-keyval';
 import type { Data } from './types';
 import { getLang } from './i18n';
+import { phone, phoneFacts } from './native';
 
 const app = initializeApp({
   apiKey: 'AIzaSyBSxMmcFuvYlDA4LKRnCRg-1uRnKosWdgk',
@@ -16,9 +17,11 @@ const app = initializeApp({
   projectId: 'pockets-rodar',
   storageBucket: 'pockets-rodar.firebasestorage.app',
   messagingSenderId: '223677884702',
-  appId: '1:223677884702:web:ec5dda45af414d2e3ec10f'
+  appId: '1:223677884702:web:ec5dda45af414d2e3ec10f',
+  ...phoneFacts?.firebase // the iPhone app has its own key: the web's only answers the website
 });
-export const auth = getAuth(app);
+// getAuth first loads Google's web pop-up, which never answers inside the iPhone app: every sign-in waited about a minute for it.
+export const auth = phoneFacts ? initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] }) : getAuth(app);
 auth.languageCode = getLang(); // Firebase's emails (reset password, confirm email) in the app's language; changing it reloads the app
 export const db = getFirestore(app);
 
@@ -163,7 +166,9 @@ export async function resendVerification() { try { if (auth.currentUser) await s
 /** Reloads the account to see if the email was confirmed (after tapping the link). */
 export async function checkVerified() { if (!auth.currentUser) return false; await reload(auth.currentUser).catch(() => {}); await auth.currentUser.getIdToken(true).catch(() => {}); return !!auth.currentUser.emailVerified; }
 export async function signIn(email: string, password: string) { try { await signInWithEmailAndPassword(auth, email.trim(), password); return null; } catch (e) { return friendly(e); } }
-export async function signInGoogle() { try { await signInWithPopup(auth, new GoogleAuthProvider()); return null; } catch (e) { return friendly(e); } }
+/** In the iPhone app Google opens in Apple's own window and hands back a proof of who you are. */
+const googleProof = async () => GoogleAuthProvider.credential(await phone<string>('google').catch(e => { throw { code: (e as Error).message }; }));
+export async function signInGoogle() { try { if (phoneFacts) await signInWithCredential(auth, await googleProof()); else await signInWithPopup(auth, new GoogleAuthProvider()); return null; } catch (e) { return friendly(e); } }
 export async function resetPassword(email: string) { try { await sendPasswordResetEmail(auth, email.trim()); return null; } catch (e) { return friendly(e); } }
 /** The signed-in person's name, when the account has one (Google). */
 export const currentName = () => auth.currentUser?.displayName?.split(' ')[0] ?? '';
@@ -182,7 +187,8 @@ export async function deleteAccount(password: string | null, wipe: (uid: string,
   const u = auth.currentUser;
   if (!u) return 'You are not signed in.';
   try {
-    if (password === null) await reauthenticateWithPopup(u, new GoogleAuthProvider());
+    if (password === null && phoneFacts) await reauthenticateWithCredential(u, await googleProof());
+    else if (password === null) await reauthenticateWithPopup(u, new GoogleAuthProvider());
     else await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email ?? '', password));
     clearTimeout(timer); hooks = null; // nothing may upload the data again while it's being deleted
     await wipe(u.uid, u.email ?? '');
