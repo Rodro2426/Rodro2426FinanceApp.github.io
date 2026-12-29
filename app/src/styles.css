@@ -776,6 +776,8 @@ body:has(.guided) .banner { display: none !important; }
 .dt tbody tr, .dt tfoot tr { border-top: 1px solid var(--color-neutral-200); }
 .dt tfoot td, .dt tfoot td:first-child { font-weight: 800; }
 .dt small { font-size: 12px; color: var(--color-neutral-700); }
+/* 320px phones and big text: long amounts keep to one line, a little smaller, and the header may wrap. */
+@media (max-width: 360px) { .dt { font-size: 12px; letter-spacing: -.03em; } .dt th, .dt td { padding-left: 2px; padding-right: 2px; } .dt th { white-space: normal; } }
 /* Análisis on the phone: Reports as one wide row under Categories and Tags. */
 .hubs > .wide { grid-column: 1 / -1; flex-direction: row !important; align-items: center !important; gap: 12px !important; }
 .hubs > .wide > span:first-child { display: contents !important; }
