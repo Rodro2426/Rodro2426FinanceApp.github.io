@@ -54,3 +54,5 @@ export function peopleOf(d: Data, s: PeopleSource, me: string, scale = 1): Perso
 }
 
 export const isEven = (v: number) => Math.abs(v) <= EPS;
+/** A person's own colour, always the same for the same name. */
+export const hueOf = (s: string) => [20, 60, 150, 220, 280, 320, 100, 190][[...s].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 8];

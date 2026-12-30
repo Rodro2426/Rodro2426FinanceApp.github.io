@@ -3325,9 +3325,63 @@ Bring my data from a backup|Traer mis datos de una copia
 Bank and savings|Banco y ahorros
 Your saved data couldn't be opened. It is still on this phone and nothing will be written over it.|No se pudieron abrir tus datos guardados. Siguen en este iPhone y no se va a escribir nada encima.
 This backup has a password. Make one without a password to bring it here.|Esta copia tiene contraseña. Haz una sin contraseña para traerla aquí.
+Block store|Tienda de bloques
+Discover|Descubrir
+Layouts|Diseños
+My screens|Mis pantallas
+For|Para
+For you|Para ti
+No blocks with that name. Try “cards”, “week” or “goals”.|No hay bloques con ese nombre. Prueba con “tarjetas”, “semana” o “metas”.
+Can I spend today?|¿Puedo gastar hoy?
+What do I have to pay?|¿Qué tengo que pagar?
+Where does my money go?|¿En qué se va mi plata?
+Am I getting ahead?|¿Voy avanzando?
+Who owes whom?|¿Quién le debe a quién?
+Everything in its place|Todo en su lugar
+You have a credit card|Tienes una tarjeta de crédito
+What to pay, and by when|Cuánto pagar y hasta cuándo
+You share money with friends|Compartes plata con amigos
+Who owes you, at a glance|Quién te debe, de un vistazo
+You have a goal|Tienes una meta
+See every goal get closer|Mira cómo se acerca cada meta
+Know what is still to be paid|Entérate de lo que falta por pagar
+You write down what you spend|Anotas lo que gastas
+How your month will end|Cómo va a terminar tu mes
+What each tag costs you|Cuánto te cuesta cada etiqueta
+You use pockets|Usas bolsillos
+What is left in each one|Lo que queda en cada uno
+To start|Para empezar
+Added|Agregado
+Your week, day by day|Tu semana, día por día
+Everything you have, in one number|Todo lo que tienes, en un número
+Added to Home screen|Agregado a Inicio
+Added to Accounts|Agregado a Cuentas
+Added to Budget|Agregado a Presupuesto
+Added to Insights|Agregado a Análisis
+Added to Friends|Agregado a Amigos
+See it on Home screen|Verlo en Inicio
+See it on Accounts|Verlo en Cuentas
+See it on Budget|Verlo en Presupuesto
+See it on Insights|Verlo en Análisis
+See it on Friends|Verlo en Amigos
+Where you have it|Dónde lo tienes
+Goes well with|Va bien con
+Your five screens, arranged in one tap.|Tus cinco pantallas, organizadas con un toque.
+See it|Ver
+Only the order of your blocks changes. Your money stays the same.|Solo cambia el orden de tus bloques. Tu plata sigue igual.
+This screen has no blocks yet. Add some from Discover.|Esta pantalla todavía no tiene bloques. Agrega algunos desde Descubrir.
+Change the order|Cambiar el orden
+Back to the original|Volver al original
+It fills up as you use POCKETS|Se va llenando a medida que usas POCKETS
+Saved 1 from your widgets|Se guardó 1 de tus widgets
 `;
 
 export const ES_PATTERNS = `
+You have {0} credit cards|Tienes {0} tarjetas de crédito
+You have {0} goals|Tienes {0} metas
+You have {0} bills and subscriptions|Tienes {0} servicios y suscripciones
+You use {0} tags|Usas {0} etiquetas
+Saved {0} from your widgets|Se guardaron {0} de tus widgets
 {0} purchases.|{0} compras.
 {0} purchases|{0} compras
 {0} more|{0} más

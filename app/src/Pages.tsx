@@ -28,7 +28,7 @@ export default function Pages({ page }: { page: NonNullable<UI['page']> }) {
       {page === 'checkup' && <CheckupPage />}
       {page === 'fixed' && <FixedPage />}
       {page === 'autofill' && <AutofillPage />}
-      {page.startsWith('blocks:') && <BlockStore key={page} page={page.slice(7) as Screen} />}
+      {page.startsWith('blocks:') && <BlockStore key={page} page={page.split(':')[1] as Screen} open={page.split(':').slice(2).join(':') || undefined} />}
       {page === 'trophies' && <TrophiesPage />}
       {page.startsWith('pockets:') && <PocketManager id={page.slice(8)} />}
       {page.startsWith('report:') && <ReportPage key={page} id={page.slice(7)} />}

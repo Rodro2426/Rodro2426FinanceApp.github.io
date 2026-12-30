@@ -251,7 +251,7 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
 
         {!hidden.includes('friends') && <DeskFriends />}
         {/* Boxes added from the catalog, two by two. */}
-        {deskBoxes.length > 0 && <div className="dh-two">{deskBoxes.map(b => <section key={b.id} className="dh-sec">{b.node}</section>)}</div>}
+        {deskBoxes.length > 0 && <div className="dh-two">{deskBoxes.map(b => <section key={b.id} data-block={b.id} className="dh-sec">{b.node}</section>)}</div>}
         <button onClick={() => setUI({ page: 'blocks:home' })} className="hv-n200" style={{ alignSelf: 'center', height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><LayoutIcon />Layout</button>
       </div>
     );

@@ -5,11 +5,12 @@ import { RED, ink, tint } from '../lib/constants';
 import { fmt, tripScale } from '../lib/derive';
 import { balances } from '../lib/settle';
 import { getSocial, myUid, subscribeSocial, tripMembers, type Trip } from '../lib/social';
+import { hueOf } from '../lib/people';
 import { Fill } from './bits';
 
 export const useSocial = () => useSyncExternalStore(subscribeSocial, getSocial);
 const GREEN = 'var(--money-in)';
-export const hueOf = (s: string) => [20, 60, 150, 220, 280, 320, 100, 190][[...s].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 8];
+export { hueOf };
 /** A person's round picture: their profile photo if they shared one, otherwise their initial on a color. */
 export function Avatar({ name, size = 34, uid }: { name: string; size?: number; uid?: string }) {
   const so = useSocial();

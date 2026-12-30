@@ -10,11 +10,10 @@ import { tr } from '../lib/i18n';
 import { TEXT, ink, isCustomColor, mid, tint } from '../lib/constants';
 import * as I from './icons';
 import { INCOME_CATS } from '../lib/reports';
+import { catHue } from '../lib/catHue';
 
 export type CatPick = [string, string];
-const FOLDER_HUES: Record<string, number> = { Groceries: 150, 'Food & dining': 40, Transport: 235, Entertainment: 300, 'Personal care': 345, Health: 185, Home: 265, Shopping: 320, Education: 85, Pets: 60, Travel: 205, Financial: 120, Other: 255 };
-/** A steady color per category name, so the same category always looks the same (a folder's picked color first, then built-in folders' own). */
-export const catHue = (name: string) => { const own = getData()?.cats?.find(k => k.name === name)?.hue; if (own !== undefined) return own; if (FOLDER_HUES[name] !== undefined) return FOLDER_HUES[name]; let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+export { catHue };
 
 /** The last categories used (newest first, no repeats). */
 export function recentCats(expenses: { ts: number; cat: string; sub: string; p: string }[], n = 3): CatPick[] {

@@ -1,160 +1,273 @@
-// The block store ("Layout" at the bottom of any main screen): every block of every screen, grouped by the screen it
-// comes from, each with a small picture and a round + to put it on the screen you're editing.
-import { useLayoutEffect, useRef, useState } from 'react';
-import { useApp, flash, setData, setUI } from '../lib/store';
+// The block store ("Layout" at the bottom of any main screen). Three parts, like a shop: Discover (a few picks with the
+// reason they're for you, then shelves named by the question their blocks answer), Layouts (all five screens arranged at
+// once) and My screens (what you have now). Every picture is the real block with the person's own numbers.
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import type { Data } from '../lib/types';
+import { flash, setData, setUI, useApp } from '../lib/store';
+import { tr } from '../lib/i18n';
 import { ask } from '../ui/Ask';
+import { BandSeg } from '../ui/BandTop';
+import { OnBand } from '../ui/PageBand';
+import { arrange, saveLayout } from '../ui/Blocks';
+import { CATALOG, Foreign, SCREENS, STARTS_OFF, idOn, isNative, isShown, type Entry, type Screen } from '../ui/blockCatalog';
+import { HOME_BOXES } from '../ui/HomeBoxes';
 import { PROFILES, layoutsOf, profileInUse, type Profile } from '../ui/profiles';
-import { ink, vivid } from '../lib/constants';
-import { saveLayout } from '../ui/Blocks';
-import { CATALOG, Foreign, SCREENS, idOn, isNative, isShown, type Entry, type Screen } from '../ui/blockCatalog';
+import { SHELVES, entryOf, keyOf, picksFor, relatedTo, searchBlocks, shelfOf, type Shelf } from '../ui/shelves';
+import { peopleOf } from '../lib/people';
+import { myUid } from '../lib/social';
+import { useSocial } from '../ui/Friend';
+import { tripScale } from '../lib/derive';
 import { useDesk } from '../ui/Desk';
-import { SubPage } from './Reports';
+import { SubLayer, SubPage } from './Reports';
 import * as I from '../ui/icons';
 
+type Tab = 'discover' | 'layouts' | 'mine';
+type Layouts = Data['settings']['layouts'];
+const nameOf = (page: Screen) => SCREENS.find(s => s[0] === page)![1];
 const ON: Record<Screen, string> = { home: 'On Home screen', accounts: 'On Accounts', budget: 'On Budget', insights: 'On Insights', social: 'On Friends' };
-const ALSO_HOME = 'Also on Home screen';
+const ADD: Record<Screen, string> = { home: 'Add to Home screen', accounts: 'Add to Accounts', budget: 'Add to Budget', insights: 'Add to Insights', social: 'Add to Friends' };
+const ADDED: Record<Screen, string> = { home: 'Added to Home screen', accounts: 'Added to Accounts', budget: 'Added to Budget', insights: 'Added to Insights', social: 'Added to Friends' };
+const SEE: Record<Screen, string> = { home: 'See it on Home screen', accounts: 'See it on Accounts', budget: 'See it on Budget', insights: 'See it on Insights', social: 'See it on Friends' };
 
-export default function BlockStore({ page }: { page: Screen }) {
-  const { data: d } = useApp();
-  const desk = useDesk();
-  const [tab, setTab] = useState<Screen | 'all'>('all');
-  const saved = d.settings.layouts?.[page];
-  const name = SCREENS.find(s => s[0] === page)![1];
-  const toggle = (id: string) => {
-    const l = saved ?? { order: [], hidden: [] };
-    saveLayout(page, isShown(d, page, id)
-      ? { order: l.order.includes(id) ? l.order : [...l.order, id], hidden: [...l.hidden.filter(x => x !== id), id] }
-      : { order: l.order.includes(id) ? l.order : [...l.order, id], hidden: l.hidden.filter(x => x !== id) });
+const glow = (hue: number) => ({ '--h': hue }) as CSSProperties;
+
+/** What a screen shows with these layouts, in order: each block's entry and its id there. */
+function shownOn(page: Screen, layouts: Layouts) {
+  const all = new Map(CATALOG.map(e => [idOn(e, page), e]));
+  const ids = [...all.keys()], own = ids.filter(isNative);
+  const extras = [...ids.filter(id => !isNative(id)), ...(STARTS_OFF[page] ?? []), ...(page === 'home' ? HOME_BOXES.map(b => b.id) : [])];
+  return arrange([...own, ...ids.filter(id => !isNative(id))], layouts?.[page], extras).shown.map(id => ({ id, e: all.get(id)! }));
+}
+
+function put(d: Data, page: Screen, e: Entry, on: boolean) {
+  const id = idOn(e, page), l = d.settings.layouts?.[page] ?? { order: [], hidden: [] };
+  saveLayout(page, { order: l.order.includes(id) ? l.order : [...l.order, id], hidden: on ? l.hidden.filter(x => x !== id) : [...l.hidden.filter(x => x !== id), id] });
+}
+
+/** Closes the store on that screen, scrolled to the block, which lights up for a moment. */
+function seeIt(page: Screen, id: string) {
+  setUI({ page: null, tab: page });
+  let tries = 0;
+  const look = () => {
+    const el = document.querySelector<HTMLElement>(`[data-block="${CSS.escape(id)}"]`);
+    if (!el) { if (tries++ < 20) setTimeout(look, 80); return; }
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+    el.classList.add('block-spot'); setTimeout(() => el.classList.remove('block-spot'), 2200);
   };
-  const groups = SCREENS.map(([s, title]) => ({ s, title, items: even(CATALOG.filter(e => e.src === s)) }));
+  setTimeout(look, 120);
+}
+
+export default function BlockStore({ page, open: first }: { page: Screen; /** A block to open on arrival (`src:id`). */ open?: string }) {
+  const { data: d } = useApp();
+  const [tab, setTab] = useState<Tab>('discover');
+  const [open, setOpen] = useState<string | null>(first ?? null);
+  const [shelf, setShelf] = useState<Shelf | null>(null);
+  const [profile, setProfile] = useState<string | null>(null);
+  const back = () => setUI({ page: null, tab: page });
+  const go = { page, open: (e: Entry) => setOpen(keyOf(e)), d };
+  const e = open ? entryOf(open) : undefined;
   return (
-    <SubPage title="Blocks" back={() => setUI({ page: null, tab: page })} backLabel="Back">
-      <label className="hv-n200" style={{ position: 'relative', alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 6, height: 40, padding: '0 14px', borderRadius: 999, background: 'var(--surface)', fontSize: 14, fontWeight: 600, color: 'var(--color-neutral-700)', cursor: 'pointer' }}>
-        <span>Adding to</span><b style={{ color: 'var(--color-text)' }}>{name}</b><I.Chevron size={13} color="var(--color-neutral-600)" style={{ transform: 'rotate(90deg)' }} />
-        <select value={page} onChange={e => setUI({ page: `blocks:${e.target.value}` })} aria-label="Screen to add blocks to" style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer', fontSize: 16 }}>
-          {SCREENS.map(([s, t]) => <option key={s} value={s}>{t}</option>)}
-        </select>
-      </label>
-
-      <Profiles />
-
-      <div style={{ display: 'grid', gridTemplateColumns: saved ? '1fr 1fr' : '1fr', gap: 10, maxWidth: 560 }}>
-        {!(desk && page === 'home') && <Hero tint title="Move or hide" sub="The blocks you have now" onClick={() => setUI({ page: null, tab: page, editLayout: page })} />}
-        {saved && <Hero title="Start over" sub="Back to the original layout" onClick={() => saveLayout(page, undefined)} icon={<I.Refresh size={17} />} />}
-      </div>
-
-      <div role="tablist" aria-label="Blocks by screen" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '6px -18px 0', padding: '0 18px', scrollbarWidth: 'none' }}>
-        {([['all', 'All', CATALOG.length], ...groups.map(g => [g.s, g.title, g.items.length])] as [Screen | 'all', string, number][]).map(([k, t, n]) => {
-          const on = tab === k;
-          return <button key={k} role="tab" aria-selected={on} onClick={() => setTab(k)} className={on ? '' : 'hv-n200'} style={{ flex: 'none', height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: on ? 'var(--color-text)' : 'var(--surface)', color: on ? 'var(--on-text)' : 'var(--color-text)', fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 7 }}>
-            <span>{t}</span><span style={{ fontSize: 12, opacity: 0.6 }}>{n}</span>
-          </button>;
-        })}
-      </div>
-
-      {groups.filter(g => tab === 'all' || g.s === tab).map(g => <section key={g.s} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '12px 4px 0' }}>
-          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>{g.title}</h2>
-          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{`${g.items.length} blocks`}</span>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: desk ? 'repeat(4, minmax(0, 1fr))' : 'repeat(2, minmax(0, 1fr))', gridAutoFlow: 'row dense', gap: 10 }}>
-          {g.items.map(e => {
-            const id = idOn(e, page), on = isShown(d, page, id), [, src, own] = isNative(id) ? ['', page, id] : id.split(':');
-            return (
-              <article key={e.src + e.id} aria-label={e.name} style={{ gridColumn: e.wide ? 'span 2' : undefined, position: 'relative', background: 'var(--surface)', borderRadius: 24, padding: 10, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                <div aria-hidden="true" style={{ position: 'relative' }}>
-                  <Live src={src as Screen} id={own} h={e.wide ? 210 : 170} wide={e.wide} />
-                  {on && <span style={{ position: 'absolute', top: 8, left: 8, fontSize: 12, fontWeight: 700, padding: '4px 8px', borderRadius: 999, background: 'var(--brand)', color: '#fff' }}>{ON[page]}</span>}
-                </div>
-                <span style={{ margin: '10px 48px 0 4px', fontSize: 14, fontWeight: 700, lineHeight: 1.2, minHeight: 34 }}>{e.name}</span>
-                <span style={{ margin: '3px 48px 2px 4px', fontSize: 12, lineHeight: 1.3, color: 'var(--color-neutral-700)', minHeight: 32, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{e.twin && page !== 'home' ? ALSO_HOME : e.desc}</span>
-                <button onClick={() => toggle(id)} aria-pressed={on} aria-label={on ? `Remove ${e.name}` : `Add ${e.name}`} className="pr97"
-                  style={{ position: 'absolute', right: 10, bottom: 10, width: 42, height: 42, borderRadius: 999, border: 0, padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: on ? 'var(--brand)' : 'var(--brand-tint)', color: on ? '#fff' : 'var(--brand)', transition: 'background .2s, color .2s' }}>
-                  {on ? <I.Check size={18} /> : <I.Plus size={18} />}
-                </button>
-              </article>
-            );
-          })}
-        </div>
-      </section>)}
+    <SubPage title="Block store" back={back} backLabel="Back">
+      <OnBand><div className="bs-tabs"><BandSeg label="Block store" options={[['discover', 'Discover'], ['layouts', 'Layouts'], ['mine', 'My screens']]} value={tab} onChange={setTab} /></div></OnBand>
+      {tab === 'discover' && <Discover go={go} onShelf={setShelf} />}
+      {tab === 'layouts' && <Layouts onOpen={setProfile} />}
+      {tab === 'mine' && <Mine start={page} />}
+      {shelf && <SubLayer title={shelf.name} back={() => setShelf(null)} backLabel="Back">
+        <div className="bs-grid">{shelf.blocks.map(k => <Card key={k} e={entryOf(k)!} go={go} />)}</div>
+      </SubLayer>}
+      {profile && <SubLayer title={PROFILES.find(p => p.id === profile)?.name ?? 'Original'} back={() => setProfile(null)} backLabel="Back"><LayoutPage id={profile} /></SubLayer>}
+      {e && <SubLayer title={e.name} back={() => setOpen(null)} backLabel="Back"><BlockPage key={open} e={e} go={go} /></SubLayer>}
     </SubPage>
   );
 }
+type Go = { page: Screen; open: (e: Entry) => void; d: Data };
 
-/** Six ready-made layouts and the original one: a tap arranges the five main screens at once. */
-function Profiles() {
+/* ---------------- Discover ---------------- */
+function Discover({ go, onShelf }: { go: Go; onShelf: (s: Shelf) => void }) {
+  const [q, setQ] = useState('');
+  const social = useSocial();
+  // The picks stay still while you add them, so the card you just used doesn't vanish from under your finger.
+  const picks = useMemo(() => picksFor(go.d, go.page, peopleOf(go.d, social, myUid(), tripScale()).length), [go.page]); // eslint-disable-line react-hooks/exhaustive-deps
+  const found = searchBlocks(q, tr);
+  return <>
+    <div className="bs-top">
+      <label className="bs-search"><I.Search size={18} /><input value={q} onChange={x => setQ(x.target.value)} placeholder="Search blocks" aria-label="Search blocks" type="search" enterKeyHint="search" /></label>
+      <label className="bs-for hv-n200"><span>For</span><b>{nameOf(go.page)}</b><I.Chevron size={13} style={{ transform: 'rotate(90deg)' }} />
+        <select value={go.page} onChange={x => setUI({ page: `blocks:${x.target.value}` })} aria-label="Screen to add blocks to">{SCREENS.map(([s, t]) => <option key={s} value={s}>{t}</option>)}</select>
+      </label>
+    </div>
+    {q.trim() ? (found.length ? <div className="bs-grid">{found.map(e => <Card key={keyOf(e)} e={e} go={go} />)}</div>
+      : <p className="bs-none">No blocks with that name. Try “cards”, “week” or “goals”.</p>) : <>
+      {picks.length > 0 && <section aria-label="For you" className="bs-rail big">
+        {picks.map(p => { const e = entryOf(p.key)!, hue = shelfOf(e).hue; return (
+          <article key={p.key} className="bs-hero bs-hue" style={glow(hue)}>
+            <button className="bs-hit" onClick={() => go.open(e)} aria-label={tr(e.name)} />
+            <small>{p.why}</small><h2>{p.line}</h2>
+            <Live e={e} page={go.page} tail={86} className="art" />
+            <footer><b>{e.name}</b><AddPill e={e} go={go} /></footer>
+          </article>
+        ); })}
+      </section>}
+      {SHELVES.map(s => <section key={s.id} className="bs-shelf">
+        <header><h2>{s.name}</h2><button onClick={() => onShelf(s)} aria-label={`${tr('See all')}: ${tr(s.name)}`}>See all</button></header>
+        <div className="bs-rail">{s.blocks.map(k => <Card key={k} e={entryOf(k)!} go={go} />)}</div>
+      </section>)}
+    </>}
+  </>;
+}
+
+function Card({ e, go }: { e: Entry; go: Go }) {
+  return (
+    <article className="bs-card">
+      <button className="bs-hit" onClick={() => go.open(e)} aria-label={tr(e.name)} />
+      <div className="stage bs-hue" style={glow(shelfOf(e).hue)}><Live e={e} page={go.page} className="art" /></div>
+      <div className="txt"><b>{e.name}</b><span>{e.desc}</span></div>
+      <AddPill e={e} go={go} />
+    </article>
+  );
+}
+
+/** Adds in one tap. Once added it opens the block's page instead, so nothing is taken away by accident. */
+function AddPill({ e, go }: { e: Entry; go: Go }) {
+  const on = isShown(go.d, go.page, idOn(e, go.page));
+  return on
+    ? <button className="bs-pill on" onClick={() => go.open(e)} aria-label={`${tr(e.name)}: ${tr(ON[go.page])}`}><I.Check size={14} />Added</button>
+    : <button className="bs-pill pr97" onClick={() => { put(go.d, go.page, e, true); flash(ADDED[go.page]); }} aria-label={`${tr('Add')}: ${tr(e.name)}`}>Add</button>;
+}
+
+/* ---------------- One block ---------------- */
+function BlockPage({ e, go }: { e: Entry; go: Go }) {
+  const { d, page } = go, id = idOn(e, page), on = isShown(d, page, id), hue = shelfOf(e).hue;
+  return <>
+    <div className="bs-stage bs-hue" style={glow(hue)}><Live e={e} page={page} whole /></div>
+    <p className="bs-lead">{e.desc}</p>
+    <div className="bs-acts">
+      {on ? <button className="bs-go pr97" onClick={() => seeIt(page, id)}>{SEE[page]}</button>
+        : <button className="bs-go pr97" onClick={() => { put(d, page, e, true); flash(ADDED[page]); }}>{ADD[page]}</button>}
+      {on && <button className="bs-off pr97" onClick={() => put(d, page, e, false)}>Remove</button>}
+    </div>
+    <section className="bs-shelf">
+      <header><h2>Where you have it</h2></header>
+      <div className="bs-where">{SCREENS.map(([s, t]) => { const y = isShown(d, s, idOn(e, s)); return <button key={s} aria-pressed={y} className="pr97" onClick={() => put(d, s, e, !y)}>{y ? <I.Check size={15} /> : <I.Plus size={15} />}<span>{t}</span></button>; })}</div>
+    </section>
+    <section className="bs-shelf">
+      <header><h2>Goes well with</h2></header>
+      <div className="bs-rail">{relatedTo(e).slice(0, 6).map(x => <Card key={keyOf(x)} e={x} go={go} />)}</div>
+    </section>
+  </>;
+}
+
+/* ---------------- Ready-made layouts ---------------- */
+function Layouts({ onOpen }: { onOpen: (id: string) => void }) {
   const { data: d } = useApp();
   const now = profileInUse(d);
-  const use = async (p: Profile | null) => {
-    // Blocks someone placed by hand would be lost: ask first.
-    if (now === null && !(await ask('Change your layout? The blocks you arranged on the five main screens are replaced. Your money and your data stay the same.', 'Change', { calm: true }))) return;
-    setData(x => ({ settings: { ...x.settings, layouts: p ? layoutsOf(p) : undefined } }));
-    flash('Layout changed');
-  };
-  const card = (id: string, name: string, desc: string, p: Profile | null) => {
-    const on = now === id;
+  const card = (p: Profile | null) => {
+    const id = p?.id ?? 'original', on = now === id;
     return (
-      <button key={id} onClick={() => use(p)} disabled={on} aria-pressed={on} className="pr97 profile-card" style={{ background: p ? vivid(p.hue) : 'var(--surface)', color: p ? ink(p.hue) : 'var(--color-text)' }}>
-        <b>{name}</b><span>{desc}</span>
-        <em>{on ? 'In use' : 'Use this one'}</em>
+      <button key={id} onClick={() => onOpen(id)} className={p ? 'bs-layout bs-hue pr97' : 'bs-layout pr97'} style={p ? glow(p.hue) : undefined}>
+        <span className="txt"><b>{p?.name ?? 'Original'}</b><span>{p?.desc ?? 'The way POCKETS comes'}</span><em className={on ? 'on' : ''}>{on && <I.Check size={13} />}{on ? 'In use' : 'See it'}</em></span>
+        <Phone page="home" layouts={p ? layoutsOf(p) : undefined} />
       </button>
     );
   };
-  return (
-    <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <h2 style={{ margin: '6px 4px 0', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Ready-made layouts</h2>
-      <span style={{ margin: '-6px 4px 0', fontSize: 13, color: 'var(--color-neutral-700)' }}>Pick one and your five main screens are arranged. You can change it whenever you want.</span>
-      <div className="profile-grid">
-        {PROFILES.map(p => card(p.id, p.name, p.desc, p))}
-        {card('original', 'Original', 'The way POCKETS comes', null)}
+  return <>
+    <p className="bs-lead">Your five screens, arranged in one tap.</p>
+    <div className="bs-layouts">{PROFILES.map(card)}{card(null)}</div>
+  </>;
+}
+
+function LayoutPage({ id }: { id: string }) {
+  const { data: d } = useApp();
+  const p = PROFILES.find(x => x.id === id) ?? null, now = profileInUse(d), on = now === id;
+  const layouts = p ? layoutsOf(p) : undefined;
+  const [before, setBefore] = useState<{ was: Layouts } | null>(null);
+  const use = async () => {
+    // Blocks someone placed by hand would be lost: ask first.
+    if (now === null && !(await ask('Change your layout? The blocks you arranged on the five main screens are replaced. Your money and your data stay the same.', 'Change', { calm: true }))) return;
+    setBefore({ was: d.settings.layouts });
+    setData(x => ({ settings: { ...x.settings, layouts } }));
+    flash('Layout changed');
+  };
+  return <>
+    <p className="bs-lead">{p?.desc ?? 'The way POCKETS comes'}</p>
+    <div className="bs-rail phones">{SCREENS.map(([s, t]) => <figure key={s}><Phone page={s} layouts={layouts} /><figcaption>{t}</figcaption></figure>)}</div>
+    <div className="bs-acts">
+      {on ? <button className="bs-go pr97" onClick={() => setUI({ page: null, tab: 'home' })}>See it on Home screen</button> : <button className="bs-go pr97" onClick={use}>Use this one</button>}
+      {on && before && <button className="bs-off pr97" onClick={() => { setData(x => ({ settings: { ...x.settings, layouts: before.was } })); setBefore(null); }}>Undo</button>}
+    </div>
+    <p className="bs-note">Only the order of your blocks changes. Your money stays the same.</p>
+  </>;
+}
+
+/* ---------------- My screens ---------------- */
+function Mine({ start }: { start: Screen }) {
+  const { data: d } = useApp();
+  const desk = useDesk();
+  const [page, setPage] = useState<Screen>(start);
+  const l = d.settings.layouts, rows = shownOn(page, l);
+  return <>
+    <div className="bs-chips" role="tablist" aria-label="My screens">{SCREENS.map(([s, t]) => <button key={s} role="tab" aria-selected={s === page} onClick={() => setPage(s)}>{t}</button>)}</div>
+    <div className="bs-mine">
+      <Phone key={page} page={page} layouts={l} />
+      <div className="rows">
+        {rows.map(({ id, e }) => <div key={id} className="row"><b>{e.name}</b><button onClick={() => put(d, page, e, false)} aria-label={`${tr('Remove')}: ${tr(e.name)}`} className="pr97"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14" /></svg></button></div>)}
+        {!rows.length && <p className="bs-none">This screen has no blocks yet. Add some from Discover.</p>}
       </div>
-    </section>
-  );
+    </div>
+    <div className="bs-acts">
+      {/* Home on a computer has its own fixed order, so there's nothing to drag there. */}
+      {!(desk && page === 'home') && rows.length > 1 && <button className="bs-go pr97" onClick={() => setUI({ page: null, tab: page, editLayout: page })}>Change the order</button>}
+      {l?.[page] && <button className="bs-off pr97" onClick={() => { saveLayout(page, undefined); flash('Back to the original'); }}>Back to the original</button>}
+    </div>
+  </>;
 }
 
-function Hero({ title, sub, onClick, tint, icon }: { title: string; sub: string; onClick: () => void; tint?: boolean; icon?: React.ReactNode }) {
-  return (
-    <button onClick={onClick} className="pr97" style={{ position: 'relative', height: 128, borderRadius: 24, border: 0, padding: 16, textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: tint ? 'var(--brand-tint)' : 'var(--surface)', color: 'var(--color-text)' }}>
-      <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.15, paddingRight: 8 }}>{title}</span>
-      <span style={{ fontSize: 12.5, fontWeight: 600, lineHeight: 1.3, color: 'var(--color-neutral-700)', paddingRight: 50 }}>{sub}</span>
-      <span aria-hidden="true" style={{ position: 'absolute', right: 12, bottom: 12, width: 40, height: 40, borderRadius: 999, background: tint ? 'var(--surface)' : 'var(--color-neutral-100)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        {icon ?? <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M9 7h8v8" /></svg>}
-      </span>
-    </button>
-  );
+/* ---------------- Pictures ---------------- */
+/** Draws its children only once they're about to be seen: a shelf holds real blocks, and forty at once would be slow. */
+function useNear<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [near, setNear] = useState(false);
+  useLayoutEffect(() => {
+    if (near || !ref.current) return;
+    const io = new IntersectionObserver(x => { if (x.some(y => y.isIntersecting)) setNear(true); }, { rootMargin: '250px' });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [near]);
+  return [ref, near] as const;
 }
 
-/** Big blocks first, then the small ones two by two; an odd small one left over gets a full row, so every row is even. */
-function even(items: Entry[]): Entry[] {
-  const wide = items.filter(e => e.wide), small = items.filter(e => !e.wide);
-  return [...wide, ...small.map((e, i) => (small.length % 2 && i === small.length - 1 ? { ...e, wide: true } : e))];
-}
-
-// The real block, with your own numbers, drawn at phone width and shrunk to fit the card; taps are off.
-function Live({ src, id, h, wide }: { src: Screen; id: string; h: number; wide?: boolean }) {
-  const W = wide ? 390 : 330;
-  const box = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState({ k: 0.4, x: 0, y: 0 }), [empty, setEmpty] = useState(false);
+/** The real block, drawn at phone width and shrunk to fit; taps are off. `whole`: the frame takes the block's height. */
+function Live({ e, page, whole, tail, className = '' }: { e: Entry; page: Screen; whole?: boolean; /** How much of the bottom something else covers. */ tail?: number; className?: string }) {
+  const [box, near] = useNear<HTMLDivElement>(), inner = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ k: 0, h: 0, y: 0 });
   useLayoutEffect(() => {
     const b = box.current, i = inner.current; if (!b || !i) return;
-    // Fill the card's width; a short block shrinks a little more to fit whole, and sits in the middle.
-    const m = () => {
-      const bw = b.clientWidth, bh = b.clientHeight, ih = i.offsetHeight, kw = bw / W;
-      const k = Math.max(Math.min(kw, bh / Math.max(ih, 1)), kw * 0.75);
-      setFit({ k, x: (bw - W * k) / 2, y: Math.max(0, (bh - ih * k) / 2) });
-      setEmpty(ih < 30);
-    };
+    // A block shorter than its frame sits in the middle of it; a tall one starts at the top and runs off the bottom.
+    const m = () => { const k = b.clientWidth / 382, h = i.offsetHeight; setFit({ k, h, y: whole ? 0 : Math.max(0, (b.clientHeight - (tail ?? 16) - h * k) / 2) }); };
     m();
     const ro = new ResizeObserver(m); ro.observe(b); ro.observe(i);
     return () => ro.disconnect();
-  }, []);
+  }, [near]); // eslint-disable-line react-hooks/exhaustive-deps
+  const id = idOn(e, page), [, src, own] = isNative(id) ? ['', page, id] : id.split(':');
+  const k = whole ? Math.min(1, fit.k) : fit.k, empty = near && fit.h > 0 && fit.h < 58;
   return (
-    <div ref={box} style={{ position: 'relative', height: h, borderRadius: 18, overflow: 'hidden', background: 'var(--page)' }}>
-      <div ref={inner} inert style={{ width: W, padding: 14, boxSizing: 'border-box', transform: `translate(${fit.x}px, ${fit.y}px) scale(${fit.k})`, transformOrigin: 'top left', pointerEvents: 'none', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <Foreign src={src} id={id} />
-      </div>
-      {empty && <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 14, textAlign: 'center', fontSize: 12.5, fontWeight: 600, lineHeight: 1.35, color: 'var(--color-neutral-600)' }}>Nothing to show right now</span>}
-      <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 34, background: 'linear-gradient(transparent, var(--page))' }} />
+    <div ref={box} aria-hidden="true" className={`bs-live ${className}`} style={whole ? { height: empty ? 120 : Math.min(fit.h * k, 460) } : undefined}>
+      {near && <div ref={inner} inert style={{ transform: `translate(-50%, ${fit.y}px) scale(${k})` }}><Foreign src={src as Screen} id={own} /></div>}
+      {empty && <span>It fills up as you use POCKETS</span>}
+    </div>
+  );
+}
+
+/** One of the five screens in miniature, with these layouts. */
+function Phone({ page, layouts }: { page: Screen; layouts: Layouts }) {
+  const [box, near] = useNear<HTMLDivElement>();
+  const [k, setK] = useState(0);
+  useLayoutEffect(() => { const b = box.current; if (!b) return; const ro = new ResizeObserver(() => setK(b.clientWidth / 390)); ro.observe(b); return () => ro.disconnect(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const parts: ReactNode[] = near ? shownOn(page, layouts).slice(0, 6).map(({ id, e }) => { const [, src, own] = isNative(id) ? ['', page, id] : id.split(':'); return <Foreign key={keyOf(e)} src={src as Screen} id={own} />; }) : [];
+  return (
+    <div ref={box} className="bs-phone" aria-hidden="true">
+      <div inert className="in" style={{ transform: `scale(${k})` }}><header><span>{nameOf(page)}</span></header><main>{parts}</main></div>
     </div>
   );
 }

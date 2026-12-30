@@ -6,6 +6,7 @@ import { markDirty, startCloud, syncNow } from './lib/cloud';
 import { People, TopBar, useDesk } from './ui/Desk';
 import { applyBg } from './lib/bg';
 import { movePushAddress, registerSW, syncReminders } from './lib/push';
+import { phoneFacts } from './lib/native';
 import { LockGate } from './ui/LockScreen';
 import { openTripLink, pollTrips } from './lib/tripNotify';
 import { publishPhoto, pushLegacy, refreshSocial, syncDebts } from './lib/social';
@@ -156,6 +157,10 @@ export default function App() {
       else if (h === 'friends') setUI({ sheet: null, page: null, tab: 'social' });
       else if (h === 'backup') setUI({ sheet: { name: 'appSettings' } });
       else if (h === 'add') setUI({ sheet: { name: 'add' } });
+      // From the iPhone's widgets: a pocket, a new expense in one, or a tab.
+      else if (h.startsWith('add:')) setUI({ sheet: { name: 'add', pocket: h.slice(4) } });
+      else if (h.startsWith('pocket:')) { if (getData().pockets.some(p => p.id === h.slice(7))) setUI({ page: null, tab: 'home', sheet: { name: 'pocket', id: h.slice(7) } }); }
+      else if (h === 'home' || h === 'budget' || h === 'insights') setUI({ sheet: null, page: null, tab: h });
       else if (h.startsWith('bill:')) setUI({ sheet: { name: 'billAsk', id: h.slice(5) } });
       else return false;
       return true;
@@ -171,6 +176,15 @@ export default function App() {
     // A phone from an older version first moves its notification address off the public profile.
     const t = setTimeout(() => { movePushAddress(pushLegacy).then(() => syncReminders(getData())).catch(() => {}); }, 5000);
     return () => clearTimeout(t);
+  }, [data]);
+
+  // The iPhone app's Home Screen widgets, a moment after anything changes and when you come back to the app.
+  useEffect(() => {
+    if (!phoneFacts?.widgets) return;
+    const run = () => { if (document.visibilityState === 'visible') import('./lib/widgetSync').then(m => m.syncWidgets()).catch(() => {}); };
+    const t = setTimeout(run, 1200);
+    document.addEventListener('visibilitychange', run);
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', run); };
   }, [data]);
 
   // Shared trips: while signed in and the app is open, check for friends' expenses and messages every 90 seconds

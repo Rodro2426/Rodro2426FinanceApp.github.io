@@ -2,14 +2,14 @@
 // the number that stays on top are Apple's own glass, over the page. The page tells it what they say and where they go;
 // taps come back as clicks on our own hidden ones, so both do exactly the same.
 interface Port { postMessage(m: unknown): void }
-interface Facts { bio: string; google: boolean; firebase?: { apiKey: string; appId: string } }
+interface Facts { bio: string; google: boolean; /** It has Home Screen widgets (ios/HomeWidgets). */ widgets?: boolean; firebase?: { apiKey: string; appId: string } }
 const w = typeof window === 'undefined' ? undefined : window as unknown as { pocketsPhone?: Facts; webkit?: { messageHandlers?: { pockets?: Port; phone?: { postMessage(m: unknown): Promise<unknown> } } } };
 const port = w?.webkit?.messageHandlers?.pockets;
 
 /** What the iPhone app told the page when it opened (ios/Pockets/Phone.swift). Undefined on the web. */
 export const phoneFacts = w?.pocketsPhone;
 /** Asks the iPhone for something only it can do, and waits for the answer. */
-export const phone = <T>(ask: 'canLock' | 'unlock' | 'allow' | 'remind' | 'waiting' | 'test' | 'google', more: object = {}) => w!.webkit!.messageHandlers!.phone!.postMessage({ ask, ...more }) as Promise<T>;
+export const phone = <T>(ask: 'canLock' | 'unlock' | 'allow' | 'remind' | 'waiting' | 'test' | 'google' | 'widgets' | 'widgetsLeft' | 'widgetsTook', more: object = {}) => w!.webkit!.messageHandlers!.phone!.postMessage({ ask, ...more }) as Promise<T>;
 /** With the lock on, the app hides your money while you switch apps. */
 export const nativeLock = (on: boolean) => port?.postMessage({ lock: on });
 

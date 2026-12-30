@@ -74,7 +74,7 @@ export function Blocks({ page, title, blocks: own, gap = 14, footer, extras: own
 
   if (!editing) return (
     <div className="blocks-grid" style={{ display: 'flex', flexDirection: 'column', gap }}>
-      {shown.map(id => <div key={id} style={{ display: 'flex', flexDirection: 'column', gap }}>{byId.get(id)!.node}</div>)}
+      {shown.map(id => <div key={id} data-block={id} style={{ display: 'flex', flexDirection: 'column', gap }}>{byId.get(id)!.node}</div>)}
       {footer && <div className="span-all" style={{ display: 'flex', flexDirection: 'column', gap }}>{footer}</div>}
       <button onClick={() => setUI({ page: `blocks:${page}` })} className="hv-n200 span-all" style={{ alignSelf: 'center', marginTop: 6, height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
         <LayoutIcon />

@@ -264,7 +264,7 @@ export function Donut({ slices, size = 150, width = 16, focus, onFocus, children
   const arcs = live.map(x => { const len = total ? (x.value / total) * C : 0, o = { ...x, off: at, len }; at += len; return o; });
   return (
     <div style={{ position: 'relative', width: size, height: size, flex: 'none' }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: 'rotate(-90deg)', overflow: 'visible' }} role="img" aria-label={live.map(x => `${x.key} ${total ? Math.round((x.value / total) * 100) : 0}%`).join(', ')}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: 'rotate(-90deg)', overflow: 'visible' }} role="img" aria-label={live.map(x => `${tr(x.key)} ${total ? Math.round((x.value / total) * 100) : 0}%`).join(', ')}>
         <circle cx={size / 2} cy={size / 2} r={R} style={{ fill: 'none', stroke: 'var(--color-neutral-200)', strokeWidth: width }} />
         {arcs.map(a => (
           <circle key={a.key} cx={size / 2} cy={size / 2} r={R} onClick={onFocus && (() => onFocus(focus === a.key ? null : a.key))}
