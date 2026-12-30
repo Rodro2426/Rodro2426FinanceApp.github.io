@@ -1,12 +1,13 @@
 import SwiftUI
 import WidgetKit
 
-/// The ten widgets, in the order they show when you add one.
+/// The eleven widgets, in the order they show when you add one.
 enum Kind: String, CaseIterable, Sendable {
-    case safe, pockets, bills, quick, pay, cards, goals, people, worth, spend
+    case safe, plus, pockets, bills, quick, pay, cards, goals, people, worth, spend
     @MainActor @ViewBuilder func view(_ s: Snap, _ size: Size, typed: String = "", into: String? = nil, saved: String? = nil) -> some View {
         switch self {
         case .safe: SafeView(s: s, size: size)
+        case .plus: PlusView(s: s)
         case .pockets: PocketsView(s: s, size: size)
         case .bills: BillsView(s: s, size: size)
         case .quick: QuickView(s: s, size: size, typed: typed, into: into, saved: saved)
@@ -18,8 +19,10 @@ enum Kind: String, CaseIterable, Sendable {
         case .spend: SpendView(s: s, size: size)
         }
     }
+    /// The + is only a button, so it only comes small.
+    var sizes: [Size] { self == .plus ? [.small] : Size.allCases }
     /// Where the small one takes you: it's one single touch.
-    var opens: String { switch self { case .safe: "home"; case .pockets: "budget"; case .bills: "calendar"; case .quick: "add"; case .pay: "home"; case .cards, .worth: "accounts"; case .goals: "budget"; case .people: "friends"; case .spend: "insights" } }
+    var opens: String { switch self { case .safe: "home"; case .pockets: "budget"; case .bills: "calendar"; case .quick, .plus: "add"; case .pay: "home"; case .cards, .worth: "accounts"; case .goals: "budget"; case .people: "friends"; case .spend: "insights" } }
 }
 
 #if !DRAWING
@@ -43,7 +46,7 @@ struct Days: TimelineProvider {
     private static func key(_ d: Date) -> String { let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX"); return f.string(from: d) }
 }
 
-/// Puts one of the ten in the frame it's given.
+/// Puts one of them in the frame it's given.
 struct Shell: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.colorScheme) private var scheme
@@ -69,10 +72,11 @@ private var sizes: [WidgetFamily] {
 }
 @MainActor private func make(_ k: Kind, _ name: LocalizedStringKey, _ about: LocalizedStringKey) -> some WidgetConfiguration {
     StaticConfiguration(kind: "pockets.\(k.rawValue)", provider: Days()) { Shell(kind: k, entry: $0) }
-        .configurationDisplayName(name).description(about).supportedFamilies(sizes).contentMarginsDisabled()
+        .configurationDisplayName(name).description(about).supportedFamilies(k == .plus ? [.systemSmall] : sizes).contentMarginsDisabled()
 }
 
 struct SafeWidget: Widget { var body: some WidgetConfiguration { make(.safe, "Safe to spend", "What you can spend today, and how the week is going.") } }
+struct PlusWidget: Widget { var body: some WidgetConfiguration { make(.plus, "New expense", "One touch and you're writing it down.") } }
 struct PocketsWidget: Widget { var body: some WidgetConfiguration { make(.pockets, "Your pockets", "See what's left in each pocket.") } }
 struct BillsWidget: Widget { var body: some WidgetConfiguration { make(.bills, "Left to pay", "The next bills, with their day.") } }
 struct QuickWidget: Widget { var body: some WidgetConfiguration { make(.quick, "Add an expense", "Write it down without opening Pockets.") } }
@@ -85,8 +89,10 @@ struct SpendWidget: Widget { var body: some WidgetConfiguration { make(.spend, "
 
 @main struct PocketsWidgets: WidgetBundle {
     var body: some Widget {
-        SafeWidget(); PocketsWidget(); BillsWidget(); QuickWidget(); PayWidget()
-        CardsWidget(); GoalsWidget(); PeopleWidget(); WorthWidget(); SpendWidget()
+        SafeWidget(); PlusWidget(); PocketsWidget(); BillsWidget(); QuickWidget(); PayWidget()
+        More().body
     }
 }
+/// A bundle takes ten at most, so the rest come in their own.
+struct More: WidgetBundle { var body: some Widget { CardsWidget(); GoalsWidget(); PeopleWidget(); WorthWidget(); SpendWidget() } }
 #endif

@@ -14,7 +14,7 @@ MainActor.assumeIsolated {
         let p = a.split(separator: "=", maxSplits: 1).map(String.init)
         let s: Snap
         do { s = try JSONDecoder().decode(Snap.self, from: Data(contentsOf: URL(fileURLWithPath: p[1]))) } catch { print("::error::\(p[0]): \(error)"); exit(1) }
-        for k in Kind.allCases { for z in Size.allCases { for (tone, look) in [("day", Look()), ("night", Look(night: true)), ("clear", Look(night: true, mono: true))] {
+        for k in Kind.allCases { for z in k.sizes { for (tone, look) in [("day", Look()), ("night", Look(night: true)), ("clear", Look(night: true, mono: true))] {
             if tone == "clear" && p[0] != "es" { continue }
             let b = box[z]!
             let v = k.view(s, z, typed: s.quick.often.isEmpty ? "" : s.quick.cents ? "18.50" : "18.500", into: s.pockets.dropFirst().first?.id)
