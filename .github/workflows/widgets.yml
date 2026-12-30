@@ -14,14 +14,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  draw:
-    runs-on: macos-26
-    timeout-minutes: 20
+  phone:
+    # Does it compile for the iPhone, with the full-page size of iOS 27?
+    runs-on: xcode-27
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Probe
-        run: |
-          ls -d /Applications/Xcode*.app | tr '\n' ' ' > /tmp/x
-          xcodebuild -version | tr '\n' ' ' >> /tmp/x
-          xcodebuild -showsdks | grep -i ios | tr '\n' ' ' >> /tmp/x
-          echo "::notice::$(cat /tmp/x) $(sw_vers -productVersion)"
+      - run: |
+          cd ios/HomeWidgets
+          xcrun --sdk iphonesimulator swiftc -typecheck -parse-as-library -application-extension -swift-version 6 -target arm64-apple-ios26.0-simulator *.swift Views/*.swift > /tmp/o 2>&1 && echo "::notice::phone: compiles ($(xcodebuild -version | tr '\n' ' '))" || { grep -E "error:" /tmp/o | head -25 | while read -r l; do echo "::error::$l"; done; exit 1; }
+  draw:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd ios/HomeWidgets
+          swiftc -D DRAWING -swift-version 6 -target arm64-apple-macos26.0 Snap.swift Look.swift Tap.swift IconPaths.swift Widgets.swift Views/*.swift check/main.swift -o /tmp/draw > /tmp/o 2>&1 || { grep -E "error:" /tmp/o | head -9 | while read -r l; do echo "::error::$l"; done; exit 1; }
+          mkdir -p /tmp/png; args=(es=Sample.json); for f in check/*.json; do [ -f "$f" ] && args+=("$(basename "$f" .json)=$f"); done
+          /tmp/draw Fonts /tmp/png "${args[@]}"
+          tar -C /tmp/png -czf /tmp/p.tgz . && base64 -i /tmp/p.tgz -o /tmp/p.b64
+          printf '{"encoding":"base64","content":"%s"}' "$(tr -d '\n' < /tmp/p.b64)" > /tmp/p.json
+          curl -sS -X POST -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" --data-binary @/tmp/p.json "https://api.github.com/repos/${{ github.repository }}/git/blobs" > /tmp/r
+          echo "::notice::blob $(python3 -c 'import json;print(json.load(open("/tmp/r")).get("sha"))')"
