@@ -23,7 +23,7 @@ struct QuickView: View {
                 HStack(spacing: 7) {
                     ForEach(0..<2, id: \.self) { c in
                         let i = r * 2 + c
-                        if i < ps.count { Tap(.open("add/\(ps[i].id)")) { block(ps[i].icon, ps[i].name, look.vivid(ps[i].hue), look.onVivid(ps[i].hue)) } }
+                        if i < ps.count { Tap(.open("add:\(ps[i].id)")) { block(ps[i].icon, ps[i].name, look.vivid(ps[i].hue), look.onVivid(ps[i].hue)) } }
                         else if i == ps.count || i == 3 { Tap(.open("add")) { block("pk:plus", s.t("Another", "Otro"), look.mono ? .white.opacity(0.24) : look.band, .white) } }
                         else { Color.clear }
                     }
@@ -51,7 +51,7 @@ struct QuickView: View {
     private var medium: some View {
         let o = Array(s.quick.often.prefix(6))
         return Group {
-            if o.count < 3 { HStack(spacing: 7) { ForEach(s.pockets.prefix(3)) { p in Tap(.open("add/\(p.id)")) { block(p.icon, p.name, look.vivid(p.hue), look.onVivid(p.hue)) } }; Tap(.open("add")) { block("pk:plus", s.t("Another", "Otro"), look.mono ? .white.opacity(0.24) : look.band, .white) } } }
+            if o.count < 3 { HStack(spacing: 7) { ForEach(s.pockets.prefix(3)) { p in Tap(.open("add:\(p.id)")) { block(p.icon, p.name, look.vivid(p.hue), look.onVivid(p.hue)) } }; Tap(.open("add")) { block("pk:plus", s.t("Another", "Otro"), look.mono ? .white.opacity(0.24) : look.band, .white) } } }
             else { VStack(spacing: 7) { ForEach(0..<(o.count > 3 ? 2 : 1), id: \.self) { r in HStack(spacing: 7) { ForEach(o.dropFirst(r * 3).prefix(3)) { often($0) } } } } }
         }.padding(9).background(look.page)
     }

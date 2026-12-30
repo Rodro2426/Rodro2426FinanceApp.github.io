@@ -101,7 +101,7 @@ struct CardsView: View {
             Head(title: s.t("Your cards", "Tus tarjetas"), right: s.t("from cutoff to due date", "del corte al pago"))
             stack(cs, front: 176, step: 44)
             Spacer(minLength: 0)
-            ForEach(cs) { c in Tap(.open("card/\(c.id)")) { cycle(c, name: true) } }
+            ForEach(cs) { c in Tap(.open("accounts")) { cycle(c, name: true) } }
         }.padding(16).background(look.page)
     }
 

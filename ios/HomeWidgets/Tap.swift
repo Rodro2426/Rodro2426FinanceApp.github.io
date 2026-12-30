@@ -2,7 +2,7 @@ import SwiftUI
 
 /// What touching a part of a widget does.
 enum Go: Hashable, Sendable {
-    /// Opens the app there: "add", "add/<pocket>", "pocket/<id>", "bill/<id>", "bills", "card/<id>", "goal/<id>", "people", "accounts", "insights".
+    /// Opens the app there: "add", "add:<pocket>", "pocket:<id>", or a tab (the page reads it as location.hash, App.tsx).
     case open(String)
     /// A key of the keypad: a digit, "del", or "00".
     case key(String)
@@ -25,7 +25,7 @@ struct Tap<Content: View>: View {
         content
         #else
         switch go {
-        case .open(let place): Link(destination: URL(string: "pocketsapp://open/\(place)")!) { content }
+        case .open(let place): Link(destination: URL(string: "pocketsapp://open/\(place.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? "")")!) { content }
         case .key(let k): Button(intent: PressKey(key: k)) { content }.buttonStyle(.plain)
         case .into(let id): Button(intent: PickPocket(pocket: id)) { content }.buttonStyle(.plain)
         case .save: Button(intent: SaveTyped()) { content }.buttonStyle(.plain)

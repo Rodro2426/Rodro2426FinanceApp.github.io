@@ -19,7 +19,7 @@ enum Kind: String, CaseIterable, Sendable {
         }
     }
     /// Where the small one takes you: it's one single touch.
-    var opens: String { switch self { case .safe: "home"; case .pockets: "budget"; case .bills: "bills"; case .quick: "add"; case .pay: "home"; case .cards, .worth: "accounts"; case .goals: "goals"; case .people: "people"; case .spend: "insights" } }
+    var opens: String { switch self { case .safe: "home"; case .pockets: "budget"; case .bills: "calendar"; case .quick: "add"; case .pay: "home"; case .cards, .worth: "accounts"; case .goals: "budget"; case .people: "friends"; case .spend: "insights" } }
 }
 
 #if !DRAWING

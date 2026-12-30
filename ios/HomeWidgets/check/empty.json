@@ -1,0 +1,191 @@
+{
+ "date": "2026-11-12",
+ "lang": "es",
+ "hidden": false,
+ "safe": {
+  "title": "Puedes gastar",
+  "day": {
+   "left": "$0",
+   "of": "$0",
+   "ratio": 0,
+   "tone": "careful",
+   "note": "de $0 para hoy"
+  },
+  "week": {
+   "left": "$0",
+   "of": "$0",
+   "ratio": 0,
+   "tone": "careful",
+   "note": "de $0"
+  },
+  "month": {
+   "left": "−$122.000",
+   "of": "−$122.000",
+   "ratio": 0,
+   "tone": "over",
+   "note": "de −$122.000"
+  },
+  "bars": [
+   {
+    "day": "L",
+    "h": 0,
+    "when": "past",
+    "over": false,
+    "amt": "$0"
+   },
+   {
+    "day": "M",
+    "h": 0,
+    "when": "past",
+    "over": false,
+    "amt": "$0"
+   },
+   {
+    "day": "M",
+    "h": 0,
+    "when": "past",
+    "over": false,
+    "amt": "$0"
+   },
+   {
+    "day": "J",
+    "h": 0,
+    "when": "today",
+    "over": false,
+    "amt": "$0"
+   },
+   {
+    "day": "V",
+    "h": 0,
+    "when": "next",
+    "over": false,
+    "amt": "$0"
+   },
+   {
+    "day": "S",
+    "h": 0,
+    "when": "next",
+    "over": false,
+    "amt": "$0"
+   },
+   {
+    "day": "D",
+    "h": 0,
+    "when": "next",
+    "over": false,
+    "amt": "$0"
+   }
+  ],
+  "line": 0,
+  "verdict": ""
+ },
+ "pockets": [],
+ "bills": {
+  "left": "$0",
+  "paid": 0,
+  "paidCount": 0,
+  "count": 0,
+  "rows": [],
+  "month": {
+   "name": "Noviembre",
+   "first": 6,
+   "days": 30,
+   "today": 12,
+   "marks": []
+  }
+ },
+ "quick": {
+  "often": [],
+  "last": [],
+  "symbol": "$",
+  "group": ".",
+  "dec": ",",
+  "cents": true
+ },
+ "pay": {
+  "days": 0,
+  "total": 0,
+  "on": "",
+  "name": "",
+  "amt": "$0",
+  "perDay": "$0",
+  "left": "$0",
+  "real": [],
+  "even": [
+   1,
+   0
+  ],
+  "tone": "fine",
+  "note": "",
+  "before": "$0",
+  "from": "",
+  "marks": [],
+  "rows": []
+ },
+ "cards": [],
+ "goals": [],
+ "people": {
+  "owed": "$0",
+  "owe": "$0",
+  "net": "$0",
+  "share": 0,
+  "rows": []
+ },
+ "worth": {
+  "total": "−$200.000",
+  "change": "",
+  "up": true,
+  "line": [
+   0.5
+  ],
+  "labels": [
+   "nov"
+  ],
+  "have": "$0",
+  "owe": "$200.000",
+  "share": 0,
+  "rows": [],
+  "parts": []
+ },
+ "spend": {
+  "month": "noviembre",
+  "total": "$0",
+  "cats": [],
+  "than": "",
+  "less": true,
+  "heat": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "first": 6,
+  "today": 12
+ }
+}

@@ -87,8 +87,8 @@ struct PeopleView: View {
             }.frame(maxHeight: .infinity, alignment: .top)
             if full {
                 HStack(spacing: 8) {
-                    Tap(.open("people")) { button("pk:swap", s.t("Settle up", "Saldar"), .white, look.mono ? .white.opacity(0.3) : look.band) }
-                    Tap(.open("split")) { button("pk:receipt", s.t("Split a bill", "Dividir una cuenta"), look.brand, look.brandTint) }
+                    Tap(.open("friends")) { button("pk:swap", s.t("Settle up", "Saldar"), .white, look.mono ? .white.opacity(0.3) : look.band) }
+                    Tap(.open("friends")) { button("pk:receipt", s.t("Split a bill", "Dividir una cuenta"), look.brand, look.brandTint) }
                 }
             }
         }.padding(16).background(look.page)

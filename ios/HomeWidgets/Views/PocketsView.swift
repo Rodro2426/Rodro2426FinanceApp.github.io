@@ -22,7 +22,7 @@ struct PocketsView: View {
             ForEach(0..<min(rows, (ps.count + n - 1) / n), id: \.self) { r in
                 HStack(spacing: rows == 1 ? 10 : 14) {
                     ForEach(0..<n, id: \.self) { i in
-                        if r * n + i < ps.count { Tap(.open("pocket/\(ps[r * n + i].id)")) { Pouch(p: ps[r * n + i]) } } else { Color.clear }
+                        if r * n + i < ps.count { Tap(.open("pocket:\(ps[r * n + i].id)")) { Pouch(p: ps[r * n + i]) } } else { Color.clear }
                     }
                 }
             }
@@ -36,7 +36,7 @@ struct PocketsView: View {
             ForEach(0..<rows, id: \.self) { r in
                 HStack(spacing: 10) {
                     ForEach(ps[(r * 2)..<min(ps.count, r * 2 + 2)]) { p in
-                        Tap(.open("pocket/\(p.id)")) { Full(p: p, s: s, big: false).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous)) }
+                        Tap(.open("pocket:\(p.id)")) { Full(p: p, s: s, big: false).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous)) }
                     }
                 }
             }
@@ -51,11 +51,11 @@ struct PocketsView: View {
         var body: some View {
             let over = p.tone == .over
             ZStack {
-                Liquid(p: p, seam: big ? 13 : 9)
+                Liquid(p: p, seam: big ? 13 : 9, words: true, big: big)
                 words(over ? look.red : look.onSoft(p.hue), over ? look.onSoft(p.hue) : look.onSoft(p.hue))
                 if p.ratio > 0 {
                     words(look.onVivid(p.hue), look.onVivid(p.hue)).background { Rectangle().fill(look.vivid(p.hue)) }
-                        .mask { GeometryReader { g in VStack(spacing: 0) { Spacer(minLength: 0); Wave(rise: Liquid.rise(p, g.size.height)).frame(height: g.size.height * min(1, p.ratio)) } } }
+                        .mask { GeometryReader { g in VStack(spacing: 0) { Spacer(minLength: 0); Wave(rise: Liquid.rise(p, g.size.height)).frame(height: Liquid.stands(p, g.size.height, words: true, big: big)) } } }
                 }
             }
         }
@@ -100,14 +100,21 @@ struct PocketsView: View {
     /// The colour going down inside a pocket, with the seam at the top.
     struct Liquid: View {
         @Environment(\.look) private var look
-        var p: Snap.Pocket, seam: CGFloat
+        var p: Snap.Pocket, seam: CGFloat, words = false, big = false
+        /// How high the colour stands. With words over it (`big` is the small widget's size), its edge stops just above or below a line of text instead of running through it.
+        static func stands(_ p: Snap.Pocket, _ h: CGFloat, words: Bool = false, big: Bool = false) -> CGFloat {
+            var y = h * (1 - max(0, min(1, p.ratio)))
+            if words, y > 0, y < h {
+                for (a, b) in big ? [(18.0, 48.0), (h - 68, h - 34), (h - 32, h - 11)] : [(12.0, 40.0), (h - 58, h - 29), (h - 29, h - 9)] where y > a && y < b { y = y - a < b - y ? a : b }
+            }
+            return h - y
+        }
         static func rise(_ p: Snap.Pocket, _ h: CGFloat) -> CGFloat { p.ratio >= 1 ? 0 : min(5, h * 0.03) }
         var body: some View {
             GeometryReader { g in
-                let y = g.size.height * (1 - max(0, min(1, p.ratio)))
                 ZStack(alignment: .bottom) {
                     p.tone == .over ? look.redTint : look.soft(p.hue)
-                    Wave(rise: Liquid.rise(p, g.size.height)).fill(look.vivid(p.hue)).frame(height: max(0, g.size.height - y))
+                    Wave(rise: Liquid.rise(p, g.size.height)).fill(look.vivid(p.hue)).frame(height: Liquid.stands(p, g.size.height, words: words, big: big))
                     if seam > 0 {
                         Path { q in let x = g.size.height > 100 ? max(seam, 22) : seam; q.move(to: CGPoint(x: x, y: seam)); q.addLine(to: CGPoint(x: g.size.width - x, y: seam)) }
                             .stroke((p.ratio > 0.93 ? look.onVivid(p.hue) : look.onSoft(p.hue)).opacity(0.45), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [4, 4.5]))

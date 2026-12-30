@@ -29,7 +29,7 @@ struct BillsView: View {
     private func leaf(_ x: CGFloat) -> some View {
         let n = b.rows[0]
         return VStack(spacing: 0) {
-            HStack { Text(n.weekday).jak(12.5, .bold, .white).lineLimit(1); Spacer(minLength: 4); Text(n.when).jak(12.5, .bold, .white).lineLimit(1).minimumScaleFactor(0.7) }
+            HStack { Text(n.weekday.prefix(1).uppercased() + n.weekday.dropFirst()).jak(12.5, .bold, .white).lineLimit(1); Spacer(minLength: 4); Text(n.when).jak(12.5, .bold, .white).lineLimit(1).minimumScaleFactor(0.7) }
                 .padding(.horizontal, x).frame(height: 36).frame(maxWidth: .infinity).background(look.mono ? .white.opacity(0.2) : n.late ? Look.hex(0xd4301a) : look.band)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 7) { Text(n.day).jak(56, .heavy, look.ink); Text(n.month).jak(15, .bold, look.ink3) }.frame(height: 58)

@@ -68,7 +68,7 @@ struct GoalsView: View {
                 Icon("pk:sprout", 20, look.brand)
                 Text(g.month).jak(13, .bold, look.ink).lineLimit(2).minimumScaleFactor(0.8)
                 Spacer(minLength: 4)
-                Tap(.open("goal/\(g.id)")) { Text(g.step).jak(13, .bold, .white).padding(.horizontal, 14).padding(.vertical, 10).background(look.mono ? .white.opacity(0.3) : look.band, in: Capsule()) }
+                Tap(.open("budget")) { Text(g.step).jak(13, .bold, .white).padding(.horizontal, 14).padding(.vertical, 10).background(look.mono ? .white.opacity(0.3) : look.band, in: Capsule()) }
             }.padding(.leading, 14).padding(8).background(look.sunk, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             Spacer(minLength: 0)
             ForEach(s.goals.dropFirst().prefix(2)) { line($0) }

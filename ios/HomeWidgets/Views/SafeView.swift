@@ -65,7 +65,7 @@ struct SafeView: View {
                     Hair().padding(.vertical, 2)
                     VStack(spacing: 0) {
                         ForEach(Array(s.pockets.prefix(4))) { p in
-                            Tap(.open("pocket/\(p.id)")) {
+                            Tap(.open("pocket:\(p.id)")) {
                                 HStack(spacing: 11) {
                                     Tile(icon: p.icon, hue: p.hue, side: 34)
                                     VStack(alignment: .leading, spacing: 5) {
