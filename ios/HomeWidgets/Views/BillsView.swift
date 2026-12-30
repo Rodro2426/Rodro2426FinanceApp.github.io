@@ -4,7 +4,9 @@ import SwiftUI
 struct BillsView: View {
     @Environment(\.look) private var look
     var s: Snap, size: Size
-    private var b: Snap.Bills { s.bills }
+    @Environment(\.touched) private var touched
+    /// Without the ones you just said you paid: they go away at once, and the app counts them when it opens.
+    private var b: Snap.Bills { var b = s.bills; b.rows.removeAll { $0.canPay && touched.paid.contains($0.id) }; return b }
 
     var body: some View {
         if b.rows.isEmpty {

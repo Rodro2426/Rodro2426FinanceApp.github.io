@@ -58,6 +58,11 @@ struct Look {
     }
 }
 
+/// What you touched on the widgets that the app hasn't saved yet: the bills you paid, and how many expenses.
+struct Touched: Sendable { var paid: Set<String> = [], expenses = 0 }
+private struct TouchedKey: EnvironmentKey { static let defaultValue = Touched() }
+extension EnvironmentValues { var touched: Touched { get { self[TouchedKey.self] } set { self[TouchedKey.self] = newValue } } }
+
 private struct LookKey: EnvironmentKey { static let defaultValue = Look() }
 extension EnvironmentValues { var look: Look { get { self[LookKey.self] } set { self[LookKey.self] = newValue } } }
 

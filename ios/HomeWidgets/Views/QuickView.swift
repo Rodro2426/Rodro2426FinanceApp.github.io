@@ -3,6 +3,7 @@ import SwiftUI
 /// 4. Anotar. Writing down an expense without opening the app: a pocket, a usual one, or a whole keypad.
 struct QuickView: View {
     @Environment(\.look) private var look
+    @Environment(\.touched) private var touched
     var s: Snap, size: Size
     /// What the keypad has so far, and the pocket it goes to.
     var typed = "", into: String? = nil, saved: String? = nil
@@ -63,7 +64,10 @@ struct QuickView: View {
                 Text(s.quick.symbol).jak(26, .bold, look.ink3)
                 Text(typed.isEmpty ? "0" : typed).jak(46, .heavy, typed.isEmpty ? look.ink3.opacity(0.6) : look.ink).lineLimit(1).minimumScaleFactor(0.5)
                 Spacer(minLength: 0)
-                if let p = ps.first(where: { $0.id == at }) { VStack(alignment: .trailing, spacing: 0) { Text(p.name).jak(12.5, .bold, look.onSoft(p.hue)); Text(s.t("\(p.left) left", "quedan \(p.left)")).jak(11, .semi, look.onSoft(p.hue)) }.lineLimit(1).padding(.horizontal, 12).padding(.vertical, 6).background(look.soft(p.hue), in: RoundedRectangle(cornerRadius: 14, style: .continuous)).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 9 } }
+                if typed.isEmpty, touched.expenses > 0 {
+                    HStack(spacing: 5) { Icon("pk:check", 15, look.brand); Text(touched.expenses == 1 ? s.t("1 saved", "1 anotado") : s.t("\(touched.expenses) saved", "\(touched.expenses) anotados")).jak(12.5, .bold, look.brand).lineLimit(1) }
+                        .padding(.horizontal, 12).padding(.vertical, 8).background(look.brandTint, in: Capsule())
+                } else if let p = ps.first(where: { $0.id == at }) { VStack(alignment: .trailing, spacing: 0) { Text(p.name).jak(12.5, .bold, look.onSoft(p.hue)); Text(s.t("\(p.left) left", "quedan \(p.left)")).jak(11, .semi, look.onSoft(p.hue)) }.lineLimit(1).padding(.horizontal, 12).padding(.vertical, 6).background(look.soft(p.hue), in: RoundedRectangle(cornerRadius: 14, style: .continuous)).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 9 } }
             }.frame(height: 50)
             HStack(spacing: 8) {
                 ForEach(ps) { p in

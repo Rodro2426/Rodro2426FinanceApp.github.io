@@ -23,7 +23,7 @@ enum Kind: String, CaseIterable, Sendable {
 }
 
 #if !DRAWING
-struct Entry: TimelineEntry { var date: Date; var snap: Snap?; var typed = ""; var into: String?; var saved: String? }
+struct Entry: TimelineEntry { var date: Date; var snap: Snap?; var typed = ""; var into: String?; var saved: String?; var touched = Touched() }
 
 struct Days: TimelineProvider {
     func placeholder(in context: Context) -> Entry { Entry(date: .now, snap: Store.sample) }
@@ -32,9 +32,10 @@ struct Days: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
         let today = Calendar.current.startOfDay(for: .now), left = Store.waiting()
+        let touched = Touched(paid: Set(left.filter { $0.kind == "paid" }.compactMap(\.ref)), expenses: left.filter { $0.kind != "paid" }.count)
         let recent = left.last(where: { $0.kind == "often" && Date().timeIntervalSince1970 * 1000 - $0.ts < 60_000 })?.ref
         var all = Store.days().compactMap { s in f.date(from: s.date).map { (max($0, .now), $0, s) } }.filter { $0.1 >= today }
-            .map { Entry(date: $0.0, snap: $0.2, typed: Store.typed, into: Store.into, saved: recent) }
+            .map { Entry(date: $0.0, snap: $0.2, typed: Store.typed, into: Store.into, saved: recent, touched: touched) }
         if all.isEmpty { all = [Entry(date: .now, snap: now())] }
         completion(Timeline(entries: all, policy: recent == nil ? .atEnd : .after(.now.addingTimeInterval(60))))
     }
@@ -57,7 +58,7 @@ struct Shell: View {
         Group {
             if let s = entry.snap { kind.view(s, size, typed: entry.typed, into: entry.into, saved: entry.saved) } else { Text("Pockets").jak(15, .heavy, look.ink).frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
-        .environment(\.look, look).dynamicTypeSize(.large)
+        .environment(\.look, look).environment(\.touched, entry.touched).dynamicTypeSize(.large)
         .containerBackground(for: .widget) { look.page }
         .widgetURL(URL(string: "pocketsapp://open/\(kind.opens)"))
     }
