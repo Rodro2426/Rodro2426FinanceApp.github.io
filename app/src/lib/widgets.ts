@@ -19,6 +19,7 @@ import { getLang, tr } from './i18n';
 import { iso } from './dates';
 import { hueOf } from './people';
 import { STARS, moneyHidden } from './privacy';
+import { STREAK_GOALS, bestStreak, sealedDays, spendDays } from './achievements';
 
 type Tone = 'fine' | 'careful' | 'over';
 interface Face { left: string; of: string; ratio: number; tone: Tone; note: string }
@@ -38,6 +39,8 @@ export interface Snap {
   people: { owed: string; owe: string; net: string; share: number; rows: { id: string; name: string; hue: number; amt: string; mine: boolean; size: number; note: string }[] };
   worth: { total: string; change: string; up: boolean; line: number[]; labels: string[]; have: string; owe: string; share: number; rows: Row[]; parts: { name: string; share: number; hue: number }[] };
   spend: { month: string; total: string; cats: { id: string; name: string; icon: string; hue: number; amt: string; share: number; pct: string; change: string; less: boolean }[]; than: string; less: boolean; heat: number[]; first: number; today: number };
+  /** The last marked day and how many in a row end on it: a widget adds the days marked on it since (Streak in Snap.swift). */
+  streak: { last: string; run: number; best: number; zero: boolean; week: { date: string; day: string }[]; marked: string[]; month: { name: string; key: string; first: number; days: number; today: number }; goals: number[] };
 }
 /** Someone you share money with: + they owe you, − you owe them (lib/people.ts adds up debts and trips). */
 export interface Owes { key: string; name: string; net: number; note?: string }
@@ -141,7 +144,8 @@ export function buildSnap(d: Data, today: string, people: Owes[] = [], hide = mo
     }),
     people: friends(people, m),
     worth: worth(d, c, m, t),
-    spend: spend(d, c, m, t)
+    spend: spend(d, c, m, t),
+    streak: streak(d, today)
   };
 }
 
@@ -260,19 +264,31 @@ function spend(d: Data, c: Ctx, m: M, t: T): Snap['spend'] {
     heat: heat.map(v => r4(Math.sqrt(v / top))), first: mondayIndex(c.month + '-01'), today: Number(c.today.slice(8)) };
 }
 
+/** The streak of the Calendar (lib/achievements.ts): a day counts when something was noted that same day, or it was marked as nothing spent. */
+function streak(d: Data, today: string): Snap['streak'] {
+  const s = sealedDays(d), week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)), mo = today.slice(0, 7), first = mo + '-01', from = week[0] < first ? week[0] : first;
+  const marked = [...s].filter(x => x <= today).sort(), last = marked[marked.length - 1] ?? '';
+  let run = 0;
+  for (let day = last; day && s.has(day); day = addDays(day, -1)) run++;
+  return { last, run, best: bestStreak(d, today), zero: !s.has(today) && !spendDays(d).has(today),
+    week: week.map(date => ({ date, day: (getLang() === 'es' ? 'LMMJVSD' : 'MTWTFSS')[mondayIndex(date)] })), marked: marked.filter(x => x >= from),
+    month: { name: cap(monthName(mo)), key: mo, first: mondayIndex(first), days: daysInMonth(mo), today: Number(today.slice(8)) }, goals: STREAK_GOALS };
+}
+
 /** Today and the six days after it, so the widgets are right each morning even if Pockets isn't opened. */
 export const buildSnaps = (d: Data, today: string, people: Owes[] = [], hide = moneyHidden()) => Array.from({ length: 7 }, (_, i) => {
   const day = addDays(today, i);
   // A later day has had its automatic payments and pay by then, as the app will when it's opened that morning.
-  return buildSnap(i ? { ...d, ...runSchedule(d, day) } : d, day, people, hide);
+  // The streak looks at what's really noted: a payment that hasn't happened yet marks no day.
+  return i ? { ...buildSnap({ ...d, ...runSchedule(d, day) }, day, people, hide), streak: streak(d, day) } : buildSnap(d, day, people, hide);
 });
 
 /** Something touched on a widget, waiting for the app (ios/HomeWidgets/Store.swift). */
-export interface Left { id: string; kind: 'expense' | 'often' | 'paid' | string; amt?: number; pocket?: string; ref?: string; ts: number }
+export interface Left { id: string; kind: 'expense' | 'often' | 'paid' | 'zero' | string; amt?: number; pocket?: string; ref?: string; ts: number }
 
 /**
  * Saves what was touched on the widgets, each exactly once: an amount typed on the keypad, a usual expense repeated, or
- * a bill marked as paid. Anything that no longer exists (a deleted pocket, a bill already paid) is left out quietly.
+ * a bill marked as paid, or a day marked as nothing spent. Anything that no longer exists (a deleted pocket, a bill already paid) is left out quietly.
  */
 export function applyLeft(d0: Data, items: Left[]): { patch: Partial<Data> | null; added: number } {
   let d = d0, added = 0;
@@ -287,6 +303,10 @@ export function applyLeft(d0: Data, items: Left[]): { patch: Partial<Data> | nul
         d = { ...d, notifications: d.notifications.some(n => n.bill === b.id && !n.dismissed) ? d.notifications.map(n => (n.bill === b.id ? { ...n, read: true, dismissed: true } : n)) : d.notifications };
         added++;
       }
+      continue;
+    }
+    if (x.kind === 'zero') {
+      if (!spendDays(d).has(date) && !sealedDays(d).has(date)) { d = { ...d, zeroDays: [...(d.zeroDays ?? []), date].sort() }; added++; }
       continue;
     }
     if (d.expenses.some(e => e.id === id)) continue;

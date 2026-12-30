@@ -110,6 +110,9 @@ export interface Achievement { id: string; group: Group; name: string; desc: str
 
 const streakGoal = (n: number) => ({ earned: (d: Data, t: string) => bestStreak(d, t) >= n, progress: (d: Data, t: string) => Math.min(1, currentStreak(d, t) / n) });
 
+/** The streaks that earn a stamp of their own. */
+export const STREAK_GOALS = [7, 30, 100];
+
 export const ACHIEVEMENTS: Achievement[] = [
   { id: 'streak7', group: 'streak', name: 'One week', desc: '7 days in a row up to date', mark: '7', ...streakGoal(7) },
   { id: 'streak30', group: 'streak', name: 'A whole month', desc: '30 days in a row up to date', mark: '30', ...streakGoal(30) },

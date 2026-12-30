@@ -10,6 +10,7 @@ import { allStats, fmtRound, liveStats } from './derive';
 import { freeView } from './free';
 import { netWorth } from './networth';
 import { getData, replaceData } from './store';
+import { bestStreak, currentStreak } from './achievements';
 import { applyLeft, buildSnap, buildSnaps, usual, type Left, type Snap } from './widgets';
 
 const TODAY = '2026-11-12';
@@ -118,6 +119,32 @@ describe('what you touch on a widget', () => {
     const d = getData();
     expect(applyLeft(d, [{ id: '4', kind: 'often', ref: 'gone', ts: 1 }, { id: '5', kind: 'expense', amt: -5, ts: 1 }, { id: '6', kind: 'paid', ref: 'gone', ts: 1 }, { id: '7', kind: 'expense', amt: NaN, ts: 1 }]).patch).toBeNull();
     expect(applyLeft(d, [{ id: '8', kind: 'expense', amt: 100, pocket: 'gone', ts: Date.now() }]).patch!.expenses![0].p).toBe('');
+  });
+});
+
+describe('the streak', () => {
+  const on = (day: string) => exp({ date: day, ts: new Date(day + 'T12:00').getTime() });
+  const days = (...xs: string[]) => put({ expenses: xs.map(on), zeroDays: [], restoredDays: [] });
+  it('is the Calendar\'s, with today still to mark', () => {
+    const d = days('2026-11-05', '2026-11-08', '2026-11-09', '2026-11-10', '2026-11-11'), s = buildSnap(d, TODAY).streak;
+    expect(s).toMatchObject({ last: '2026-11-11', run: 4, best: 4, zero: true, marked: ['2026-11-05', '2026-11-08', '2026-11-09', '2026-11-10', '2026-11-11'] });
+    expect(s.run).toBe(currentStreak(d, TODAY)); expect(s.best).toBe(bestStreak(d, TODAY));
+    expect(s.week.map(x => x.day).join('')).toBe('FSSMTWT'); expect(s.week[6].date).toBe(TODAY);
+    expect(s.month).toMatchObject({ key: '2026-11', first: 6, days: 30, today: 12 });
+  });
+  it("doesn't count an expense noted on a later day, nor offer \"nothing spent\" on a day with one", () => {
+    const d = put({ expenses: [on('2026-11-10'), exp({ date: '2026-11-11', ts: new Date(2026, 10, 12, 9).getTime() }), exp({ date: TODAY, ts: new Date(2026, 10, 9).getTime() })], zeroDays: [], restoredDays: [] });
+    expect(buildSnap(d, TODAY).streak).toMatchObject({ last: '2026-11-10', run: 1, zero: false });
+  });
+  it("isn't marked ahead of time by a payment that will be automatic", () => {
+    const d = days('2026-11-11', TODAY), next = buildSnaps({ ...d, bills: d.bills.map(b => ({ ...b, auto: true })) }, TODAY);
+    expect(next.map(x => x.streak.last)).toEqual(Array(7).fill(TODAY)); expect(next[1].streak.run).toBe(2); expect(next[1].streak.zero).toBe(true);
+  });
+  it('starts empty', () => { expect(buildSnap(days(), TODAY).streak).toMatchObject({ last: '', run: 0, best: 0, marked: [], zero: true }); });
+  it('marks a day as nothing spent from the widget, once, and only if it is empty', () => {
+    const d = days('2026-11-11'), z: Left = { id: 'z', kind: 'zero', ts: Date.now() }, r = applyLeft(d, [z]), next = { ...d, ...r.patch };
+    expect(r).toEqual({ patch: { zeroDays: [TODAY] }, added: 1 }); expect(currentStreak(next, TODAY)).toBe(2);
+    expect(applyLeft(next, [{ ...z, id: 'z2' }]).patch).toBeNull(); expect(applyLeft(days(TODAY), [z]).patch).toBeNull();
   });
 });
 
