@@ -35,9 +35,9 @@ struct Look {
     func state(_ t: Snap.Tone) -> Color { mono ? .white : t == .fine ? brand : t == .careful ? pick(0x8a5a00, 0xffd34d) : red }
 
     /// A pocket's bright colour, its soft one, and the ink that reads on each.
-    func vivid(_ h: Double) -> Color { mono ? .white.opacity(0.32) : h >= 1_000_000 ? Look.hex(Int(h) - 1_000_000) : Look.ok(night ? 0.79 : 0.86, night ? 0.1 : 0.095, h) }
+    func vivid(_ h: Double) -> Color { mono ? .white.opacity(0.2) : h >= 1_000_000 ? Look.hex(Int(h) - 1_000_000) : Look.ok(night ? 0.79 : 0.86, night ? 0.1 : 0.095, h) }
     func onVivid(_ h: Double) -> Color { mono ? .white : h >= 1_000_000 ? Look.reads(Int(h) - 1_000_000) : Look.ok(0.27, 0.075, h) }
-    func soft(_ h: Double) -> Color { mono ? .white.opacity(0.16) : h >= 1_000_000 ? Look.hex(Int(h) - 1_000_000, night ? 0.32 : 0.2) : night ? Look.ok(0.31, 0.055, h) : Look.ok(0.94, 0.04, h) }
+    func soft(_ h: Double) -> Color { mono ? .white.opacity(0.1) : h >= 1_000_000 ? Look.hex(Int(h) - 1_000_000, night ? 0.32 : 0.2) : night ? Look.ok(0.31, 0.055, h) : Look.ok(0.94, 0.04, h) }
     func onSoft(_ h: Double) -> Color { mono ? .white : h >= 1_000_000 ? ink : night ? Look.ok(0.87, 0.09, h) : Look.ok(0.39, 0.1, h) }
     /// A deep version, for a card you could hold.
     func deep(_ h: Double) -> Color { mono ? .white.opacity(0.22) : h >= 1_000_000 ? Look.hex(Int(h) - 1_000_000) : Look.ok(night ? 0.42 : 0.46, 0.115, h) }

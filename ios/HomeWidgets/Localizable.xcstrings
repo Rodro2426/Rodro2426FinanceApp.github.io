@@ -1,0 +1,206 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Safe to spend": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes gastar"
+          }
+        }
+      }
+    },
+    "What you can spend today, and how the week is going.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que puedes gastar hoy y cómo va la semana."
+          }
+        }
+      }
+    },
+    "Your pockets": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus bolsillos"
+          }
+        }
+      }
+    },
+    "See what's left in each pocket.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mira cuánto queda en cada bolsillo."
+          }
+        }
+      }
+    },
+    "Left to pay": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por pagar"
+          }
+        }
+      }
+    },
+    "The next bills, with their day.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los próximos pagos, con su día."
+          }
+        }
+      }
+    },
+    "Add an expense": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anotar un gasto"
+          }
+        }
+      }
+    },
+    "Write it down without opening Pockets.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escríbelo sin abrir POCKETS."
+          }
+        }
+      }
+    },
+    "Until payday": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasta tu pago"
+          }
+        }
+      }
+    },
+    "The days left, and how much a day gets you there.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los días que faltan y cuánto al día te alcanza."
+          }
+        }
+      }
+    },
+    "Your cards": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus tarjetas"
+          }
+        }
+      }
+    },
+    "How much to pay and before when.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuánto pagar y hasta cuándo."
+          }
+        }
+      }
+    },
+    "Your goals": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus metas"
+          }
+        }
+      }
+    },
+    "Fill them one coin at a time.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llénalas moneda a moneda."
+          }
+        }
+      }
+    },
+    "With friends": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con amigos"
+          }
+        }
+      }
+    },
+    "Who owes you and who you owe.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quién te debe y a quién le debes."
+          }
+        }
+      }
+    },
+    "Your money": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu plata"
+          }
+        }
+      }
+    },
+    "Everything you have, and whether it's growing.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo lo que tienes y si está creciendo."
+          }
+        }
+      }
+    },
+    "Where it went": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En qué se fue"
+          }
+        }
+      }
+    },
+    "Your month, cut into pieces.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu mes, partido en pedazos."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
