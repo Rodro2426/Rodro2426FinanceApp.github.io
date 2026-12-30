@@ -1,9 +1,9 @@
 import SwiftUI
 import WidgetKit
 
-/// The eleven widgets, in the order they show when you add one.
+/// The twelve widgets, in the order they show when you add one.
 enum Kind: String, CaseIterable, Sendable {
-    case safe, plus, pockets, bills, quick, pay, cards, goals, people, worth, spend
+    case safe, plus, pockets, bills, quick, pay, cards, goals, people, worth, spend, streak
     @MainActor @ViewBuilder func view(_ s: Snap, _ size: Size, typed: String = "", into: String? = nil, saved: String? = nil) -> some View {
         switch self {
         case .safe: SafeView(s: s, size: size)
@@ -17,12 +17,13 @@ enum Kind: String, CaseIterable, Sendable {
         case .people: PeopleView(s: s, size: size)
         case .worth: WorthView(s: s, size: size)
         case .spend: SpendView(s: s, size: size)
+        case .streak: StreakView(s: s, size: size)
         }
     }
     /// The + is only a button, so it only comes small.
     var sizes: [Size] { self == .plus ? [.small] : Size.allCases }
     /// Where the small one takes you: it's one single touch.
-    var opens: String { switch self { case .safe: "home"; case .pockets: "budget"; case .bills: "calendar"; case .quick, .plus: "add"; case .pay: "home"; case .cards, .worth: "accounts"; case .goals: "budget"; case .people: "friends"; case .spend: "insights" } }
+    var opens: String { switch self { case .safe: "home"; case .pockets: "budget"; case .bills, .streak: "calendar"; case .quick, .plus: "add"; case .pay: "home"; case .cards, .worth: "accounts"; case .goals: "budget"; case .people: "friends"; case .spend: "insights" } }
 }
 
 #if !DRAWING
@@ -35,7 +36,7 @@ struct Days: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
         let today = Calendar.current.startOfDay(for: .now), left = Store.waiting()
-        let touched = Touched(paid: Set(left.filter { $0.kind == "paid" }.compactMap(\.ref)), expenses: left.filter { $0.kind != "paid" }.count)
+        let touched = Touched(paid: Set(left.filter { $0.kind == "paid" }.compactMap(\.ref)), expenses: left.filter { $0.kind == "expense" || $0.kind == "often" }.count, days: Set(left.filter { $0.kind != "paid" }.map { Self.key(Date(timeIntervalSince1970: $0.ts / 1000)) }))
         let recent = left.last(where: { $0.kind == "often" && Date().timeIntervalSince1970 * 1000 - $0.ts < 60_000 })?.ref
         var all = Store.days().compactMap { s in f.date(from: s.date).map { (max($0, .now), $0, s) } }.filter { $0.1 >= today }
             .map { Entry(date: $0.0, snap: $0.2, typed: Store.typed, into: Store.into, saved: recent, touched: touched) }
@@ -86,6 +87,7 @@ struct GoalsWidget: Widget { var body: some WidgetConfiguration { make(.goals, "
 struct PeopleWidget: Widget { var body: some WidgetConfiguration { make(.people, "With friends", "Who owes you and who you owe.") } }
 struct WorthWidget: Widget { var body: some WidgetConfiguration { make(.worth, "Your money", "Everything you have, and whether it's growing.") } }
 struct SpendWidget: Widget { var body: some WidgetConfiguration { make(.spend, "Where it went", "Your month, cut into pieces.") } }
+struct StreakWidget: Widget { var body: some WidgetConfiguration { make(.streak, "Your streak", "The days in a row you've noted, and today's to mark.") } }
 
 @main struct PocketsWidgets: WidgetBundle {
     var body: some Widget {
@@ -94,5 +96,5 @@ struct SpendWidget: Widget { var body: some WidgetConfiguration { make(.spend, "
     }
 }
 /// A bundle takes ten at most, so the rest come in their own.
-struct More: WidgetBundle { var body: some Widget { CardsWidget(); GoalsWidget(); PeopleWidget(); WorthWidget(); SpendWidget() } }
+struct More: WidgetBundle { var body: some Widget { CardsWidget(); GoalsWidget(); PeopleWidget(); WorthWidget(); SpendWidget(); StreakWidget() } }
 #endif

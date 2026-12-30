@@ -19,6 +19,7 @@ struct Snap: Codable, Sendable {
     var people: People
     var worth: Worth
     var spend: Spend
+    var streak: Streak
 
     struct Safe: Codable, Sendable {
         var title: String
@@ -62,6 +63,24 @@ struct Snap: Codable, Sendable {
 
     struct Spend: Codable, Sendable { var month: String; var total: String; var cats: [Cat]; var than: String; var less: Bool; var heat: [Double]; var first: Int; var today: Int }
     struct Cat: Codable, Sendable, Identifiable { var id: String; var name: String; var icon: String; var hue: Double; var amt: String; var share: Double; var pct: String; var change: String; var less: Bool }
+
+    /// The days in a row with something noted. The app gives the last marked day and how many end on it, and the days marked
+    /// on a widget since then are added here, because the app hasn't seen them yet.
+    struct Streak: Codable, Sendable {
+        var last: String; var run: Int; var best: Int; var zero: Bool; var week: [Day]; var marked: [String]; var month: Page; var goals: [Int]
+        struct Day: Codable, Sendable { var date: String; var day: String }
+        struct Page: Codable, Sendable { var name: String; var key: String; var first: Int; var days: Int; var today: Int }
+        func isMarked(_ date: String, _ touched: Set<String>) -> Bool { marked.contains(date) || touched.contains(date) }
+        /// Up to today, or to yesterday while today isn't marked: it doesn't break until the day ends.
+        func now(_ today: String, _ touched: Set<String>) -> Int {
+            var n = 0
+            for d in week.reversed() {
+                if d.date == last { return n + run }
+                if touched.contains(d.date) { n += 1 } else if d.date != today { return n }
+            }
+            return n
+        }
+    }
 
     /// The widgets speak the app's language, not the phone's.
     func t(_ en: String, _ es: String) -> String { lang == "es" ? es : en }

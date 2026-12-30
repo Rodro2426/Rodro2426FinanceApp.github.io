@@ -62,3 +62,13 @@ struct MarkPaid: AppIntent {
     init(bill: String) { self.bill = bill }
     func perform() async throws -> some IntentResult { Store.leave("paid", ref: bill); return .result() }
 }
+struct SpentNothing: AppIntent {
+    static let title: LocalizedStringResource = "I spent nothing today"
+    static let isDiscoverable = false
+    init() {}
+    func perform() async throws -> some IntentResult {
+        // Two quick touches mark one day.
+        if !Store.waiting().contains(where: { $0.kind == "zero" && Calendar.current.isDateInToday(Date(timeIntervalSince1970: $0.ts / 1000)) }) { Store.leave("zero") }
+        return .result()
+    }
+}
