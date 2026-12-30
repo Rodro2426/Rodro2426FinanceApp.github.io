@@ -1,0 +1,27 @@
+name: Draw the iPhone widgets
+
+# Compiles the home screen widgets with Apple's tools and draws every size, only on Claude's working branch.
+on:
+  push:
+    branches: [claude/trusting-sagan-424d77]
+    paths: ['ios/HomeWidgets/**', '.github/workflows/widgets.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: widgets
+  cancel-in-progress: true
+
+jobs:
+  draw:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe
+        run: |
+          ls -d /Applications/Xcode*.app | tr '\n' ' ' > /tmp/x
+          xcodebuild -version | tr '\n' ' ' >> /tmp/x
+          xcodebuild -showsdks | grep -i ios | tr '\n' ' ' >> /tmp/x
+          echo "::notice::$(cat /tmp/x) $(sw_vers -productVersion)"
