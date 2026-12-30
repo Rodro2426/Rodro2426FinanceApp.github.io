@@ -4,9 +4,11 @@ import { payable } from '../lib/boxes';
 import { useState } from 'react';
 import { useApp, setData, closeSheet, openSheet, flash } from '../lib/store';
 import { LINE, RED, TEXT, ink, tint, vivid } from '../lib/constants';
-import { curSymbol, fmt, num, roundAmt, uid } from '../lib/derive';
+import { curInfo, curSymbol, fmt, isCOP, num, plainNum, rateUnit, roundAmt, uid, yearRate } from '../lib/derive';
 import { addMonthsISO, fmtDay, monthKey, todayISO } from '../lib/dates';
 import { INTEREST_CAP_UVT, SUBSIDY_MONTHS, UVT_2026, mortgageView, mortgagesOf, payShare, simulateExtra } from '../lib/mortgage';
+import { countryFor } from '../lib/currency';
+import { banksFor } from '../lib/setup';
 import { baseIncome } from '../lib/salary';
 import type { Data, Mortgage } from '../lib/types';
 import { FieldLabel, GhostDanger, PrimaryBtn, Segmented, Toggle, textInput } from '../ui/bits';
@@ -19,7 +21,7 @@ export const BANKS = ['Bancolombia', 'Davivienda', 'BBVA', 'Banco de Bogotá', '
 const chip = (on: boolean) => ({ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: on ? TEXT : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' as const, flex: 'none' as const, boxShadow: on ? 'none' : 'inset 0 0 0 1px var(--color-neutral-200)' });
 const half = { display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 } as const;
 const note = (t: string) => <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{t}</span>;
-const pct = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: 2 }) + '%';
+const pct = (n: number) => plainNum(n, 2) + '%';
 const monthYear = (iso: string) => fmtDay(iso, { month: 'short', year: 'numeric' });
 const pnum = (s: string) => { const n = parseFloat(s.replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
@@ -93,25 +95,26 @@ export function MortgageSheet({ id }: { id: string | null }) {
     <SheetFrame title={old ? 'Edit home loan' : 'New home loan'} action={{ label: old ? 'Save' : 'Add', onClick: submit, disabled: cant }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <FieldLabel m="4px 4px 6px">Name</FieldLabel>
-        <input value={name} onChange={e => setName(e.target.value)} placeholder="Apartment in Chapinero" aria-label="Name" style={textInput} />
+        <input value={name} onChange={e => setName(e.target.value)} placeholder={isCOP() ? 'Apartment in Chapinero' : 'My apartment'} aria-label="Name" style={textInput} />
         <FieldLabel m="14px 4px 6px">Bank</FieldLabel>
-        <input value={bank} onChange={e => setBank(e.target.value)} placeholder="Bancolombia" aria-label="Bank" style={textInput} />
+        <input value={bank} onChange={e => setBank(e.target.value)} placeholder={isCOP() ? 'Bancolombia' : banksFor(countryFor(d.settings.country, d.settings.currency).id)[0].name} aria-label="Bank" style={textInput} />
         <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '8px -20px 0', padding: '0 20px' }}>
-          {BANKS.map(b => <button key={b} onClick={() => setBank(b)} style={chip(bank === b)}>{b}</button>)}
+          {(isCOP() ? BANKS : banksFor(countryFor(d.settings.country, d.settings.currency).id).filter(b => !b.cash).map(b => b.name)).map(b => <button key={b} onClick={() => setBank(b)} style={chip(bank === b)}>{b}</button>)}
         </div>
-        <Segmented items={[['loan', 'Mortgage'], ['leasing', 'Housing leasing']]} value={leasing ? 'leasing' : 'loan'} onPick={k => setLeasing(k === 'leasing')} mt={14} />
+        {(isCOP() || leasing) && <Segmented items={[['loan', 'Mortgage'], ['leasing', 'Housing leasing']]} value={leasing ? 'leasing' : 'loan'} onPick={k => setLeasing(k === 'leasing')} mt={14} />}
         {leasing && note('With leasing the bank owns the home until your last payment and the purchase option. It works the same for your monthly payment.')}
 
-        <FieldLabel m="16px 4px 6px">How is it counted?</FieldLabel>
-        <Segmented items={[['pesos', 'In pesos'], ['uvr', 'In UVR']]} value={mode} onPick={setMode} mt={0} />
-        {note(mode === 'pesos' ? 'The rate is fixed. Your extract says "pesos" or "tasa fija".' : 'The loan grows with inflation: the rate is lower, but the balance and the payment in pesos go up every month.')}
+        <FieldLabel m="16px 4px 6px">{isCOP() || mode === 'uvr' ? 'How is it counted?' : 'How do you pay it?'}</FieldLabel>
+        {/* UVR only exists in Colombia. */}
+        {(isCOP() || mode === 'uvr') && <Segmented items={[['pesos', 'In pesos'], ['uvr', 'In UVR']]} value={mode} onPick={setMode} mt={0} />}
+        {(isCOP() || mode === 'uvr') && note(mode === 'pesos' ? 'The rate is fixed. Your extract says "pesos" or "tasa fija".' : 'The loan grows with inflation: the rate is lower, but the balance and the payment in pesos go up every month.')}
         <Segmented items={[['fixed', 'Same payment'], ['capital', 'Payment goes down']]} value={system} onPick={setSystem} mt={10} />
-        {note(system === 'fixed' ? 'Cuota fija: you pay the same every month. Most loans are like this.' : 'Abono constante a capital: the same part of the loan every month, so the payment starts higher and goes down.')}
+        {note(!isCOP() ? (system === 'fixed' ? 'You pay the same every month. Most loans are like this.' : 'The same part of the loan every month, so the payment starts higher and goes down.') : system === 'fixed' ? 'Cuota fija: you pay the same every month. Most loans are like this.' : 'Abono constante a capital: the same part of the loan every month, so the payment starts higher and goes down.')}
 
         <FieldLabel m="16px 4px 6px">What the bank lent you</FieldLabel>
         <Money value={amount} onChange={setAmount} label="Loan amount" />
         <div style={{ ...half, marginTop: 10 }}>
-          <div style={{ display: 'flex', flexDirection: 'column' }}><FieldLabel m="0 4px 6px">{mode === 'uvr' ? 'Rate over UVR' : 'Rate'}</FieldLabel><Unit value={rate} onChange={setRate} label="Rate" ph={mode === 'uvr' ? '7' : '12.5'} unit="% E.A." /></div>
+          <div style={{ display: 'flex', flexDirection: 'column' }}><FieldLabel m="0 4px 6px">{mode === 'uvr' ? 'Rate over UVR' : 'Rate'}</FieldLabel><Unit value={rate} onChange={setRate} label="Rate" ph={mode === 'uvr' ? '7' : `12${curInfo().dec}5`} unit={rateUnit()} /></div>
           <div style={{ display: 'flex', flexDirection: 'column' }}><FieldLabel m="0 4px 6px">Term</FieldLabel><Unit value={years} onChange={setYears} label="Term in years" ph="20" unit="years" /></div>
         </div>
         <FieldLabel m="14px 4px 6px">First payment</FieldLabel>
@@ -131,11 +134,13 @@ export function MortgageSheet({ id }: { id: string | null }) {
           <div style={{ display: 'flex', flexDirection: 'column' }}><span style={{ margin: '0 4px 6px', fontSize: 12, color: 'var(--color-neutral-700)' }}>Life</span><Money value={lifeIns} onChange={setLifeIns} label="Life insurance" /></div>
           <div style={{ display: 'flex', flexDirection: 'column' }}><span style={{ margin: '0 4px 6px', fontSize: 12, color: 'var(--color-neutral-700)' }}>Fire and earthquake</span><Money value={homeIns} onChange={setHomeIns} label="Fire and earthquake insurance" /></div>
         </div>
-        {note('The bank requires both. They come in your statement (seguro de vida deudores, incendio y terremoto).')}
+        {isCOP() && note('The bank requires both. They come in your statement (seguro de vida deudores, incendio y terremoto).')}
 
+        {(isCOP() || pnum(subsidy) > 0) && <>
         <FieldLabel m="16px 4px 6px">Rate subsidy (FRECH / Mi Casa Ya)</FieldLabel>
         <Unit value={subsidy} onChange={setSubsidy} label="Rate subsidy points" ph="0" unit="points" />
         {note(`If the government covers part of your rate, type the points (usually 4 or 5). It lasts the first ${SUBSIDY_MONTHS / 12} years.`)}
+        </>}
 
         {old && <>
           <FieldLabel m="16px 4px 6px">Balance on your latest statement (optional)</FieldLabel>
@@ -225,7 +230,7 @@ export function MortgageInfoSheet({ id }: { id: string }) {
             </div>
             <span style={{ fontSize: 13 }}>{`${Math.round(v.owned * 100)}% of ${fmt(m.homeValue)} · the bank: ${fmt(roundAmt(v.balance))}`}</span>
           </>}
-          <span style={{ fontSize: 12, opacity: 0.85 }}>{`${m.bank ? m.bank + ' · ' : ''}${m.mode === 'uvr' ? 'UVR' : 'Pesos'} · ${pct(m.rate)} E.A.${m.subsidy ? ` · FRECH ${pct(m.subsidy)}` : ''}`}</span>
+          <span style={{ fontSize: 12, opacity: 0.85 }}>{`${m.bank ? m.bank + ' · ' : ''}${m.mode === 'uvr' ? 'UVR · ' : isCOP() ? 'Pesos · ' : ''}${yearRate(m.rate)}${m.subsidy ? ` · FRECH ${pct(m.subsidy)}` : ''}`}</span>
         </div>
 
         {next && <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -251,7 +256,7 @@ export function MortgageInfoSheet({ id }: { id: string }) {
           {m.mode === 'uvr' && row('Inflation used', `${pct(m.inflation ?? 5)} a year`)}
           {m.homeUpdated && row('Home value updated', fmtDay(m.homeUpdated, { month: 'short', day: 'numeric', year: 'numeric' }))}
         </div>
-        {v.interestYear > 0 && note(`Home-loan interest can lower your income tax, up to ${INTEREST_CAP_UVT.toLocaleString('es-CO')} UVT a year (${fmt(INTEREST_CAP_UVT * UVT_2026)} in 2026). Ask ${m.bank || 'your bank'} for the interest certificate (certificado de intereses) when you file.`)}
+        {isCOP() && v.interestYear > 0 && note(`Home-loan interest can lower your income tax, up to ${plainNum(INTEREST_CAP_UVT)} UVT a year (${fmt(INTEREST_CAP_UVT * UVT_2026)} in 2026). Ask ${m.bank || 'your bank'} for the interest certificate (certificado de intereses) when you file.`)}
 
         {/* What an extra payment does. */}
         <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>

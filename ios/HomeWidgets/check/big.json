@@ -1,0 +1,706 @@
+{
+ "date": "2026-11-12",
+ "lang": "es",
+ "hidden": false,
+ "safe": {
+  "title": "Puedes gastar",
+  "day": {
+   "left": "$123.642.500",
+   "of": "$222.282.500",
+   "ratio": 0.5562,
+   "tone": "fine",
+   "note": "de $222.282.500 para hoy"
+  },
+  "week": {
+   "left": "$790.490.000",
+   "of": "$1.233.000.000",
+   "ratio": 0.6411,
+   "tone": "fine",
+   "note": "de $1.233.000.000"
+  },
+  "month": {
+   "left": "$3.432.632.857",
+   "of": "$3.875.142.857",
+   "ratio": 0.8858,
+   "tone": "fine",
+   "note": "de $3.875.142.857"
+  },
+  "bars": [
+   {
+    "day": "L",
+    "h": 0,
+    "when": "past",
+    "over": false,
+    "amt": "$0"
+   },
+   {
+    "day": "M",
+    "h": 0.1784,
+    "when": "past",
+    "over": false,
+    "amt": "$52.060.000"
+   },
+   {
+    "day": "M",
+    "h": 1,
+    "when": "past",
+    "over": true,
+    "amt": "$291.810.000"
+   },
+   {
+    "day": "J",
+    "h": 0.338,
+    "when": "today",
+    "over": false,
+    "amt": "$98.640.000"
+   },
+   {
+    "day": "V",
+    "h": 0,
+    "when": "next",
+    "over": false,
+    "amt": "$0"
+   },
+   {
+    "day": "S",
+    "h": 0,
+    "when": "next",
+    "over": false,
+    "amt": "$0"
+   },
+   {
+    "day": "D",
+    "h": 0,
+    "when": "next",
+    "over": false,
+    "amt": "$0"
+   }
+  ],
+  "line": 0.6036,
+  "verdict": "Esta semana vas $262.061.429 por debajo"
+ },
+ "pockets": [
+  {
+   "id": "groc",
+   "name": "Mercado",
+   "icon": "pk:cart",
+   "hue": 150,
+   "left": "$253.450.000",
+   "of": "$479.500.000",
+   "ratio": 0.5286,
+   "tone": "fine",
+   "today": "hoy $63.362.500",
+   "ends": "esta semana"
+  },
+  {
+   "id": "trans",
+   "name": "Transporte",
+   "icon": "pk:bus",
+   "hue": 250,
+   "left": "$98.640.000",
+   "of": "$164.400.000",
+   "ratio": 0.6,
+   "tone": "fine",
+   "today": "hoy $24.660.000",
+   "ends": "esta semana"
+  },
+  {
+   "id": "dine",
+   "name": "Comer fuera",
+   "icon": "pk:plate",
+   "hue": 25,
+   "left": "$175.360.000",
+   "of": "$274.000.000",
+   "ratio": 0.64,
+   "tone": "fine",
+   "today": "hoy −$30.140.000",
+   "ends": "esta semana"
+  },
+  {
+   "id": "fun",
+   "name": "Diversión",
+   "icon": "pk:ticket",
+   "hue": 300,
+   "left": "$153.440.000",
+   "of": "$205.500.000",
+   "ratio": 0.7467,
+   "tone": "fine",
+   "today": "hoy $38.360.000",
+   "ends": "esta semana"
+  },
+  {
+   "id": "care",
+   "name": "Cuidado personal",
+   "icon": "pk:bottle",
+   "hue": 80,
+   "left": "$109.600.000",
+   "of": "$109.600.000",
+   "ratio": 1,
+   "tone": "fine",
+   "today": "hoy $27.400.000",
+   "ends": "esta semana"
+  }
+ ],
+ "bills": {
+  "left": "$2.146.653.000",
+  "paid": 0.0279,
+  "paidCount": 1,
+  "count": 5,
+  "rows": [
+   {
+    "id": "b2",
+    "name": "Spotify",
+    "amt": "$23.153.000",
+    "hue": 150,
+    "icon": "pk:ticket",
+    "day": "12",
+    "weekday": "jue",
+    "month": "nov",
+    "when": "hoy",
+    "soon": true,
+    "late": false,
+    "auto": true,
+    "canPay": false
+   },
+   {
+    "id": "b3",
+    "name": "Internet",
+    "amt": "$130.150.000",
+    "hue": 250,
+    "icon": "pk:home",
+    "day": "18",
+    "weekday": "mié",
+    "month": "nov",
+    "when": "en 6 días",
+    "soon": false,
+    "late": false,
+    "auto": true,
+    "canPay": false
+   },
+   {
+    "id": "b4",
+    "name": "Plan de celular",
+    "amt": "$75.350.000",
+    "hue": 80,
+    "icon": "pk:home",
+    "day": "20",
+    "weekday": "vie",
+    "month": "nov",
+    "when": "en 8 días",
+    "soon": false,
+    "late": false,
+    "auto": false,
+    "canPay": true
+   },
+   {
+    "id": "b5",
+    "name": "Arriendo",
+    "amt": "$1.918.000.000",
+    "hue": 300,
+    "icon": "pk:home",
+    "day": "30",
+    "weekday": "lun",
+    "month": "nov",
+    "when": "en 18 días",
+    "soon": false,
+    "late": false,
+    "auto": true,
+    "canPay": false
+   },
+   {
+    "id": "b1",
+    "name": "Netflix",
+    "amt": "$61.513.000",
+    "hue": 25,
+    "icon": "pk:ticket",
+    "day": "8",
+    "weekday": "mar",
+    "month": "dic",
+    "when": "en 26 días",
+    "soon": false,
+    "late": false,
+    "auto": true,
+    "canPay": false
+   },
+   {
+    "id": "b2",
+    "name": "Spotify",
+    "amt": "$23.153.000",
+    "hue": 150,
+    "icon": "pk:ticket",
+    "day": "12",
+    "weekday": "sáb",
+    "month": "dic",
+    "when": "en 30 días",
+    "soon": false,
+    "late": false,
+    "auto": true,
+    "canPay": false
+   }
+  ],
+  "month": {
+   "name": "Noviembre",
+   "first": 6,
+   "days": 30,
+   "today": 12,
+   "marks": [
+    {
+     "day": 1,
+     "hue": 150,
+     "paid": false,
+     "pay": true
+    },
+    {
+     "day": 8,
+     "hue": 25,
+     "paid": true,
+     "pay": false
+    },
+    {
+     "day": 12,
+     "hue": 150,
+     "paid": false,
+     "pay": false
+    },
+    {
+     "day": 18,
+     "hue": 250,
+     "paid": false,
+     "pay": false
+    },
+    {
+     "day": 20,
+     "hue": 80,
+     "paid": false,
+     "pay": false
+    },
+    {
+     "day": 30,
+     "hue": 300,
+     "paid": false,
+     "pay": false
+    }
+   ]
+  }
+ },
+ "quick": {
+  "often": [
+   {
+    "id": "h998",
+    "name": "TuLlave recarga",
+    "amt": "$39.867.000",
+    "hue": 250,
+    "icon": "pk:bus"
+   },
+   {
+    "id": "h969",
+    "name": "Starbucks",
+    "amt": "$19.728.000",
+    "hue": 25,
+    "icon": "pk:plate"
+   },
+   {
+    "id": "h992",
+    "name": "Ara",
+    "amt": "$70.829.000",
+    "hue": 150,
+    "icon": "pk:cart"
+   },
+   {
+    "id": "h987",
+    "name": "Olímpica",
+    "amt": "$77.131.000",
+    "hue": 150,
+    "icon": "pk:cart"
+   },
+   {
+    "id": "h999",
+    "name": "Éxito",
+    "amt": "$212.898.000",
+    "hue": 150,
+    "icon": "pk:cart"
+   },
+   {
+    "id": "h994",
+    "name": "Frisby",
+    "amt": "$44.114.000",
+    "hue": 25,
+    "icon": "pk:plate"
+   }
+  ],
+  "last": [
+   {
+    "id": "e4",
+    "name": "Almuerzo con Ana",
+    "sub": "Comer fuera · hoy",
+    "amt": "$98.640.000",
+    "hue": 25,
+    "icon": "pk:plate"
+   },
+   {
+    "id": "e3",
+    "name": "Mercado",
+    "sub": "Mercado · ayer",
+    "amt": "$226.050.000",
+    "hue": 150,
+    "icon": "pk:cart"
+   },
+   {
+    "id": "e2",
+    "name": "Taxi a casa",
+    "sub": "Transporte · ayer",
+    "amt": "$65.760.000",
+    "hue": 250,
+    "icon": "pk:bus"
+   }
+  ],
+  "symbol": "$",
+  "group": ".",
+  "dec": ",",
+  "cents": true
+ },
+ "pay": {
+  "days": 19,
+  "total": 30,
+  "on": "mar 1 de dic",
+  "name": "Salario",
+  "amt": "$4.800.000",
+  "perDay": "$93.949.842",
+  "left": "$1.785.047.000",
+  "real": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0.9766,
+   0.8456,
+   0.8013
+  ],
+  "even": [
+   1,
+   0
+  ],
+  "tone": "fine",
+  "note": "Si gastas eso cada día, llegas justo.",
+  "before": "$2.146.653.000",
+  "from": "1 de nov",
+  "marks": [
+   {
+    "at": 0.5667,
+    "hue": 250
+   },
+   {
+    "at": 0.6333,
+    "hue": 80
+   },
+   {
+    "at": 0.9667,
+    "hue": 300
+   }
+  ],
+  "rows": [
+   {
+    "id": "b2",
+    "name": "Spotify",
+    "amt": "$23.153.000",
+    "hue": 150,
+    "icon": "pk:ticket",
+    "day": "12",
+    "weekday": "jue",
+    "month": "nov",
+    "when": "hoy",
+    "soon": true,
+    "late": false,
+    "auto": true,
+    "canPay": false
+   },
+   {
+    "id": "b3",
+    "name": "Internet",
+    "amt": "$130.150.000",
+    "hue": 250,
+    "icon": "pk:home",
+    "day": "18",
+    "weekday": "mié",
+    "month": "nov",
+    "when": "en 6 días",
+    "soon": false,
+    "late": false,
+    "auto": true,
+    "canPay": false
+   },
+   {
+    "id": "b4",
+    "name": "Plan de celular",
+    "amt": "$75.350.000",
+    "hue": 80,
+    "icon": "pk:home",
+    "day": "20",
+    "weekday": "vie",
+    "month": "nov",
+    "when": "en 8 días",
+    "soon": false,
+    "late": false,
+    "auto": false,
+    "canPay": true
+   },
+   {
+    "id": "b5",
+    "name": "Arriendo",
+    "amt": "$1.918.000.000",
+    "hue": 300,
+    "icon": "pk:home",
+    "day": "30",
+    "weekday": "lun",
+    "month": "nov",
+    "when": "en 18 días",
+    "soon": false,
+    "late": false,
+    "auto": true,
+    "canPay": false
+   }
+  ]
+ },
+ "cards": [
+  {
+   "id": "c1",
+   "name": "Visa Gold",
+   "hue": 250,
+   "pay": "$1.698.800.000",
+   "clear": false,
+   "late": false,
+   "soon": true,
+   "owes": "$1.698.800.000",
+   "later": "$0",
+   "due": "antes del 15 de nov",
+   "dueIn": "en 3 días",
+   "used": 1,
+   "free": "$0 libres",
+   "from": "",
+   "to": "Paga antes del 15 de nov",
+   "at": 0
+  },
+  {
+   "id": "c2",
+   "name": "Mastercard Black",
+   "hue": 25,
+   "pay": "$575.400.000",
+   "clear": false,
+   "late": false,
+   "soon": false,
+   "owes": "$575.400.000",
+   "later": "$0",
+   "due": "antes del 22 de nov",
+   "dueIn": "en 10 días",
+   "used": 1,
+   "free": "$0 libres",
+   "from": "",
+   "to": "Paga antes del 22 de nov",
+   "at": 0
+  }
+ ],
+ "goals": [
+  {
+   "id": "g1",
+   "name": "Viaje a Cartagena",
+   "icon": "pk:target",
+   "hue": 195,
+   "saved": "$1.644.000.000",
+   "target": "$4.110.000.000",
+   "left": "$2.466.000.000",
+   "ratio": 0.4,
+   "month": "Con $616.500.000 al mes llegas en 4 meses",
+   "when": "faltan 4 meses",
+   "step": "Guardar"
+  },
+  {
+   "id": "g2",
+   "name": "Fondo de emergencia",
+   "icon": "pk:target",
+   "hue": 150,
+   "saved": "$6.165.000.000",
+   "target": "$13.700.000.000",
+   "left": "$7.535.000.000",
+   "ratio": 0.45,
+   "month": "Con $538.214.286 al mes llegas en 14 meses",
+   "when": "faltan 14 meses",
+   "step": "Guardar"
+  }
+ ],
+ "people": {
+  "owed": "$134.260.000",
+  "owe": "$87.680.000",
+  "net": "$46.580.000",
+  "share": 0.6049,
+  "rows": [
+   {
+    "id": "a",
+    "name": "Juan",
+    "hue": 100,
+    "amt": "$134.260.000",
+    "mine": true,
+    "size": 1,
+    "note": "Concert"
+   },
+   {
+    "id": "b",
+    "name": "Mamá",
+    "hue": 280,
+    "amt": "$87.680.000",
+    "mine": false,
+    "size": 0.6531,
+    "note": ""
+   }
+  ]
+ },
+ "worth": {
+  "total": "$11.740.700.000",
+  "change": "$442.588.000 este mes",
+  "up": false,
+  "line": [
+   1,
+   0
+  ],
+  "labels": [
+   "oct",
+   "nov"
+  ],
+  "have": "$14.015.100.001",
+  "owe": "$2.274.400.001",
+  "share": 0.8604,
+  "rows": [
+   {
+    "id": "a2",
+    "name": "Nu Cajita",
+    "sub": "Ahorros",
+    "amt": "$9.316.000.000",
+    "hue": 300,
+    "icon": "pk:sprout"
+   },
+   {
+    "id": "a1",
+    "name": "Bancolombia",
+    "sub": "Banco",
+    "amt": "$4.452.500.000",
+    "hue": 80,
+    "icon": "pk:bank"
+   },
+   {
+    "id": "a3",
+    "name": "Efectivo",
+    "sub": "Efectivo",
+    "amt": "$246.600.000",
+    "hue": 150,
+    "icon": "pk:money"
+   }
+  ],
+  "parts": [
+   {
+    "name": "Ahorros",
+    "share": 0.6647,
+    "hue": 300
+   },
+   {
+    "name": "Banco",
+    "share": 0.3177,
+    "hue": 80
+   },
+   {
+    "name": "Efectivo",
+    "share": 0.0176,
+    "hue": 150
+   }
+  ]
+ },
+ "spend": {
+  "month": "noviembre",
+  "total": "$442.510.000",
+  "cats": [
+   {
+    "id": "Groceries",
+    "name": "Mercado",
+    "icon": "pk:cart",
+    "hue": 150,
+    "amt": "$226.050.000",
+    "share": 0.5108,
+    "pct": "51%",
+    "change": "−66%",
+    "less": true
+   },
+   {
+    "id": "Food & dining",
+    "name": "Comida y restaurantes",
+    "icon": "pk:plate",
+    "hue": 40,
+    "amt": "$98.640.000",
+    "share": 0.2229,
+    "pct": "22%",
+    "change": "−75%",
+    "less": true
+   },
+   {
+    "id": "Transport",
+    "name": "Transporte",
+    "icon": "pk:bus",
+    "hue": 235,
+    "amt": "$65.760.000",
+    "share": 0.1486,
+    "pct": "15%",
+    "change": "−82%",
+    "less": true
+   },
+   {
+    "id": "Entertainment",
+    "name": "Entretenimiento",
+    "icon": "pk:ticket",
+    "hue": 300,
+    "amt": "$52.060.000",
+    "share": 0.1176,
+    "pct": "12%",
+    "change": "−95%",
+    "less": true
+   }
+  ],
+  "than": "82% menos que en octubre",
+  "less": true,
+  "heat": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0.4224,
+   1,
+   0.5814,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "first": 6,
+  "today": 12
+ }
+}

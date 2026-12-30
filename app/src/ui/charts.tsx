@@ -1,4 +1,5 @@
-import { tr } from '../lib/i18n';
+import { getLang, tr } from '../lib/i18n';
+import { plainNum } from '../lib/derive';
 // Small SVG charts for the reports. Light surface only (the app has no dark mode).
 // Specs: bars <= 24px with a 4px rounded data end, 2px lines, >= 8px end dots with a 2px surface ring,
 // hairline grid, text in ink colors (never the series color), a legend for 2+ series, and tap/drag readouts.
@@ -29,10 +30,11 @@ export const VIZ = {
 export function compactNum(n: number) {
   const a = Math.abs(n), s = n < 0 ? '−' : '';
   if (moneyHidden() && n !== 0) return s + '***';
-  if (a >= 1e9) return s + (a / 1e9).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + 'B';
-  if (a >= 1e6) return s + (a / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + 'M';
-  if (a >= 1e3) return s + Math.round(a / 1e3).toLocaleString('es-CO') + 'K';
-  return s + Math.round(a).toLocaleString('es-CO');
+  // In Spanish a "billón" is a million millions, so thousands of millions stay in M: 1.500M.
+  if (a >= 999.95e6 && getLang() !== 'es') return s + plainNum(a / 1e9, 1) + 'B';
+  if (a >= 999.5e3) return s + plainNum(a / 1e6, a >= 999.95e6 ? 0 : 1) + 'M';
+  if (a >= 1e3) return s + plainNum(a / 1e3) + 'K';
+  return s + plainNum(a);
 }
 /** 3–5 round ticks covering [min, max] (always including 0). */
 export function niceTicks(min: number, max: number) {
@@ -223,7 +225,7 @@ export function Pie({ slices, fmt }: { slices: { label: string; value: number; c
     return out;
   }).filter(a => a.frac > 0);
   const cur = sel != null ? arcs.find(a => a.i === sel) : null;
-  const share = (f: number) => `${(f * 100).toLocaleString('es-CO', { maximumFractionDigits: f < 0.1 ? 1 : 0 })}%`;
+  const share = (f: number) => `${plainNum(f * 100, f < 0.1 ? 1 : 0)}%`;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div aria-live="polite" style={{ minHeight: 40, display: 'flex', flexDirection: 'column', gap: 2 }}>

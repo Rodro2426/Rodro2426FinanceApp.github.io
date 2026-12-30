@@ -15,6 +15,8 @@ export const FUND_KINDS: [FundKind, string, string][] = [
   ['severance', 'Severance', 'Cesantías'],
   ['other', 'Other', '']
 ];
+/** The same kinds explained without Colombia's names, for the other currencies. */
+export const SUB_ABROAD: Partial<Record<FundKind, string>> = { vista: 'On demand, low risk', fixed: 'Bonds and term deposits', stocks: 'Shares, goes up and down', balanced: 'A mix of bonds and stocks', realestate: 'Buildings and rents', pension: 'Money for when you retire' };
 export const KIND_LABEL = Object.fromEntries(FUND_KINDS.map(([k, l]) => [k, l])) as Record<FundKind, string>;
 export const RISK_LABEL: Record<FundRisk, string> = { low: 'Conservative', medium: 'Moderate', high: 'Aggressive' };
 /** The usual risk for each kind of fund (the fund's fact sheet has the exact one). */

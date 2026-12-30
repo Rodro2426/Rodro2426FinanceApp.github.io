@@ -15,7 +15,7 @@ import { RollingMoney } from '../ui/RollingMoney';
 
 const GREEN_TEXT = 'var(--money-in)';
 import { LINE, ink, tint, vivid } from '../lib/constants';
-import { fmt, initialOf, pctOf, plural } from '../lib/derive';
+import { fmt, initialOf, isCOP, pctOf, plural, plainNum, yearRate } from '../lib/derive';
 import { AcctBadge, ListCard } from '../ui/bits';
 import * as I from '../ui/icons';
 import { setData } from '../lib/store';
@@ -142,7 +142,7 @@ export default function Accounts({ only }: { only?: string }) {
                   <AcctBadge photo={b.photo} initial={initialOf(b.name)} size={30} radius={10} bg={tint(b.hue)} color={ink(b.hue)} fs={13} />
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                     <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</span>
-                    <span style={{ fontSize: 12, color: b.rate && !b.offSum ? GREEN_TEXT : 'var(--color-neutral-700)', fontWeight: b.rate && !b.offSum ? 700 : 400 }}>{b.offSum ? 'Not in the total' : heldIn(d, b.id) > 0.004 ? `${fmt(heldIn(d, b.id))} apart for your goals` : b.rate ? ((b.earned ?? 0) > 0.5 ? `${String(b.rate).replace('.', ',')}% E.A. · +${fmt(b.earned!)}` : `${String(b.rate).replace('.', ',')}% E.A.`) : 'No interest'}</span>
+                    <span style={{ fontSize: 12, color: b.rate && !b.offSum ? GREEN_TEXT : 'var(--color-neutral-700)', fontWeight: b.rate && !b.offSum ? 700 : 400 }}>{b.offSum ? 'Not in the total' : heldIn(d, b.id) > 0.004 ? `${fmt(heldIn(d, b.id))} apart for your goals` : b.rate ? ((b.earned ?? 0) > 0.5 ? `${yearRate(b.rate)} · +${fmt(b.earned!)}` : `${yearRate(b.rate)}`) : 'No interest'}</span>
                   </span>
                   {b.offSum && <EyeIcon off size={15} />}
                   <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(b.bal)}</span>
@@ -251,9 +251,9 @@ function InvestmentsCard({ inv }: { inv: ReturnType<typeof investmentsValue> }) 
       </div>
       <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', margin: '2px 0 6px' }}>{fmt(inv.total)}</span>
       <div style={{ borderTop: '1px solid rgba(255,255,255,.15)' }}>
-        {row('pk:chart', 'Stocks & ETFs', inv.stocksCount ? plural(inv.stocksCount, 'holding') : 'Add your first buy', fmt(inv.stocks), inv.stocksCount ? `${inv.stocksGain >= 0 ? '+' : '−'}${fmt(Math.abs(inv.stocksGain))} · ${(gainPct * 100).toFixed(1).replace('.', ',')}%` : undefined, inv.stocksGain >= 0 ? '#9ff0c4' : '#ffb4b4')}
+        {row('pk:chart', 'Stocks & ETFs', inv.stocksCount ? plural(inv.stocksCount, 'holding') : 'Add your first buy', fmt(inv.stocks), inv.stocksCount ? `${inv.stocksGain >= 0 ? '+' : '−'}${fmt(Math.abs(inv.stocksGain))} · ${plainNum(gainPct * 100, 1)}%` : undefined, inv.stocksGain >= 0 ? '#9ff0c4' : '#ffb4b4')}
         <div style={{ height: 1, background: 'rgba(255,255,255,.12)' }} />
-        {row('pk:bank', 'CDTs', inv.cdtCount ? plural(inv.cdtCount, 'active CDT') : 'Add a CDT', fmt(inv.cdts))}
+        {row('pk:bank', isCOP() ? 'CDTs' : 'Term deposits', inv.cdtCount ? plural(inv.cdtCount, isCOP() ? 'active CDT' : 'active deposit') : isCOP() ? 'Add a CDT' : 'Add one', fmt(inv.cdts))}
         {row('pk:bars', 'Investment funds', inv.fundCount ? plural(inv.fundCount, 'fund') : 'Add a fund', fmt(inv.funds))}
       </div>
     </div>

@@ -1,8 +1,10 @@
+import { countryFor } from '../lib/currency';
+import { banksFor } from '../lib/setup';
 import { payable } from '../lib/boxes';
 import { useState } from 'react';
 import { useApp, setData, closeSheet, openSheet, flash, getData } from '../lib/store';
 import { LINE, RED, TEXT, ink, tint } from '../lib/constants';
-import { curSymbol, fmt, num, roundAmt } from '../lib/derive';
+import { curInfo, curSymbol, fmt, isCOP, num, rateUnit, roundAmt, yearRate } from '../lib/derive';
 import { addDays, fmtDay, todayISO } from '../lib/dates';
 import { OFFERS, OFFERS_AS_OF, PAYOUT_LABEL, WITHHOLD, addCdt, cashOutCdt, cdtView, cdtsOf, deleteCdt, hueFor, newCdtId, payouts, renewCdt, updateCdt, type Term } from '../lib/cdt';
 import type { Cdt, CdtPayout } from '../lib/types';
@@ -11,9 +13,9 @@ import { MoneyInput } from '../ui/MoneyInput';
 import { SheetFrame } from './Sheet';
 
 const UP = 'var(--money-in)';
-const pct = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: 2 }) + '%';
 const longDate = (s: string) => fmtDay(s, { month: 'short', day: 'numeric', year: 'numeric' });
-const rateInput = (v: string) => v.replace('.', ',').replace(/[^\d,]/g, '').replace(/(,.*),/g, '$1').replace(/(,\d{2}).+/, '$1');
+/** Typed with either "." or ",", kept with your currency's own, 2 decimals at most. */
+const rateInput = (v: string) => v.replace('.', ',').replace(/[^\d,]/g, '').replace(/(,.*),/g, '$1').replace(/(,\d{2}).+/, '$1').replace(',', curInfo().dec);
 const TERMS = [90, 180, 360, 540, 720];
 const termTxt = (days: number) => (days % 360 === 0 ? `${days / 360} year${days > 360 ? 's' : ''}` : days % 30 === 0 ? `${days / 30} months` : `${days} days`);
 
@@ -33,15 +35,17 @@ export function CdtSheet({ id }: { id: string | null }) {
   const { data: d } = useApp();
   const old = id ? cdtsOf(d).find(c => c.id === id) : undefined;
   const banks = payable(d).filter(a => a.type !== 'card');
-  const [view, setView] = useState<'popular' | 'custom'>(old ? 'custom' : 'popular');
+  // The popular offers and the 4% the bank keeps are Colombia's.
+  const co = isCOP(), bankNames = co ? OFFERS.map(o => o.bank) : banksFor(countryFor(d.settings.country, d.settings.currency).id).filter(b => !b.cash).map(b => b.name);
+  const [view, setView] = useState<'popular' | 'custom'>(old || !co ? 'custom' : 'popular');
   const [bank, setBank] = useState(old?.bank ?? '');
   const [amt, setAmt] = useState(old ? String(roundAmt(old.amount)) : '');
-  const [rate, setRate] = useState(old ? String(old.rate).replace('.', ',') : '');
+  const [rate, setRate] = useState(old ? rateInput(String(old.rate)) : '');
   const [days, setDays] = useState(old?.days ?? 360);
   const [customDays, setCustomDays] = useState(old && !TERMS.includes(old.days) ? String(old.days) : '');
   const [start, setStart] = useState(old?.start ?? todayISO());
   const [payout, setPayout] = useState<CdtPayout>(old?.payout ?? 'end');
-  const [withholding, setWithholding] = useState(old?.withholding ?? true);
+  const [withholding, setWithholding] = useState(old?.withholding ?? co);
   const [acct, setAcct] = useState(old ? old.acct ?? '' : banks.find(a => a.type === 'bank')?.id ?? banks[0]?.id ?? '');
   const [fund, setFund] = useState(true);
   const [picked, setPicked] = useState<string | null>(null);
@@ -55,21 +59,21 @@ export function CdtSheet({ id }: { id: string | null }) {
   const short = !old && fund && fundAcct && fundAcct.bal < a;
 
   const pick = (bankName: string, t: Term, rt: number) => {
-    setBank(bankName); setRate(String(rt).replace('.', ',')); setDays(t); setCustomDays(''); setPicked(`${bankName} · ${t} days`); setView('custom');
+    setBank(bankName); setRate(rateInput(String(rt))); setDays(t); setCustomDays(''); setPicked(`${bankName} · ${t} days`); setView('custom');
   };
   const save = () => {
     if (cant) return;
     const c: Cdt = { ...draft, id: old?.id ?? newCdtId(), hue: old?.hue ?? hueFor(bank) };
-    if (old) { setData(x => updateCdt(x, c)); flash('CDT updated'); openSheet({ name: 'cdtInfo', id: c.id }); return; }
+    if (old) { setData(x => updateCdt(x, c)); flash(co ? 'CDT updated' : 'Deposit updated'); openSheet({ name: 'cdtInfo', id: c.id }); return; }
     setData(x => addCdt(x, c, fund && !!acct));
-    flash(fund && fundAcct ? `CDT opened · −${fmt(a)} from ${fundAcct.name}` : 'CDT added');
+    flash(fund && fundAcct ? `${co ? 'CDT' : 'Deposit'} opened · −${fmt(a)} from ${fundAcct.name}` : co ? 'CDT added' : 'Deposit added');
     openSheet({ name: 'cdtInfo', id: c.id });
   };
 
   return (
-    <SheetFrame title={old ? 'Edit CDT' : 'New CDT'} action={{ label: old ? 'Save' : 'Add', onClick: save, disabled: cant || !!short }}>
+    <SheetFrame title={co ? (old ? 'Edit CDT' : 'New CDT') : old ? 'Edit term deposit' : 'New term deposit'} action={{ label: old ? 'Save' : 'Add', onClick: save, disabled: cant || !!short }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        {!old && <Segmented items={[['popular', 'Popular CDTs'], ['custom', 'Custom']]} value={view} onPick={setView} mt={6} />}
+        {!old && co && <Segmented items={[['popular', 'Popular CDTs'], ['custom', 'Custom']]} value={view} onPick={setView} mt={6} />}
 
         {view === 'popular' ? (
           <>
@@ -89,7 +93,7 @@ export function CdtSheet({ id }: { id: string | null }) {
                     {([90, 180, 360] as Term[]).filter(t => o.rates[t]).map(t => (
                       <button key={t} onClick={() => pick(o.bank, t, o.rates[t]!)} className="hv-n200" style={{ height: 40, padding: '0 12px', borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', color: TEXT, cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', flex: 'none' }}>
                         <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{t} days</span>
-                        <span style={{ fontSize: 15, fontWeight: 800 }}>{pct(o.rates[t]!)} E.A.</span>
+                        <span style={{ fontSize: 15, fontWeight: 800 }}>{yearRate(o.rates[t]!)}</span>
                       </button>
                     ))}
                   </div>
@@ -103,8 +107,8 @@ export function CdtSheet({ id }: { id: string | null }) {
           <>
             {picked && <div style={{ marginTop: 12, background: 'oklch(0.95 0.045 155)', borderRadius: 14, padding: '10px 12px', fontSize: 13, lineHeight: 1.4, color: 'oklch(0.36 0.08 155)' }}>Filled in from <b>{picked}</b>. Rates are from {OFFERS_AS_OF}: change the rate if your bank offers you a different one.</div>}
             <FieldLabel m="14px 4px 6px">Bank or entity</FieldLabel>
-            <input value={bank} onChange={e => setBank(e.target.value)} placeholder="Bancolombia, Pibank…" list="cdt-banks" style={textInput} />
-            <datalist id="cdt-banks">{OFFERS.map(o => <option key={o.bank} value={o.bank} />)}</datalist>
+            <input value={bank} onChange={e => setBank(e.target.value)} placeholder={co ? 'Bancolombia, Pibank…' : bankNames.slice(0, 2).join(', ') + '…'} list="cdt-banks" style={textInput} />
+            <datalist id="cdt-banks">{bankNames.map(b => <option key={b} value={b} />)}</datalist>
             <FieldLabel m="14px 4px 6px">Amount</FieldLabel>
             <div style={{ ...textInput, display: 'flex', alignItems: 'baseline', gap: 4 }}>
               <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{curSymbol()}</span>
@@ -112,8 +116,8 @@ export function CdtSheet({ id }: { id: string | null }) {
             </div>
             <FieldLabel m="14px 4px 6px">Annual rate</FieldLabel>
             <div style={{ ...textInput, display: 'flex', alignItems: 'baseline', gap: 6 }}>
-              <input type="text" inputMode="decimal" placeholder="11,8" value={rate} onChange={e => setRate(rateInput(e.target.value))} aria-label="Annual rate" style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
-              <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-600)' }}>% E.A.</span>
+              <input type="text" inputMode="decimal" placeholder={`11${curInfo().dec}8`} value={rate} onChange={e => setRate(rateInput(e.target.value))} aria-label="Annual rate" style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
+              <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{rateUnit()}</span>
             </div>
             <FieldLabel m="14px 4px 6px">Term</FieldLabel>
             <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>
@@ -129,7 +133,7 @@ export function CdtSheet({ id }: { id: string | null }) {
               </label>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
                 <span style={{ margin: '0 4px', fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Matures on</span>
-                <span style={{ ...textInput, fontWeight: 700, minHeight: 52, boxSizing: 'border-box', display: 'flex', alignItems: 'center', background: 'var(--color-neutral-100)' }}>{term >= 1 ? longDate(addDays(start, term)) : '—'}</span>
+                <span style={{ ...textInput, fontWeight: 700, minHeight: 52, boxSizing: 'border-box', display: 'flex', alignItems: 'center', background: 'var(--color-neutral-100)' }}>{term >= 1 ? longDate(addDays(start, term)).replace(/ de /g, ' ') : '—'}</span>
               </div>
             </div>
             <FieldLabel m="14px 4px 6px">Interest is paid</FieldLabel>
@@ -137,6 +141,7 @@ export function CdtSheet({ id }: { id: string | null }) {
               {(Object.keys(PAYOUT_LABEL) as CdtPayout[]).map(k => <button key={k} onClick={() => setPayout(k)} style={chip(payout === k)}>{PAYOUT_LABEL[k]}</button>)}
             </div>
             <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {(co || withholding) && <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <span style={{ fontSize: 15, fontWeight: 700 }}>Withhold 4% of the interest</span>
@@ -145,6 +150,7 @@ export function CdtSheet({ id }: { id: string | null }) {
                 <Toggle on={withholding} onChange={setWithholding} label="Withhold 4%" />
               </div>
               <div style={{ height: 1, background: LINE }} />
+              </>}
               <label style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <span style={{ fontSize: 15, fontWeight: 700 }}>Linked account</span>
@@ -195,7 +201,7 @@ export function CdtInfoSheet({ id }: { id: string }) {
   const [to, setTo] = useState(c?.acct ?? banks[0]?.id ?? '');
   const [renew, setRenew] = useState(false);
   const [mode, setMode] = useState<'all' | 'capital'>('all');
-  const [rRate, setRRate] = useState(c ? String(c.rate).replace('.', ',') : '');
+  const [rRate, setRRate] = useState(c ? rateInput(String(c.rate)) : '');
   const [rDays, setRDays] = useState(c?.days ?? 360);
   const [confirm, setConfirm] = useState(false);
   if (!c) return <SheetFrame title="CDT"><span style={{ padding: 20 }}>This CDT was deleted.</span></SheetFrame>;
@@ -219,7 +225,7 @@ export function CdtInfoSheet({ id }: { id: string }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 4 }}>
           <CdtBadge bank={c.bank} hue={c.hue} size={52} />
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>{c.bank} · {pct(c.rate)} E.A. · {termTxt(c.days)}</span>
+            <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>{c.bank} · {yearRate(c.rate)} · {termTxt(c.days)}</span>
             <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em' }}>{fmt(v.status === 'closed' ? c.closed!.amt : v.value)}</span>
             <span style={{ fontSize: 13, fontWeight: 700, color: UP }}>+{fmt(v.earned)} earned{v.status === 'active' ? ` · +${fmt(v.perDay)} a day` : ''}</span>
           </div>
@@ -257,7 +263,7 @@ export function CdtInfoSheet({ id }: { id: string }) {
               <div style={{ ...textInput, display: 'flex', alignItems: 'baseline', gap: 6, padding: '12px 16px' }}>
                 <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>New rate</span>
                 <input type="text" inputMode="decimal" value={rRate} onChange={e => setRRate(rateInput(e.target.value))} aria-label="New rate" style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none', textAlign: 'right' }} />
-                <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-600)' }}>% E.A.</span>
+                <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{rateUnit()}</span>
               </div>
               <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>
                 {TERMS.map(t => <button key={t} onClick={() => setRDays(t)} style={chip(rDays === t)}>{t} days</button>)}

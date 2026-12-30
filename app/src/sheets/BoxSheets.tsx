@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useApp, setData, openSheet, flash } from '../lib/store';
 import { HUES, LINE, TEXT, ink, tint } from '../lib/constants';
-import { fmt, isCOP, num, plural } from '../lib/derive';
+import { fmt, isCOP, num, plural, rateUnit, yearRate } from '../lib/derive';
 import { todayISO } from '../lib/dates';
 import { dayGain, perDay } from '../lib/interest';
 import { boxesOf, newBox } from '../lib/boxes';
@@ -13,7 +13,7 @@ import { SheetFrame } from './Sheet';
 import * as I from '../ui/icons';
 
 const GREEN_TEXT = 'var(--money-in)';
-const rateText = (r?: number) => `${String(r ?? 0).replace('.', ',')}% E.A.`;
+const rateText = (r?: number) => yearRate(r);
 
 /** On a bank or savings account's page: its boxes, and "New box". */
 export function BoxesSection({ a }: { a: Account }) {
@@ -74,11 +74,11 @@ export function BoxFields({ name, setName, rate, setRate, autoFocus }: { name: s
     <>
       <FieldLabel m="12px 4px 6px">Name</FieldLabel>
       <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Trip, Emergencies" aria-label="Name" autoFocus={autoFocus} style={textInput} />
-      <FieldLabel m="14px 4px 6px">Annual return (% E.A.)</FieldLabel>
+      <FieldLabel m="14px 4px 6px">{isCOP() ? 'Annual return (% E.A.)' : 'Annual return'}</FieldLabel>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 18px' }}>
         <input type="text" inputMode="decimal" placeholder="0" value={rate} onChange={e => setRate(e.target.value.replace(/[^\d.,]/g, ''))} aria-label="Annual return"
           style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
-        <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>% E.A.</span>
+        <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{rateUnit()}</span>
       </div>
     </>
   );

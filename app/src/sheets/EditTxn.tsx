@@ -7,6 +7,7 @@ import { CategoryPicker, IncomeCategoryPicker } from '../ui/CategoryPicker';
 import { useApp, setData, setUI, flash, getState, openSheet } from '../lib/store';
 import { HUES, TEXT, ink, tint } from '../lib/constants';
 import { tr } from '../lib/i18n';
+import { fmtUsd } from '../lib/trm';
 import { catOf, chargeAccount, fmt, incomeMoves, num, roundAmt } from '../lib/derive';
 import type { Sheet } from '../lib/types';
 import { BigAmount, CashbackBox, FieldLabel, GhostDanger, PickChip, textInput } from '../ui/bits';
@@ -121,7 +122,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
     <SheetFrame title={kind === 'income' ? 'Edit income' : 'Edit expense'} action={{ label: 'Save', onClick: save, disabled: cant }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <BigAmount value={amt} onChange={setAmt} mt={6} title={kind === 'income' ? 'Income' : 'Expense'} />
-        {t.orig && <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>Converted from US${t.orig.amt.toLocaleString('es-CO', { minimumFractionDigits: 2 })} at {fmt(t.orig.rate)}. Changing the amount drops the dollar note.</span>}
+        {t.orig && <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>{`Converted from ${fmtUsd(t.orig.amt)} at ${fmt(t.orig.rate)}. Changing the amount drops the dollar note.`}</span>}
         <FieldLabel m="14px 4px 6px">Name of the transaction</FieldLabel>
         <input value={note} onChange={x => setNote(x.target.value)} aria-label="Name of the transaction" style={textInput} />
         <FieldLabel m="14px 4px 6px">Date</FieldLabel>

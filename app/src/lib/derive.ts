@@ -15,6 +15,11 @@ export const curCode = () => codeOf(getData().settings.currency);
 export const curInfo = () => infoFor(getData().settings);
 export const isCOP = () => curCode() === 'COP';
 export const curSymbol = () => curInfo().symbol;
+/** A plain number (a rate, a quantity) with your currency's separators, without zeros at the end: 9,25 with pesos, 9.25 with dollars. */
+export const plainNum = (n: number, max = 0) => { const i = curInfo(), s = formatNumber(n, i, max); return (n < 0 && /[1-9]/.test(s) ? '-' : '') + (max ? s.replace(new RegExp(`\\${i.dec}?0+$`), '') : s); };
+/** What a yearly rate is called: Colombia's "E.A." (efectivo anual), or just "a year" in the other currencies. */
+export const rateUnit = () => (isCOP() ? '% E.A.' : '% a year');
+export const yearRate = (n: number | undefined) => plainNum(n ?? 0, 2) + rateUnit();
 /** Units per currency unit for splitting money: 1 without cents, 100 with them. */
 export const moneyScale = () => unitsFor(getData().settings);
 /** The same for shared trips: always the currency's own, never your Cents setting, so everyone in the trip sees the same shares. */

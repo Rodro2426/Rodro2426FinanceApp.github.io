@@ -8,6 +8,7 @@ Remove an item once the owner confirms it's done (and note it in `progress.md`).
 
 En este orden. Los pasos completos están más abajo, en la sección que dice cada línea.
 
+- [ ] **Los diez widgets nuevos:** ponerlos en la app desde Xcode, en tu Mac (3).
 - [ ] **App del iPhone:** el ajuste de Cloudflare y el nombre en la ventana de Google (1e).
 - [ ] **Política de privacidad:** en pausa (2026-12-28). Falta tu nombre completo, lo que diga el abogado y una frase por corregir (1d).
 
@@ -40,6 +41,7 @@ unused accounts (nothing deletes them automatically yet) and the date.
 can't, but the project owner can open it in the Firebase console. Proposed: "Ningún otro usuario puede leerla. Como
 administradores del servicio podríamos acceder a ella técnicamente, y solo lo haríamos para darte soporte si lo pides o si
 la ley lo exige." The owner hasn't approved this wording yet.
+The same line is inside the app (`Tu privacidad`: "solo tu cuenta puede leerla", "Travels encrypted…" in `es.ts`): change both together.
 
 `app/public/site/privacidad.html` is a draft. Fill the yellow parts (your name or company, ID, address, support email,
 phone) — tell Claude the values — and have a lawyer read it once (Ley 1581 de 2012). Also register the database with
@@ -59,3 +61,25 @@ Still open:
   - **Decide first: in your name or a company's.** Apple's rule 5.1.1(ix) says apps in regulated fields, banking and financial services included, should be sent by the company that gives the service, not a person. POCKETS doesn't hold or move money, so a person's account may be fine, but ask Apple before paying (developer.apple.com/contact).
 - Sign in with Apple: set up in Apple Developer and in Firebase Auth (AS-2).
 - Building the native app (Capacitor) needs Xcode on a Mac (AS-3, `docs/native-app.md`).
+
+## 3. The ten Home Screen widgets — added 2026-12-30 (needs the Mac)
+
+Everything is in `ios/HomeWidgets/`, apart from the app, because the widgets the owner had already made in Xcode were never pushed to GitHub.
+**First:** push that Xcode project (or show it to Claude on the Mac), and decide which widgets stay. Nothing here replaces them by itself.
+The easiest way is to open the project with Claude on the Mac and say "sigue el punto 3 de pc-todo". By hand:
+
+1. Xcode → File → New → Target → **Widget Extension**, named `HomeWidgets`, without the configuration intent or Live Activity. Skip this if there is already a widget target: use that one.
+2. Delete the Swift file Xcode made there and add these from `ios/HomeWidgets/`: every `.swift` in the folder and in `Views/`, `Fonts/*.ttf`, `Sample.json` and `Localizable.xcstrings`. **Not** `App/` or `check/`.
+3. In that target's Info, add **Fonts provided by application** (`UIAppFonts`) with the four `.ttf` names.
+4. Signing & Capabilities → **App Groups**, in both targets (Pockets and the widgets): `group.com.pocketsbyrodar.app`.
+5. Move `ios/HomeWidgets/App/WidgetBox.swift` into `ios/Pockets/` (Pockets target only).
+6. In `ios/Pockets/Phone.swift`, inside `facts`, add `"widgets": true` to the dictionary, and before `default:` in the switch:
+   ```swift
+   case "widgets": return (WidgetBox.keep(body["json"] as? String ?? ""), nil)
+   case "widgetsLeft": return (WidgetBox.left(), nil)
+   case "widgetsTook": WidgetBox.took(body["ids"] as? [String] ?? []); return (true, nil)
+   ```
+7. In the Pockets target's Info → **URL Types**, add the scheme `pocketsapp`. In `PocketsApp.swift`, `.onOpenURL { url in … }` sends the part after `pocketsapp://open/` to the page the way a tapped reminder does (`link` in `Phone.swift`), with a `#` in front.
+8. `npm run native` in `app/`, then run it on the iPhone. Open POCKETS once (that fills the widgets), then hold the Home Screen → Edit → Add Widget → POCKETS.
+
+The almost-full-screen size needs iOS 27; the other three work from iOS 26.

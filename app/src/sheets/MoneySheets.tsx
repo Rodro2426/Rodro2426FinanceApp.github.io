@@ -21,7 +21,7 @@ import { HuePicker } from '../ui/HuePicker';
 import { useApp, setData, openSheet, closeSheet, flash, setUI } from '../lib/store';
 import { POLICY_URL, syncLabel, useSync } from './CloudSheet';
 import { ACCT_KIND, ACCT_TYPE_LABEL, HUES, LINE, RED, TEXT, glassOn, ink, tint, vivid } from '../lib/constants';
-import { acctTxns, editedBalance, fmt, initialOf, isCOP, num, pctOf, plural, roundAmt, uid } from '../lib/derive';
+import { acctTxns, editedBalance, fmt, initialOf, isCOP, num, pctOf, plural, rateUnit, roundAmt, uid, yearRate } from '../lib/derive';
 import { allMonths, downloadCSV, exportData } from '../lib/exportData';
 import { monthLabel, shortDate, todayISO } from '../lib/dates';
 import { pickPhoto } from '../lib/photo';
@@ -169,7 +169,7 @@ export function AcctSheet({ id }: { id: string }) {
           {earnsInterest(a) && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
               <span style={{ fontSize: 12, fontWeight: 700, color: GREEN_TEXT, background: glassOn(a.hue), padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>+{fmt(a.earned || 0)} earned</span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: k, background: glassOn(a.hue), padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>{String(a.rate).replace('.', ',')}% E.A. · +{fmt(perDay(a))} a day</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: k, background: glassOn(a.hue), padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>{yearRate(a.rate)} · +{fmt(perDay(a))} a day</span>
             </div>
           )}
           {card && (
@@ -341,14 +341,14 @@ function AcctForm({ title, initial, isNew, onSave, onDelete }: {
       {/* Interest lives in boxes now; a box, or an account that already earned before, keeps the field. */}
       {(f.type === 'bank' || f.type === 'savings') && (initial.box || num(initial.rate) > 0) && (
         <>
-          <FieldLabel m="14px 4px 6px">Annual return (% E.A.)</FieldLabel>
+          <FieldLabel m="14px 4px 6px">{isCOP() ? 'Annual return (% E.A.)' : 'Annual return'}</FieldLabel>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 18px' }}>
             <input type="text" inputMode="decimal" placeholder="0" value={f.rate} onChange={e => set('rate')(e.target.value.replace(/[^\d.,]/g, ''))}
               style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
-            <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>% E.A.</span>
+            <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{rateUnit()}</span>
           </div>
           <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>
-            {num(f.rate) > 0 ? `Like a Cajita: interest is added every day. ${fmt(dayGain(num(f.bal), num(f.rate), todayISO(), isCOP()))} a day on this balance.` : 'Leave at 0 if this account earns no interest.'}
+            {num(f.rate) > 0 ? `${isCOP() ? 'Like a Cajita: interest' : 'Interest'} is added every day. ${fmt(dayGain(num(f.bal), num(f.rate), todayISO(), isCOP()))} a day on this balance.` : 'Leave at 0 if this account earns no interest.'}
           </span>
         </>
       )}

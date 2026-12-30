@@ -65,7 +65,7 @@ Key choices, with the reason behind each one. Newest topics are near the end of 
 - **What stays as typed:** user content marked `translate="no"` (chat messages, transaction notes).
 - **Dates** use `dateLocale()`.
 - **Code-level `getLang()` is used only where the DOM approach can't work:** single letters (weekday letters), the tab width, the Home "Bolsillos" heading (because "Pockets" is also the brand), and push reminder text via `tr()`.
-- **Vocabulary:** Colombian Spanish with "tú". Pockets are "bolsillos" (as in Nequi), plus "arriendo", "cupo", "mecato". The brand stays "Pockets".
+- **Vocabulary:** Colombian Spanish with "tú". Pockets are "bolsillos" (as in Nequi), plus "arriendo", "cupo", "mecato". Money is always "plata", never "dinero"; a bill is a "gasto fijo" (it used to be servicio, factura and recibo, and "Servicios" is also a category); "CDT" has no plural s; "celular", not "teléfono". The brand stays "Pockets", masculine ("Pockets está cerrado").
 - **The default language is English.** Spanish is opt-in in Profile or on the welcome screen.
 
 ## Debts
@@ -180,3 +180,8 @@ The owner found pockets, categories and subcategories confusing. We kept one ide
 - Saving an expense drops a ticket into its pocket on Home, and the pocket's number only changes once the ticket is in. Paying a bill stamps "PAID" under its amount, and the stamp stays. Deleting by swipe tears the row in two. Chosen from six mocks because they confirm something people do often.
 - The ticket is drawn over the screen, not inside the pockets' carousel, which would cut it off. It's skipped while amounts are hidden. All three are off with Reduce Motion.
 - Left out on purpose: tab changes, the number pad and lists while scrolling, where motion would only make people wait.
+
+## Other currencies don't get Colombia's rules (2026-12-30)
+- With any currency but COP, the app leaves out what only exists here: the 4% withheld from CDT interest, the popular CDT offers, UVR, the FRECH subsidy, housing leasing, cesantías, the tax note of the home loan and "E.A." (it says "a year"). CDTs are called term deposits, and the banks suggested are the country's.
+- Something saved before changing the currency keeps its settings (a CDT with withholding, a loan in UVR), so no amount changes by itself.
+- Percentages and short chart numbers follow the currency's separators (`plainNum`, `yearRate`). In Spanish a chart says 1.500M, not 1,5B, because "billón" is a million millions.

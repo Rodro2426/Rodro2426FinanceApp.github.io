@@ -5,7 +5,7 @@ import { glyph } from './PocketIcons';
 import type { Account, Data, Expense } from '../lib/types';
 import { expenseDebts, owedLine } from '../lib/friendSplit';
 import { LINE, TEXT, ink, tint, mid, vivid, glassOn } from '../lib/constants';
-import { catName, curSymbol, fmt, fxText, initialOf, moneyScale, pocketStats, type PocketStats } from '../lib/derive';
+import { catName, curSymbol, fmt, fxText, initialOf, moneyScale, plainNum, pocketStats, type PocketStats } from '../lib/derive';
 import { relDay, type Ctx } from '../lib/dates';
 import { AmountField, padText } from './AmountPad';
 import { MoneyInput } from './MoneyInput';
@@ -257,7 +257,7 @@ export const Wait = ({ children }: { children: ReactNode }) => <span className="
  * purchases, and every edit); without it the cashback just applies and the box only says how much.
  */
 export function CashbackBox({ card, ask, on, onChange, price, cb }: { card: Account; ask: boolean; on: boolean; onChange: (v: boolean) => void; price: number; cb: number }) {
-  const pct = String(card.cashback?.pct ?? 0).replace('.', ',');
+  const pct = plainNum(card.cashback?.pct ?? 0, 2);
   const result = on && cb > 0 && <span style={{ borderRadius: 14, padding: '10px 12px', background: 'color-mix(in srgb, var(--money-in) 14%, transparent)', fontSize: 13, lineHeight: 1.4 }}>{`You get ${fmt(cb)} back, so it counts as ${fmt(price - cb)}.`}</span>;
   return (
     <div style={{ marginTop: 10, background: 'var(--surface)', borderRadius: 20, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>

@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { EyeToggle } from '../ui/EyeToggle';
 import { useApp, setUI, openSheet, setData, flash } from '../lib/store';
 import { LINE, TEXT, ink, tint, vivid } from '../lib/constants';
-import { curCode, curInfo, curSymbol, fmt, isCOP, num } from '../lib/derive';
+import { curCode, curInfo, curSymbol, fmt, fmtIn, isCOP, num, plainNum, rateUnit, yearRate } from '../lib/derive';
 import { formatNumber } from '../lib/currency';
+import { fmtUsd } from '../lib/trm';
 import { dailyRate, earnsInterest, monthlyRate, perDay as acctPerDay } from '../lib/interest';
 import { earningAccounts } from '../lib/networth';
 import { OTHER, PICKABLE, colorOf, finnhubKey, holdings, perUsd, refreshQuotes, refreshUsdRate, type Holding } from '../lib/invest';
@@ -13,7 +14,6 @@ import { cdtView, cdtsOf, type CdtView } from '../lib/cdt';
 import { CdtBadge } from '../sheets/CdtSheets';
 import { HomeBadge, mortgageLine } from '../sheets/MortgageSheets';
 import { mortgagesOf } from '../lib/mortgage';
-import { STARS, moneyHidden } from '../lib/privacy';
 import { KIND_LABEL, RISK_LABEL, fundView, fundsOf, localValue, type FundView } from '../lib/funds';
 import { fmtDay, todayISO } from '../lib/dates';
 import { AcctBadge, ListCard, Toggle } from '../ui/bits';
@@ -157,32 +157,32 @@ function Portfolio() {
       </div>
       <ListCard>
         {sorted.map((h, i) => swipe(h.ticker, <HoldingRow h={h} color={colorOf(all, h.ticker)} last={i === sorted.length - 1} total={total} />))}
-        {all.length === 0 && <div style={{ padding: '16px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>No stocks yet. Add your first buy, for example AAPL or VOO, or a Colombian stock from Trii.</div>}
+        {all.length === 0 && <div style={{ padding: '16px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>{isCOP() ? 'No stocks yet. Add your first buy, for example AAPL or VOO, or a Colombian stock from Trii.' : 'No stocks yet. Add your first buy, for example AAPL or VOO.'}</div>}
       </ListCard>
       <button onClick={() => openSheet({ name: 'trade', side: 'buy' })} className="hv-acc600 inv-add" style={{ height: 54, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 17, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         <I.Plus size={18} sw={2.5} />Add buy or sell
       </button>
 
       <div data-tour="cdts" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '6px 4px 0' }}>
-        <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>CDTs</span>
-        <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{open.length ? `${fmt(cdtValue)} · ${open.length === 1 ? '1 active' : `${open.length} active`}` : 'Fixed-term deposits'}</span>
+        <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>{isCOP() ? 'CDTs' : 'Term deposits'}</span>
+        <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{open.length ? `${fmt(cdtValue)} · ${open.length === 1 ? '1 active' : `${open.length} active`}` : isCOP() ? 'Fixed-term deposits' : ''}</span>
       </div>
       <ListCard>
         {cdts.map((v, i) => swipe('cdt:' + v.c.id, <CdtRow v={v} last={i === cdts.length - 1} />))}
-        {cdts.length === 0 && <div style={{ padding: '16px 0', fontSize: 15, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>No CDTs yet. Add one you already have, or compare popular CDTs from Colombian banks and see what you'd earn.</div>}
+        {cdts.length === 0 && <div style={{ padding: '16px 0', fontSize: 15, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{isCOP() ? "No CDTs yet. Add one you already have, or compare popular CDTs from Colombian banks and see what you'd earn." : 'Money you leave at a bank for a set time, at a rate you know from the start. Add yours to see what it earns.'}</div>}
       </ListCard>
       {open.length > 0 && <ChartColor k="_cdt" color={groupColor('_cdt')} />}
       <button onClick={() => openSheet({ name: 'cdt', id: null })} className="hv-n200" style={{ height: 54, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 17, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-        <I.Plus size={18} sw={2.5} />Add CDT
+        <I.Plus size={18} sw={2.5} />{isCOP() ? 'Add CDT' : 'Add term deposit'}
       </button>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '6px 4px 0' }}>
         <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Investment funds</span>
-        <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{openFunds.length ? `${fmt(fundValue)} · ${openFunds.length === 1 ? '1 fund' : `${openFunds.length} funds`}` : 'FICs, pension and more'}</span>
+        <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{openFunds.length ? `${fmt(fundValue)} · ${openFunds.length === 1 ? '1 fund' : `${openFunds.length} funds`}` : isCOP() ? 'FICs, pension and more' : 'Funds, pension and more'}</span>
       </div>
       <ListCard>
         {funds.map((v, i) => swipe('fund:' + v.f.id, <FundRow v={v} local={n => L(v, n)} last={i === funds.length - 1} />))}
-        {funds.length === 0 && <div style={{ padding: '16px 0', fontSize: 15, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>No funds yet. Add a collective investment fund (like a Fiducuenta), a voluntary pension or your cesantías to see them with the rest of your money.</div>}
+        {funds.length === 0 && <div style={{ padding: '16px 0', fontSize: 15, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{isCOP() ? 'No funds yet. Add a collective investment fund (like a Fiducuenta), a voluntary pension or your cesantías to see them with the rest of your money.' : 'No funds yet. Add an investment fund or your pension to see it with the rest of your money.'}</div>}
       </ListCard>
       {openFunds.length > 0 && <ChartColor k="_fund" color={groupColor('_fund')} />}
       <button onClick={() => openSheet({ name: 'fund', id: null })} className="hv-n200" style={{ height: 54, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 17, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
@@ -203,7 +203,7 @@ function Portfolio() {
               <AcctBadge photo={a.photo} initial={a.name.trim().charAt(0).toUpperCase()} size={40} radius={12} bg={tint(a.hue)} color={ink(a.hue)} fs={16} bank={a.name} />
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}</span>
-                <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{`${String(a.rate).replace('.', ',')}% E.A. · ${fmt(acctPerDay(a))} a day`}</span>
+                <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{`${yearRate(a.rate)} · ${fmt(acctPerDay(a))} a day`}</span>
                 {a.box && <span style={{ fontSize: 12, color: 'var(--color-neutral-600)' }}>{`Box in ${d.accounts.find(x => x.id === a.box)?.name ?? 'an account'}`}</span>}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
@@ -309,12 +309,9 @@ export function ChartColor({ k, color, note = 'Only its color in the Investments
   );
 }
 
-export const fmtQty = (q: number) => q.toLocaleString('es-CO', { maximumFractionDigits: 6 });
-/** Pesos show cents when your own amounts do (or when the app runs in another currency, without them). */
-const copCents = () => (isCOP() ? curInfo().decimals : 0);
-export const fmtNative = (n: number, cur: 'USD' | 'COP') => moneyHidden() ? (cur === 'USD' ? 'US$' : '$') + STARS : cur === 'USD'
-  ? 'US$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  : '$' + n.toLocaleString('es-CO', { minimumFractionDigits: copCents(), maximumFractionDigits: copCents() });
+export const fmtQty = (q: number) => plainNum(q, 6);
+/** What a stock is priced in: dollars, or Colombian pesos (they say COP when the app runs in another currency). */
+export const fmtNative = (n: number, cur: 'USD' | 'COP') => cur === 'USD' ? fmtUsd(n) : isCOP() ? fmt(n) : fmtIn(n, 'COP');
 
 export function TickerLogo({ h, size = 40, color }: { h: { ticker: string; quote?: { logo?: string } }; size?: number; color: string }) {
   const [bad, setBad] = useState(false);
@@ -333,7 +330,7 @@ const ACCT_COLOR = '#eda100';
 /** One investment fund: its value today (estimated between statements) and the return so far. */
 function FundRow({ v, local, last }: { v: FundView; local: (n: number) => number; last: boolean }) {
   const f = v.f, closed = !!f.closed;
-  const sub = closed ? 'Closed' : [KIND_LABEL[f.kind], RISK_LABEL[f.risk], f.rate ? `${pctCdt(f.rate)} E.A.` : '', f.liquidity === 'lock' && v.freeFrom && v.freeFrom > todayISO() ? `locked until ${fmtDay(v.freeFrom, { month: 'short', day: 'numeric' })}` : ''].filter(Boolean).join(' · ');
+  const sub = closed ? 'Closed' : [KIND_LABEL[f.kind], RISK_LABEL[f.risk], f.rate ? yearRate(f.rate) : '', f.liquidity === 'lock' && v.freeFrom && v.freeFrom > todayISO() ? `locked until ${fmtDay(v.freeFrom, { month: 'short', day: 'numeric' })}` : ''].filter(Boolean).join(' · ');
   return (
     <div onClick={() => openSheet({ name: 'fundInfo', id: f.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: `1px solid ${last ? 'transparent' : LINE}`, cursor: 'pointer', opacity: closed ? 0.55 : 1 }}>
       <span style={{ width: 42, height: 42, borderRadius: 14, background: tint(f.hue), color: ink(f.hue), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 800, flex: 'none' }}>{f.name.trim().charAt(0).toUpperCase() || 'F'}</span>
@@ -351,7 +348,7 @@ function FundRow({ v, local, last }: { v: FundView; local: (n: number) => number
 function CdtRow({ v, last }: { v: CdtView; last: boolean }) {
   const c = v.c, closed = v.status === 'closed';
   const sub = closed ? `${c.closed!.how === 'renew' ? 'Renewed' : 'Cashed out'} ${fmtDay(c.closed!.date, { month: 'short', day: 'numeric' })}`
-    : v.status === 'matured' ? 'Matured · tap to cash out or renew' : `${pctCdt(c.rate)} E.A. · ${v.daysLeft} days left`;
+    : v.status === 'matured' ? 'Matured · tap to cash out or renew' : `${yearRate(c.rate)} · ${v.daysLeft} days left`;
   return (
     <div onClick={() => openSheet({ name: 'cdtInfo', id: c.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: `1px solid ${last ? 'transparent' : LINE}`, cursor: 'pointer', opacity: closed ? 0.55 : 1 }}>
       <CdtBadge bank={c.bank} hue={c.hue} />
@@ -367,7 +364,6 @@ function CdtRow({ v, last }: { v: CdtView; last: boolean }) {
     </div>
   );
 }
-const pctCdt = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: 2 }) + '%';
 
 function HoldingRow({ h, color, last, total }: { h: Holding; color: string; last: boolean; total: number }) {
   return (
@@ -470,7 +466,7 @@ function Simulator() {
               <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 8, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: from.includes(x.id) ? 'var(--action)' : 'transparent', boxShadow: from.includes(x.id) ? 'none' : 'inset 0 0 0 2px var(--color-neutral-400)', color: 'var(--action-ink)', transition: 'background .15s' }}>{from.includes(x.id) && <I.Check size={14} sw={3} />}</span>
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.name}</span>
-                {x.rate ? <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{`${String(x.rate).replace('.', ',')}% E.A.`}</span> : null}
+                {x.rate ? <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{yearRate(x.rate)}</span> : null}
               </span>
               <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(x.value)}</span>
             </button>
@@ -486,7 +482,7 @@ function Simulator() {
         <label style={{ ...field, gridColumn: '1 / -1' }}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Amount to save</span>
           <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><span style={{ ...inp, width: 'auto', color: 'var(--color-neutral-600)' }}>{curSymbol()}</span><MoneyInput value={sim.amt} onChange={set('amt')} ariaLabel="Amount to save" style={inp} /></div></label>
         <label style={field}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Annual return</span>
-          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><AmountField value={sim.rate.replace(',', '.')} onChange={set('rate')} title="Annual return" ariaLabel="Annual return" symbol="" unit={{ steps: [0.25, 0.5, 1], decimals: true, suffix: '% E.A.' }} style={inp}>{padText(sim.rate.replace(',', '.'), undefined, false)}</AmountField><span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>% E.A.</span></div></label>
+          <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><AmountField value={sim.rate.replace(',', '.')} onChange={set('rate')} title="Annual return" ariaLabel="Annual return" symbol="" unit={{ steps: [0.25, 0.5, 1], decimals: true, suffix: rateUnit() }} style={inp}>{padText(sim.rate.replace(',', '.'), undefined, false)}</AmountField><span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>{rateUnit()}</span></div></label>
         <label style={field}><span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Time</span>
           <div style={{ display: 'flex', gap: 4, alignItems: 'baseline' }}><AmountField value={years ? String(yrs) : sim.months} onChange={v => set('months')(years ? String(Math.round(num(v) * 12)) : v)} title="Time" ariaLabel={years ? 'Time in years' : 'Time in months'} symbol="" unit={years ? { steps: [1, 5, 10], decimals: false, suffix: 'years' } : { steps: [1, 6, 12], decimals: false, suffix: 'months' }} style={inp}>{padText(years ? String(yrs) : sim.months, undefined, false)}</AmountField>
             {/* Months or years: two quiet words where the unit was, the one in use darker. */}

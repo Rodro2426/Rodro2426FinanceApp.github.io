@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp, setData, closeSheet, openSheet, flash, getData } from '../lib/store';
 import { LINE, RED, TEXT } from '../lib/constants';
-import { fmt, num, uid } from '../lib/derive';
+import { fmt, isCOP, num, plainNum, uid } from '../lib/derive';
 import { todayISO } from '../lib/dates';
 import { colorOf, finnhubKey, holdings, refreshQuotes, refreshUsdRate, searchSymbols, toLocal, type SymbolMatch } from '../lib/invest';
 import type { Trade } from '../lib/types';
@@ -75,7 +75,7 @@ export function TradeSheet({ ticker: t0, side: s0 }: { ticker?: string; side?: '
           <input value={name} placeholder="Apple" onChange={e => setName(e.target.value)} style={textInput} />
         </>}
         <FieldLabel m="14px 4px 0">Priced in</FieldLabel>
-        <Segmented items={[['USD', 'US dollars'], ['COP', 'Pesos (COP)']]} value={currency} onPick={c => { setCurrency(c); setPrice(''); }} mt={6} />
+        <Segmented items={[['USD', 'US dollars'], ['COP', isCOP() ? 'Pesos (COP)' : 'Colombian pesos']]} value={currency} onPick={c => { setCurrency(c); setPrice(''); }} mt={6} />
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 8, marginTop: 14 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
             <span style={{ margin: '0 4px', fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Shares</span>
@@ -147,7 +147,7 @@ export function HoldingSheet({ ticker }: { ticker: string }) {
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: 15, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h?.name || ticker}</span>
             <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>{fmtNative(h?.price ?? q?.price ?? 0, cur)}</span>
-            {q && !q.manual ? <span style={{ fontSize: 13, fontWeight: 700, color: q.change >= 0 ? UP : RED }}>{q.change >= 0 ? '+' : '−'}{fmtNative(Math.abs(q.change), cur)} ({q.changePct >= 0 ? '+' : ''}{q.changePct.toFixed(2).replace('.', ',')}%) today</span>
+            {q && !q.manual ? <span style={{ fontSize: 13, fontWeight: 700, color: q.change >= 0 ? UP : RED }}>{q.change >= 0 ? '+' : '−'}{fmtNative(Math.abs(q.change), cur)} ({q.changePct >= 0 ? '+' : ''}{plainNum(q.changePct, 2)}%) today</span>
               : <span style={{ fontSize: 12, color: 'var(--color-neutral-600)' }}>{q?.manual ? 'Price typed in by you' : 'No live price yet'}</span>}
           </div>
         </div>
@@ -157,7 +157,7 @@ export function HoldingSheet({ ticker }: { ticker: string }) {
             {stat('Shares', fmtQty(h.qty))}
             {stat('Average cost', fmtNative(h.avgCost, cur))}
             {stat('Invested', fmt(h.investedLocal))}
-            {stat('Return', `${h.gain >= 0 ? '+' : '−'}${fmt(Math.abs(h.gainLocal))} (${(h.gainPct * 100).toFixed(2).replace('.', ',')}%)`, h.gain >= 0 ? UP : RED)}
+            {stat('Return', `${h.gain >= 0 ? '+' : '−'}${fmt(Math.abs(h.gainLocal))} (${plainNum(Math.abs(h.gainPct * 100), 2)}%)`, h.gain >= 0 ? UP : RED)}
             {h.realized !== 0 && stat('Realized from sells', fmtNative(h.realized, cur), h.realized >= 0 ? UP : RED)}
           </div>
         )}
@@ -174,7 +174,7 @@ export function HoldingSheet({ ticker }: { ticker: string }) {
           <button onClick={setPrice} disabled={!(num(manual) > 0)} style={{ height: 52, padding: '0 18px', borderRadius: 14, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer', opacity: num(manual) > 0 ? 1 : 0.45 }}>Set</button>
         </div>
         <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>
-          Useful for Colombian stocks or funds without a live price. {q?.manual && finnhubKey(d) && <button onClick={useLive} style={{ border: 0, padding: 0, background: 'transparent', color: 'var(--brand)', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Use live price again</button>}
+          {isCOP() ? 'Useful for Colombian stocks or funds without a live price.' : 'Useful for stocks or funds without a live price.'} {q?.manual && finnhubKey(d) && <button onClick={useLive} style={{ border: 0, padding: 0, background: 'transparent', color: 'var(--brand)', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Use live price again</button>}
         </span>
 
         <div style={{ marginTop: 16 }}><ChartColor k={ticker} color={colorOf(all, ticker)} /></div>

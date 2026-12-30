@@ -15,7 +15,7 @@ import { padText } from '../ui/AmountPad';
 import { haptic } from '../ui/haptic';
 
 type Step = 'recap' | 'income' | 'money' | 'ask' | 'debt' | 'owedYou' | 'debtAsk' | 'split';
-const BG = '#070b1a', INK = '#f2efea', SOFT = '#a9a49e', MINT = '#8ea6ff', DEEP = '#0b1440', GOLD = '#f2c76e', RED = '#ef8a8a', DEBT = '#c94f4f';
+const BG = '#070b1a', INK = '#eef0f7', SOFT = '#b3b9cd', MINT = '#8ea6ff', DEEP = '#0b1440', GOLD = '#f2c76e', RED = '#ef8a8a', DEBT = '#c94f4f';
 const PURPLE = 'radial-gradient(120% 80% at 80% 15%, #7a68b8 0%, #2a2346 55%, #070b1a 100%)', WINE = 'radial-gradient(120% 70% at 30% 15%, #6b3434 0%, #2a1616 50%, #070b1a 100%)';
 const SLIDE_BG: Record<Step, string> = {
   recap: 'radial-gradient(120% 80% at 20% 10%, #2f4fe0 0%, #0b1440 55%, #070b1a 100%)',

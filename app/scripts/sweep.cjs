@@ -16,8 +16,13 @@ const SETUPS = {
   'over': { lang: 'es', theme: 'dark', width: 320, data: 'over', places: ['tab:home', 'tab:budget'] },
   'over-desktop': { size: 'desktop', data: 'over', places: ['tab:home', 'tab:budget'] },
   'month-end': { date: '2026-12-31' },
-  'month-start': { date: '2027-03-01', lang: 'es' }
+  'month-start': { date: '2027-03-01', lang: 'es' },
+  // Other currencies, with amounts of a normal size for each: every price in its own format, and nothing that only exists in Colombia.
+  'euros-es': { lang: 'es', cur: 'EUR', by: 1 / 4500, format: ['€', '.', ','] },
+  'dollars-en': { cur: 'USD', by: 1 / 4000, format: ['$', ',', '.'], theme: 'dark' }
 };
+/** Allowed with another currency: the lists of currencies and stocks priced in Colombian pesos. */
+const PESOS_OK = /^\W*[A-Z]{3} · |^(Colombian pesos|Pesos colombianos)$/;
 const TABS = ['home', 'accounts', 'budget', 'calendar', 'insights', 'social'].map(t => 'tab:' + t);
 const PAGES = ['investments', 'autofill', 'categories', 'folder:week:Groceries', 'folder:month:Groceries', 'tags', 'reports', 'report:cat-exp', 'report:cattime-exp', 'report:cashflow', 'report:networth', 'fixed', 'trophies', 'streak', 'checkup', 'blocks:home', 'blocks:accounts', 'blocks:budget', 'blocks:insights', 'blocks:home:insights:where', 'blocks:insights:accounts:cards'].map(t => 'page:' + t);
 const PLAIN = ['search', 'tags', 'sort', 'add', 'cover', 'moneyCheck', 'fund', 'editPocket', 'addAcct', 'debt', 'friendNew', 'friendAdd', 'transfer', 'setAside', 'needs', 'newGoal', 'vacation', 'settings', 'appSettings', 'reminder', 'quickAdd', 'privacy', 'incomeMonth', 'schedule', 'notifications', 'trade', 'cdt', 'mortgage', 'reconcile', 'cloud', 'tripNew', 'group', 'priceSettings'];
@@ -146,6 +151,29 @@ const DATA = {
   empty: () => ({ accounts: [], pockets: [], expenses: [], incomes: [], moves: [], goals: [], debts: [], schedule: [], notifications: [] })
 };
 
+/** Runs inside the page: the sample data in another currency, its amounts brought down to a normal size for it. */
+function inCurrency([cur, by]) {
+  const own = /^(trades|fx|fxPerUsd|quotes|ts|id|date)$/;
+  const go = (v, k) => {
+    if (own.test(k)) return v;
+    if (Array.isArray(v)) return v.map(x => go(x, k));
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([a, b]) => [a, go(b, a)]));
+    if (typeof v === 'number' && Math.abs(v) >= 1000 && Math.abs(v) < 1e11) return Math.round(v * by * 100) / 100;
+    return typeof v === 'string' && /Str$/.test(k) && +v >= 1000 ? String(Math.round(v * by)) : v;
+  };
+  // Notifications keep the words they were sent with, so the sample's own (in pesos) go.
+  window.__setData(x => { const y = go(JSON.parse(JSON.stringify(x)), ''); return { ...y, notifications: [], settings: { ...y.settings, currency: cur, country: undefined } }; });
+}
+/** Runs inside the page: amounts written with another currency's symbol or separators, and words only Colombia uses. */
+function wrongMoney([sym, group, dec]) {
+  const text = (document.querySelector('.sheet-panel') ?? [...document.querySelectorAll('.page')].pop() ?? document.querySelector('.shell') ?? document.body).innerText.replace(/\u00a0/g, ' ');
+  const e = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const ok = new RegExp(`^(US)?${e(sym)}(\\d{1,3}(${e(group)}\\d{3})+|\\d+)(${e(dec)}\\d{1,2})?$`), usd = new RegExp(`^US\\$(\\d{1,3}(${e(group)}\\d{3})+|\\d+)(${e(dec)}\\d{1,2})?$`);
+  const money = [...text.matchAll(/(US)?[$€] ?\d[\d.,]*/g)].map(m => m[0].replace(/[.,]$/, '')).filter(v => !ok.test(v) && !usd.test(v));
+  const words = (text.match(/[^\n]*(\bCOP\b|\bpesos?\b|\bcolombian[oa]?s?\b|4x1000|\bTRM\b|\bUVR\b|FRECH|E\.A\.|cesant[ií]as|fiduc|chapinero)[^\n]*/gi) ?? []).map(x => x.trim());
+  return [...new Set([...money, ...words])];
+}
+
 (async () => {
   const a = args({ only: Object.keys(SETUPS).join(','), places: '', taps: '120', url: 'http://localhost:5199/', seed: '7', atonce: '9' });
   const found = new Map();
@@ -160,6 +188,7 @@ const DATA = {
       // The small phone also gets slightly wider letters, as some systems draw them: a row that only just fits is a bug waiting.
       if (s.width) await page.addStyleTag({ content: 'body *{letter-spacing:0.3px!important}' });
       if (s.data) { await page.evaluate(`window.__setData(${DATA[s.data]})`); await page.waitForTimeout(400); }
+      if (s.cur) { await page.evaluate(inCurrency, [s.cur, s.by]); await page.waitForTimeout(400); }
       const d = await page.evaluate(() => { let y; window.__setData(x => { y = x; return {}; }); return JSON.parse(JSON.stringify(y)); });
       const places = a.places ? a.places.split(',') : s.places ?? placesOf(d);
       const flushErrors = where => { errors.splice(0).forEach(e => note('ERROR: ' + e.split('\n')[0].slice(0, 220), `${name} ${where}`)); };
@@ -170,6 +199,7 @@ const DATA = {
         await open(p);
         const check = async at => {
           (await page.evaluate(look)).forEach(x => note(x, `${name} ${at}`));
+          if (s.cur) (await page.evaluate(wrongMoney, s.format)).filter(x => !PESOS_OK.test(x)).forEach(x => note('OTHER CURRENCY: ' + x.slice(0, 130), `${name} ${at}`));
           if (s.lang === 'es') (await englishLeft(page)).forEach(x => note('STILL IN ENGLISH: ' + x.slice(0, 110), `${name} ${at}`));
           flushErrors(at);
         };

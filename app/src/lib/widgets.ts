@@ -3,7 +3,7 @@
 // `Snap` mirrors ios/HomeWidgets/Snap.swift: change both together.
 import type { Account, Bill, Data, Expense } from './types';
 import { addDays, addMonthsISO, ctxAt, daysBetween, daysInMonth, fmtDay, lastOfMonth, monthName, prevMonthKey, shortDate, weekPart, weekStart, type Ctx } from './dates';
-import { catOf, chargeAccount, curInfo, curSymbol, dayStats, fmtRound, isMonthly, isHalf, isSpan, livePockets, liveStats, monthAhead, monthExpenses, myAccounts, myExpenses, roundAmt, weekShare } from './derive';
+import { catOf, chargeAccount, curInfo, curSymbol, dayStats, fmtRound, isMonthly, isHalf, isSpan, livePockets, liveStats, monthAhead, monthExpenses, myAccounts, myExpenses, roundAmt, weekShare, yearRate } from './derive';
 import { billRows, startedBy } from './bills';
 import { bandOf } from './band';
 import { cardCycle, cashbackOn, cashbackPct } from './cards';
@@ -234,7 +234,7 @@ function worth(d: Data, c: Ctx, m: M, t: T): Snap['worth'] {
   const parts = ([[t('Savings', 'Ahorros'), sum('savings'), 300], [t('Bank', 'Banco'), sum('bank'), 80], [t('Investments', 'Inversiones'), w.includeInvestments ? inv : 0, 195], [t('Cash', 'Efectivo'), sum('cash'), 150], [t('Other', 'Otros'), things, 25]] as [string, number, number][]).filter(p => p[1] > 0.004), whole = parts.reduce((a, p) => a + p[1], 0);
   const kind = { savings: t('Savings', 'Ahorros'), bank: t('Bank', 'Banco'), cash: t('Cash', 'Efectivo') } as Record<string, string>, icon = { savings: 'pk:sprout', bank: 'pk:bank', cash: 'pk:money' } as Record<string, string>;
   const shownIn = (a: Account) => freeBal(d, a), listed = mine.filter(a => !(a.box && a.bal > 0.004 && shownIn(a) <= 0.004));
-  const rows = [...listed.map(a => ({ v: shownIn(a), r: { id: a.id, name: tr(a.name), sub: a.rate ? `${kind[a.type]} · ${String(a.rate).replace('.', curInfo().dec)}% E.A.` : kind[a.type], amt: m(shownIn(a)), hue: a.hue, icon: icon[a.type] } })), ...(inv > 0.004 && w.includeInvestments ? [{ v: inv, r: { id: 'investments', name: t('Investments', 'Inversiones'), sub: '', amt: m(inv), hue: 195, icon: 'pk:chart' } }] : [])]
+  const rows = [...listed.map(a => ({ v: shownIn(a), r: { id: a.id, name: tr(a.name), sub: a.rate ? `${kind[a.type]} · ${yearRate(a.rate)}` : kind[a.type], amt: m(shownIn(a)), hue: a.hue, icon: icon[a.type] } })), ...(inv > 0.004 && w.includeInvestments ? [{ v: inv, r: { id: 'investments', name: t('Investments', 'Inversiones'), sub: '', amt: m(inv), hue: 195, icon: 'pk:chart' } }] : [])]
     .sort((a, b) => b.v - a.v).slice(0, 5).map(x => x.r);
   return { total: m(w.total), change: Math.abs(change) < 0.5 ? '' : t(`${m(Math.abs(change))} this month`, `${m(Math.abs(change))} este mes`), up: change >= 0,
     line: at.map(v => r4(hi > lo ? (v - lo) / (hi - lo) : 0.5)), labels: used.map(x => fmtDay(x + '-15', { month: 'short' }).replace('.', '')),

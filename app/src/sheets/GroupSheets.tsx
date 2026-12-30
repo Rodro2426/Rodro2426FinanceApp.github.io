@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApp, setData, closeSheet, openSheet, flash } from '../lib/store';
 import { HUES, TEXT, ink, tint } from '../lib/constants';
-import { curSymbol, fmt, num, roundAmt, uid } from '../lib/derive';
+import { curSymbol, fmt, num, roundAmt, uid , isCOP } from '../lib/derive';
 import { todayISO } from '../lib/dates';
 import { groupValue } from '../lib/networth';
 import type { AssetGroup, AssetItem } from '../lib/types';
@@ -94,7 +94,7 @@ export function GroupItemSheet({ group, id }: { group: string; id: string | null
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <Segmented items={[['asset', 'I own it'], ['debt', 'I owe it']]} value={debt ? 'debt' : 'asset'} onPick={k => setDebt(k === 'debt')} mt={4} />
         <FieldLabel m="14px 4px 6px">Name</FieldLabel>
-        <input value={name} onChange={e => setName(e.target.value)} placeholder={debt ? 'Mortgage with Bancolombia' : 'Apartment in Chapinero'} aria-label="Item name" style={textInput} />
+        <input value={name} onChange={e => setName(e.target.value)} placeholder={debt ? (isCOP() ? 'Mortgage with Bancolombia' : 'Mortgage') : isCOP() ? 'Apartment in Chapinero' : 'My apartment'} aria-label="Item name" style={textInput} />
         <FieldLabel m="14px 4px 6px">{debt ? 'How much you still owe' : 'What it is worth today'}</FieldLabel>
         <div style={{ ...textInput, display: 'flex', alignItems: 'baseline', gap: 4 }}>
           <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{curSymbol()}</span>

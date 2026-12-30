@@ -4,7 +4,7 @@ import { cardCycle, cardDueLabel, payDayOf } from '../lib/cards';
 import { openTripLink } from '../lib/tripNotify';
 import { useApp, setData, flash, openSheet, getData } from '../lib/store';
 import { HUES, TEXT, ink, tint, vivid } from '../lib/constants';
-import { curCode, fmt, isCOP, num, roundAmt, uid } from '../lib/derive';
+import { curCode, curInfo, fmt, isCOP, num, roundAmt, uid } from '../lib/derive';
 import { refreshUsdRate } from '../lib/invest';
 import { prevMonthKey, relDay, todayISO } from '../lib/dates';
 import { ensureTrm, fmtUsd, latestRate, trmFor } from '../lib/trm';
@@ -177,7 +177,7 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
     {usd ? (
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--color-neutral-100)', borderRadius: 14, padding: '13px 18px' }}>
         <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>US$</span>
-        <input type="text" inputMode="decimal" placeholder="0,00" aria-label="Amount in dollars" value={amt.replace('.', ',')} onChange={e => setAmt(e.target.value.replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d{2}).+/, '$1'))}
+        <input type="text" inputMode="decimal" placeholder={`0${curInfo().dec}00`} aria-label="Amount in dollars" value={amt.replace('.', curInfo().dec)} onChange={e => setAmt(e.target.value.replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d{2}).+/, '$1'))}
           style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
       </div>
     ) : <SmallAmount value={amt} onChange={setAmt} />}

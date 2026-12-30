@@ -4,9 +4,9 @@ import { codeOf, infoOf } from '../lib/currency';
 import { useState } from 'react';
 import { useApp, setData, closeSheet, openSheet, flash } from '../lib/store';
 import { LINE, RED, TEXT, ink, tint, vivid } from '../lib/constants';
-import { fmt, num } from '../lib/derive';
+import { curInfo, fmt, isCOP, num, plainNum, yearRate } from '../lib/derive';
 import { fmtDay, todayISO } from '../lib/dates';
-import { FUND_KINDS, KIND_HUE, KIND_LABEL, MANAGERS, RISK_FOR, RISK_LABEL, addFund, addFundMove, closeFund, deleteFund, deleteFundMove, fundView, fundsOf, localValue, updateFund } from '../lib/funds';
+import { FUND_KINDS, KIND_HUE, KIND_LABEL, MANAGERS, RISK_FOR, RISK_LABEL, SUB_ABROAD, addFund, addFundMove, closeFund, deleteFund, deleteFundMove, fundView, fundsOf, localValue, updateFund } from '../lib/funds';
 import type { Fund, FundKind, FundMove, FundRisk } from '../lib/types';
 import { FieldLabel, GhostDanger, PrimaryBtn, Segmented, textInput } from '../ui/bits';
 import { MoneyInput } from '../ui/MoneyInput';
@@ -14,13 +14,13 @@ import { SheetFrame } from './Sheet';
 import { STARS, moneyHidden } from '../lib/privacy';
 
 const UP = 'var(--money-in)', DOWN = 'var(--color-accent-700)';
-const pct = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: 2 }) + '%';
+const pct = (n: number) => plainNum(n, 2) + '%';
 const chip = (on: boolean) => ({ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: on ? TEXT : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' as const, flex: 'none' as const, boxShadow: on ? 'none' : 'inset 0 0 0 1px var(--color-neutral-200)' });
 const half = { display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 } as const;
 const small = (label: string) => <span style={{ margin: '0 4px', fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>{label}</span>;
 // A fund's 'COP' means the app's own currency.
 const curOf = (d: { settings: { currency: string } }, f: { currency: 'COP' | 'USD' }) => (f.currency === 'USD' ? 'US$' : infoOf(d.settings.currency).symbol);
-const money = (sym: string, n: number) => (moneyHidden() ? (sym === 'US$' ? 'US$' : '$') + STARS : sym === 'US$' ? `US$${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}` : fmt(n));
+const money = (sym: string, n: number) => (moneyHidden() ? sym + STARS : sym === 'US$' ? 'US$' + plainNum(n, 2) : fmt(n));
 
 function Money({ value, onChange, sym, label }: { value: string; onChange: (v: string) => void; sym: string; label: string }) {
   return (
@@ -68,7 +68,7 @@ export function FundSheet({ id }: { id: string | null }) {
   const [stmt, setStmt] = useState('');
   const [stmtDate, setStmtDate] = useState(todayISO());
   const [confirmDel, setConfirmDel] = useState(false);
-  const sym = currency === 'USD' ? 'US$' : '$';
+  const sym = curOf(d, { currency });
   const cant = !name.trim() || (!old && !(num(amt) > 0) && !(num(stmt) > 0));
   const pickKind = (k: FundKind) => { setKind(k); if (!riskTouched) setRisk(RISK_FOR[k]); };
 
@@ -89,16 +89,17 @@ export function FundSheet({ id }: { id: string | null }) {
     <SheetFrame title={old ? 'Edit fund' : 'New investment fund'} action={{ label: old ? 'Save' : 'Add', onClick: save, disabled: cant }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <FieldLabel m="4px 4px 6px">Fund name</FieldLabel>
-        <input value={name} onChange={e => setName(e.target.value)} placeholder="Fiducuenta" aria-label="Fund name" style={textInput} />
+        <input value={name} onChange={e => setName(e.target.value)} placeholder={isCOP() ? 'Fiducuenta' : 'Index fund'} aria-label="Fund name" style={textInput} />
         <FieldLabel m="14px 4px 6px">Managed by</FieldLabel>
-        <input value={manager} onChange={e => setManager(e.target.value)} placeholder="Fiduciaria Bancolombia" aria-label="Fund manager" style={textInput} />
-        <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '8px -20px 0', padding: '0 20px' }}>
+        <input value={manager} onChange={e => setManager(e.target.value)} placeholder={isCOP() ? 'Fiduciaria Bancolombia' : 'Vanguard'} aria-label="Fund manager" style={textInput} />
+        {isCOP() && <div className="noscroll" style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '8px -20px 0', padding: '0 20px' }}>
           {MANAGERS.map(m => <button key={m} onClick={() => setManager(m)} style={chip(manager === m)}>{m}</button>)}
-        </div>
+        </div>}
 
         <FieldLabel m="16px 4px 6px">Type of fund</FieldLabel>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 6 }}>
-          {FUND_KINDS.map(([k, label, sub]) => {
+          {FUND_KINDS.filter(([k]) => isCOP() || k !== 'severance' || kind === k).map(([k, label, colombia]) => {
+            const sub = isCOP() ? colombia : SUB_ABROAD[k] ?? '';
             const on = kind === k;
             return (
               <button key={k} onClick={() => pickKind(k)} aria-pressed={on} style={{ textAlign: 'left', border: 0, borderRadius: 14, padding: '10px 12px', cursor: 'pointer', background: on ? tint(KIND_HUE[k]) : 'var(--surface)', color: on ? ink(KIND_HUE[k]) : TEXT, boxShadow: on ? `inset 0 0 0 2px ${ink(KIND_HUE[k])}` : 'none', display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -139,8 +140,8 @@ export function FundSheet({ id }: { id: string | null }) {
         </>}
 
         <div style={{ ...half, marginTop: 16 }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{small('Yearly return (E.A.)')}<Pct value={rate} onChange={setRate} label="Yearly return" ph="9,5" /></div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{small('Management fee')}<Pct value={fee} onChange={setFee} label="Management fee" ph="1,5" /></div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{small(isCOP() ? 'Yearly return (E.A.)' : 'Yearly return')}<Pct value={rate} onChange={setRate} label="Yearly return" ph={`9${curInfo().dec}5`} /></div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{small('Management fee')}<Pct value={fee} onChange={setFee} label="Management fee" ph={`1${curInfo().dec}5`} /></div>
         </div>
         <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Use the net return from the fund's fact sheet (ficha técnica), for example the last 30 days or 1 year. Between statements, Pockets estimates your balance with it. The fee is already taken out of that return.</span>
 
@@ -182,11 +183,11 @@ export function FundInfoSheet({ id }: { id: string }) {
   const today = todayISO(), locked = v.freeFrom && v.freeFrom > today;
   const facts: [string, string][] = [
     ['Type', KIND_LABEL[f.kind]], ['Risk', RISK_LABEL[f.risk]], ...(f.manager ? [['Manager', f.manager] as [string, string]] : []),
-    ...(f.rate != null ? [['Yearly return', `${pct(f.rate)} E.A.`] as [string, string]] : []), ...(f.fee != null ? [['Management fee', `${pct(f.fee)} a year`] as [string, string]] : []),
+    ...(f.rate != null ? [['Yearly return', yearRate(f.rate)] as [string, string]] : []), ...(f.fee != null ? [['Management fee', `${pct(f.fee)} a year`] as [string, string]] : []),
     ['Withdrawals', f.liquidity === 'lock' ? (v.freeFrom ? `Locked until ${fmtDay(v.freeFrom, { month: 'short', day: 'numeric', year: 'numeric' })}` : 'Minimum stay') : 'Any day'],
     ...(f.settleDays != null ? [['Money arrives in', f.settleDays === 0 ? 'The same day' : `${f.settleDays} business day${f.settleDays === 1 ? '' : 's'}`] as [string, string]] : []),
     ...(f.minAmount ? [['Minimum to invest', money(sym, f.minAmount)] as [string, string]] : []),
-    ...(f.units ? [['Units', f.units.toLocaleString('es-CO', { maximumFractionDigits: 4 })] as [string, string], ['Unit value (approx.)', money(sym, v.value / f.units)] as [string, string]] : []),
+    ...(f.units ? [['Units', plainNum(f.units, 4)] as [string, string], ['Unit value (approx.)', money(sym, v.value / f.units)] as [string, string]] : []),
     ['Opened', fmtDay(f.start, { month: 'short', day: 'numeric', year: 'numeric' })], ['Currency', f.currency === 'USD' ? 'Dollars' : 'Pesos']
   ];
   const moves = [...f.moves].sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0));
@@ -199,8 +200,8 @@ export function FundInfoSheet({ id }: { id: string }) {
           <span style={{ fontSize: 13, fontWeight: 600 }}>{f.closed ? `Closed ${fmtDay(f.closed, { month: 'short', day: 'numeric' })}` : v.estimated ? 'Estimated value today' : 'Value'}</span>
           <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1 }}>{f.closed ? money(sym, 0) : `${v.estimated ? '≈ ' : ''}${money(sym, v.value)}`}</span>
           {sym === 'US$' && !f.closed && <span style={{ fontSize: 13 }}>≈ {fmt(localValue(d, f, v.value))}</span>}
-          <span style={{ fontSize: 15, fontWeight: 700, color: v.gain >= 0 ? k : DOWN }}>{v.gain >= 0 ? '+' : '−'}{money(sym, Math.abs(v.gain))} ({(v.gainPct * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 })}%) on {money(sym, v.invested)} put in</span>
-          <span style={{ fontSize: 12, lineHeight: 1.4, marginTop: 4 }}>{v.lastValue ? `Last statement: ${money(sym, v.lastValue.amt)} on ${fmtDay(v.lastValue.date, { month: 'short', day: 'numeric' })}${v.daysSince > 0 && f.rate ? `, grown ${v.daysSince} days at ${pct(f.rate)}` : ''}.` : f.rate ? `Estimated from what you put in at ${pct(f.rate)} E.A. Update the balance from your statement for the exact amount.` : 'Add the balance from your statement to see your gain.'}</span>
+          <span style={{ fontSize: 15, fontWeight: 700, color: v.gain >= 0 ? k : DOWN }}>{v.gain >= 0 ? '+' : '−'}{money(sym, Math.abs(v.gain))} ({plainNum(v.gainPct * 100, 1)}%) on {money(sym, v.invested)} put in</span>
+          <span style={{ fontSize: 12, lineHeight: 1.4, marginTop: 4 }}>{v.lastValue ? `Last statement: ${money(sym, v.lastValue.amt)} on ${fmtDay(v.lastValue.date, { month: 'short', day: 'numeric' })}${v.daysSince > 0 && f.rate ? `, grown ${v.daysSince} days at ${pct(f.rate)}` : ''}.` : f.rate ? `Estimated from what you put in at ${yearRate(f.rate)}. Update the balance from your statement for the exact amount.` : 'Add the balance from your statement to see your gain.'}</span>
           {!f.closed && <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
             <button onClick={() => openSheet({ name: 'fundMove', id: f.id, kind: 'in' })} className="hv-w75" style={btn}>Add money</button>
             <button onClick={() => openSheet({ name: 'fundMove', id: f.id, kind: 'out' })} className="hv-w75" style={btn}>Withdraw</button>
