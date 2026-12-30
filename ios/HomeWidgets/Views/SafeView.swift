@@ -18,11 +18,11 @@ struct SafeView: View {
     private var small: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(s.safe.title).jak(13, .bold, .white).lineLimit(1).minimumScaleFactor(0.8)
-            Money(d.left, 33, .heavy, .white).padding(.top, 2)
+            Money(d.left, 35, .heavy, .white).padding(.top, 1)
             Spacer(minLength: 0)
             Text(d.note).jak(12, .semi, .white.opacity(0.92)).lineLimit(2).minimumScaleFactor(0.85)
         }
-        .padding(16).padding(.trailing, 4).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .padding(16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background { Depth(share: d.ratio, tone: d.tone) }
     }
 
@@ -55,11 +55,12 @@ struct SafeView: View {
                     tile(s.t("This month", "Este mes"), s.safe.month)
                 }.padding(.top, 14)
             }
-            .padding(16).padding(.bottom, 7)
+            .padding(16).padding(.bottom, 7).fixedSize(horizontal: false, vertical: true)
             .background { BandBack() }
             .overlay(alignment: .bottom) { Strip(share: d.ratio, tone: d.tone) }
-            VStack(spacing: 10) {
-                Week(bars: s.safe.bars, line: s.safe.line, onBand: false).frame(maxHeight: full ? 118 : .infinity)
+            VStack(alignment: .leading, spacing: 10) {
+                if !s.safe.verdict.isEmpty { Text(s.safe.verdict).jak(13, .bold, look.ink).lineLimit(1).minimumScaleFactor(0.75) }
+                Week(bars: s.safe.bars, line: s.safe.line, onBand: false).frame(maxHeight: full ? 104 : .infinity)
                 if full {
                     Hair().padding(.vertical, 2)
                     VStack(spacing: 0) {
@@ -111,18 +112,19 @@ struct Strip: View {
     }
 }
 
-/// The small one: the bright part is what's left of today, with a mark like a measuring jug's.
+/// The small one: the band is a blind. It hangs lower the more there's left of today, and goes up as you spend.
 struct Depth: View {
     @Environment(\.look) private var look
     var share: Double, tone: Snap.Tone
     var body: some View {
         GeometryReader { g in
-            let y = g.size.height * max(0, min(1, share))
+            let y = 46 + (g.size.height - 46) * max(0, min(1, share)), end = share >= 0.97 ? 0.0 : 26.0
             ZStack(alignment: .top) {
                 look.bandDeep
-                (look.mono ? Color.white.opacity(0.16) : look.band).frame(height: y)
-                if !look.mono { Ghost(height: g.size.height * 1.05).position(x: g.size.width * 0.74, y: g.size.height * 0.66) }
-                Capsule().fill(look.meter(tone)).frame(width: 34, height: 6).position(x: g.size.width - 13, y: min(g.size.height - 14, max(14, y)))
+                UnevenRoundedRectangle(bottomLeadingRadius: end, bottomTrailingRadius: end, style: .continuous).fill(look.mono ? Color.white.opacity(0.2) : look.band)
+                    .overlay(alignment: .top) { if !look.mono { Ghost(height: g.size.height * 1.05).position(x: g.size.width * 0.76, y: g.size.height * 0.64) } }
+                    .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: end, bottomTrailingRadius: end, style: .continuous)).frame(height: y)
+                Capsule().fill(look.meter(tone)).frame(width: 40, height: 5).position(x: g.size.width / 2, y: min(g.size.height - 9, y - 9))
             }
         }
     }
@@ -133,13 +135,17 @@ struct Week: View {
     @Environment(\.look) private var look
     var bars: [Snap.Bar], line: Double, onBand: Bool
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 7) {
             GeometryReader { g in
                 ZStack(alignment: .bottom) {
                     HStack(alignment: .bottom, spacing: 7) {
                         ForEach(Array(bars.enumerated()), id: \.offset) { _, b in
-                            RoundedRectangle(cornerRadius: 5, style: .continuous).fill(color(b))
-                                .frame(height: b.when == .next ? max(6, g.size.height * line) : max(6, g.size.height * b.h))
+                            let h = b.when == .next ? max(6, g.size.height * line) : max(6, g.size.height * b.h), extra = b.over ? max(4, h - g.size.height * line) : 0
+                            // Only what went past the day's share is red.
+                            VStack(spacing: 0) {
+                                if extra > 0 { (onBand ? look.meter(.over) : look.red).frame(height: extra) }
+                                color(b)
+                            }.frame(height: h).frame(maxWidth: 30).clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous)).frame(maxWidth: .infinity)
                         }
                     }
                     if line > 0 {
@@ -157,7 +163,6 @@ struct Week: View {
     }
     private func color(_ b: Snap.Bar) -> Color {
         if b.when == .next { return onBand ? .white.opacity(0.13) : look.sunk }
-        if b.over { return onBand ? look.meter(.over) : look.red }
         if onBand { return b.when == .today ? .white : .white.opacity(0.5) }
         return b.when == .today ? look.brand : look.brand.opacity(look.night ? 0.45 : 0.35)
     }

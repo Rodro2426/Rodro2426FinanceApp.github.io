@@ -82,7 +82,7 @@ struct PeopleView: View {
                         VStack(alignment: .leading, spacing: 1) { Text(r.name).jak(14, .bold, look.ink).lineLimit(1); Text(r.note).jak(12, .semi, look.ink3).lineLimit(1).minimumScaleFactor(0.8) }
                         Spacer(minLength: 6)
                         VStack(alignment: .trailing, spacing: 1) { Money(r.amt, 15, .heavy, r.mine ? look.brand : look.ink); Text(r.mine ? s.t("owes you", "te debe") : s.t("you owe", "le debes")).jak(11.5, .semi, look.ink3) }
-                    }.frame(maxHeight: 66)
+                    }.frame(maxHeight: full ? 74 : 66)
                 }
             }.frame(maxHeight: .infinity, alignment: .top)
             if full {

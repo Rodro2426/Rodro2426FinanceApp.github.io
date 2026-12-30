@@ -76,7 +76,8 @@
     "amt": ""
    }
   ],
-  "line": 0.62
+  "line": 0.62,
+  "verdict": "Esta semana vas $20.300 por debajo"
  },
  "pockets": [
   {
@@ -88,7 +89,7 @@
    "of": "$180.000",
    "ratio": 0.535,
    "tone": "fine",
-   "today": "$24.100",
+   "today": "hoy $24.100",
    "ends": "hasta el domingo"
   },
   {
@@ -100,7 +101,7 @@
    "of": "$70.000",
    "ratio": 0.74,
    "tone": "fine",
-   "today": "$13.000",
+   "today": "hoy $13.000",
    "ends": "hasta el domingo"
   },
   {
@@ -112,7 +113,7 @@
    "of": "$90.000",
    "ratio": 0.21,
    "tone": "careful",
-   "today": "$4.700",
+   "today": "hoy $4.700",
    "ends": "hasta el domingo"
   },
   {
@@ -124,7 +125,7 @@
    "of": "$60.000",
    "ratio": 0.85,
    "tone": "fine",
-   "today": "$17.000",
+   "today": "hoy $17.000",
    "ends": "hasta el domingo"
   },
   {
@@ -136,7 +137,7 @@
    "of": "$30.000",
    "ratio": 0.27,
    "tone": "careful",
-   "today": "$2.050",
+   "today": "hoy $2.050",
    "ends": "hasta el domingo"
   },
   {
@@ -148,7 +149,7 @@
    "of": "$50.000",
    "ratio": 0.84,
    "tone": "fine",
-   "today": "$10.500",
+   "today": "hoy $10.500",
    "ends": "hasta el domingo"
   },
   {
@@ -160,7 +161,7 @@
    "of": "$45.000",
    "ratio": 0.77,
    "tone": "fine",
-   "today": "$8.700",
+   "today": "hoy $8.700",
    "ends": "hasta el domingo"
   },
   {
@@ -172,7 +173,7 @@
    "of": "$60.000",
    "ratio": 0,
    "tone": "over",
-   "today": "$0",
+   "today": "hoy $0",
    "ends": "hasta el domingo"
   }
  ],
@@ -190,7 +191,7 @@
     "icon": "pk:phone",
     "day": "15",
     "weekday": "dom",
-    "month": "Noviembre",
+    "month": "nov",
     "when": "en 3 días",
     "soon": true,
     "late": false,
@@ -205,7 +206,7 @@
     "icon": "pk:film",
     "day": "18",
     "weekday": "mié",
-    "month": "Noviembre",
+    "month": "nov",
     "when": "en 6 días",
     "soon": false,
     "late": false,
@@ -220,7 +221,7 @@
     "icon": "pk:phone",
     "day": "20",
     "weekday": "vie",
-    "month": "Noviembre",
+    "month": "nov",
     "when": "en 8 días",
     "soon": false,
     "late": false,
@@ -235,7 +236,7 @@
     "icon": "pk:gym",
     "day": "22",
     "weekday": "dom",
-    "month": "Noviembre",
+    "month": "nov",
     "when": "en 10 días",
     "soon": false,
     "late": false,
@@ -250,7 +251,7 @@
     "icon": "pk:home",
     "day": "30",
     "weekday": "lun",
-    "month": "Noviembre",
+    "month": "nov",
     "when": "en 18 días",
     "soon": false,
     "late": false,
@@ -428,6 +429,25 @@
   "tone": "fine",
   "note": "Si gastas eso cada día, llegas justo.",
   "before": "$292.900",
+  "from": "30 oct",
+  "marks": [
+   {
+    "at": 0.5714285714285714,
+    "hue": 250
+   },
+   {
+    "at": 0.6785714285714286,
+    "hue": 25
+   },
+   {
+    "at": 0.75,
+    "hue": 80
+   },
+   {
+    "at": 0.8214285714285714,
+    "hue": 195
+   }
+  ],
   "rows": [
    {
     "id": "b1",
@@ -437,7 +457,7 @@
     "icon": "pk:phone",
     "day": "15",
     "weekday": "dom",
-    "month": "Noviembre",
+    "month": "nov",
     "when": "en 3 días",
     "soon": true,
     "late": false,
@@ -452,7 +472,7 @@
     "icon": "pk:film",
     "day": "18",
     "weekday": "mié",
-    "month": "Noviembre",
+    "month": "nov",
     "when": "en 6 días",
     "soon": false,
     "late": false,
@@ -467,7 +487,7 @@
     "icon": "pk:phone",
     "day": "20",
     "weekday": "vie",
-    "month": "Noviembre",
+    "month": "nov",
     "when": "en 8 días",
     "soon": false,
     "late": false,
@@ -482,7 +502,7 @@
     "icon": "pk:gym",
     "day": "22",
     "weekday": "dom",
-    "month": "Noviembre",
+    "month": "nov",
     "when": "en 10 días",
     "soon": false,
     "late": false,
@@ -506,9 +526,9 @@
    "later": "$420.000",
    "used": 0.25,
    "free": "$3.760.000 libres",
-   "cut": "Cortó el 2 nov",
-   "at": 0.33,
-   "dueAt": 0.6
+   "from": "Cortó el 2 nov",
+   "to": "Paga antes del 20 nov",
+   "at": 0.55
   },
   {
    "id": "c2",
@@ -524,9 +544,9 @@
    "later": "$110.000",
    "used": 0.14,
    "free": "$2.580.000 libres",
-   "cut": "Cortó el 28 oct",
-   "at": 0.5,
-   "dueAt": 0.6
+   "from": "Cortó el 28 oct",
+   "to": "Paga antes del 15 nov",
+   "at": 0.83
   },
   {
    "id": "c3",
@@ -542,9 +562,9 @@
    "later": "$96.000",
    "used": 0.05,
    "free": "$1.904.000 libres",
-   "cut": "Corta el 25 nov",
-   "at": 0.58,
-   "dueAt": 0.95
+   "from": "Cortó el 25 oct",
+   "to": "Corta el 25 nov",
+   "at": 0.58
   }
  ],
  "goals": [
@@ -558,7 +578,7 @@
    "left": "$1.740.000",
    "ratio": 0.42,
    "month": "Con $435.000 al mes llegas en marzo",
-   "when": "marzo",
+   "when": "Llegas en marzo",
    "step": "Guardar $109.000"
   },
   {
@@ -571,7 +591,7 @@
    "left": "$5.500.000",
    "ratio": 0.45,
    "month": "Con $393.000 al mes llegas en enero de 2028",
-   "when": "ene 2028",
+   "when": "Llegas en ene 2028",
    "step": "Guardar $98.000"
   },
   {
@@ -743,7 +763,7 @@
     "amt": "$304.700",
     "share": 0.34,
     "pct": "34%",
-    "change": "",
+    "change": "−8%",
     "less": true
    },
    {
@@ -754,8 +774,8 @@
     "amt": "$197.200",
     "share": 0.22,
     "pct": "22%",
-    "change": "",
-    "less": true
+    "change": "+15%",
+    "less": false
    },
    {
     "id": "Transporte",
@@ -765,7 +785,7 @@
     "amt": "$143.400",
     "share": 0.16,
     "pct": "16%",
-    "change": "",
+    "change": "−20%",
     "less": true
    },
    {
@@ -776,7 +796,7 @@
     "amt": "$98.600",
     "share": 0.11,
     "pct": "11%",
-    "change": "",
+    "change": "−30%",
     "less": true
    },
    {
@@ -788,7 +808,7 @@
     "share": 0.08,
     "pct": "8%",
     "change": "",
-    "less": true
+    "less": false
    },
    {
     "id": "Salud",
@@ -799,7 +819,7 @@
     "share": 0.05,
     "pct": "5%",
     "change": "",
-    "less": true
+    "less": false
    },
    {
     "id": "Mascotas",
@@ -810,7 +830,7 @@
     "share": 0.04,
     "pct": "4%",
     "change": "",
-    "less": true
+    "less": false
    }
   ],
   "than": "12% menos que en octubre",

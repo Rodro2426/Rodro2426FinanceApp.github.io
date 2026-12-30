@@ -17,7 +17,7 @@ struct WorthView: View {
     private var tone: Color { w.up ? look.brand : look.red }
     @ViewBuilder private func change(_ z: CGFloat = 12) -> some View {
         if !w.change.isEmpty {
-            HStack(spacing: 3) { Image(systemName: w.up ? "arrow.up.right" : "arrow.down.right").font(.system(size: z - 1.5, weight: .heavy)); Text(w.change).jak(z, .bold).lineLimit(1).minimumScaleFactor(0.7) }.foregroundStyle(tone)
+            HStack(spacing: 3) { Image(systemName: w.up ? "arrow.up.right" : "arrow.down.right").font(.system(size: z - 1.5, weight: .heavy)).foregroundStyle(tone); Text(w.change).jak(z, .bold, tone).lineLimit(1).minimumScaleFactor(0.7) }
         }
     }
     private var small: some View {
@@ -50,7 +50,10 @@ struct WorthView: View {
             Trend(line: w.line, color: tone, bleed: false).frame(height: full ? 128 : 96).padding(.top, 10)
             HStack(spacing: 0) { ForEach(Array(w.labels.enumerated()), id: \.offset) { i, l in Text(l).jak(11, i == w.labels.count - 1 ? .heavy : .semi, i == w.labels.count - 1 ? look.ink : look.ink3); if i < w.labels.count - 1 { Spacer(minLength: 0) } } }.padding(.top, 5)
             if full {
-                HStack(spacing: 3) { ForEach(Array(w.parts.enumerated()), id: \.offset) { _, x in RoundedRectangle(cornerRadius: 7, style: .continuous).fill(look.vivid(x.hue)).frame(width: max(8, (332 - 3 * Double(w.parts.count - 1)) * x.share)) } }.frame(height: 26).padding(.top, 20)
+                GeometryReader { g in
+                    let room = g.size.width - 3 * Double(max(0, w.parts.count - 1)), v = w.parts.map { max(0.03, $0.share) }, all = max(0.001, v.reduce(0, +))
+                    HStack(spacing: 3) { ForEach(Array(w.parts.enumerated()), id: \.offset) { i, x in RoundedRectangle(cornerRadius: 7, style: .continuous).fill(look.vivid(x.hue)).frame(width: room * v[i] / all) } }
+                }.frame(height: 26).padding(.top, 20)
                 HStack(spacing: 12) { ForEach(Array(w.parts.prefix(4).enumerated()), id: \.offset) { _, x in HStack(spacing: 5) { RoundedRectangle(cornerRadius: 3).fill(look.vivid(x.hue)).frame(width: 9, height: 9); Text(x.name).jak(11.5, .semi, look.ink2).lineLimit(1).minimumScaleFactor(0.7) } } }.padding(.top, 8)
             }
             VStack(spacing: 0) {

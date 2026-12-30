@@ -21,7 +21,7 @@ struct GoalsView: View {
     private func small(_ g: Snap.Goal) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             name(g)
-            Coins(share: g.ratio, cols: 8, rows: 4).padding(.vertical, 9)
+            Coins(share: g.ratio, cols: 7, rows: 4).padding(.vertical, 9)
             HStack(alignment: .firstTextBaseline, spacing: 6) { Text(pct(g)).jak(24, .heavy, look.ink); Text("\(s.t("of", "de")) \(g.target)").jak(11.5, .semi, look.ink3).lineLimit(1).minimumScaleFactor(0.6) }
         }.padding(16).background(look.page)
     }

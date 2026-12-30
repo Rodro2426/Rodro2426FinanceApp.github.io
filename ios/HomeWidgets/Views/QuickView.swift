@@ -63,7 +63,7 @@ struct QuickView: View {
                 Text(s.quick.symbol).jak(26, .bold, look.ink3)
                 Text(typed.isEmpty ? "0" : typed).jak(46, .heavy, typed.isEmpty ? look.ink3.opacity(0.6) : look.ink).lineLimit(1).minimumScaleFactor(0.5)
                 Spacer(minLength: 0)
-                if let p = ps.first(where: { $0.id == at }) { Text(p.name).jak(12.5, .bold, look.onSoft(p.hue)).lineLimit(1).padding(.horizontal, 11).padding(.vertical, 6).background(look.soft(p.hue), in: Capsule()) }
+                if let p = ps.first(where: { $0.id == at }) { VStack(alignment: .trailing, spacing: 0) { Text(p.name).jak(12.5, .bold, look.onSoft(p.hue)); Text(s.t("\(p.left) left", "quedan \(p.left)")).jak(11, .semi, look.onSoft(p.hue)) }.lineLimit(1).padding(.horizontal, 12).padding(.vertical, 6).background(look.soft(p.hue), in: RoundedRectangle(cornerRadius: 14, style: .continuous)).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 9 } }
             }.frame(height: 50)
             HStack(spacing: 8) {
                 ForEach(ps) { p in

@@ -26,7 +26,7 @@ struct CardsView: View {
             Spacer(minLength: 0)
             Text(c.clear ? s.t("Nothing to pay", "Nada por pagar") : s.t("Pay", "Paga")).jak(12, .semi, .white.opacity(0.9))
             Money(c.clear ? c.owes : c.pay, compact ? 29 : 26, .heavy, .white)
-            Text(c.clear ? c.cut : c.due).jak(12, .semi, .white.opacity(0.92)).lineLimit(1).minimumScaleFactor(0.75)
+            Text(c.clear ? c.to : c.due).jak(12, .semi, .white.opacity(0.92)).lineLimit(1).minimumScaleFactor(0.75)
         }
         .padding(compact ? 16 : 15).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background { Plastic(hue: c.hue) }.clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
@@ -57,7 +57,10 @@ struct CardsView: View {
             ForEach(Array(cs.enumerated().reversed()), id: \.element.id) { i, c in
                 let k = cs.count - 1 - i
                 Group {
-                    if i == 0 { plastic(c, compact: true, corner: 20) } else {
+                    // See-through Home Screen: the ones behind stop where the next begins, or they'd show through it.
+                    if i == 0 { plastic(c, compact: true, corner: 20) } else if look.mono {
+                        VStack(spacing: 0) { HStack(spacing: 8) { Text(c.name).jak(13, .bold, .white).lineLimit(1); Spacer(minLength: 6); Money(c.clear ? c.owes : c.pay, 15, .heavy, .white) }.padding(.horizontal, 16).frame(height: step - 5).background(look.deep(c.hue), in: RoundedRectangle(cornerRadius: 16, style: .continuous)); Spacer(minLength: 0) }
+                    } else {
                         VStack { HStack(spacing: 8) { Chip().frame(width: 22, height: 17); Text(c.name).jak(13, .bold, .white).lineLimit(1); Spacer(minLength: 6); Money(c.clear ? c.owes : c.pay, 15, .heavy, .white) }.frame(height: step - 4); Spacer(minLength: 0) }
                             .padding(.horizontal, 16).background { Plastic(hue: c.hue) }.clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                     }
@@ -68,19 +71,18 @@ struct CardsView: View {
 
     /// From the cutoff to the day it's due, with today on it.
     private func cycle(_ c: Snap.Card, name: Bool) -> some View {
-        VStack(spacing: 7) {
-            HStack { Text(name ? c.name : c.cut).jak(name ? 13.5 : 12, .bold, name ? look.ink : look.ink3).lineLimit(1); Spacer(minLength: 6); due(c) }
+        VStack(spacing: 6) {
+            if name { HStack { Text(c.name).jak(13.5, .bold, look.ink).lineLimit(1); Spacer(minLength: 6); Text(c.free).jak(11.5, .semi, look.ink3).lineLimit(1).minimumScaleFactor(0.7); due(c) } }
             GeometryReader { g in
-                let w = g.size.width
+                let x = 8 + (g.size.width - 16) * min(1, max(0, c.at)), tone = look.mono ? Color.white : c.late || c.soon ? look.red : look.night ? look.onSoft(c.hue) : look.deep(c.hue)
                 ZStack(alignment: .leading) {
                     Capsule().fill(look.sunk).frame(height: 8)
-                    Capsule().fill(look.mono ? .white.opacity(0.5) : look.deep(c.hue).opacity(0.35)).frame(width: w * c.dueAt, height: 8)
-                    Capsule().fill(look.mono ? .white : look.deep(c.hue)).frame(width: max(8, w * c.at), height: 8)
-                    Circle().fill(look.ink).overlay { Circle().strokeBorder(look.mono ? .clear : look.page, lineWidth: 3) }.frame(width: 18, height: 18).offset(x: max(0, w * c.at - 9))
-                    Image(systemName: "flag.fill").font(.system(size: 11)).foregroundStyle(look.ink2).position(x: min(w - 6, w * c.dueAt), y: -2)
+                    Capsule().fill(tone).frame(width: x, height: 8)
+                    Circle().fill(look.page).overlay { Circle().strokeBorder(look.line, lineWidth: 3) }.frame(width: 14, height: 14).position(x: g.size.width - 7, y: 9)
+                    Circle().fill(tone).overlay { Circle().strokeBorder(look.mono ? .clear : look.page, lineWidth: 3) }.frame(width: 20, height: 20).position(x: x, y: 9)
                 }.frame(maxHeight: .infinity)
             }.frame(height: 18)
-            if name { HStack { Text(c.cut).jak(11.5, .semi, look.ink3); Spacer(); Text(c.free).jak(11.5, .semi, look.ink3) }.lineLimit(1).minimumScaleFactor(0.7) }
+            HStack { Text(c.from).jak(11.5, .semi, look.ink3); Spacer(); Text(c.to).jak(11.5, .bold, c.soon || c.late ? look.red : look.ink2) }.lineLimit(1).minimumScaleFactor(0.7)
         }
     }
 
@@ -96,7 +98,7 @@ struct CardsView: View {
     private var full: some View {
         let cs = Array(s.cards.prefix(3))
         return VStack(spacing: 16) {
-            Head(title: s.t("Your cards", "Tus tarjetas"), right: s.t("cutoff → due date", "del corte al pago"))
+            Head(title: s.t("Your cards", "Tus tarjetas"), right: s.t("from cutoff to due date", "del corte al pago"))
             stack(cs, front: 176, step: 44)
             Spacer(minLength: 0)
             ForEach(cs) { c in Tap(.open("card/\(c.id)")) { cycle(c, name: true) } }

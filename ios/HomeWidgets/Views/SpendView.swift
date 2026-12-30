@@ -54,7 +54,10 @@ struct SpendView: View {
                 ForEach(Array(zip(cats, Mosaic.cut(cats.map(\.share), CGRect(origin: .zero, size: g.size))).enumerated()), id: \.offset) { _, x in
                     let (c, r) = x, big = r.width > 96 && r.height > 74, tiny = r.width < 54 || r.height < 44
                     VStack(alignment: .leading, spacing: 0) {
-                        Icon(c.icon, big ? 22 : tiny ? 16 : 18, look.onVivid(c.hue))
+                        HStack(alignment: .top) {
+                            Icon(c.icon, big ? 22 : tiny ? 16 : 18, look.onVivid(c.hue))
+                            if big && r.width > 130 && !c.change.isEmpty { Spacer(minLength: 0); Text(c.change).jak(11.5, .bold, look.onVivid(c.hue)).lineLimit(1) }
+                        }
                         if !tiny {
                             Spacer(minLength: 0)
                             if big { Text(c.name).jak(12.5, .bold, look.onVivid(c.hue)).lineLimit(1).minimumScaleFactor(0.7); Money(c.amt, r.width > 150 ? 22 : 17, .heavy, look.onVivid(c.hue)) }

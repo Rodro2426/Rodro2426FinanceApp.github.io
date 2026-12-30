@@ -24,26 +24,27 @@ struct BillsView: View {
         }
     }
 
-    private var small: some View {
+    private var small: some View { leaf(16) }
+    /// The page torn off the calendar for the next one.
+    private func leaf(_ x: CGFloat) -> some View {
         let n = b.rows[0]
         return VStack(spacing: 0) {
-            HStack { Text(n.month).jak(12.5, .bold, .white).lineLimit(1); Spacer(minLength: 4); Text(n.when).jak(12.5, .bold, .white).lineLimit(1).minimumScaleFactor(0.7) }
-                .padding(.horizontal, 16).frame(height: 38).frame(maxWidth: .infinity).background(look.mono ? .white.opacity(0.2) : n.late ? Look.hex(0xd4301a) : look.band)
+            HStack { Text(n.weekday).jak(12.5, .bold, .white).lineLimit(1); Spacer(minLength: 4); Text(n.when).jak(12.5, .bold, .white).lineLimit(1).minimumScaleFactor(0.7) }
+                .padding(.horizontal, x).frame(height: 36).frame(maxWidth: .infinity).background(look.mono ? .white.opacity(0.2) : n.late ? Look.hex(0xd4301a) : look.band)
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .firstTextBaseline, spacing: 7) { Text(n.day).jak(54, .heavy, look.ink); Text(n.weekday).jak(14, .bold, look.ink3) }.frame(height: 56)
+                HStack(alignment: .firstTextBaseline, spacing: 7) { Text(n.day).jak(56, .heavy, look.ink); Text(n.month).jak(15, .bold, look.ink3) }.frame(height: 58)
                 Spacer(minLength: 0)
                 Text(n.name).jak(13, .semi, look.ink2).lineLimit(1).minimumScaleFactor(0.8)
                 Money(n.amt, 19, .heavy, look.ink)
-            }.padding(.horizontal, 16).padding(.bottom, 14).padding(.top, 2).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            }.padding(.horizontal, x).padding(.bottom, x == 16 ? 14 : 10).padding(.top, 2).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }.background(look.page)
     }
 
     private var medium: some View {
         HStack(spacing: 0) {
-            small.frame(width: 146)
-            look.line.frame(width: 1)
+            leaf(13).background(look.sunk).clipShape(RoundedRectangle(cornerRadius: 19, style: .continuous)).frame(width: 146).padding(.vertical, 10).padding(.leading, 10)
             VStack(alignment: .leading, spacing: 0) {
-                Text(s.t("Then", "Después")).jak(12, .bold, look.ink3).frame(height: 38 - 14)
+                Text(s.t("Then", "Después")).jak(12, .bold, look.ink3).frame(height: 22)
                 ForEach(Array(b.rows.dropFirst().prefix(3))) { r in
                     HStack(spacing: 10) {
                         Text(r.day).jak(17, .heavy, look.onSoft(r.hue)).frame(width: 34, height: 32).background(look.soft(r.hue), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
@@ -81,7 +82,7 @@ struct BillsView: View {
                     Money(r.amt, 14.5, .heavy, look.ink)
                     if r.canPay {
                         Tap(.paid(r.id)) { Icon("pk:check", 15, look.brand).frame(width: 32, height: 32).background(look.brandTint, in: Circle()) }
-                    }
+                    } else { Icon("pk:swap", 15, look.ink3).frame(width: 32, height: 32).overlay { Circle().strokeBorder(look.line, lineWidth: 1.5) } }
                 }.frame(maxHeight: .infinity)
             }
         }

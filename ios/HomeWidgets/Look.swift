@@ -135,7 +135,7 @@ struct Icon: View {
 /// The giant faint p behind the band's number.
 struct Ghost: View {
     var height: CGFloat
-    var body: some View { Ink(path: IconPaths.mark, w: 585, h: 758).fill(.white.opacity(0.08), style: FillStyle(eoFill: true)).frame(width: height * 585 / 758, height: height) }
+    var body: some View { Ink(path: IconPaths.mark, w: 585, h: 758).fill(.white.opacity(0.08)).frame(width: height * 585 / 758, height: height) }
 }
 
 /// The small title every widget opens with.
@@ -174,7 +174,7 @@ struct Coin: View {
             let d = min(g.size.width, g.size.height)
             Circle().fill(look.mono ? .white : Look.gold)
                 .overlay { Circle().strokeBorder(look.mono ? .white.opacity(0.4) : Look.hex(0xd9a400), lineWidth: max(0.75, d * 0.08)) }
-                .overlay { Circle().trim(from: 0.55, to: 0.72).stroke(.white.opacity(0.75), style: StrokeStyle(lineWidth: max(0.7, d * 0.08), lineCap: .round)).padding(d * 0.24) }
+                .overlay { Circle().trim(from: 0.54, to: 0.7).stroke(.white.opacity(0.75), style: StrokeStyle(lineWidth: max(0.7, d * 0.08), lineCap: .round)).padding(d * 0.24) }
                 .frame(width: d, height: d).position(x: g.size.width / 2, y: g.size.height / 2)
         }
     }

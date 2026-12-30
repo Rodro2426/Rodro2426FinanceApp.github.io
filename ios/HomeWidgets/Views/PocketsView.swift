@@ -43,25 +43,33 @@ struct PocketsView: View {
         }.padding(12).background(look.page)
     }
 
-    /// One pocket filling its whole space.
+    /// One pocket filling its whole space. The words are drawn twice, one colour above the level and another below, so
+    /// they read wherever the level is.
     struct Full: View {
         @Environment(\.look) private var look
         var p: Snap.Pocket, s: Snap, big: Bool
         var body: some View {
+            let over = p.tone == .over
+            ZStack {
+                Liquid(p: p, seam: big ? 13 : 9)
+                words(over ? look.red : look.onSoft(p.hue), over ? look.onSoft(p.hue) : look.onSoft(p.hue))
+                if p.ratio > 0 {
+                    words(look.onVivid(p.hue), look.onVivid(p.hue)).background { Rectangle().fill(look.vivid(p.hue)) }
+                        .mask { GeometryReader { g in VStack(spacing: 0) { Spacer(minLength: 0); Wave(rise: Liquid.rise(p, g.size.height)).frame(height: g.size.height * min(1, p.ratio)) } } }
+                }
+            }
+        }
+        private func words(_ number: Color, _ rest: Color) -> some View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 7) {
-                    Icon(p.icon, big ? 20 : 17, look.onSoft(p.hue))
-                    Text(p.name).jak(big ? 14 : 13, .bold, look.onSoft(p.hue)).lineLimit(1).minimumScaleFactor(0.75)
-                }
+                    Icon(p.icon, big ? 20 : 17, rest)
+                    Text(p.name).jak(big ? 14 : 13, .bold, rest).lineLimit(1).minimumScaleFactor(0.75)
+                }.padding(.top, big ? 5 : 3)
                 Spacer(minLength: 0)
-                Money(p.left, big ? 31 : 23, .heavy, p.tone == .over ? look.red : ink)
-                Text(big ? "\(s.t("of", "de")) \(p.of) · \(p.ends)" : "\(s.t("of", "de")) \(p.of)").jak(big ? 12 : 11.5, .semi, ink.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.75)
-            }
-            .padding(big ? 16 : 13).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .background { Liquid(p: p, seam: big ? 11 : 0) }
+                Money(p.left, big ? 32 : 23, .heavy, number)
+                Text(big ? "\(s.t("of", "de")) \(p.of) · \(p.ends)" : p.tone == .over ? s.t("over", "te pasaste") : p.today).jak(big ? 12 : 11.5, .semi, rest).lineLimit(1).minimumScaleFactor(0.75)
+            }.padding(big ? 16 : 13).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
-        /// Low levels leave the number on the soft colour, high ones on the bright one.
-        private var ink: Color { p.ratio > 0.42 ? look.onVivid(p.hue) : look.onSoft(p.hue) }
     }
 
     /// A pocket with its hem, its icon, and what's in it.
@@ -74,7 +82,14 @@ struct PocketsView: View {
                     let r = min(g.size.width, g.size.height) * 0.44
                     let shape = UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: r, bottomTrailingRadius: r, topTrailingRadius: 9, style: .continuous)
                     Liquid(p: p, seam: 7).clipShape(shape)
-                        .overlay { Icon(p.icon, min(30, g.size.height * 0.36), p.ratio > 0.5 ? look.onVivid(p.hue) : look.onSoft(p.hue)).offset(y: 3) }
+                        .overlay {
+                            let z = min(32, g.size.height * 0.36)
+                            Icon(p.icon, z, p.tone == .over ? look.red : look.onSoft(p.hue)).offset(y: 3)
+                            if p.ratio > 0 {
+                                ZStack { look.vivid(p.hue); Icon(p.icon, z, look.onVivid(p.hue)).offset(y: 3) }
+                                    .mask { VStack(spacing: 0) { Spacer(minLength: 0); Wave(rise: Liquid.rise(p, g.size.height)).frame(height: g.size.height * min(1, p.ratio)) } }.clipShape(shape)
+                            }
+                        }
                 }
                 Money(p.left, 15, .heavy, p.tone == .over ? look.red : look.ink).padding(.top, 4)
                 Text(p.name).jak(11, .semi, look.ink3).lineLimit(1).minimumScaleFactor(0.75)
@@ -86,15 +101,16 @@ struct PocketsView: View {
     struct Liquid: View {
         @Environment(\.look) private var look
         var p: Snap.Pocket, seam: CGFloat
+        static func rise(_ p: Snap.Pocket, _ h: CGFloat) -> CGFloat { p.ratio >= 1 ? 0 : min(5, h * 0.03) }
         var body: some View {
             GeometryReader { g in
                 let y = g.size.height * (1 - max(0, min(1, p.ratio)))
                 ZStack(alignment: .bottom) {
                     p.tone == .over ? look.redTint : look.soft(p.hue)
-                    Wave(rise: p.ratio >= 1 ? 0 : min(5, g.size.height * 0.03)).fill(look.vivid(p.hue)).frame(height: max(0, g.size.height - y))
+                    Wave(rise: Liquid.rise(p, g.size.height)).fill(look.vivid(p.hue)).frame(height: max(0, g.size.height - y))
                     if seam > 0 {
-                        Path { q in q.move(to: CGPoint(x: seam, y: seam)); q.addLine(to: CGPoint(x: g.size.width - seam, y: seam)) }
-                            .stroke(look.onSoft(p.hue).opacity(0.4), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [4, 4.5]))
+                        Path { q in let x = g.size.height > 100 ? max(seam, 22) : seam; q.move(to: CGPoint(x: x, y: seam)); q.addLine(to: CGPoint(x: g.size.width - x, y: seam)) }
+                            .stroke((p.ratio > 0.93 ? look.onVivid(p.hue) : look.onSoft(p.hue)).opacity(0.45), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [4, 4.5]))
                     }
                 }
             }

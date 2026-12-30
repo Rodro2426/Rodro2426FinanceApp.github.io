@@ -22,7 +22,7 @@ struct PayView: View {
     private var small: some View {
         ZStack {
             Canvas { g, z in
-                let c = CGPoint(x: z.width / 2, y: z.height / 2), r = min(z.width, z.height) / 2 - 7, n = max(1, p.total), step = 2 * Double.pi / Double(n + 1)
+                let c = CGPoint(x: z.width / 2, y: z.height / 2), r = min(z.width, z.height) / 2 - 8, n = max(1, p.total), step = 2 * Double.pi / Double(n + 1)
                 for i in 0..<n {
                     let a = -Double.pi / 2 + step * Double(i + 1), w = min(9, r * step * 0.56)
                     let q = CGPoint(x: c.x + r * cos(a), y: c.y + r * sin(a))
@@ -30,7 +30,7 @@ struct PayView: View {
                     g.fill(dot, with: .color(i < gone ? look.brand.opacity(look.mono ? 0.3 : 0.22) : look.brand))
                 }
             }
-            Coin().frame(width: 20, height: 20).offset(y: -62)
+            GeometryReader { g in Coin().frame(width: 21, height: 21).position(x: g.size.width / 2, y: g.size.height / 2 - min(g.size.width, g.size.height) / 2 + 8) }
             VStack(spacing: -2) {
                 Text("\(p.days)").jak(46, .heavy, look.ink)
                 Text(days).jak(13, .bold, look.ink)
@@ -62,15 +62,21 @@ struct PayView: View {
 
     private func large(full: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Head(title: s.t("\(p.days) \(days) to payday", "\(p.days) \(days) para tu pago"), right: p.on)
+            Head(title: s.t("\(p.days) \(days) to payday", "\(p.days) \(days) para tu pago"), right: p.name)
             HStack(alignment: .firstTextBaseline, spacing: 6) { Money(p.perDay, 44, .heavy, look.ink); Text(s.t("a day", "al día")).jak(16, .bold, look.ink3) }.padding(.top, 2)
             Text(p.note).jak(12.5, .semi, p.tone == .over ? look.red : look.ink3).lineLimit(1).minimumScaleFactor(0.8)
             Burn(p: p).padding(.top, 14).frame(maxHeight: .infinity)
+            GeometryReader { g in
+                let x = (g.size.width - 13) * Double(max(0, p.real.count - 1)) / Double(max(1, p.total))
+                if x > 70 { Text(p.from).jak(11, .semi, look.ink3) }
+                Text(s.t("today", "hoy")).jak(11, .heavy, look.ink).position(x: min(g.size.width - 60, max(12, x)), y: 7)
+                Text(p.on).jak(11, .semi, look.ink3).frame(maxWidth: .infinity, alignment: .trailing)
+            }.frame(height: 14).padding(.top, 4)
             HStack(spacing: 0) {
                 fig(s.t("You have", "Te queda"), p.left)
                 look.line.frame(width: 1, height: 32).padding(.horizontal, 14)
                 fig(s.t("Comes in", "Te llega"), p.amt)
-            }.padding(.top, 14)
+            }.padding(.top, 12)
             if full {
                 Hair().padding(.vertical, 14)
                 Head(title: s.t("Goes out before then", "Sale antes del pago"), right: p.before).padding(.bottom, 6)
@@ -98,7 +104,7 @@ struct PayView: View {
                 let w = g.size.width - 13, h = g.size.height - 13, n = Double(max(1, p.total))
                 let at = { (i: Int, v: Double) in CGPoint(x: w * Double(i) / n, y: 2 + (h - 2) * (1 - min(1, max(0, v)))) }
                 ZStack(alignment: .topLeading) {
-                    Path { q in for (i, v) in p.even.enumerated() { i == 0 ? q.move(to: at(i, v)) : q.addLine(to: at(i, v)) } }.stroke(look.ink3.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [2, 5]))
+                    Path { q in q.move(to: at(0, 1)); q.addLine(to: CGPoint(x: w - 13, y: h - 6)) }.stroke(look.ink3.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [2, 5]))
                     if let last = p.real.last {
                         let e = at(p.real.count - 1, last)
                         Path { q in q.move(to: CGPoint(x: 0, y: h)); for (i, v) in p.real.enumerated() { q.addLine(to: at(i, v)) }; q.addLine(to: CGPoint(x: e.x, y: h)); q.closeSubpath() }.fill(look.state(p.tone).opacity(look.mono ? 0.25 : 0.13))
@@ -106,6 +112,9 @@ struct PayView: View {
                         Circle().fill(look.state(p.tone)).overlay { Circle().strokeBorder(look.mono ? .clear : look.page, lineWidth: 3) }.frame(width: 17, height: 17).position(e)
                     }
                     Path { q in q.move(to: CGPoint(x: 0, y: h)); q.addLine(to: CGPoint(x: w - 16, y: h)) }.stroke(look.line, lineWidth: 1.5)
+                    ForEach(Array(p.marks.enumerated()), id: \.offset) { _, m in
+                        Circle().fill(look.vivid(m.hue)).overlay { Circle().strokeBorder(look.mono ? .clear : look.page, lineWidth: 2) }.frame(width: 13, height: 13).position(x: w * m.at, y: h)
+                    }
                     Coin().frame(width: 26, height: 26).position(x: w, y: h)
                 }
             }

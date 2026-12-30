@@ -26,13 +26,15 @@ struct Snap: Codable, Sendable {
         var bars: [Bar]
         /// Where the daily share sits on the bars, 0 to 1.
         var line: Double
+        /// How the week is going, in one sentence.
+        var verdict: String
     }
     struct Face: Codable, Sendable { var left: String; var of: String; var ratio: Double; var tone: Tone; var note: String }
     enum Tone: String, Codable, Sendable { case fine, careful, over }
     struct Bar: Codable, Sendable { var day: String; var h: Double; var when: When; var over: Bool; var amt: String }
     enum When: String, Codable, Sendable { case past, today, next }
 
-    struct Pocket: Codable, Sendable, Identifiable { var id: String; var name: String; var icon: String; var hue: Double; var left: String; var of: String; var ratio: Double; var tone: Tone; var today: String; var ends: String }
+    struct Pocket: Codable, Sendable, Identifiable { var id: String; var name: String; var icon: String; var hue: Double; var left: String; var of: String; var ratio: Double; var tone: Tone; /** "today $24.100" */ var today: String; var ends: String }
 
     struct Bills: Codable, Sendable { var left: String; var paid: Double; var paidCount: Int; var count: Int; var rows: [Bill]; var month: Month }
     struct Bill: Codable, Sendable, Identifiable { var id: String; var name: String; var amt: String; var hue: Double; var icon: String; var day: String; var weekday: String; var month: String; var when: String; var soon: Bool; var late: Bool; var auto: Bool; var canPay: Bool }
@@ -44,9 +46,11 @@ struct Snap: Codable, Sendable {
     struct Often: Codable, Sendable, Identifiable { var id: String; var name: String; var amt: String; var hue: Double; var icon: String }
     struct Row: Codable, Sendable, Identifiable { var id: String; var name: String; var sub: String; var amt: String; var hue: Double; var icon: String }
 
-    struct Pay: Codable, Sendable { var days: Int; var total: Int; var on: String; var name: String; var amt: String; var perDay: String; var left: String; var real: [Double]; var even: [Double]; var tone: Tone; var note: String; var before: String; var rows: [Bill] }
+    struct Pay: Codable, Sendable { var days: Int; var total: Int; var on: String; var name: String; var amt: String; var perDay: String; var left: String; var real: [Double]; var even: [Double]; var tone: Tone; var note: String; var before: String; /** The first day, written under the chart. */ var from: String; /** Bills on the way there. */ var marks: [At]; var rows: [Bill] }
 
-    struct Card: Codable, Sendable, Identifiable { var id: String; var name: String; var hue: Double; var pay: String; var due: String; var dueIn: String; var soon: Bool; var late: Bool; var clear: Bool; var owes: String; var later: String; var used: Double; var free: String; var cut: String; var at: Double; var dueAt: Double }
+    struct At: Codable, Sendable { var at: Double; var hue: Double }
+
+    struct Card: Codable, Sendable, Identifiable { var id: String; var name: String; var hue: Double; var pay: String; var due: String; var dueIn: String; var soon: Bool; var late: Bool; var clear: Bool; var owes: String; var later: String; var used: Double; var free: String; /** The stretch it is in, written at both ends, and how far along today is. */ var from: String; var to: String; var at: Double }
 
     struct Goal: Codable, Sendable, Identifiable { var id: String; var name: String; var icon: String; var hue: Double; var saved: String; var target: String; var left: String; var ratio: Double; var month: String; var when: String; var step: String }
 
