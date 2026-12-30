@@ -14,7 +14,7 @@ struct BillsView: View {
                 Icon("pk:check", 26, look.brand).frame(width: 44, height: 44).background(look.brandTint, in: Circle())
                 Spacer(minLength: 0)
                 Text(b.count > 0 ? s.t("All paid", "Todo pagado") : s.t("No bills yet", "Aún no hay gastos fijos")).jak(17, .heavy, look.ink)
-                Text(b.count > 0 ? s.t("Nothing left this month.", "No queda nada este mes.") : s.t("Add one and it shows here.", "Agrega una y aparece aquí.")).jak(12, .medium, look.ink3).lineLimit(2)
+                Text(b.count > 0 ? s.t("Nothing left this month.", "No queda nada este mes.") : s.t("Add one and it shows here.", "Agrega uno y aparece aquí.")).jak(12, .medium, look.ink3).lineLimit(2)
             }.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).background(look.page)
         } else {
             switch size {
