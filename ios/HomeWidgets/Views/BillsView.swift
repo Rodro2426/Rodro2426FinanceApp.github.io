@@ -13,7 +13,7 @@ struct BillsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Icon("pk:check", 26, look.brand).frame(width: 44, height: 44).background(look.brandTint, in: Circle())
                 Spacer(minLength: 0)
-                Text(b.count > 0 ? s.t("All paid", "Todo pagado") : s.t("No bills yet", "Aún no hay cuentas")).jak(17, .heavy, look.ink)
+                Text(b.count > 0 ? s.t("All paid", "Todo pagado") : s.t("No bills yet", "Aún no hay gastos fijos")).jak(17, .heavy, look.ink)
                 Text(b.count > 0 ? s.t("Nothing left this month.", "No queda nada este mes.") : s.t("Add one and it shows here.", "Agrega una y aparece aquí.")).jak(12, .medium, look.ink3).lineLimit(2)
             }.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).background(look.page)
         } else {
@@ -63,7 +63,7 @@ struct BillsView: View {
 
     private var top: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Head(title: s.t("Left to pay", "Por pagar"), right: s.t("\(b.paidCount) of \(b.count) paid", "\(b.paidCount) de \(b.count) pagadas"))
+            Head(title: s.t("Left to pay", "Por pagar"), right: s.t("\(b.paidCount) of \(b.count) paid", "\(b.paidCount) de \(b.count) pagados"))
             Money(b.left, 36, .heavy, look.ink)
             Level(share: b.paid, fill: look.brand, track: look.sunk, h: 7).padding(.top, 8)
         }
@@ -78,7 +78,7 @@ struct BillsView: View {
                         .frame(width: 38, height: 40).background(look.soft(r.hue), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     VStack(alignment: .leading, spacing: 1) {
                         Text(r.name).jak(14, .bold, look.ink).lineLimit(1)
-                        Text(r.auto ? s.t("\(r.when) · on its own", "\(r.when) · se paga sola") : r.when).jak(12, .semi, r.late ? look.red : look.ink3).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(r.auto ? s.t("\(r.when) · on its own", "\(r.when) · se paga solo") : r.when).jak(12, .semi, r.late ? look.red : look.ink3).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     Spacer(minLength: 6)
                     Money(r.amt, 14.5, .heavy, look.ink)
