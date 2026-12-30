@@ -14,7 +14,7 @@ struct PlusView: View {
             if !starting {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Money(d.left, 16, .heavy, .white)
-                    Text(s.t("today", "hoy")).jak(12.5, .semi, .white.opacity(0.92))
+                    Text(d.tone == .over ? s.t("today", "hoy") : s.t("left today", "para hoy")).jak(12.5, .semi, .white.opacity(0.92)).lineLimit(1).fixedSize()
                 }
             }
         }
