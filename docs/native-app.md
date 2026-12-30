@@ -44,8 +44,8 @@ Add to it whenever the iPhone stops a web app from doing something.
 
 ## Things only possible in a real app (ideas)
 
-- **Home Screen widgets: ten, drawn and compiled, not in the app yet (2026-12-30).** Code in `ios/HomeWidgets/`; how to add them is in `docs/pc-todo.md` (3).
-  - Safe to spend, Pockets, Bills to pay, Quick add, Until payday, Cards, Goals, Who owes whom, Net worth, This week's spending. Each has four sizes, and the bigger one adds something instead of stretching.
+- **Home Screen widgets: eleven, drawn and compiled, not in the app yet (2026-12-30).** Code in `ios/HomeWidgets/`; how to add them is in `docs/pc-todo.md` (3).
+  - Safe to spend, Pockets, Bills to pay, Quick add, Until payday, Cards, Goals, Who owes whom, Net worth, This week's spending. Each has four sizes, and the bigger one adds something instead of stretching. The eleventh, New expense, comes only small: a big + and what's left today; a touch opens the app on a new expense (owner's request).
   - **The page does the math, Swift only draws.** `lib/widgets.ts` builds seven days ahead (`buildSnaps`), so a widget is right tomorrow even if the app isn't opened. `lib/widgetSync.ts` hands them over and saves what was touched on the widgets (an expense, a paid bill). `Snap.swift` is the same shape: change both together.
   - With the eye off or the Face ID lock on, amounts go out as dots, because a widget is seen without unlocking the app.
   - Checked with Apple's compiler for iPhone (Xcode 27.1) and drawn on a Mac: 520 pictures (day, night, see-through, over budget, empty, dollars, English, huge numbers). **Not tried on a real iPhone.** The workflow that does it lives on the branch `claude/trusting-sagan-424d77`.

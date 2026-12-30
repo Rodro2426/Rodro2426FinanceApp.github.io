@@ -200,6 +200,26 @@
           }
         }
       }
+    },
+    "New expense": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gasto nuevo"
+          }
+        }
+      }
+    },
+    "One touch and you're writing it down.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un toque y ya lo estás anotando."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

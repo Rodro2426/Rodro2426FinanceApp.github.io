@@ -8,7 +8,7 @@ Remove an item once the owner confirms it's done (and note it in `progress.md`).
 
 En este orden. Los pasos completos están más abajo, en la sección que dice cada línea.
 
-- [ ] **Los diez widgets nuevos:** ponerlos en la app desde Xcode, en tu Mac (3).
+- [ ] **Los once widgets nuevos:** ponerlos en la app desde Xcode, en tu Mac (3).
 - [ ] **App del iPhone:** el ajuste de Cloudflare y el nombre en la ventana de Google (1e).
 - [ ] **Política de privacidad:** en pausa (2026-12-28). Falta tu nombre completo, lo que diga el abogado y una frase por corregir (1d).
 
@@ -62,7 +62,7 @@ Still open:
 - Sign in with Apple: set up in Apple Developer and in Firebase Auth (AS-2).
 - Building the native app (Capacitor) needs Xcode on a Mac (AS-3, `docs/native-app.md`).
 
-## 3. The ten Home Screen widgets — added 2026-12-30 (needs the Mac)
+## 3. The eleven Home Screen widgets — added 2026-12-30 (needs the Mac)
 
 Everything is in `ios/HomeWidgets/`, apart from the app, because the widgets the owner had already made in Xcode were never pushed to GitHub.
 **First:** push that Xcode project (or show it to Claude on the Mac), and decide which widgets stay. Nothing here replaces them by itself.
