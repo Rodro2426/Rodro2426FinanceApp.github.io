@@ -6,8 +6,6 @@ import { EyeIcon } from './EyeToggle';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { openSheet, setUI, useApp } from '../lib/store';
 import { syncLabel, useSync } from '../sheets/CloudSheet';
-import { useSocial } from './Friend';
-import { hasUnread } from '../lib/social';
 import type { Tab } from '../lib/types';
 import * as I from './icons';
 import { Fill } from './bits';
@@ -21,12 +19,10 @@ export const People = ({ size = 20 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5" /><circle cx="17" cy="9" r="2.6" /><path d="M16.5 14.6c2.6.2 4.5 1.9 5 4.9" /></svg>
 );
 
-export function TopBar({ tabs }: { tabs: [Tab, string, (p: { size?: number; sw?: number }) => ReactNode][] }) {
+export function TopBar({ tabs, simple }: { simple?: boolean; tabs: [Tab, string, (p: { size?: number; sw?: number }) => ReactNode][] }) {
   const { data: d, ui } = useApp();
   const sync = useSync();
-  const so = useSocial();
   const unread = liveNotifs(d).filter(n => !n.read).length;
-  const chat = so.trips.some(t => hasUnread(t.id)) || so.dms.some(t => hasUnread(t.key));
   const photo = d.settings.profilePhoto;
   const onPage = (p: string) => ui.page === p || (p === 'reports' && !!ui.page?.startsWith('report:'));
   const [more, setMore] = useState(false);
@@ -63,9 +59,9 @@ export function TopBar({ tabs }: { tabs: [Tab, string, (p: { size?: number; sw?:
         <nav className="top-tabs" aria-label="Sections">
           {tabs.map(([k, label]) => {
             const on = ui.tab === k && !ui.page;
-            return <button key={k} data-tour={`tab-${k}`} onClick={() => setUI({ tab: k, page: null })} aria-current={on ? 'page' : undefined} className={'top-tab' + (on ? ' on' : '')}>{label}{k === 'social' && chat && <span className="top-dot" aria-label="New messages" />}</button>;
+            return <button key={k} data-tour={`tab-${k}`} onClick={() => setUI({ tab: k, page: null })} aria-current={on ? 'page' : undefined} className={'top-tab' + (on ? ' on' : '')}>{label}</button>;
           })}
-          <div ref={moreRef} className="top-more-wrap">
+          {!simple && <div ref={moreRef} className="top-more-wrap">
             <button onClick={() => setMore(m => !m)} aria-expanded={more} aria-haspopup="menu" className={'top-tab' + (moreOn ? ' on' : '')}>
               More
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: more ? 'rotate(180deg)' : 'none', transition: 'transform .2s var(--ease-out)' }}><path d="m6 9 6 6 6-6" /></svg>
@@ -75,16 +71,16 @@ export function TopBar({ tabs }: { tabs: [Tab, string, (p: { size?: number; sw?:
               {moreItem('categories', 'Categories', <I.Target size={18} />)}
               {moreItem('tags', 'Tags', <I.Tag size={18} />)}
             </div>}
-          </div>
+          </div>}
         </nav>
         <div className="top-tools">
           <button onClick={() => openSheet({ name: 'search' })} className="top-search" aria-label="Search transactions">
             <I.Search size={17} /><span>Search</span><kbd>⌘K</kbd>
           </button>
           <button onClick={() => setMoneyHidden(!moneyHidden())} className="top-icon" aria-label={moneyHidden() ? 'Show amounts' : 'Hide amounts'} aria-pressed={moneyHidden()} title={moneyHidden() ? 'Show amounts' : 'Hide amounts'}><EyeIcon off={moneyHidden()} /></button>
-          <button data-tour="bell" onClick={() => openSheet({ name: 'notifications' })} className="top-icon" aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'}>
+          {!simple && <button data-tour="bell" onClick={() => openSheet({ name: 'notifications' })} className="top-icon" aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'}>
             <I.Bell size={19} />{unread > 0 && <span className="top-badge">{unread}</span>}
-          </button>
+          </button>}
           <button data-tour="add" onClick={() => openSheet({ name: 'add' })} className="top-add hv-acc600"><I.Plus size={18} sw={2.6} /> Add</button>
           <button data-tour="profile" onClick={() => openSheet({ name: 'settings' })} className="top-avatar" aria-label="Profile and settings" title={sync.uid ? syncLabel(sync) : 'Profile and settings'}>
             {photo ? <Fill src={photo} /> : (d.settings.name.trim().charAt(0).toUpperCase() || 'P')}

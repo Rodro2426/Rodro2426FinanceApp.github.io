@@ -1,13 +1,16 @@
 // "What was it?": a search box, your recent categories and the folders (open one to see its subcategories).
 // The search finds a folder or subcategory, or creates one (asking which folder it goes in). Once chosen, it shows as one row.
 import { glyph } from './PocketIcons';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getData, setData, useApp } from '../lib/store';
 import { catOf, initialOf } from '../lib/derive';
 import { catLabel, findCat, searchCats } from '../lib/folders';
 import { addCat } from '../lib/categories';
+import { FitText } from './PickSquares';
+import { shortCat } from '../lib/simple';
+import type { Category } from '../lib/types';
 import { tr } from '../lib/i18n';
-import { TEXT, ink, isCustomColor, mid, tint } from '../lib/constants';
+import { TEXT, ink, isCustomColor, lively, mid, tint } from '../lib/constants';
 import * as I from './icons';
 import { INCOME_CATS } from '../lib/reports';
 import { catHue } from '../lib/catHue';
@@ -41,6 +44,8 @@ export function CategoryPicker({ value, onChange, compact, needSub, without }: {
   // The folder opened in the list (its subcategories show under it).
   const [openF, setOpenF] = useState<string | null>(half ? cat : null);
   const [inner, setInner] = useState('');
+  // "New" was chosen: its box takes the keyboard.
+  const [adding, setAdding] = useState(false);
   // In a small picker (a part of a split purchase) the folders wait behind one button.
   const [browse, setBrowse] = useState(!compact || half);
   const valid = (v: CatPick) => (!needSub || !!v[1]) && d.cats.some(k => k.name === v[0] && (!v[1] || k.subs.includes(v[1])));
@@ -49,7 +54,11 @@ export function CategoryPicker({ value, onChange, compact, needSub, without }: {
   const matches = searchCats(d, q, tr).filter(v => !needSub || v[1]);
   const exact0 = findCat(d, q) ?? matches.find(v => tr(catLabel(v)).toLowerCase() === qs) ?? null;
   const exact = exact0 && (!needSub || exact0[1]) ? exact0 : null;
-  const pick = (v: CatPick) => { onChange(v); setEditing(false); setQ(''); setMaking(false); setOpenF(null); setInner(''); };
+  // The list closes on a pick and the sheet gets much shorter: keep what was chosen in view.
+  const chosen = useRef<HTMLDivElement>(null);
+  const picked = useRef(false);
+  useLayoutEffect(() => { if (!editing && picked.current) { picked.current = false; chosen.current?.scrollIntoView({ block: 'nearest' }); } }, [editing]);
+  const pick = (v: CatPick) => { picked.current = true; onChange(v); setEditing(false); setQ(''); setMaking(false); setOpenF(null); setInner(''); setAdding(false); };
   /** A new name: a subcategory in `folder`, or a folder of its own (folder = ''). */
   const create = (folder: string) => {
     const n = q.trim(); if (!n) return;
@@ -58,8 +67,8 @@ export function CategoryPicker({ value, onChange, compact, needSub, without }: {
   };
   const on = (v: CatPick) => v[0] === cat && v[1] === sub;
   const chip = (v: CatPick, key: string, hint?: boolean) => (
-    <button key={key} className="chip1" onClick={() => pick(v)} aria-pressed={on(v)} style={{ height: 34, padding: '0 13px', borderRadius: 999, border: 0, background: on(v) ? 'var(--action)' : 'var(--color-neutral-100)', color: on(v) ? 'var(--action-ink)' : TEXT, fontSize: 14, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
-      <span className="chip1">{catLabel(v)}</span>{hint && v[1] && <span style={{ fontSize: 12, fontWeight: 500, opacity: 0.7 }}>{v[0]}</span>}
+    <button key={key} type="button" className="word" onClick={() => pick(v)} aria-pressed={on(v)}>
+      <span>{catLabel(v)}</span>{hint && v[1] && <span style={{ fontSize: 12, fontWeight: 500, opacity: 0.7 }}>{v[0]}</span>}
     </button>
   );
   const head = (t: string) => <span style={{ margin: '6px 8px 0', fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--color-neutral-600)' }}>{t}</span>;
@@ -67,7 +76,7 @@ export function CategoryPicker({ value, onChange, compact, needSub, without }: {
   if (cat && !editing) {
     const h = catHue(cat);
     return (
-      <div style={{ background: 'var(--surface)', borderRadius: compact ? 16 : 20, padding: compact ? 8 : 10, display: 'flex', alignItems: 'center', gap: 10 }}>
+      <div ref={chosen} style={{ background: 'var(--surface)', borderRadius: compact ? 16 : 20, padding: compact ? 8 : 10, display: 'flex', alignItems: 'center', gap: 10, scrollMargin: '56px 0 24px' }}>
         <FolderIcon hue={h} name={cat} size={compact ? 32 : 36} />
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           {sub && <span translate="no" style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{`${tr(cat)} ›`}</span>}
@@ -88,26 +97,22 @@ export function CategoryPicker({ value, onChange, compact, needSub, without }: {
         {cat && <button onClick={() => { setEditing(false); setQ(''); setMaking(false); }} style={{ border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 4 }}>Cancel</button>}
       </div>
       {!qs ? <>
-        {recent.length > 0 && <>{head('Recent')}<div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '0 4px' }}>{recent.map(v => chip(v, 'r' + v.join('/')))}</div></>}
+        {recent.length > 0 && <>{head('Recent')}<div className="words" style={{ padding: '0 8px' }}>{recent.map(v => chip(v, 'r' + v.join('/')))}</div></>}
         {!browse && <button onClick={() => setBrowse(true)} style={{ alignSelf: 'flex-start', margin: '2px 4px 4px', height: 32, padding: '0 12px', borderRadius: 999, border: '2px dashed var(--color-neutral-300)', background: 'transparent', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>See folders</button>}
         {browse && head('Folders')}
-        {browse && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '0 4px 4px' }}>
-          {d.cats.map(k => {
-            const isOpen = openF === k.name, h = catHue(k.name);
-            return (
-              <button key={k.name} className="chip1" onClick={() => (k.subs.length || needSub ? setOpenF(isOpen ? null : k.name) : pick([k.name, '']))} aria-expanded={k.subs.length || needSub ? isOpen : undefined}
-                style={{ height: 34, padding: '0 12px 0 6px', borderRadius: 999, border: 0, background: isOpen ? ink(h) : tint(h), color: isOpen ? 'var(--on-text)' : ink(h), fontSize: 14, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <FolderIcon hue={h} name={k.icon ? k.name : undefined} size={k.icon ? 28 : 22} plain={isOpen} /><span className="chip1">{k.name}</span>
-              </button>
-            );
-          })}
+        {browse && <div className="cat-grid" style={{ padding: '2px 0' }}>
+          {d.cats.map(k => k.subs.length ? (
+            <CatTile key={k.name} name={k.name} label={shortCat(k.name)} on={openF === k.name || undefined}>
+              <InsideList folder={k} whole={!needSub} onPick={s => pick([k.name, s])} onNew={needSub ? () => { setOpenF(k.name); setAdding(true); } : undefined} />
+            </CatTile>
+          ) : <CatTile key={k.name} name={k.name} label={shortCat(k.name)} on={openF === k.name || undefined} onClick={() => { if (needSub) { setOpenF(openF === k.name ? null : k.name); setAdding(true); } else pick([k.name, '']); }} />)}
         </div>}
         {browse && openF && (() => { const k = d.cats.find(x => x.name === openF); return k && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: 8, margin: '0 4px', borderRadius: 14, background: tint(catHue(k.name)) }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 16px', padding: '6px 12px', margin: '0 4px', borderRadius: 16, background: tint(catHue(k.name)) }}>
             {!needSub && chip([k.name, ''], 'f', false)}
             {k.subs.map(s => chip([k.name, s], 's' + s))}
             {needSub && <span style={{ display: 'flex', alignItems: 'center', height: 34, borderRadius: 999, background: 'var(--surface)', padding: '0 4px 0 12px', gap: 4 }}>
-              <input value={inner} onChange={e => setInner(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && inner.trim()) { e.preventDefault(); setData(x => addCat(x, k.name, inner)); pick([k.name, inner.trim()]); } }} placeholder={k.subs.length ? 'New' : `What goes in ${k.name}?`} aria-label={`New in ${k.name}`} style={{ width: k.subs.length ? 70 : 150, border: 0, background: 'transparent', color: TEXT, fontSize: 15, fontWeight: 600, outline: 'none', padding: 0 }} />
+              <input key={`${k.name}${adding}`} autoFocus={adding} value={inner} onChange={e => setInner(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && inner.trim()) { e.preventDefault(); setData(x => addCat(x, k.name, inner)); pick([k.name, inner.trim()]); } }} placeholder={k.subs.length ? 'New' : `What goes in ${k.name}?`} aria-label={`New in ${k.name}`} style={{ width: k.subs.length ? 70 : 150, border: 0, background: 'transparent', color: TEXT, fontSize: 15, fontWeight: 600, outline: 'none', padding: 0 }} />
               <button onClick={() => { if (inner.trim()) { setData(x => addCat(x, k.name, inner)); pick([k.name, inner.trim()]); } }} aria-label={`Add in ${k.name}`} style={{ width: 26, height: 26, borderRadius: 999, border: 0, background: 'var(--color-accent-100)', color: 'var(--color-accent-700)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}><I.Plus size={13} sw={3} /></button>
             </span>}
           </div>
@@ -149,6 +154,36 @@ function Hit({ text, q }: { text: string; q: string }) {
   const st = { fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis' } as const;
   if (i < 0) return <span style={st}>{text}</span>;
   return <span style={st}>{text.slice(0, i)}<span style={{ color: 'var(--brand)', fontWeight: 800 }}>{text.slice(i, i + q.length)}</span>{text.slice(i + q.length)}</span>;
+}
+
+const FOLDER_MARKS: Record<string, string> = { Groceries: 'cart', 'Food & dining': 'plate', Transport: 'bus', Entertainment: 'ticket', 'Personal care': 'bottle', Health: 'pill', Home: 'home', Shopping: 'shirt', Education: 'book', Pets: 'paw', Travel: 'plane', Financial: 'receipt', Other: 'money' };
+/** What a folder's square shows: the icon you picked, the built-in folder's own, or its first letter. */
+export const catIconOf = (name: string) => catIcon(name) || (FOLDER_MARKS[name] ? 'pk:' + FOLDER_MARKS[name] : initialOf(name));
+export const catMark = (name: string) => glyph(catIconOf(name));
+
+/** A folder as a coloured square with its icon and name (styles.css .cat-tile). `children` goes on top, e.g. the iPhone's own list. */
+export function CatTile({ name, label = name, on, onClick, children }: { name: string; label?: string; on?: boolean; onClick?: () => void; children?: ReactNode }) {
+  const inside = <><span aria-hidden="true" className="mk">{catMark(name)}</span><FitText className="nm" text={label} /></>;
+  const look = { className: 'cat-tile pr97', 'data-on': on || undefined, style: lively(catHue(name)) };
+  return children ? <div {...look}>{inside}{children}</div> : <button type="button" {...look} onClick={onClick} aria-pressed={on}>{inside}</button>;
+}
+
+/** What's inside a folder, in the phone's own list: an unseen <select> over the square, so a tap opens Apple's menu right there
+ *  (and the computer's own list on a computer). Nothing starts chosen, or picking the first one wouldn't count as a change. */
+function InsideList({ folder, whole, onPick, onNew }: { folder: Category; /** The folder itself can be picked too. */ whole: boolean; onPick: (sub: string) => void; onNew?: () => void }) {
+  const box = useRef<HTMLSelectElement>(null);
+  const none = () => { if (box.current) box.current.selectedIndex = -1; };
+  useLayoutEffect(none);
+  // Values carry a mark in front, so a subcategory with any name can't be confused with the other two choices.
+  return (
+    <select ref={box} aria-label={tr(folder.name)} onChange={e => { const v = e.target.value; none(); if (v === 'new') onNew?.(); else onPick(v.slice(2)); }}>
+      <optgroup label={tr(folder.name)}>
+        {whole && <option value="s:">{tr('The whole folder')}</option>}
+        {folder.subs.map(s => <option key={s} value={`s:${s}`}>{tr(s)}</option>)}
+        {onNew && <option value="new">{tr('New…')}</option>}
+      </optgroup>
+    </select>
+  );
 }
 
 /** The icon or emoji picked for a folder, if any. */

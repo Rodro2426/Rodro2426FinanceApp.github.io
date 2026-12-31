@@ -1,15 +1,15 @@
+import { PocketSquares, TagWords } from '../ui/PickSquares';
 import { Fit } from '../ui/Fit';
 import { moneyHidden } from '../lib/privacy';
 import { glyph, lastEmoji, POCKET_ICONS } from '../ui/PocketIcons';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { useApp, setData, setUI, openSheet, closeSheet, flash } from '../lib/store';
+import { useApp, setData, setUI, openSheet, closeSheet, flash, getState } from '../lib/store';
 import { UNCAT, catLabel } from '../lib/folders';
 import { catHue } from '../ui/CategoryPicker';
 import { cashbackOn, cashbackPct } from '../lib/cards';
-import { saveDebt } from '../lib/debts';
-import { splitShares } from '../lib/friendSplit';
+import { addPaidByFriend, addYouPaid, otherAmounts, splitShares, typeAmount, type Typed } from '../lib/friendSplit';
 import { FriendSplitBox, type SplitPerson } from './DebtSheets';
-import { HUES, LINE, RED, TEXT, glassOn, ink, mid, tint, vivid } from '../lib/constants';
+import { HUES, LINE, RED, TEXT, glassOn, ink, mid, tint, lively } from '../lib/constants';
 import { freeMode, monthRoom, tiedBills } from '../lib/free';
 import { DEFAULT_PAYDAYS, halfBase, livePockets, curCode, moneyScale, curInfo, isMonthly, periodsInMonth, sliderStep, withMonthPlan, weekBase, weeksText, weeksWorth, DAY_LETTERS, DAY_NAMES, catOf, editMove, incomeMoves, moveInPeriod, moveMax, moveMonth, moveTime, undoMove, allStats, monthAhead, byDateDesc, chargeAccount, ctxOf, curSymbol, dayLabel, dayStats, fmt, isHalf, monthExpenses, monthPlanOf, monthStats, num, pctOf, periodAt, pocketCtx, pocketStats, weekdayOf, roundAmt, sortedExpenses, uid, weekExpenses, weeksLeft, type DayStats, myExpenses } from '../lib/derive';
 import { formatNumber } from '../lib/currency';
@@ -23,14 +23,14 @@ import { applyRestOfMonth } from '../lib/monthChange';
 import { COVER, NEXT, goalParts, goalRoom, pocketToSpend, addExtraIncome, borrowNext, coverFirst, coverWith, leftovers, monthSummary, overBy, refillFrom, splitAmong, suggestCover, suggestRefill, transferLeftover, type ExtraIncome, type SplitDist, type SplitMode } from '../lib/plan';
 import { largestRemainder, unitsFor } from '../lib/split';
 import type { Data, Move, Pocket, PocketView } from '../lib/types';
-import { BigAmount, CashbackBox, DateField, Fill, Toggle, Bar, ExpRow, FieldLabel, GhostDanger, PctSlider, PickChip, PocketDot, PrimaryBtn, Segmented, SmallAmount, expView, textInput } from '../ui/bits';
+import { BigAmount, CashbackBox, DateField, Fill, Toggle, Bar, ExpRow, FieldLabel, GhostDanger, PctSlider, PocketDot, PrimaryBtn, Segmented, SmallAmount, expView, textInput } from '../ui/bits';
 import { useDesk } from '../ui/Desk';
 import { MoneyInput } from '../ui/MoneyInput';
 import { AmountField, padText } from '../ui/AmountPad';
 import { HuePicker } from '../ui/HuePicker';
 import { CategoryPicker, IncomeCategoryPicker, type CatPick } from '../ui/CategoryPicker';
 import { tr } from '../lib/i18n';
-import { SheetFrame, useHosted, useSheetClose } from './Sheet';
+import { SheetFrame } from './Sheet';
 import { SwipeRow } from '../ui/SwipeRow';
 import * as I from '../ui/icons';
 import { matchName, nameKey, suggest, usable, type Fill as AutoFill, type Learned } from '../lib/autofill';
@@ -300,7 +300,6 @@ function ExpenseForm({ pocket, day, start }: { pocket?: string; day?: string; st
   const [a, setA] = useState(start?.acct && d.accounts.some(x => x.id === start.acct) ? start.acct : d.accounts.some(x => x.id === ui.lastAdd.acct) ? ui.lastAdd.acct : d.accounts[0]?.id || '');
   const [note, setNote] = useState(start?.note ?? '');
   const [tagSel, setTagSel] = useState<string[]>([]);
-  const [newTag, setNewTag] = useState('');
   // Every expense needs a category: nothing is picked until you choose one.
   const [[cat, sub], setCatOnly] = useState<[string, string]>(['', '']);
   const setCat = setCatOnly;
@@ -329,56 +328,62 @@ function ExpenseForm({ pocket, day, start }: { pocket?: string; day?: string; st
 
   const all = allStats(d, c), addS = all.find(x => x.id === p), payA = d.accounts.find(x => x.id === a);
   const v = usd ? roundAmt(num(amt) * rate) : num(amt);
+  // Split with people: you paid it all and each one owes you their part (a debt each), or one of them paid (`payer`, their
+  // place in the list; -1 = you) and you owe them yours. Only your part is spending.
+  const [fsOn, setFsOn] = useState(false);
+  const [people, setPeople] = useState<SplitPerson[]>([]);
+  const [fsEqual, setFsEqual] = useState(true);
+  const [payer, setPayer] = useState(-1);
+  // Other amount: your part, once you type it (undefined = it completes the total).
+  const [myPart, setMyPart] = useState<string>();
+  const sharing = fsOn && !split && people.length > 0;
+  const theyPaid = sharing ? people[payer] : undefined;
   // Cashback comes off the price: on every purchase for an "all" card, else only when switched on here.
   const cbPct = cashbackPct(payA), cbAll = !!payA?.cashback?.all;
   const [cbAsk, setCbAsk] = useState(false);
   useEffect(() => setCbAsk(false), [a]);
-  const cbOn = cbPct > 0 && (cbAll || cbAsk);
+  const cbOn = !theyPaid && cbPct > 0 && (cbAll || cbAsk);
   const cbOf = (n: number) => (cbOn ? cashbackOn(n, cbPct) : 0);
-  const cb = cbOf(v);
-  // Split with people: you paid it all; each one owes you their part (a debt each) and only your part is spending.
-  const [fsOn, setFsOn] = useState(false);
-  const [people, setPeople] = useState<SplitPerson[]>([]);
-  const [fsEqual, setFsEqual] = useState(true);
-  const fs = splitShares(roundAmt(v), people.map(x => num(x.amt)), fsEqual);
-  const sharing = fsOn && !split && people.length > 0;
+  const total = roundAmt(v);
+  const n = (x?: string) => (x === undefined ? undefined : num(x)), typed: Typed = { me: n(myPart), them: people.map(x => n(x.amt)) };
+  const fs = fsEqual ? splitShares(total, people.map(() => 0), true) : otherAmounts(total, typed, payer);
+  const setAmount = (who: number, x: string) => {
+    const t = typeAmount(total, typed, payer, who, num(x)), str = (y?: number) => (y === undefined ? undefined : String(y));
+    setMyPart(str(t.me)); setPeople(people.map((y, k) => ({ ...y, amt: str(t.them[k]) })));
+  };
+  // It comes off your part, so it can't be more than that.
+  const cb = sharing ? Math.max(0, Math.min(cbOf(v), fs.mine)) : cbOf(v);
   const mine = sharing ? fs.mine : v;
   const after = addS ? addS.left - (mine - cb) : 0;
   let preview = 'Enter an amount.', previewColor = 'var(--color-neutral-700)';
-  if (!p && v > 0) preview = `Not in any pocket: it won't touch your weekly budgets, but it still counts in ${monthName(c.month)}'s spending and comes out of ${payA?.name ?? 'the account'}.`;
+  if (!p && theyPaid && v > 0) preview = `Not in any pocket: it won't touch your weekly budgets, but it still counts in ${monthName(c.month)}'s spending.`;
+  else if (!p && v > 0) preview = `Not in any pocket: it won't touch your weekly budgets, but it still counts in ${monthName(c.month)}'s spending and comes out of ${payA?.name ?? 'the account'}.`;
   if (addS && v > 0) {
     preview = otherWeek
       ? (after >= 0 ? `${fmt(after)} will be left in ${addS.name} that week.` : `This puts ${addS.name} ${fmt(-after)} over for that week.`)
       : (after >= 0 ? `${fmt(after)} will be left in ${addS.name} this week.` : `This puts ${addS.name} ${fmt(-after)} over for the week.`);
     if (after < 0) previewColor = RED;
   }
-  if (!d.accounts.length) preview = 'Add an account or card first, in the Accounts tab.';
+  if (!d.accounts.length && !theyPaid) preview = 'Add an account or card first, in the Accounts tab.';
   const partNums = parts.map(x => roundAmt(num(x.amt)));
   const assigned = partNums.reduce((s0, n) => s0 + n, 0), rest = roundAmt(v - assigned);
   const splitOk = split && parts.length >= 2 && parts.every((_, i) => partNums[i] > 0) && Math.abs(rest) < 0.005;
   // Your part can't go below 0, also after cashback (taken on the whole price).
-  const shareOk = !sharing || (fs.mine - cb >= 0 && fs.owed.every(x => x > 0));
+  const shareOk = !sharing || (fs.mine - cb >= (theyPaid ? 0.005 : 0) && fs.mine <= total && fs.owed.every(x => (theyPaid ? x >= 0 : x > 0)));
   // A folder alone isn't a category: with nothing chosen inside it, the expense goes to Uncategorized.
   const halfCat = split ? parts.find(x => x.cat[0] && !x.cat[1])?.cat[0] : cat && !sub ? cat : undefined;
   // The account can't pay it all without the goal money it keeps in boxes.
-  const need = payA && payA.type !== 'card' && !payA.notMine && v > 0 ? roundAmt(v - cb - Math.max(0, payA.bal)) : 0, stops = need > 0 ? goalsUnder(d, a) : [];
-  const cant = !(v > 0 && (addS || p === '') && payA && (split ? splitOk : true) && shareOk) || stops.length > 0;
+  const need = !theyPaid && payA && payA.type !== 'card' && !payA.notMine && v > 0 ? roundAmt(v - cb - Math.max(0, payA.bal)) : 0, stops = need > 0 ? goalsUnder(d, a) : [];
+  const cant = !(v > 0 && (addS || p === '') && (payA || theyPaid) && (split ? splitOk : true) && shareOk) || stops.length > 0;
   if (v > 0 && split && !splitOk) { preview = Math.abs(rest) >= 0.005 ? (rest > 0 ? `${fmt(rest)} still needs a category.` : `The parts add up to ${fmt(-rest)} more than the total.`) : 'Type an amount for each part.'; previewColor = RED; }
-  if (v > 0 && !shareOk) { preview = fs.mine < 0 ? `Their parts add up to ${fmt(-fs.mine)} more than the total.` : 'Type how much each person owes you.'; previewColor = RED; }
+  if (v > 0 && !shareOk) { preview = fs.mine > total ? 'Your part can\'t be more than the total.' : fs.mine < 0 ? `Their parts add up to ${fmt(-fs.mine)} more than the total.` : theyPaid ? (fs.mine > 0 ? 'The parts add up to more than the total.' : 'Type how much you owe.') : 'Type how much each person owes you.'; previewColor = RED; }
   const startSplit = () => {
     setSplit(true);
     setParts([{ id: uid('pt'), cat: cat ? [cat, sub] : ['', ''], amt: v > 0 ? String(roundAmt(v)) : '' }, { id: uid('pt'), cat: ['', ''], amt: '' }]);
   };
-  const tagHue = (t: string) => HUES[Math.max(0, d.tags.indexOf(t)) % HUES.length];
 
   // Your most used tags first, so the usual ones are one tap away.
   const tagsByUse = useMemo(() => { const n = new Map<string, number>(); d.expenses.forEach(e => e.tags.forEach(t => n.set(t, (n.get(t) ?? 0) + 1))); return [...d.tags].sort((x, y) => (n.get(y) ?? 0) - (n.get(x) ?? 0)); }, [d.expenses, d.tags]);
-  const addTag = () => {
-    const t = newTag.trim().toLowerCase().replace(/^#+/, '');
-    if (!t) return;
-    if (!d.tags.includes(t)) setData(x => ({ tags: [...x.tags, t] }));
-    setTagSel(s => (s.includes(t) ? s : [...s, t])); setNewTag('');
-  };
 
   const save = () => {
     if (cant) return;
@@ -387,20 +392,18 @@ function ExpenseForm({ pocket, day, start }: { pocket?: string; day?: string; st
       const group = uid('split'), name = note.trim() || parts.map(x => (x.cat[0] ? catLabel(x.cat) : UNCAT)).join(' + ');
       const rows = parts.map((x, i) => ({ id: uid('e') + i, ts: ts + i, p: x.p ?? p, a, note: name, date: c.today, tags: tagSel, amt: partNums[i] - cbOf(partNums[i]), cat: x.cat[1] ? x.cat[0] : UNCAT, sub: x.cat[1] || '', split: group, ...(cbOf(partNums[i]) > 0 ? { cb: cbOf(partNums[i]) } : {}) }));
       setData(x => ({ expenses: [...rows, ...x.expenses], accounts: chargeAccount(x.accounts, a, rows.reduce((s0, r) => s0 + r.amt, 0)) }));
+    } else if (theyPaid) {
+      setData(x => addPaidByFriend(x, { id: uid('e'), ts, p, amt: fs.mine, note: note.trim() || cat || UNCAT, date: c.today, tags: tagSel, cat: sub ? cat : UNCAT, sub }, theyPaid, uid('debt')));
     } else if (sharing) {
       const id = uid('e'), name = note.trim() || cat || UNCAT;
-      setData(x => {
-        let y: Data = { ...x, expenses: [{ id, ts, p, a, amt: fs.mine - cb, note: name, date: c.today, tags: tagSel, cat: sub ? cat : UNCAT, sub, ...(cb > 0 ? { cb } : {}) }, ...x.expenses], accounts: chargeAccount(x.accounts, a, fs.mine - cb) };
-        people.forEach((q, i) => { y = { ...y, ...saveDebt(y, { id: uid('debt'), ts: ts + i, dir: 'owed', name: q.name, friend: q.friend, amt: fs.owed[i], date: c.today, acct: a, note: name, pays: [], exp: id }) }; });
-        return y;
-      });
+      setData(x => addYouPaid(x, { id, ts, p, a, amt: fs.mine - cb, note: name, date: c.today, tags: tagSel, cat: sub ? cat : UNCAT, sub, ...(cb > 0 ? { cb } : {}) }, people, fs.owed));
     } else setData(x => ({
       expenses: [{ id: uid('e'), ts, p, a, amt: val - cb, note: note.trim() || cat || UNCAT, date: c.today, tags: tagSel, cat: sub ? cat : UNCAT, sub, ...(cb > 0 ? { cb } : {}), ...(usd ? { orig: { amt: Math.round(num(amt) * 100) / 100, cur: 'USD' as const, rate, official: false } } : {}) }, ...x.expenses],
       accounts: chargeAccount(x.accounts, a, val - cb)
     }));
     if (p && !otherWeek) setUI({ sheet: { name: 'saved', id: p }, lastAdd: { pocket: p, acct: a } });
-    else if (p) { setUI({ sheet: null, lastAdd: { pocket: p, acct: a } }); flash(`−${fmt(val)} saved on ${shortDate(date)}`); }
-    else { setUI(u => ({ sheet: null, lastAdd: { ...u.lastAdd, acct: a } })); flash(`−${fmt(val)} · ${split ? `split in ${parts.length} categories` : cat || UNCAT} · no pocket`); }
+    else if (p) { setUI({ sheet: null, lastAdd: { pocket: p, acct: a } }); flash(`−${fmt(theyPaid ? fs.mine : val)} saved on ${shortDate(date)}`); }
+    else { setUI(u => ({ sheet: null, lastAdd: { ...u.lastAdd, acct: a } })); flash(`−${fmt(theyPaid ? fs.mine : val)} · ${split ? `split in ${parts.length} categories` : cat || UNCAT} · no pocket`); }
   };
 
   return (
@@ -468,34 +471,21 @@ function ExpenseForm({ pocket, day, start }: { pocket?: string; day?: string; st
           </div>
         )}
         <FieldLabel>Tags <span style={{ fontWeight: 500 }}>· optional</span></FieldLabel>
-        <span style={{ margin: '-2px 4px 8px', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>For an occasion, like a night out or a trip. The money still counts once, in its category.</span>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-          {tagsByUse.map(t => {
-            const on = tagSel.includes(t);
-            return <button key={t} className="chip1" onClick={() => setTagSel(s => (s.includes(t) ? s.filter(y => y !== t) : [...s, t]))} style={{ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: on ? ink(tagHue(t)) : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT, fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', transition: 'background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease' }}>#{t}</button>;
-          })}
-          <div style={{ display: 'flex', alignItems: 'center', height: 34, borderRadius: 999, background: 'var(--surface)', border: '2px dashed var(--color-neutral-300)', padding: '0 4px 0 12px' }}>
-            <input placeholder="New tag" value={newTag} onChange={e => setNewTag(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }} style={{ width: 128, border: 0, background: 'transparent', fontSize: 17, fontWeight: 600, color: TEXT, padding: 0, outline: 'none' }} />
-            <button onClick={addTag} aria-label="Add tag" style={{ width: 24, height: 24, borderRadius: 999, border: 0, background: 'var(--color-accent-100)', color: 'var(--color-accent-700)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}><I.Plus size={13} sw={3} /></button>
-          </div>
-        </div>
+        <TagWords tags={tagsByUse} value={tagSel} onChange={setTagSel} />
         {livePockets(d).length > 0 && <FieldLabel>{split ? 'Parts come out of' : 'Comes out of'}</FieldLabel>}
-        {livePockets(d).length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {all.filter(x => x.id === p || !d.pockets.find(y => y.id === x.id)?.off).map(x => <PickChip key={x.id} st={x} on={x.id === p} hue={x.hue} onClick={() => setP(x.id)} />)}
-          <button onClick={() => setP('')} aria-pressed={p === ''} style={{ height: 44, padding: '0 14px', borderRadius: 999, border: p === '' ? `2px solid ${TEXT}` : '2px dashed var(--color-neutral-300)', background: p === '' ? TEXT : 'transparent', color: p === '' ? 'var(--on-text)' : TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>No pocket</button>
-        </div>}
-        <FieldLabel>Paid with</FieldLabel>
-        <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
+        {livePockets(d).length > 0 && <PocketSquares d={d} at={c} value={p} onChange={setP} />}
+        {!split && <FriendSplitBox on={fsOn} onToggle={setFsOn} people={people} setPeople={setPeople} equal={fsEqual} setEqual={setFsEqual} payer={payer} setPayer={setPayer} resetMine={() => setMyPart(undefined)} setAmount={setAmount} mine={fs.mine} owed={fs.owed} price={roundAmt(v)} />}
+        {!theyPaid && <FieldLabel>Paid with</FieldLabel>}
+        {!theyPaid && <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
           {d.accounts.filter(x => !isInnerBox(d, x) || x.id === a).map(x => (
             <button key={x.id} onClick={() => setA(x.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${x.id === a ? ink(x.hue) : 'var(--surface)'}`, background: x.id === a ? tint(x.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: x.id === a ? ink(x.hue) : TEXT }}>
               <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{x.name}</span>
               <span style={{ fontSize: 12, color: x.id === a ? 'inherit' : 'var(--color-neutral-700)', opacity: x.id === a ? 0.8 : 1, whiteSpace: 'nowrap' }}>{x.type === 'card' ? `${fmt((x.limit || 0) - x.bal)} available` : fmt(x.bal)}</span>
             </button>
           ))}
-        </div>
-        {!split && <FriendSplitBox on={fsOn} onToggle={setFsOn} people={people} setPeople={setPeople} equal={fsEqual} setEqual={setFsEqual} mine={fs.mine} owed={fs.owed} price={roundAmt(v)} />}
-        {payA && cbPct > 0 && <CashbackBox card={payA} ask={!cbAll} on={cbOn} onChange={setCbAsk} price={v} cb={cb} />}
-        {d.accounts.find(x => x.id === a)?.notMine && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>This card or account isn't yours: the expense is saved on it, but it isn't counted as your spending or taken from your pockets.</span>}
+        </div>}
+        {payA && !theyPaid && cbPct > 0 && <CashbackBox card={payA} ask={!cbAll} on={cbOn} onChange={setCbAsk} price={v} cb={cb} />}
+        {!theyPaid && d.accounts.find(x => x.id === a)?.notMine && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>This card or account isn't yours: the expense is saved on it, but it isn't counted as your spending or taken from your pockets.</span>}
         <div style={{ margin: '14px 4px 0', fontSize: 13, color: previewColor }}>{preview}</div>
         {payA && stops.length > 0 && <GoalStop acct={payA} need={need} goals={stops} />}
         <PrimaryBtn onClick={save} disabled={cant} fs={17} haptic>Save expense</PrimaryBtn>
@@ -529,7 +519,7 @@ export function PocketSheet({ id, view: v0 }: { id: string; view?: PocketView })
     <SheetFrame title={s.name}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <Segmented items={mon ? [['day', 'Today'], ['week', monthName(c.month)]] : [['day', 'Today'], ['week', half ? until : 'This week'], ['month', monthName(c.month)]]} value={vw} onPick={setView} mt={2} />
-        <div className="glow" style={{ marginTop: 10, backgroundColor: vivid(s.hue), borderRadius: 24, padding: 22, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div className="glow" style={{ marginTop: 10, ...lively(s.hue), borderRadius: 24, padding: 22, display: 'flex', flexDirection: 'column', gap: 4 }}>
           {vw === 'day' ? (
             ds.active ? <>
               {big(ds.left < 0 ? 'Over today’s amount by' : 'You can spend today', ds.left)}
@@ -793,7 +783,7 @@ export function SavedSheet({ id }: { id: string }) {
   return (
     <SheetFrame title="Expense saved">
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div className="glow" style={{ marginTop: 10, backgroundColor: vivid(s.hue), borderRadius: 24, padding: 22, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div className="glow" style={{ marginTop: 10, ...lively(s.hue), borderRadius: 24, padding: 22, display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span style={{ fontSize: 15, fontWeight: 600, color: k }}>{s.name} · {s.left < 0 ? 'Over budget this week' : 'Left this week'}</span>
           <span style={{ fontSize: 44, fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: s.left < 0 ? RED : k }}><Fit t={fmt(Math.abs(s.left))} /></span>
           <div style={{ marginTop: 12 }}><Bar pct={pctOf(s.spent, s.budget)} track={glassOn(s.hue)} fill={k} /></div>
@@ -871,7 +861,7 @@ export function MoveSheet({ id, to, amt }: { id: string; to?: string; amt?: numb
   return (
     <SheetFrame title="Move leftover">
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div className="glow" style={{ backgroundColor: vivid(s.hue), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <div className="glow" style={{ ...lively(s.hue), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 13, fontWeight: 600, color: k }}>Left in {s.name} this week</span>
           <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: k }}><Fit t={fmt(leftover)} /></span>
           <span style={{ fontSize: 13, color: tooMuch || goalTooMuch ? RED : k }}>{tooMuch ? `That's ${fmt(-remaining)} more than ${s.name} has left.` : goalTooMuch ? (room > 0 ? `Only ${fmt(room)} can go to goals: you're ${fmt(shortfall)} short, and leftovers cover that first.` : `You're ${fmt(shortfall)} short this month: cover that first, then save what's left.`) : total > 0 ? `${fmt(total)} moves · ${fmt(remaining)} stays in ${s.name}` : 'Tap a pocket to move it all, or slide to choose a percent.'}</span>
@@ -1052,7 +1042,7 @@ export function RefillSheet({ id }: { id: string }) {
 export function EditPocketSheet({ id, seed }: { id: string | null; /** A new pocket started from a suggestion (setup): its name, icon and monthly amount. */ seed?: { name: string; emoji: string; monthly?: number } }) {
   const monthNow = ctxOf().month;
   const { data: d } = useApp();
-  const close = useSheetClose(), hosted = useHosted();
+  const close = closeSheet, hosted = !!getState().ui.setup;
   const base = id ? d.pockets.find(p => p.id === id) : undefined;
   const isNew = !base;
   const [step, setStep] = useState(isNew ? 1 : 0);
@@ -1201,7 +1191,7 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
     close(); flash(`${name || 'Pocket'} deleted`);
   };
   // Each step starts at the top of the sheet.
-  useEffect(() => { document.querySelector('.sheet-panel, .setup.story')?.scrollTo({ top: 0 }); }, [step]);
+  useEffect(() => { document.querySelector('.sheet-panel')?.scrollTo({ top: 0 }); }, [step]);
 
   const icon = photo ? '' : emoji || name.trim().charAt(0).toUpperCase() || '·';
   const per = mon ? 'a month' : half ? 'every 15 days' : 'a week';
@@ -1209,8 +1199,8 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
   const card: CSSProperties = { background: 'var(--surface)', borderRadius: 24, padding: 16 };
 
   const previewOf = (big: string, sub: string) => (
-    <div className="glow" style={{ backgroundColor: vivid(hue), borderRadius: 24, padding: 16, display: 'flex', alignItems: 'center', gap: 14, color: ink(hue) }}>
-      <span style={{ width: 56, height: 56, borderRadius: 999, flex: 'none', background: 'var(--surface-solid)', position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, fontWeight: 700 }}>{glyph(icon)}<Fill src={photo} /></span>
+    <div className="glow" style={{ ...lively(hue), borderRadius: 24, padding: 16, display: 'flex', alignItems: 'center', gap: 14, color: ink(hue) }}>
+      <span style={{ width: 56, height: 56, borderRadius: 999, flex: 'none', background: glassOn(hue), position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, fontWeight: 700 }}>{glyph(icon)}<Fill src={photo} /></span>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <b style={{ fontSize: 17, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name.trim() || 'New pocket'}</b>
         <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em' }}>{big}</span>

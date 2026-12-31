@@ -50,8 +50,7 @@ function backButton(): HTMLElement | null {
 function backLayer(): HTMLElement | null {
   const { ui } = getState();
   if (ui.sheet) return document.querySelector<HTMLElement>('.sheet-panel');
-  // A trip's chat isn't a .page (it sizes itself to the keyboard) but sits on top of the trip like one.
-  const pages = document.querySelectorAll<HTMLElement>('.page, .chatpage');
+  const pages = document.querySelectorAll<HTMLElement>('.page');
   return pages.length ? pages[pages.length - 1] : null;
 }
 
@@ -130,8 +129,8 @@ const DIM = 0.12;  // how dark it gets
 const PAGE_MS = 420;
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** The tab and the full pages over it, from bottom to top. */
-const layers = () => [...document.querySelectorAll<HTMLElement>('.main > .scroller:not([aria-hidden]), .main > .chatpage')];
-const isPage = (n: Node): n is HTMLElement => n instanceof HTMLElement && n.matches('.page, .chatpage');
+const layers = () => [...document.querySelectorAll<HTMLElement>('.main > .scroller:not([aria-hidden])')];
+const isPage = (n: Node): n is HTMLElement => n instanceof HTMLElement && n.matches('.page');
 /** The dim layer drawn just under the page. */
 function dimUnder(el: HTMLElement): HTMLElement {
   const d = document.createElement('div');
@@ -350,7 +349,7 @@ export function useSwipeNav({ tabs, enabled, scroller, peek, setPeek }: {
     // Tapping a page's back button: the page slides away to the right first, then goes back.
     const backTap = (e: MouseEvent) => {
       const b = (e.target as Element | null)?.closest?.<HTMLElement>('[data-back]');
-      const layer = b?.closest<HTMLElement>('.page, .chatpage');
+      const layer = b?.closest<HTMLElement>('.page');
       if (!b || !layer || b.dataset.going || b.dataset.back === 'step' || getState().ui.sheet || still()) return;
       e.preventDefault(); e.stopPropagation();
       if (busy) return;

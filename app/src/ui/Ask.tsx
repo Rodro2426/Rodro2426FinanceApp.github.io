@@ -1,5 +1,5 @@
 // POCKETS' own question box, instead of the browser's grey pop-up: "Delete this debt?" with Cancel and a red button.
-//   if (!await ask('Delete this message for everyone?', 'Delete')) return;
+//   if (!await ask('Delete this expense?', 'Delete')) return;
 //   const why = await askText('What is wrong?', 'Send');   // null when they cancel
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { tr } from '../lib/i18n';

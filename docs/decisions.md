@@ -53,7 +53,8 @@ Key choices, with the reason behind each one. Newest topics are near the end of 
 
 - **The Face ID lock is a WebAuthn platform passkey** (`lib/lock.ts`), because a web app can't call Face ID directly. It checks the "user verified" flag. It is a privacy lock and does not encrypt data. The config is stored in localStorage `pockets-lock` as `{ id, after }`.
 - **Hiding amounts** uses localStorage `pockets-hide`. `fmt()` returns `$*****`, and MoneyInput shows stars until it's focused.
-- **The public keys are bundled on purpose:** the Firebase config, GIPHY and Finnhub. The owner wanted friends not to have to set anything up.
+- **Only the Firebase config is bundled.** The Finnhub and GIPHY keys were taken out on 2026-12-31: their free plans aren't for a paid app. Whoever wants live prices adds their own Finnhub key in Investments → Prices.
+- **No chat and no GIFs (2026-12-31).** The owner removed trip chat and direct messages to avoid costs that add nothing to the budget. Old messages stay in Firestore, and links to a chat from old notifications open the person or the trip.
 
 ## Spanish
 
@@ -180,6 +181,11 @@ The owner found pockets, categories and subcategories confusing. We kept one ide
 - Saving an expense drops a ticket into its pocket on Home, and the pocket's number only changes once the ticket is in. Paying a bill stamps "PAID" under its amount, and the stamp stays. Deleting by swipe tears the row in two. Chosen from six mocks because they confirm something people do often.
 - The ticket is drawn over the screen, not inside the pockets' carousel, which would cut it off. It's skipped while amounts are hidden. All three are off with Reduce Motion.
 - Left out on purpose: tab changes, the number pad and lists while scrolling, where motion would only make people wait.
+
+## Simple mode (2026-12-31)
+- It's the same data with fewer screens, never a second app: switching modes erases nothing.
+- "Every month" on an old expense starts from the next month; it never fills in the ones gone by. Turning it off on a bill made in Detailed mode keeps the bill and only stops it from paying itself.
+- The iPhone's shortcut and Apple Pay only exist in the iPhone app (owner's choice), not on the web.
 
 ## Widgets at launch (2026-12-31)
 - Apple sets no limit on how many widgets an app offers. The only number is ten per `WidgetBundle`, solved by putting one bundle inside another (`Widgets.swift`).

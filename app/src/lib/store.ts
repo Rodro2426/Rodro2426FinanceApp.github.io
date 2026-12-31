@@ -95,10 +95,11 @@ export function finishWelcome(d: Data) {
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
-export function flash(t: string) {
+/** `undo`: adds an Undo button, and stays longer so there's time to press it. */
+export function flash(t: string, undo?: () => void) {
   clearTimeout(toastTimer);
-  setUI({ toast: t });
-  toastTimer = setTimeout(() => setUI({ toast: null }), 2600);
+  setUI({ toast: t, undo });
+  toastTimer = setTimeout(() => setUI({ toast: null, undo: undefined }), undo ? 6000 : 2600);
 }
 export const openSheet = (sheet: UI['sheet']) => setUI({ sheet });
 /** Closes the open sheet: it drops away first (CSS `.closing`), then leaves. A sheet already slid off by a swipe just leaves. */

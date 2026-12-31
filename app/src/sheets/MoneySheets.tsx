@@ -18,10 +18,10 @@ import { PushToggle } from '../ui/PushToggle';
 import { CardFace } from '../ui/CardFace';
 import { requestCrop } from '../ui/Cropper';
 import { HuePicker } from '../ui/HuePicker';
-import { useApp, setData, openSheet, closeSheet, flash, setUI } from '../lib/store';
+import { useApp, getData, setData, openSheet, closeSheet, flash, setUI } from '../lib/store';
 import { POLICY_URL, syncLabel, useSync } from './CloudSheet';
-import { ACCT_KIND, ACCT_TYPE_LABEL, HUES, LINE, RED, TEXT, glassOn, ink, tint, vivid } from '../lib/constants';
-import { acctTxns, editedBalance, fmt, initialOf, isCOP, num, pctOf, plural, rateUnit, roundAmt, uid, yearRate } from '../lib/derive';
+import { ACCT_KIND, ACCT_TYPE_LABEL, HUES, LINE, RED, TEXT, glassOn, ink, tint, vivid, lively } from '../lib/constants';
+import { acctTxns, editedBalance, fmt, initialOf, isCOP, num, pctOf, plural, roundAmt, uid, rateUnit, yearRate } from '../lib/derive';
 import { allMonths, downloadCSV, exportData } from '../lib/exportData';
 import { monthLabel, shortDate, todayISO } from '../lib/dates';
 import { pickPhoto } from '../lib/photo';
@@ -37,9 +37,11 @@ import { SheetFrame } from './Sheet';
 import { SwipeRow } from '../ui/SwipeRow';
 import { BoxActions, BoxesSection } from './BoxSheets';
 import { canHoldBoxes, canUndoMove, deleteAccount, heldIn, payable, undoMove } from '../lib/boxes';
+import { haptic } from '../ui/haptic';
 import * as I from '../ui/icons';
 import { CARD_ART, isCardArt } from '../ui/cardArt';
 import { MoneyInput } from '../ui/MoneyInput';
+import { phoneFacts } from '../lib/native';
 
 const TYPES = Object.entries(ACCT_TYPE_LABEL) as [AcctType, string][];
 const GREEN_TEXT = 'var(--money-in)';
@@ -155,7 +157,7 @@ export function AcctSheet({ id }: { id: string }) {
   return (
     <SheetFrame title={a.name}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div className="glow" style={{ backgroundColor: vivid(a.hue), borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div className="glow" style={{ ...lively(a.hue), borderRadius: 24, padding: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <button onClick={() => pickPhoto().then(p => p && setPhoto(p))} aria-label="Change photo" style={{ border: 0, padding: 0, cursor: 'pointer', background: 'transparent', borderRadius: 14 }}>
               <AcctBadge photo={a.photo} initial={initialOf(a.name)} size={56} radius={18} bg={glassOn(a.hue)} color={k} fs={20} />
@@ -295,7 +297,7 @@ function AcctForm({ title, initial, isNew, onSave, onDelete }: {
       <div style={{ display: 'flex', gap: 8 }}>
         <input value={site} placeholder="davivienda.com" aria-label="Bank website" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="go"
           onChange={e => { setSite(e.target.value); setLogo('idle'); }} onKeyDown={e => { if (e.key === 'Enter') getLogo(); }} style={{ ...textInput, flex: 1, fontSize: 15 }} />
-        <button onClick={getLogo} disabled={!siteHost(site) || logo === 'busy'} className="pr97" style={{ flex: 'none', padding: '0 16px', borderRadius: 14, border: 0, background: siteHost(site) ? TEXT : 'var(--color-neutral-200)', color: siteHost(site) ? 'var(--surface)' : 'var(--color-neutral-500)', fontSize: 15, fontWeight: 700, cursor: 'pointer', opacity: logo === 'busy' ? 0.6 : 1 }}>
+        <button onClick={getLogo} disabled={!siteHost(site) || logo === 'busy'} className="pr97" style={{ flex: 'none', padding: '0 16px', borderRadius: 14, border: 0, background: siteHost(site) ? TEXT : 'var(--color-neutral-200)', color: siteHost(site) ? 'var(--on-text)' : 'var(--color-neutral-500)', fontSize: 15, fontWeight: 700, cursor: 'pointer', opacity: logo === 'busy' ? 0.6 : 1 }}>
           {logo === 'busy' ? 'Looking…' : 'Get logo'}
         </button>
       </div>
@@ -533,6 +535,14 @@ function NavRow({ icon, title, sub, subColor, onClick }: { icon: ReactNode; titl
 }
 
 /** Profile: who you are and how the app looks. Everything else lives in Settings (the gear on top). */
+/** Simple ↔ detailed. The data is the same; someone who never told us their accounts and budget is asked for them on the way in. */
+function setMode(simple: boolean) {
+  const d = getData(), ask = !simple && !d.accounts.length && !d.pockets.length;
+  haptic();
+  setData(x => ({ settings: { ...x.settings, simple: simple || undefined, ...(ask ? { setupStep: 'account' } : {}) } }));
+  setUI({ sheet: null, page: null, tab: 'home', ...(ask ? { setup: true } : {}) });
+}
+
 export function SettingsSheet() {
   const { data: d } = useApp();
   const st = d.settings;
@@ -560,11 +570,14 @@ export function SettingsSheet() {
         </div>
         <FieldLabel m="14px 4px 6px">Your name</FieldLabel>
         <input aria-label="Your name" value={st.name} onChange={e => setS({ name: e.target.value })} style={textInput} />
+        <FieldLabel m="18px 4px 0">How you use POCKETS</FieldLabel>
+        <Segmented items={[['simple', 'Simple'], ['detailed', 'Detailed']]} value={st.simple ? 'simple' : 'detailed'} onPick={v => { if ((v === 'simple') !== !!st.simple) setMode(v === 'simple'); }} mt={8} />
+        <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{st.simple ? 'You only write down what you spend. Detailed adds accounts, pockets, bills and more.' : 'Simple leaves only what you spend and what it went on. Nothing you have is erased.'}</span>
         <FieldLabel m="18px 4px 0">Appearance</FieldLabel>
         <Segmented items={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} value={st.theme ?? 'system'} onPick={v => setS({ theme: v as 'system' | 'light' | 'dark' })} mt={8} />
         <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>System follows your iPhone's light or dark mode.</span>
         <a href={POLICY_URL} target="_blank" rel="noreferrer" style={{ marginTop: 4, padding: '12px 0', textAlign: 'center', fontSize: 13, fontWeight: 700, color: 'var(--color-neutral-700)' }}>Privacy policy</a>
-        <button onClick={() => setUI({ sheet: null, guide: true })} className="hv-n200" style={{ marginTop: 22, height: 46, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>App tutorial</button>
+        {!st.simple && <button onClick={() => setUI({ sheet: null, guide: true })} className="hv-n200" style={{ marginTop: 22, height: 46, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>App tutorial</button>}
         {sync.uid && <LogOutBlock email={sync.email ?? ''} />}
       </div>
     </SheetFrame>
@@ -602,9 +615,10 @@ export function AppSettingsSheet() {
         <PushToggle />
         <FieldLabel m="18px 4px 8px">Adding expenses</FieldLabel>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <NavRow icon={<I.Sparkle size={18} />} title="Autofill" sub="Names you've used fill in the rest" onClick={() => setUI({ sheet: null, page: 'autofill' })} />
-        <NavRow icon={<I.Check size={18} />} title="Account check-up" sub="If your pockets don't add up, find and fix it" onClick={() => setUI({ sheet: null, page: 'checkup' })} />
-        <NavRow icon={<I.Card size={19} />} title="Apple Pay purchases" sub={st.quickAdd ? 'On · added when you pay with your iPhone' : 'Add them on their own when you pay'} onClick={() => openSheet({ name: 'quickAdd' })} />
+        {!st.simple && <><NavRow icon={<I.Sparkle size={18} />} title="Autofill" sub="Names you've used fill in the rest" onClick={() => setUI({ sheet: null, page: 'autofill' })} />
+        <NavRow icon={<I.Check size={18} />} title="Account check-up" sub="If your pockets don't add up, find and fix it" onClick={() => setUI({ sheet: null, page: 'checkup' })} /></>}
+        {phoneFacts && <NavRow icon={<I.Plus size={19} />} title="Shortcut to add expenses" sub="Write them down without opening the app" onClick={() => openSheet({ name: 'shortcut' })} />}
+        <NavRow icon={<I.Card size={19} />} title="Apple Pay purchases" sub={st.quickAdd?.key ? 'On · added when you pay with your iPhone' : 'Add them on their own when you pay'} onClick={() => openSheet({ name: phoneFacts ? 'wallet' : 'quickAdd' })} />
         </div>
         <FieldLabel m="18px 4px 0">Privacy</FieldLabel>
         <LockSetting />

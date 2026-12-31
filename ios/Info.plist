@@ -4,7 +4,7 @@
 	<key>CADisableMinimumFrameDurationOnPhone</key><true/>
 	<key>UILaunchScreen</key><dict>
 		<key>UIColorName</key><string>Launch</string>
-		<key>UIImageName</key><string>Coin</string>
+		<key>UIImageName</key><string>Splash</string>
 	</dict>
 	<key>UIStatusBarStyle</key><string>UIStatusBarStyleLightContent</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key><false/>

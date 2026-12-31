@@ -95,20 +95,21 @@ export function CatFolders({ d, c, mode, p, nav }: { d: Data; c: Ctx; mode: PieM
       <button onClick={() => setUI({ page: 'categories' })} style={link}>Organize</button>
     </div>
   );
-  if (!p.rows.length) return <>{band('Nothing spent yet.')}{heading}</>;
+  // The folders with nothing yet go after the ones with spending.
+  const rows = [...p.rows, ...d.cats.filter(k => !p.rows.some(r => r.name === k.name)).map(k => ({ name: k.name, sum: 0, n: 0, usual: null }))];
   return <>
-    {band(against || (mode === 'year' ? 'so far this year' : 'so far'))}
+    {band(!p.rows.length ? 'Nothing spent yet.' : against || (mode === 'year' ? 'so far this year' : 'so far'))}
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {heading}
       <div className="cat-folders">
-        {(all ? p.rows : p.rows.slice(0, SHOWN)).map(r => {
+        {(all ? rows : rows.slice(0, SHOWN)).map(r => {
           const o = offUsual(r);
-          return <FolderCard key={r.name} name={r.name} sum={r.sum} n={r.n} top={p.rows[0].sum} onClick={() => setUI({ page: `folder:${mode}:${r.name}` })}
-            corner={p.usual == null ? pct(r.sum / p.total) : o == null ? '=' : o > 0 ? `↑ ${fmtRound(o)}` : `↓ ${fmtRound(-o)}`} />;
+          return <FolderCard key={r.name} name={r.name} sum={r.sum} n={r.n} top={rows[0].sum} onClick={() => setUI({ page: `folder:${mode}:${r.name}` })}
+            corner={!r.n ? undefined : p.usual == null ? pct(r.sum / p.total) : o == null ? '=' : o > 0 ? `↑ ${fmtRound(o)}` : `↓ ${fmtRound(-o)}`} />;
         })}
       </div>
-      {p.rows.length > SHOWN && <button onClick={() => setAll(v => !v)} style={{ ...link, alignSelf: 'flex-start', margin: '0 4px' }}>{all ? 'Show less' : `See all ${p.rows.length}`}</button>}
-      <span className="cat-key">{key}</span>
+      {rows.length > SHOWN && <button onClick={() => setAll(v => !v)} style={{ ...link, alignSelf: 'flex-start', margin: '0 4px' }}>{all ? 'Show less' : `See all ${rows.length}`}</button>}
+      {p.rows.length > 0 && <span className="cat-key">{key}</span>}
     </div>
   </>;
 }

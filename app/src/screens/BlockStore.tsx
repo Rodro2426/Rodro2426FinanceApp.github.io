@@ -165,10 +165,11 @@ function Layouts({ onOpen }: { onOpen: (id: string) => void }) {
   const card = (p: Profile | null) => {
     const id = p?.id ?? 'original', on = now === id;
     return (
-      <button key={id} onClick={() => onOpen(id)} className={p ? 'bs-layout bs-hue pr97' : 'bs-layout pr97'} style={p ? glow(p.hue) : undefined}>
+      <div key={id} className={p ? 'bs-layout bs-hue' : 'bs-layout'} style={p ? glow(p.hue) : undefined}>
+        <button className="bs-hit" onClick={() => onOpen(id)} aria-label={`${tr(p?.name ?? 'Original')}: ${tr(on ? 'In use' : 'See it')}`} />
         <span className="txt"><b>{p?.name ?? 'Original'}</b><span>{p?.desc ?? 'The way POCKETS comes'}</span><em className={on ? 'on' : ''}>{on && <I.Check size={13} />}{on ? 'In use' : 'See it'}</em></span>
         <Phone page="home" layouts={p ? layoutsOf(p) : undefined} />
-      </button>
+      </div>
     );
   };
   return <>

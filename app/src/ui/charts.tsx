@@ -232,7 +232,7 @@ export function Pie({ slices, fmt }: { slices: { label: string; value: number; c
         <span style={{ fontSize: 12, color: VIZ.muted, fontWeight: 600 }}>{cur ? cur.label : 'Tap a slice'}</span>
         <span style={{ fontSize: 13 }}>{cur ? <><b style={{ color: VIZ.ink }}>{fmt(cur.value)}</b> <span style={{ color: VIZ.ink2 }}>· {share(cur.frac)} of {fmt(total)}</span></> : <b style={{ color: VIZ.ink }}>{fmt(total)}</b>}</span>
       </div>
-      <svg width={S} height={S} viewBox={`0 0 ${S} ${S}`} role="img" aria-label={arcs.map(a => `${a.label} ${share(a.frac)}`).join(', ')} style={{ alignSelf: 'center', display: 'block', overflow: 'visible' }}>
+      <svg width={S} height={S} viewBox={`0 0 ${S} ${S}`} role="img" aria-label={arcs.map(a => `${tr(a.label)} ${share(a.frac)}`).join(', ')} style={{ alignSelf: 'center', display: 'block', overflow: 'visible' }}>
         {arcs.map(a => {
           const lift = cur?.i === a.i ? 6 : 0;
           return <path key={a.label} d={a.d} fill={a.color} stroke={VIZ.surface} strokeWidth={2} strokeLinejoin="round"

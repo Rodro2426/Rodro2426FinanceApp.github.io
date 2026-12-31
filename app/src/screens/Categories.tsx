@@ -38,7 +38,7 @@ export default function CategoriesPage() {
 }
 
 /** A name box with Save; when the new name already exists, the button merges instead. */
-function NameEditor({ name, clash, onSave }: { name: string; clash: (to: string) => string | null; onSave: (to: string) => void }) {
+export function NameEditor({ name, clash, onSave }: { name: string; clash: (to: string) => string | null; onSave: (to: string) => void }) {
   // A built-in name shows in your language; saving it unchanged keeps the built-in one.
   const shown = tr(name);
   const [v, setV] = useState(shown);
@@ -272,7 +272,7 @@ function Folders() {
 const SORTS: ['high' | 'low' | 'az', string][] = [['high', 'High to low'], ['low', 'Low to high'], ['az', 'A to Z']];
 
 /** What a folder shows: the first letter of its name, one of our icons, or any emoji. Three folders to choose from, each drawn as it would look. */
-function FolderIconPicker({ name, hue, value, onChange }: { name: string; hue: number; value?: string; onChange: (icon?: string) => void }) {
+export function FolderIconPicker({ name, hue, value, onChange }: { name: string; hue: number; value?: string; onChange: (icon?: string) => void }) {
   const desk = useDesk();
   const saved = !value ? 'letter' : value.startsWith('pk:') ? 'icon' : 'emoji';
   const [mode, setMode] = useState<'letter' | 'icon' | 'emoji'>(saved);

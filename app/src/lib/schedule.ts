@@ -73,7 +73,9 @@ export const KIND_LABEL: Record<Bill['kind'], string> = { Income: 'Income', Bill
 export const notMine = (b: Bill) => !!b.notMine && b.kind !== 'Income' && b.kind !== 'CardPayment';
 /** Asks on its day ("Did you pay it?"); a yes moves the money like an automatic one. */
 export const isAsk = (b: Bill, d: Data) => !b.auto && !!b.ask && isAuto({ ...b, auto: true }, d);
-export const isAuto = (b: Bill, d: Data) => !notMine(b) && !!(b.auto && b.acct && d.accounts.some(a => a.id === b.acct) && (!isCardPay(b) || d.accounts.some(a => a.id === b.toCard && a.type === 'card')));
+/** Repeats in simple mode with no account behind it: it writes the expense down and moves no money. */
+export const loose = (b: Bill) => !!b.simple && !b.acct && !isIncome(b) && !isCardPay(b);
+export const isAuto = (b: Bill, d: Data) => !notMine(b) && !!(b.auto && (loose(b) || b.acct && d.accounts.some(a => a.id === b.acct) && (!isCardPay(b) || d.accounts.some(a => a.id === b.toCard && a.type === 'card'))));
 /** How much a card payment would pay on `date`: the minimum payment (what was bought up to the cutoff and isn't paid yet), or the fixed amount. Never more than owed or than the account has. */
 export function cardPayAmount(d: Data, b: Bill, date = todayISO()) {
   const card = d.accounts.find(a => a.id === b.toCard), from = d.accounts.find(a => a.id === b.acct);
@@ -129,8 +131,8 @@ function occur(d: Data, b: Bill, m: string, date: string, amtNow?: number): Part
     const inc: Income = { id: uid('in'), ts, a: b.acct!, amt, note: b.name, date, ruleId: b.id, ruleMonth: m, orig };
     return { incomes: [inc, ...d.incomes], accounts: move(d.accounts, b.acct!, amt, true), bills: d.bills.map(markPaid) };
   }
-  const exp: Expense = { id: uid('e'), ts, p: b.pocket && d.pockets.some(p => p.id === b.pocket) ? b.pocket : '', a: b.acct!, amt, note: b.name, date, tags: [], cat: b.cat || (b.kind === 'Bill' ? 'Home' : 'Entertainment'), sub: b.sub || '', ruleId: b.id, ruleMonth: m, orig };
-  return { expenses: [exp, ...d.expenses], accounts: move(d.accounts, b.acct!, amt, false), bills: d.bills.map(markPaid) };
+  const exp: Expense = { id: uid('e'), ts, p: b.pocket && d.pockets.some(p => p.id === b.pocket) ? b.pocket : '', a: b.acct ?? '', amt, note: b.name, date, tags: [], cat: b.cat || (b.kind === 'Bill' ? 'Home' : 'Entertainment'), sub: b.sub || '', ruleId: b.id, ruleMonth: m, orig };
+  return { expenses: [exp, ...d.expenses], accounts: move(d.accounts, b.acct ?? '', amt, false), bills: d.bills.map(markPaid) };
 }
 
 /** Reverses a handled month: removes the money it moved and stops it from running again. */
@@ -204,7 +206,7 @@ export function runSchedule(d0: Data, today = todayISO()): Partial<Data> | null 
         if (local.amt > 0) notify(`ran:${b.id}:${m}`, due, 'card', `${card} paid`, `−${fmt(local.amt)} from ${acctName(b.acct)} to your card.`);
         else notify(`ran:${b.id}:${m}`, due, 'card', `${card} payment skipped`, d.accounts.find(a => a.id === b.toCard)?.bal ? `${acctName(b.acct)} didn't have enough money.` : 'Nothing was owed on the card.');
       } else if (isIncome(b)) notify(`ran:${b.id}:${m}`, due, 'income', `${b.name} received`, `+${fmt(local.amt)}${how} added to ${acctName(b.acct)}.`);
-      else notify(`ran:${b.id}:${m}`, due, 'bill', `${b.name} paid`, `−${fmt(local.amt)}${how} from ${acctName(b.acct)}.`);
+      else notify(`ran:${b.id}:${m}`, due, 'bill', `${b.name} paid`, loose(b) ? `${fmt(local.amt)}, like every month.` : `−${fmt(local.amt)}${how} from ${acctName(b.acct)}.`);
     }
   }
 
@@ -213,7 +215,7 @@ export function runSchedule(d0: Data, today = todayISO()): Partial<Data> | null 
   for (const b of d.bills) {
     const handled = (m: string) => handledIn(b, m);
     const tm = monthKey(tomorrow);
-    if (dueDate(b, tm) === tomorrow && !handled(tm) && (!b.start || tomorrow >= b.start)) {
+    if (!loose(b) && dueDate(b, tm) === tomorrow && !handled(tm) && (!b.start || tomorrow >= b.start)) {
       const auto = isAuto(b, d);
       if (isCardPay(b)) notify(`soon:${b.id}:${tomorrow}`, today, 'card', `${acctName(b.toCard)} payment tomorrow`, `${b.payMode === 'fixed' ? fmt(b.amt) : `The minimum payment (now ${fmt(cardPayAmount({ ...d, accounts: d.accounts.map(x => (x.id === b.acct ? { ...x, bal: Infinity } : x)) }, b, tomorrow))})`}${auto ? ` will be paid from ${acctName(b.acct)}` : ''}.`);
       else if (isIncome(b)) notify(`soon:${b.id}:${tomorrow}`, today, 'income', `${b.name} arrives tomorrow`, `+${billAmount(b, tm)}${auto ? ` will be added to ${acctName(b.acct)}` : ''}.`);

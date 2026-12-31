@@ -2,7 +2,7 @@
 // first. The search finds folders, subcategories and #tags. A tag is added and you stay; a category files the expense (its
 // pocket doesn't change) and the next one shows. Skip leaves it for later.
 import { useState } from 'react';
-import { useApp, setData, flash } from '../lib/store';
+import { useApp, setData, flash, closeSheet } from '../lib/store';
 import { TEXT, HUES, ink, tint } from '../lib/constants';
 import { byDateDesc, fmt } from '../lib/derive';
 import { shortDate } from '../lib/dates';
@@ -10,12 +10,12 @@ import { tr } from '../lib/i18n';
 import { UNCAT, catLabel, findCat, searchCats, uncategorized } from '../lib/folders';
 import { addCat } from '../lib/categories';
 import { recentCats } from '../ui/CategoryPicker';
-import { SheetFrame, useSheetClose } from './Sheet';
+import { SheetFrame } from './Sheet';
 import * as I from '../ui/icons';
 
 export function SortSheet() {
   const { data: d } = useApp();
-  const close = useSheetClose();
+  const close = closeSheet;
   const [skipped, setSkipped] = useState<string[]>([]);
   const [q, setQ] = useState('');
   const all = uncategorized(d).sort(byDateDesc);

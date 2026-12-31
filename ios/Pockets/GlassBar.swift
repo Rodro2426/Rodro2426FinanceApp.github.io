@@ -42,7 +42,7 @@ struct Glass: View {
     }
 }
 
-/// The six tabs. Press and the mark goes to your finger, slide and it follows, let go and that tab opens.
+/// The tabs. Press and the mark goes to your finger, slide and it follows, let go and that tab opens.
 private struct TabStrip: View {
     let page: Page
     let bar: Bar
@@ -65,7 +65,12 @@ private struct TabStrip: View {
                 .offset(x: bar.mini ? 0 : slot * place)
             ForEach(Array(bar.tabs.enumerated()), id: \.element.id) { i, tab in
                 let on = i == (bar.mini ? bar.at : near)
-                Icon(base64: tab.icon, size: 21 * bar.k).foregroundStyle(on ? bar.accent : .primary)
+                HStack(spacing: 8 * bar.k) {
+                    Icon(base64: tab.icon, size: 21 * bar.k)
+                    // Simple mode has two tabs, with room for their names.
+                    if bar.tabs.count < 4 && !bar.mini { Text(tab.name).font(.system(size: 14 * bar.k, weight: .semibold)).lineLimit(1) }
+                }
+                .foregroundStyle(on ? bar.accent : .primary)
                     .scaleEffect(finger != nil && on ? 1.12 : 1)
                     .frame(width: one).frame(maxHeight: .infinity)
                     .contentShape(.capsule)
@@ -211,7 +216,7 @@ private struct BandNumber: View {
 extension Color { static let cobalt = Color(red: 47 / 255, green: 79 / 255, blue: 224 / 255) }
 private extension [Double] { var color: Color { count == 3 ? Color(red: self[0], green: self[1], blue: self[2]) : .gray } }
 private extension Bar { var accent: Color { dark ? Color(red: 142 / 255, green: 166 / 255, blue: 1) : .cobalt } }
-private extension Font {
+extension Font {
     /// The page's own letters (registered in PocketsApp). `size` already follows the iPhone's text size.
     static func jakarta(_ size: CGFloat, _ weight: Weight) -> Font { .custom("Plus Jakarta Sans", fixedSize: size).weight(weight) }
 }

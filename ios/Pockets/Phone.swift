@@ -13,8 +13,6 @@ final class Phone: NSObject, WKScriptMessageHandlerWithReply, UNUserNotification
     /// Face ID's own prompt is up: the page behind it doesn't need hiding.
     private(set) var asking = false
     @ObservationIgnored weak var page: Page?
-    /// A notification that opened the app before the page was there.
-    @ObservationIgnored private var link: String?
     @ObservationIgnored private var window: ASWebAuthenticationSession?
     private let center = UNUserNotificationCenter.current()
 
@@ -50,6 +48,11 @@ final class Phone: NSObject, WKScriptMessageHandlerWithReply, UNUserNotification
             return ((try? await center.add(.init(identifier: "test", content: note, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)))) != nil, nil)
         case "google":
             do { return (try await googleToken(), nil) } catch { return (nil, error is ASWebAuthenticationSessionError ? "popup" : "network") }
+        case "inbox": return (Answered.waiting(), nil)
+        case "inboxDone": Answered.done(body["ids"] as? [String] ?? []); return (true, nil)
+        case "shortcut": return (addShortcut(body["name"] as? String ?? "POCKETS", file: body["file"] as? String ?? ""), nil)
+        // Straight to a place of Apple's Shortcuts: a new shortcut, its list of automations, or a shortcut that runs.
+        case "shortcuts": return (await UIApplication.shared.open(URL(string: "shortcuts://" + (body["at"] as? String ?? "")) ?? URL(string: "shortcuts://")!), nil)
         default: return (nil, "unknown")
         }
     }
@@ -61,6 +64,21 @@ final class Phone: NSObject, WKScriptMessageHandlerWithReply, UNUserNotification
         asking = true
         defer { asking = false }
         return (try? await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: why)) ?? false
+    }
+
+    // MARK: The shortcut
+
+    /// Hands the shortcut to Apple's Shortcuts app, which asks before adding it. Its name there is the file's.
+    /// ApplePay is Wallet's automation with "Agregar compra". Signed with `shortcuts sign --mode anyone`.
+    private func addShortcut(_ name: String, file own: String) -> Bool {
+        let file = FileManager.default.temporaryDirectory.appending(path: name.replacing("/", with: "-") + ".shortcut")
+        guard let own = Bundle.main.url(forResource: own, withExtension: "shortcut"), let web = page?.web, let root = web.window?.rootViewController else { return false }
+        try? FileManager.default.removeItem(at: file)
+        guard (try? FileManager.default.copyItem(at: own, to: file)) != nil else { return false }
+        let share = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+        share.popoverPresentationController?.sourceView = web
+        root.present(share, animated: true)
+        return true
     }
 
     // MARK: Reminders
@@ -85,13 +103,12 @@ final class Phone: NSObject, WKScriptMessageHandlerWithReply, UNUserNotification
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .sound] }
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        link = response.notification.request.content.userInfo["url"] as? String
-        if page?.ready == true { openLink() }
+        Door.link = response.notification.request.content.userInfo["url"] as? String
     }
-    /// Opens the screen the tapped notification talks about, the same way as on the web.
+    /// Opens the screen the tapped notification or widget talks about, the same way as on the web.
     func openLink() {
-        guard let to = link, to.hasPrefix("#") else { return }
-        link = nil
+        guard let to = Door.link, to.hasPrefix("#") else { return }
+        Door.link = nil
         page?.web.callAsyncJavaScript("location.hash = to", arguments: ["to": to], in: nil, in: .page)
     }
 

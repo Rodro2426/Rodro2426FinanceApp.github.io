@@ -1,3 +1,4 @@
+import { PocketSquares, TagWords } from '../ui/PickSquares';
 import { isInnerBox } from '../lib/boxes';
 import { UNCAT } from '../lib/folders';
 import { useState } from 'react';
@@ -5,17 +6,18 @@ import { haptic } from '../ui/haptic';
 import { learnStoreName, renameStorePurchases, storeKey } from '../lib/quickadd';
 import { CategoryPicker, IncomeCategoryPicker } from '../ui/CategoryPicker';
 import { useApp, setData, setUI, flash, getState, openSheet } from '../lib/store';
-import { HUES, TEXT, ink, tint } from '../lib/constants';
+import { TEXT, ink, tint } from '../lib/constants';
+import { ctxAt } from '../lib/dates';
 import { tr } from '../lib/i18n';
 import { fmtUsd } from '../lib/trm';
 import { catOf, chargeAccount, fmt, incomeMoves, num, roundAmt } from '../lib/derive';
 import type { Sheet } from '../lib/types';
-import { BigAmount, CashbackBox, FieldLabel, GhostDanger, PickChip, textInput } from '../ui/bits';
+import { BigAmount, CashbackBox, FieldLabel, GhostDanger, textInput } from '../ui/bits';
 import { SheetFrame } from './Sheet';
 import { deleteIncome, editIncomeAmount } from '../lib/plan';
 import { incCatOf } from '../lib/reports';
 import { deleteDebt } from '../lib/debts';
-import { expenseDebts } from '../lib/friendSplit';
+import { expenseDebts, followPart, paidByFriend } from '../lib/friendSplit';
 import { unshareDebt } from '../lib/social';
 import { cashbackOn, cashbackPct } from '../lib/cards';
 
@@ -42,7 +44,6 @@ export function deleteTxn(kind: 'expense' | 'income', id: string): boolean {
   return true;
 }
 
-const chip = (on: boolean) => ({ background: on ? TEXT : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT });
 const acctBtn = (on: boolean, hue: number) => ({ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${on ? ink(hue) : 'var(--surface)'}`, background: on ? tint(hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: on ? ink(hue) : TEXT }) as const;
 
 /** Edit or delete an expense or income after it was added; balances follow the changes. */
@@ -89,9 +90,10 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
   const orig = e ? catOf(e) : ['', ''];
   const halfCat = !!e && !!cat && !sub && !(cat === orig[0] && !orig[1]);
   // A purchase you paid all of for friends keeps $0 as your part, so it can still be saved at 0.
-  const lent = !!e && expenseDebts(d, e.id).length > 0;
-  const cant = !(v > 0 || (lent && v === 0 && amt.trim() !== '')) || !date || !d.accounts.some(a => a.id === acct);
-  const tagHue = (x: string) => HUES[Math.max(0, d.tags.indexOf(x)) % HUES.length];
+  // A friend paid it: it's on none of your accounts, and what you owe them follows your part.
+  const payer = e && paidByFriend(d, e.id);
+  const lent = !!e && !payer && expenseDebts(d, e.id).length > 0;
+  const cant = !(v > 0 || (lent && v === 0 && amt.trim() !== '')) || !date || (!payer && !d.accounts.some(a => a.id === acct));
 
   const save = () => {
     if (cant) return;
@@ -105,7 +107,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
         const settings = learnStoreName(x, e, note);
         const edited = x.expenses.map(y => (y.id === e.id ? { ...y, amt: val - cb, cb: cb || undefined, note: note.trim() || y.note, date, a: acct, p: pocket, cat: halfCat ? UNCAT : cat || UNCAT, sub, tags, orig: val === roundAmt(y.amt + (y.cb || 0)) ? y.orig : undefined } : y));
         const before = e.store ? x.settings.quickAdd?.names?.[storeKey(e.store)] : undefined;
-        return { accounts, expenses: settings ? renameStorePurchases(edited, e, note, before) : edited, ...(settings ? { settings } : {}) };
+        return followPart({ ...x, accounts, expenses: settings ? renameStorePurchases(edited, e, note, before) : edited, ...(settings ? { settings } : {}) }, e);
       });
     } else if (inc) {
       // Same rules as everywhere else: the account follows the difference, and the split shrinks to fit if needed.
@@ -136,40 +138,31 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
           <FieldLabel>Category</FieldLabel>
           <CategoryPicker needSub value={[cat, sub]} onChange={setCat} />
           {halfCat && <span style={{ margin: '6px 4px 0', fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`Choose what it was inside ${tr(cat)}, or it goes to Uncategorized.`}</span>}
-          {expenseDebts(d, e.id).length > 0 && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`Split with ${expenseDebts(d, e.id).map(x => x.name).join(', ')}: the amount here is your part. What they owe you is in Debts. Deleting this expense deletes those debts too.`}</span>}
+          {payer && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`${payer.name} paid it: the amount here is your part, and what you owe them in Debts changes with it. Deleting this expense deletes that debt too.`}</span>}
+          {lent && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`Split with ${expenseDebts(d, e.id).map(x => x.name).join(', ')}: the amount here is your part. What they owe you is in Debts. Deleting this expense deletes those debts too.`}</span>}
           {e.split && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Part of a purchase split across {d.expenses.filter(x => x.split === e.split).length} categories. Changes here only affect this part.</span>}
           {e.split && <button onClick={() => openSheet({ name: 'splitBuy', id: e.split! })} style={{ alignSelf: 'flex-start', margin: '6px 4px 0', padding: 0, border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>See the whole purchase</button>}
         </>}
 
         {e && <>
           <FieldLabel>Comes out of</FieldLabel>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {d.pockets.map(p => <PickChip key={p.id} st={{ name: p.name, initial: p.photo ? '' : p.emoji || p.name.charAt(0), photoBg: p.photo ? `url(${p.photo})` : 'none' }} on={p.id === pocket} hue={p.hue} onClick={() => setPocket(p.id)} />)}
-            <button onClick={() => setPocket('')} style={{ height: 44, padding: '0 14px', borderRadius: 999, border: 0, ...chip(pocket === ''), fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>No pocket</button>
-          </div>
+          <PocketSquares d={d} at={ctxAt(e.date)} value={pocket} onChange={setPocket} />
         </>}
 
-        <FieldLabel>{kind === 'income' ? 'Went into' : 'Paid with'}</FieldLabel>
-        <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
+        {!payer && <FieldLabel>{kind === 'income' ? 'Went into' : 'Paid with'}</FieldLabel>}
+        {!payer && <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
           {accounts.map(a => (
             <button key={a.id} onClick={() => setAcct(a.id)} style={acctBtn(a.id === acct, a.hue)}>
               <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{a.name}</span>
               <span style={{ fontSize: 12, color: 'inherit', opacity: 0.75, whiteSpace: 'nowrap' }}>{a.type === 'card' ? `${fmt(a.bal)} owed` : fmt(a.bal)}</span>
             </button>
           ))}
-        </div>
+        </div>}
         {e && payA && (cbPct > 0 || !!e.cb) && <CashbackBox card={payA} ask on={cbOn} onChange={setCbOn} price={v} cb={cb} />}
 
         {e && <>
-          {d.tags.length > 0 && <>
-            <FieldLabel>Tags</FieldLabel>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {d.tags.map(x => {
-                const on = tags.includes(x);
-                return <button key={x} className="chip1" onClick={() => setTags(s => (s.includes(x) ? s.filter(y => y !== x) : [...s, x]))} style={{ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: on ? ink(tagHue(x)) : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>#{x}</button>;
-              })}
-            </div>
-          </>}
+          <FieldLabel>Tags</FieldLabel>
+          <TagWords tags={d.tags} value={tags} onChange={setTags} />
         </>}
 
         {(e?.ruleId || inc?.ruleId) && <span style={{ margin: '12px 4px 0', fontSize: 12, color: 'var(--color-neutral-600)' }}>This came from a scheduled item. Editing it only changes this one; deleting it won't charge it again.</span>}

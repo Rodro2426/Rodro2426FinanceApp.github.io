@@ -31,13 +31,36 @@ const STEPS = [
   'Tap ▶ to test without paying: pick a pocket and you should see "Type an amount above 0." That means it works. A real Apple Pay payment then says "Saved $25.000 at Éxito to Groceries".'
 ];
 
+/** Which account each Wallet card is. */
+export function CardLinks({ note }: { note?: string }) {
+  const { data: d } = useApp();
+  const accounts = d.accounts.filter(a => !a.notMine), cards = Object.entries(d.settings.quickAdd?.cards ?? {});
+  if (!cards.length) return null;
+  return <>
+    <FieldLabel>Your cards</FieldLabel>
+    <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {cards.map(([name, acct]) => (
+        <label key={name} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
+          <select value={accounts.some(a => a.id === acct) ? acct : ''} onChange={e => (e.target.value === '__new' ? openSheet({ name: 'addAcct', name0: name, type0: 'card', linkCard: name }) : e.target.value && setData(x => linkCard(x, name, e.target.value)))} aria-label={`Account for ${name}`}
+            style={{ flex: 'none', maxWidth: '55%', height: 38, borderRadius: 14, border: 0, background: accounts.some(a => a.id === acct) ? 'var(--color-neutral-100)' : 'var(--warn-bg)', color: TEXT, fontSize: 15, fontWeight: 600, padding: '0 10px' }}>
+            {!accounts.some(a => a.id === acct) && <option value="">Not linked yet</option>}
+            {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+            <option value="__new">+ New account…</option>
+          </select>
+        </label>
+      ))}
+      <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{note ?? "Cards show up here after their first purchase. A card Pockets doesn't recognize is saved without an account until you link it here. A change applies to the next purchases."}</span>
+    </div>
+  </>;
+}
+
 export function QuickAddSheet() {
   const { data: d } = useApp();
-  const qa = d.settings.quickAdd;
+  // The iPhone app keeps its cards and store names here too, without a key: that isn't the inbox.
+  const all = d.settings.quickAdd, qa = all?.key ? all : undefined;
   const [busy, setBusy] = useState(false);
   const [confirmOff, setConfirmOff] = useState(false);
-  const accounts = d.accounts.filter(a => !a.notMine);
-  const cards = Object.entries(qa?.cards ?? {});
   const shown = shortcutCats(d);
   // Tapping a category pins it (the first tap starts from the list shown, so nothing jumps). At most 8: it pops up at the checkout.
   const pin = (name: string) => setData(x => {
@@ -50,20 +73,20 @@ export function QuickAddSheet() {
   // On only once the Worker has created the inbox (it needs the Pockets sign-in); otherwise undo and say why.
   const turnOn = async () => {
     setBusy(true);
-    setData(x => ({ settings: { ...x.settings, quickAdd: { key: newQuickKey() } } }));
+    setData(x => ({ settings: { ...x.settings, quickAdd: { ...x.settings.quickAdd, key: newQuickKey() } } }));
     const ok = await pushQuickMenu(true);
     setBusy(false);
     if (ok) { flash('Apple Pay purchases are on'); return; }
     const key = getData().settings.quickAdd?.key;
     if (key) quickAddOff(key);
-    setData(x => ({ settings: { ...x.settings, quickAdd: undefined } }));
+    setData(x => ({ settings: { ...x.settings, quickAdd: x.settings.quickAdd && { ...x.settings.quickAdd, key: '' } } }));
     flash("Couldn't reach the Pockets server. Check your connection and try again.");
   };
   const turnOff = () => {
     if (!qa) return;
     if (!confirmOff) { setConfirmOff(true); return; }
     quickAddOff(qa.key);
-    setData(x => ({ settings: { ...x.settings, quickAdd: undefined } }));
+    setData(x => ({ settings: { ...x.settings, quickAdd: x.settings.quickAdd && { ...x.settings.quickAdd, key: '' } } }));
     setConfirmOff(false); flash('Apple Pay purchases are off');
   };
   // Copies the key (the Shortcut asks for it) and opens a fresh link each time: the very same link opened twice only
@@ -108,23 +131,7 @@ export function QuickAddSheet() {
         </>}
         {!qa && sync.uid && <PrimaryBtn onClick={turnOn} disabled={busy}>{busy ? <Wait>Turning on…</Wait> : 'Turn on Apple Pay purchases'}</PrimaryBtn>}
         {qa && <>
-          {cards.length > 0 && <>
-            <FieldLabel>Your cards</FieldLabel>
-            <div style={{ ...card, gap: 12 }}>
-              {cards.map(([name, acct]) => (
-                <label key={name} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
-                  <select value={accounts.some(a => a.id === acct) ? acct : ''} onChange={e => (e.target.value === '__new' ? openSheet({ name: 'addAcct', name0: name, type0: 'card', linkCard: name }) : e.target.value && setData(x => linkCard(x, name, e.target.value)))} aria-label={`Account for ${name}`}
-                    style={{ flex: 'none', maxWidth: '55%', height: 38, borderRadius: 14, border: 0, background: accounts.some(a => a.id === acct) ? 'var(--color-neutral-100)' : 'var(--warn-bg)', color: TEXT, fontSize: 15, fontWeight: 600, padding: '0 10px' }}>
-                    {!accounts.some(a => a.id === acct) && <option value="">Not linked yet</option>}
-                    {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                    <option value="__new">+ New account…</option>
-                  </select>
-                </label>
-              ))}
-              <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Cards show up here after their first purchase. A card Pockets doesn't recognize is saved without an account until you link it here. A change applies to the next purchases.</span>
-            </div>
-          </>}
+          <CardLinks />
 
           <div style={{ ...card, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 }}>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -155,7 +162,7 @@ export function QuickAddSheet() {
 
           <FieldLabel>Build the Shortcut</FieldLabel>
           <TutorialVideoButton style={{ marginBottom: 10, background: 'var(--action)', color: 'var(--action-ink)' }} />
-          {SHORTCUT_LINK && <a href={SHORTCUT_LINK} target="_blank" rel="noreferrer" onClick={e => { e.preventDefault(); openShortcut(qa.key); }} className="pr97" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 48, marginBottom: 10, borderRadius: 999, background: TEXT, color: 'var(--surface)', fontSize: 15, fontWeight: 700, textDecoration: 'none' }}>Get the Shortcut</a>}
+          {SHORTCUT_LINK && <a href={SHORTCUT_LINK} target="_blank" rel="noreferrer" onClick={e => { e.preventDefault(); openShortcut(qa.key); }} className="pr97" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 48, marginBottom: 10, borderRadius: 999, background: TEXT, color: 'var(--on-text)', fontSize: 15, fontWeight: 700, textDecoration: 'none' }}>Get the Shortcut</a>}
           <ol style={{ ...card, margin: 0, padding: '16px 16px 16px 36px', gap: 10 }}>
             {(SHORTCUT_LINK ? SHARED_STEPS : STEPS).map(s => <li key={s} style={{ fontSize: 13, lineHeight: 1.45 }}>{s}</li>)}
           </ol>

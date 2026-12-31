@@ -16,28 +16,37 @@ import { DebtPaySheet, DebtSheet } from './sheets/DebtSheets';
 import { GroupItemSheet, GroupSheet } from './sheets/GroupSheets';
 import { BillAskSheet, NotificationsSheet, ScheduleSheet } from './sheets/ScheduleSheets';
 import { CardLinkSheet, QuickAddSheet } from './sheets/QuickAddSheet';
+import { ShortcutAddSheet, ShortcutSheet } from './sheets/ShortcutSheet';
+import { WalletSheet } from './sheets/WalletSheet';
 import { NewBoxSheet } from './sheets/BoxSheets';
 import { GoalSheet, SetAsideSheet } from './sheets/GoalSheets';
 import { EditTxnSheet } from './sheets/EditTxn';
 import { SortSheet } from './sheets/SortSheet';
 import { NeedsSheet, ShareSheet } from './sheets/ShareSheets';
 import { DeleteCatSheet } from './sheets/DeleteCatSheet';
+import { EditCatSheet } from './sheets/EditCatSheet';
 import { SplitBuySheet } from './sheets/SplitBuySheet';
 import { AddSheet, CoverSheet, RefillSheet, EditPocketSheet, MoveSheet, PocketSheet, SavedSheet, SearchSheet } from './sheets/PocketSheets';
+import { LimitSheet, SimpleExpenseSheet } from './sheets/SimpleSheets';
+import { getData } from './lib/store';
 import { TagsSheet } from './sheets/TagsSheet';
 import { AdjustSheet } from './sheets/AdjustSheet';
 import { VacationSheet } from './sheets/VacationSheet';
 import { AcctActionsSheet, AcctSheet, AddAcctSheet, EditAcctSheet, ExportSheet, NewGoalSheet, PaySheet, SettingsSheet, AppSettingsSheet, TransferSheet } from './sheets/MoneySheets';
 
+const simple = () => !!getData().settings.simple;
+
 export default function SheetRouter({ sheet }: { sheet: Sheet }) {
   switch (sheet.name) {
     case 'search': return <SearchSheet tag={sheet.tag} cat={sheet.cat} from={sheet.from} to={sheet.to} />;
     case 'sort': return <SortSheet />;
+    case 'editCat': return <EditCatSheet key={sheet.folder} folder={sheet.folder} />;
     case 'deleteCat': return <DeleteCatSheet key={`${sheet.folder}/${sheet.sub ?? ''}`} folder={sheet.folder} sub={sheet.sub} />;
     case 'splitBuy': return <SplitBuySheet id={sheet.id} />;
     case 'billAsk': return <BillAskSheet id={sheet.id} month={sheet.month} />;
     case 'tags': return <TagsSheet />;
-    case 'add': return <AddSheet pocket={sheet.pocket} mode={sheet.mode} date={sheet.date} start={sheet.start} />;
+    case 'limit': return <LimitSheet />;
+    case 'add': return simple() && sheet.mode !== 'income' ? <SimpleExpenseSheet date={sheet.date} start={sheet.start} /> : <AddSheet pocket={sheet.pocket} mode={sheet.mode} date={sheet.date} start={sheet.start} />;
     case 'pocket': return <PocketSheet id={sheet.id} view={sheet.view} />;
     case 'saved': return <SavedSheet id={sheet.id} />;
     case 'move': return <MoveSheet id={sheet.id} to={sheet.to} amt={sheet.amt} />;
@@ -47,7 +56,7 @@ export default function SheetRouter({ sheet }: { sheet: Sheet }) {
     case 'fund': return <FundSheet id={sheet.id} />;
     case 'fundInfo': return <FundInfoSheet id={sheet.id} />;
     case 'fundMove': return <FundMoveSheet id={sheet.id} kind={sheet.kind} />;
-    case 'editPocket': return <EditPocketSheet id={sheet.id} />;
+    case 'editPocket': return <EditPocketSheet id={sheet.id} seed={sheet.seed} />;
     case 'export': return <ExportSheet acct={sheet.acct} />;
     case 'acct': return <AcctSheet id={sheet.id} />;
     case 'editAcct': return <EditAcctSheet id={sheet.id} />;
@@ -72,9 +81,12 @@ export default function SheetRouter({ sheet }: { sheet: Sheet }) {
     case 'appSettings': return <AppSettingsSheet />;
     case 'reminder': return <ReminderSheet id={sheet.id} />;
     case 'quickAdd': return <QuickAddSheet />;
+    case 'wallet': return <WalletSheet />;
+    case 'shortcut': return <ShortcutSheet />;
+    case 'shortcutAdd': return <ShortcutAddSheet />;
     case 'privacy': return <PrivacySheet />;
     case 'incomeMonth': return <IncomeMonthSheet />;
-    case 'schedule': return <ScheduleSheet id={sheet.id} day={sheet.day} kind={sheet.kind} />;
+    case 'schedule': return <ScheduleSheet id={sheet.id} day={sheet.day} kind={sheet.kind} seed={sheet.seed} card={sheet.card} />;
     case 'notifications': return <NotificationsSheet />;
     case 'trade': return <TradeSheet ticker={sheet.ticker} side={sheet.side} />;
     case 'holding': return <HoldingSheet ticker={sheet.ticker} />;
@@ -90,6 +102,6 @@ export default function SheetRouter({ sheet }: { sheet: Sheet }) {
     case 'group': return <GroupSheet id={sheet.id} />;
     case 'groupItem': return <GroupItemSheet group={sheet.group} id={sheet.id} />;
     case 'priceSettings': return <PriceSettingsSheet />;
-    case 'txn': return <EditTxnSheet kind={sheet.kind} id={sheet.id} back={sheet.back} />;
+    case 'txn': return simple() && sheet.kind === 'expense' ? <SimpleExpenseSheet id={sheet.id} back={sheet.back} /> : <EditTxnSheet kind={sheet.kind} id={sheet.id} back={sheet.back} />;
   }
 }

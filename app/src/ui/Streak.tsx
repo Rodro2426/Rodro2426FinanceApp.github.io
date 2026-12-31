@@ -16,7 +16,7 @@ export function startStreakWatch() {
   let timer: ReturnType<typeof setTimeout> | undefined;
   return onPersist(() => {
     const d = getData(), ui = getState().ui, t = todayISO();
-    if (ui.welcome || ui.setup) return;
+    if (ui.welcome || ui.setup || d.settings.simple) return;
     const now = sealedDays(d).has(t);
     if (now && !was && d.stampDay !== t) {
       // Runs inside the tap that saved, so the iPhone haptic is allowed.

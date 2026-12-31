@@ -1,6 +1,9 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import WebKit
+#if os(iOS)
+import WidgetKit
+#endif
 
 /// What the page says about its bar and what floats with it (app/src/lib/native.ts).
 struct Bar: Decodable, Equatable {
@@ -28,10 +31,26 @@ struct Bar: Decodable, Equatable {
     let notice: Notice?
 }
 
+/// The start-up's buttons (app/src/ui/StartGlass.tsx): where they are and what they say.
+struct Start: Decodable, Equatable {
+    struct Item: Decodable, Equatable, Identifiable {
+        let id, text, name: String
+        let off: Bool
+        let x, y, w, h: CGFloat
+    }
+    let start: [Item]
+    /// `blue`: over the welcome's blue.
+    let blue, dark: Bool
+    let k: CGFloat
+}
+
 /// The same POCKETS as on the web, packed inside the app: it opens without a connection and keeps its data on the phone.
 @Observable
 final class Page: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+    /// The only one: the shortcut uses it too, also with the app closed.
+    static let shared = Page()
     private(set) var bar: Bar?
+    private(set) var start: Start?
     /// Where the bar's mark is while a finger swipes the page from one tab to the next.
     private(set) var slide: CGFloat?
     /// The page is there: until then you see the opening screen.
@@ -52,6 +71,7 @@ final class Page: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDe
         setup.userContentController.add(self, name: "pockets")
         #if os(iOS)
         phone.page = self
+        Door.knock = { [weak self] in if self?.ready == true { self?.phone.openLink() } }
         setup.userContentController.addScriptMessageHandler(phone, contentWorld: .page, name: "phone")
         setup.userContentController.addUserScript(.init(source: "window.pocketsPhone=\(Phone.facts)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         #endif
@@ -82,12 +102,21 @@ final class Page: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDe
         guard message.frameInfo.isMainFrame, let body = message.body as? [String: Any] else { return }
         if let kind = body["haptic"] as? String { return Self.vibrate(kind) }
         if let on = body["lock"] as? Bool { locks = on; return }
+        #if os(iOS)
+        if let feed = body["widgets"] as? String { if Feed.write(feed) { WidgetCenter.shared.reloadAllTimelines() }; return }
+        #endif
+        if let ask = body["shortcut"] as? String { return Ask.write(ask) }
         if let at = body["slide"] as? Double {
             let to = at < 0 ? nil : CGFloat(at), ms = body["ms"] as? Double ?? 0
             if ms > 0 { withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: ms / 1000)) { slide = to } } else { slide = to }
             return
         }
-        guard let data = try? JSONSerialization.data(withJSONObject: body), let new = try? JSONDecoder().decode(Bar.self, from: data) else { return }
+        guard let data = try? JSONSerialization.data(withJSONObject: body) else { return }
+        if body["start"] != nil {
+            guard let new = try? JSONDecoder().decode(Start.self, from: data) else { return }
+            return withAnimation(.smooth(duration: 0.4)) { start = new }
+        }
+        guard let new = try? JSONDecoder().decode(Bar.self, from: data) else { return }
         withAnimation(.smooth(duration: 0.35)) {
             // The swipe left the mark on this tab: let go in the same step, or it jumps to the old tab for a moment.
             // Anywhere else, a new swipe is already moving it.
@@ -125,7 +154,7 @@ final class Page: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDe
         return nil
     }
     /// iOS can close the page's process to free memory: open it again instead of showing a blank screen.
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { bar = nil; webView.load(URLRequest(url: Self.home)) }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { bar = nil; start = nil; ready = false; webView.load(URLRequest(url: Self.home)) }
 
     /// Backups and Excel files: the page makes them and iOS asks where they go.
     func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }

@@ -18,7 +18,7 @@ export default function FirstTip() {
   const desk = useDesk();
   const id = ui.monthChange ? 'month' : ui.tab;
   const busy = !!(ui.guide || ui.setup || ui.welcome || ui.install || ui.sheet || (ui.page && !ui.monthChange));
-  const due = !busy && id in TIPS && !data.settings.tipsSeen?.includes(id);
+  const due = !busy && id in TIPS && !data.settings.simple && !data.settings.tipsSeen?.includes(id);
   // Wait for the tab to settle, so the card doesn't arrive in the middle of the slide.
   const [shown, setShown] = useState<string | null>(null);
   useEffect(() => {

@@ -38,7 +38,7 @@ export function HuePicker({ value, onChange, label = 'Color' }: { value: number;
           const on = value === h;
           return (
             <button key={h} role="radio" aria-checked={on} aria-label={name} title={name} onClick={() => onChange(h)}
-              style={{ height: 40, borderRadius: 14, border: 0, background: tint(h), cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: on ? `0 0 0 2px var(--surface), 0 0 0 4px ${ink(h)}` : 'none' }}>
+              style={{ height: 40, borderRadius: 14, border: 0, background: tint(h), cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: on ? `0 0 0 2px var(--surface-solid), 0 0 0 4px ${ink(h)}` : 'none' }}>
               <span style={{ width: 16, height: 16, borderRadius: 99, background: mid(h) }} />
             </button>
           );
@@ -46,7 +46,7 @@ export function HuePicker({ value, onChange, label = 'Color' }: { value: number;
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         {/* The system color palette (on iPhone it opens the iOS color picker). */}
-        <label title="Pick any color" style={{ position: 'relative', width: 44, height: 44, flex: 'none', borderRadius: 999, cursor: 'pointer', background: 'conic-gradient(#f44, #fd4, #4d6, #4cf, #64f, #f4c, #f44)', boxShadow: custom ? '0 0 0 2px var(--surface), 0 0 0 4px var(--color-text), inset 0 0 0 3px var(--surface)' : 'inset 0 0 0 3px var(--surface)' }}>
+        <label title="Pick any color" style={{ position: 'relative', width: 44, height: 44, flex: 'none', borderRadius: 999, cursor: 'pointer', background: 'conic-gradient(#f44, #fd4, #4d6, #4cf, #64f, #f4c, #f44)', boxShadow: custom ? '0 0 0 2px var(--surface-solid), 0 0 0 4px var(--color-text), inset 0 0 0 3px var(--surface-solid)' : 'inset 0 0 0 3px var(--surface-solid)' }}>
           <input type="color" value={hex} onChange={e => pick(e.target.value)} aria-label={`${label}: pick any color`} style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer', border: 0, padding: 0 }} />
         </label>
         <input value={code} onChange={e => { setCode(e.target.value); pick(e.target.value); }} aria-label={`${label}: color code`} placeholder={hex.toUpperCase()} maxLength={7} spellCheck={false} autoCapitalize="characters"

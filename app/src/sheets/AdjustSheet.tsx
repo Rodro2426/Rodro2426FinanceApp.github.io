@@ -1,10 +1,10 @@
 // Adjust balance: type what the account really has, and the difference is saved as a transaction.
+import { PocketSquares } from '../ui/PickSquares';
 import { useState } from 'react';
 import { useApp, setData, openSheet, flash } from '../lib/store';
-import { TEXT } from '../lib/constants';
 import { liveStats, ctxOf, fmt, num, roundAmt } from '../lib/derive';
 import { adjustBalance, adjustGap } from '../lib/adjust';
-import { BigAmount, FieldLabel, PickChip, PrimaryBtn, Toggle, textInput } from '../ui/bits';
+import { BigAmount, FieldLabel, PrimaryBtn, Toggle, textInput } from '../ui/bits';
 import { SheetFrame } from './Sheet';
 
 export function AdjustSheet({ id }: { id: string }) {
@@ -42,10 +42,7 @@ export function AdjustSheet({ id }: { id: string }) {
         {a.notMine && (spent || got) && <span style={{ margin: '10px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>This account isn't yours, so the difference is saved in its history but doesn't count in your spending or your pockets.</span>}
         {spent && !a.notMine && <>
           <FieldLabel>Take it from a pocket</FieldLabel>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {pockets.map(x => <PickChip key={x.id} st={x} on={x.id === pocket} hue={x.hue} onClick={() => setPocket(x.id)} />)}
-            <button onClick={() => setPocket('')} aria-pressed={pocket === ''} style={{ height: 44, padding: '0 14px', borderRadius: 999, border: pocket === '' ? `2px solid ${TEXT}` : '2px dashed var(--color-neutral-300)', background: pocket === '' ? TEXT : 'transparent', color: pocket === '' ? 'var(--on-text)' : TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>No pocket</button>
-          </div>
+          <PocketSquares d={d} at={ctxOf(d)} value={pocket} onChange={setPocket} />
           <span style={{ margin: '8px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{pocket ? `${pockets.find(x => x.id === pocket)?.name} will have ${fmt(gap)} less left.` : 'With no pocket it still counts as spent this month, but no pocket goes down.'}</span>
         </>}
         {got && !a.notMine && (

@@ -1,6 +1,89 @@
 // Spanish for every English text in Pockets, one per line: English|Spanish.
 // Texts with changing parts ({0}, {1}…) are in ES_PATTERNS. Brand, bank and store names stay as they are.
 export const ES_WORDS = `
+Twice a month|Dos veces al mes
+Where do you keep your money?|¿Dónde tienes tu plata?
+Tap your banks and type how much is in each one.|Toca tus bancos y escribe cuánto hay en cada uno.
+This is how your amounts will look.|Así se verán tus montos.
+What reaches you, after deductions.|Lo que te llega, ya con los descuentos.
+What do you spend on?|¿En qué gastas?
+Tap the pockets you want.|Toca los bolsillos que quieras.
+This is still free each month|Esto te queda libre cada mes
+You went over your income by this much|Te pasaste de tu ingreso por esto
+This is left to save|Esto te queda para ahorrar
+You can spend this much this week|Es lo que puedes gastar esta semana
+If you want, leave this ready too|Si quieres, deja listo esto también
+Adjust your pockets|Ajusta tus bolsillos
+Categories and tags|Categorías y etiquetas
+Your categories|Tus categorías
+Tap the ones you'll use and leave them your way. Only those are created.|Toca las que vas a usar y déjalas a tu gusto. Solo esas se crean.
+A category of your own|Una categoría tuya
+Add one inside|Agrega una adentro
+Remove category|Quitar categoría
+Category color|Color de la categoría
+Tap to schedule its payment|Toca para programar su pago
+Add an account to pay it from|Agrega una cuenta para pagarla
+Reminders and Face ID|Recordatorios y Face ID
+POCKETS keeps track of what you owe on each card and reminds you before the pay-by day.|POCKETS lleva la cuenta de lo que debes en cada tarjeta y te avisa antes de la fecha de pago.
+Tap one to add its amount and day. POCKETS reminds you the day before.|Toca uno para poner cuánto y qué día. POCKETS te avisa el día antes.
+Two things that make your POCKETS more useful and safer.|Dos cosas que hacen tu POCKETS más útil y más segura.
+Set up POCKETS|Configura POCKETS
+Shortcut to add expenses|Atajo para agregar gastos
+Write them down without opening the app|Anótalos sin abrir la app
+It asks you this, one by one, without opening POCKETS. Tap a question to take it out.|Te pregunta esto, de a una, sin abrir POCKETS. Toca una pregunta para quitarla.
+What it asks|Lo que te pregunta
+Taken out · tap to put it back|Quitadas · toca para volver a ponerlas
+It takes the category's name|Toma el nombre de la categoría
+It stays without a category|Queda sin categoría
+It doesn't touch a pocket|No sale de ningún bolsillo
+You paid it|Pagaste tú
+Something new|Algo nuevo
+You pay with your iPhone and the purchase writes itself down: the amount, the store and the card arrive on their own.|Pagas con tu iPhone y la compra se anota sola: el monto, la tienda y la tarjeta llegan solos.
+What it asks when you pay|Lo que te pregunta al pagar
+From the second time in a store, it fills itself in and asks nothing.|Desde la segunda vez en una tienda, se llena sola y no pregunta nada.
+The first time you pay with a card it asks which account it is. Here you can change it.|La primera vez que pagas con una tarjeta te pregunta qué cuenta es. Aquí lo puedes cambiar.
+Set it up once|Configúralo una sola vez
+1. Put it in Shortcuts|1. Ponerlo en Atajos
+2. Turn it on|2. Prenderlo
+In Apple's window choose Shortcuts and then Add Shortcut.|En la ventana de Apple escoge Atajos y luego Agregar atajo.
+Apple's list of automations opens: turn on the one with the Wallet icon.|Se abre la lista de automatizaciones de Apple: prende la que tiene el icono de Wallet.
+3. Try it|3. Probarlo
+The first time Apple asks you to allow it. Better now than at the checkout.|La primera vez Apple te pide permiso. Mejor ahora que en la caja.
+Only Apple Pay in stores. Purchases in another currency, online or with the physical card go in by hand.|Solo sirve para Apple Pay en tiendas. Las compras en otra moneda, por internet o con la tarjeta física se anotan a mano.
+You still have the old Apple Pay Shortcut: delete its automation in Shortcuts so nothing is saved twice.|Todavía tienes el atajo viejo de Apple Pay: borra su automatización en Atajos para que nada se guarde dos veces.
+It works. Your next Apple Pay purchase is written down on its own.|Funciona. Tu próxima compra con Apple Pay se anota sola.
+It was in another currency: add it by hand in POCKETS.|Fue en otra moneda: anótala a mano en POCKETS.
+If you've bought it before, it fills in the rest and only asks what you paid with.|Si ya lo has comprado antes, llena lo demás y solo pregunta con qué pagaste.
+It's all yours|Todo queda a tu nombre
+It uses the last one you paid with|Usa la última con la que pagaste
+It's from today|Queda con fecha de hoy
+It goes without tags|Va sin etiquetas
+Update the shortcut|Actualizar el atajo
+You add it to Shortcuts only once. After that, what you change here applies on its own.|Lo agregas a Atajos una sola vez. Después, lo que cambies aquí se aplica solo.
+Add it to Shortcuts|Agrégalo en Atajos
+Your questions are up to date. If you already added it, there's nothing else to do.|Tus preguntas ya están al día. Si ya lo agregaste, no tienes que hacer nada más.
+Tap Edit, at the top|Toca Editar, arriba
+Search for POCKETS and tap Add expense|Busca POCKETS y toca Agregar gasto
+Tap the arrow and it’s saved|Toca la flecha y queda guardado
+Open Shortcuts|Abrir Atajos
+It could not be opened. Try again.|No se pudo abrir. Intenta otra vez.
+What did you buy?|¿Qué compraste?
+Type it|Escribirlo
+No name|Sin nombre
+Which category?|¿Qué categoría?
+No category|Sin categoría
+Which pocket?|¿De qué bolsillo?
+Is it shared?|¿Es compartido?
+No, it's all mine|No, es todo mío
+How do you split it?|¿Cómo se reparte?
+Half each|Mitad y mitad
+What did you pay with?|¿Con qué pagaste?
+What day was it?|¿Qué día fue?
+Another day|Otro día
+Does it have a tag?|¿Lleva etiqueta?
+No tags|Sin etiquetas
+Another tag?|¿Otra etiqueta?
+Saved. You'll see it when you open POCKETS.|Guardado. Lo ves al abrir POCKETS.
 What you have and owe|Lo tuyo y lo que debes
 Your money and your streak|Tu plata y tu racha
 Everyone pays their share|Cuentas claras
@@ -505,8 +588,10 @@ Stock prices are asked for by ticker, like AAPL, and exchange rates by currency.
 Neither request carries your name or your money data.|Ninguna de esas consultas lleva tu nombre ni los datos de tu plata.
 US stocks and ETFs update on their own when you open Investments. For anything without a live price, open the stock and type its price yourself.|Las acciones y ETF de EE. UU. se actualizan solos cuando abres Inversiones. Para lo que no tenga precio en vivo, abre la acción y escribe el precio tú mismo.
 Advanced|Avanzado
-Prices come from Finnhub. If they stop updating, you can use your own free key: create an account at finnhub.io, copy the key and paste it here. It stays on this phone.|Los precios vienen de Finnhub. Si dejan de actualizarse, puedes usar tu propia clave gratis: crea una cuenta en finnhub.io, copia la clave y pégala aquí. Se queda en este celular.
 Finnhub key|Clave de Finnhub
+Create a free account at finnhub.io, copy your key and paste it here.|Crea una cuenta gratis en finnhub.io, copia tu clave y pégala aquí.
+With your own Finnhub key, US stocks and ETFs update when you open Investments. Without it, open the stock and type its price yourself.|Con tu propia clave de Finnhub, las acciones y ETF de Estados Unidos se actualizan al abrir Inversiones. Sin ella, abre la acción y escribe tú el precio.
+Live prices|Precios en vivo
 Open finnhub.io|Abrir finnhub.io
 Add a debt, trip or friend|Agregar una deuda, un viaje o un amigo
 Trips and people|Viajes y personas
@@ -756,7 +841,6 @@ Add expense|Agregar gasto
 More|Más
 Investments|Inversiones
 Trips and friends|Viajes y amigos
-New messages|Mensajes nuevos
 Search|Buscar
 Show amounts|Mostrar valores
 Hide amounts|Ocultar valores
@@ -807,8 +891,8 @@ Tap a slice|Toca una porción
 Sign in to Pockets first: notifications use your account.|Primero inicia sesión en Pockets: las notificaciones usan tu cuenta.
 On iPhone, open Pockets from its home-screen icon to turn these on.|En iPhone, abre Pockets desde su ícono en la pantalla de inicio para activarlas.
 This browser can't show notifications (iPhone needs iOS 16.4 or newer).|Este navegador no puede mostrar notificaciones (el iPhone necesita iOS 16.4 o más reciente).
-On for this phone: friends' messages and expenses, and reminders the day before bills are due.|Activadas en este celular: mensajes y gastos de amigos, y recordatorios el día antes de que venzan tus gastos fijos.
-Get friends' messages and expenses, and bill reminders, even when Pockets is closed.|Recibe mensajes y gastos de amigos, y recordatorios de tus gastos fijos, aunque Pockets esté cerrado.
+On for this phone: friends' expenses, and reminders the day before bills are due.|Activadas en este celular: gastos de amigos, y recordatorios el día antes de que venzan tus gastos fijos.
+Get friends' expenses, and bill reminders, even when Pockets is closed.|Recibe gastos de amigos, y recordatorios de tus gastos fijos, aunque Pockets esté cerrado.
 On for this phone: your bills and your own reminders.|Activadas en este celular: tus pagos y tus recordatorios.
 Get your bills and your own reminders, even when Pockets is closed.|Recibe avisos de tus pagos y tus recordatorios, aunque Pockets esté cerrado.
 Set a passcode on your iPhone first, in Settings.|Primero ponle un código a tu iPhone, en Ajustes.
@@ -1020,7 +1104,6 @@ Investment fund|Fondo de inversión
 Card payment|Pago de tarjeta
 card payment|pago de tarjeta
 Someone|Alguien
-📷 Photo|📷 Foto
 Lock-screen notifications aren't set up yet.|Las notificaciones en la pantalla bloqueada aún no están configuradas.
 On iPhone, open Pockets from its home-screen icon to turn on notifications.|En iPhone, abre Pockets desde su ícono en la pantalla de inicio para activar las notificaciones.
 This browser can't show notifications. On iPhone you need iOS 16.4 or newer.|Este navegador no puede mostrar notificaciones. En iPhone necesitas iOS 16.4 o más reciente.
@@ -1080,10 +1163,6 @@ You haven't made a backup yet. Tap Back up now and save it to your folder in Fil
 Expense saved|Gasto guardado
 (or the last day)|(o el último día)
 That photo couldn't be made small enough to send.|No se pudo reducir esa foto lo suficiente para enviarla.
-That GIF is too big to send (about 300 KB at most). Search GIFs instead.|Ese GIF pesa mucho para enviarlo (máximo unos 300 KB). Elige uno más liviano.
-GIPHY didn't accept that key.|GIPHY no aceptó esa clave.
-Too many GIF searches this hour. Try again in a bit.|Demasiadas búsquedas de GIF esta hora. Intenta en un rato.
-GIF search is not available right now.|La búsqueda de GIFs no está disponible ahora.
 Money market|Mercado monetario
 On demand, low risk (a la vista)|A la vista, riesgo bajo
 Fixed income|Renta fija
@@ -1233,6 +1312,7 @@ Trades|Operaciones
 Tap to delete|Toca para eliminar
 Turn your phone upright|Pon el celular vertical
 Delete|Eliminar
+Erase one digit|Borrar una cifra
 Delete?|¿Eliminar?
 Live prices off|Precios en vivo apagados
 Finnhub rejected that key|Finnhub rechazó esa clave
@@ -1345,11 +1425,18 @@ When you add an expense with this card, we ask if it had cashback.|Al registrar 
 The cashback is taken off the purchase price.|El cashback se resta del precio de la compra.
 Does this purchase have cashback?|¿Esta compra tiene cashback?
 Split it with friends?|¿Lo dividen con amigos?
-You paid it all and they owe you their part|Tú pagaste todo y ellos te deben su parte
-+ Another person|+ Otra persona
+You paid, or one of them did|Pagaste tú, o pagó alguien más
+Who paid?|¿Quién pagó?
+Another|Otra
+I did|Yo pagué
+My friend did|Pagó mi amigo
+They owe you|Te deben
 Equal parts|Partes iguales
 Your part|Tu parte
-Each their amount|Cada uno su valor
+Other amount|Otro valor
+Type how much you owe.|Escribe cuánto debes.
+Your part can't be more than the total.|Tu parte no puede ser más que el total.
+The parts add up to more than the total.|Las partes suman más que el total.
 Type how much each person owes you.|Escribe cuánto te debe cada persona.
 Use one category|Usar una categoría
 Split into categories|Dividir en categorías
@@ -1995,7 +2082,6 @@ Schedule|Programar
 . Past transactions stay in your history.|. Los movimientos pasados quedan en tu historial.
 Back up now|Hacer copia ahora
 Dismiss all|Descartar todas
-· Tap to open the chat|· Toca para abrir el chat
 · Tap to see it|· Toca para verlo
 Dismiss|Descartar
 You're all caught up|Estás al día
@@ -2178,7 +2264,7 @@ Split your income into pockets and see what's safe to spend today, this week and
 Same data everywhere|Los mismos datos en todas partes
 Sign in on your iPhone and here: every change backs up to the cloud and shows up on both.|Inicia sesión en tu iPhone y aquí: cada cambio se guarda en la nube y aparece en ambos.
 Trips with friends|Viajes con amigos
-Share expenses, see who owes what, settle up in the fewest payments and chat.|Compartan gastos, vean quién le debe a quién, salden cuentas con pocos pagos y chateen.
+Share expenses, see who owes what, and settle up in the fewest payments.|Compartan gastos, vean quién le debe a quién y salden cuentas con pocos pagos.
 Net worth and investments|Patrimonio e inversiones
 Accounts, cards, stocks and CDTs in one place, with reports you can filter.|Cuentas, tarjetas, acciones y CDT en un solo lugar, con reportes que puedes filtrar.
 On your computer and your iPhone|En tu computador y tu iPhone
@@ -2294,11 +2380,6 @@ paid|pagó
 Photo|Foto
 Couldn't read that image|No se pudo leer esa imagen
 Back to friends|Volver a amigos
-Say hi 👋 Messages are only seen by the people in this trip.|Saluda 👋 Los mensajes solo los ven las personas de este viaje.
-Delete this message for everyone?|¿Eliminar este mensaje para todos?
-Send a photo|Enviar una foto
-Send a GIF|Enviar un GIF
-Add a caption|Agrega un texto
 Message|Mensaje
 Send|Enviar
 Delete this for everyone?|¿Eliminar esto para todos?
@@ -2318,9 +2399,7 @@ Email sent again|Correo enviado otra vez
 Sent|Enviado
 Send it again|Enviarlo otra vez
 Friend request sent|Solicitud de amistad enviada
-Messages|Mensajes
 You:|Tú:
-Say hi|Saluda
 Unread|Sin leer
 Add a friend|Agregar un amigo
 Friend's email|Correo de tu amigo
@@ -2331,7 +2410,6 @@ Decline|Rechazar
 No friends yet. Add one by email above.|Aún no tienes amigos. Agrega uno por correo arriba.
 You're even|Están a paz y salvo
 total|total
-● New messages|● Mensajes nuevos
 No shared trips yet. Create one for a trip, a dinner or a shared apartment, and add your friends.|Aún no hay viajes compartidos. Crea uno para un viaje, una comida o un apartamento compartido, y agrega a tus amigos.
 This trip was deleted or you are no longer in it.|Este viaje fue eliminado o ya no estás en él.
 people ·|personas ·
@@ -2491,23 +2569,7 @@ yours +|tuyos +
 Tap a bar to see that month.|Toca una barra para ver ese mes.
 Month 1|Mes 1
 Reset to example|Volver al ejemplo
-Open GIF|Abrir GIF
-Open photo|Abrir foto
-Loading full photo…|Cargando la foto completa…
-The full photo isn't available anymore.|La foto completa ya no está disponible.
-Press and hold the photo to save it|Mantén presionada la foto para guardarla
-Search GIFs|Buscar GIFs
-GIF search is off|La búsqueda de GIFs está apagada
-Send a GIF from your phone|Envía un GIF desde tu celular
 From phone|Del celular
-Close GIFs|Cerrar GIFs
-Turn on GIF search|Activar búsqueda de GIFs
-GIF search uses GIPHY, which needs a free key: create an account at developers.giphy.com, tap Create an App → API, and paste the key here. Until then you can send GIFs saved on your phone with "From phone".|La búsqueda de GIFs usa GIPHY, que necesita una clave gratis: crea una cuenta en developers.giphy.com, toca Create an App → API y pega la clave aquí. Mientras tanto puedes enviar GIFs guardados en tu celular con "Del celular".
-GIF search on|Búsqueda de GIFs activada
-Loading GIFs…|Cargando GIFs…
-No GIFs found.|No se encontraron GIFs.
-Send this GIF|Enviar este GIF
-Powered by GIPHY|Con tecnología de GIPHY
 Preparing…|Preparando…
 Remove attachment|Quitar adjunto
 Bills and other|Gastos fijos y otros
@@ -2552,7 +2614,6 @@ First payday|Primer día de pago
 Second payday|Segundo día de pago
 Pick two different days.|Elige dos días distintos.
 Those two days start the same quincena. Pick days about 15 days apart.|Esos dos días empiezan la misma quincena. Elige días separados unos 15 días.
-Quincena (twice a month)|Quincena (dos veces al mes)
 Paydays|Días de pago
 The days your pay arrives, like 15 and 30, or 5 and 20.|Los días en que te llega el pago, como el 15 y el 30, o el 5 y el 20.
 Sort expenses|Ordenar gastos
@@ -2954,7 +3015,7 @@ Tap to change|Toca para cambiarla
 Change this card|Cambiar esta tarjeta
 Save and add another|Guardar y agregar otra
 New friend request|Nueva solicitud de amistad
-You are friends now: share trips, debts and messages.|Ya son amigos: compartan viajes, deudas y mensajes.
+You are friends now: share trips and debts.|Ya son amigos: compartan viajes y deudas.
 Home loans|Créditos de vivienda
 Turn off|Apagar
 Paying a mortgage or leasing? Turn this on to follow it here.|¿Pagas un crédito hipotecario o leasing? Prende esto para seguirlo aquí.
@@ -3149,7 +3210,6 @@ Wrong password for this backup.|Contraseña incorrecta para esta copia.
 The lock hides Pockets on this device. It doesn't encrypt your data.|El bloqueo oculta Pockets en este dispositivo. No cifra tus datos.
 This screen couldn't open. Your data is safe.|No se pudo abrir esta pantalla. Tus datos están a salvo.
 Go back|Volver
-That file isn't a GIF.|Ese archivo no es un GIF.
 That file isn't a Pockets backup.|Ese archivo no es una copia de Pockets.
 This deletes your account, your cloud copy, your friends list, your messages and photos, your shared debts and your notifications, and clears this phone. It can't be undone. Your email can then be used for a new account. In shared trips, your expenses stay as "Deleted user" so your friends' balances still add up.|Esto borra tu cuenta, tu copia en la nube, tu lista de amigos, tus mensajes y fotos, tus deudas compartidas y tus notificaciones, y limpia este celular. No se puede deshacer. Después podrás usar tu correo para una cuenta nueva. En los viajes compartidos, tus gastos quedan como "Deleted user" para que los saldos de tus amigos sigan cuadrando.
 Folders|Carpetas
@@ -3323,6 +3383,52 @@ Bring my data from a backup|Traer mis datos de una copia
 Bank and savings|Banco y ahorros
 Your saved data couldn't be opened. It is still on this phone and nothing will be written over it.|No se pudieron abrir tus datos guardados. Siguen en este iPhone y no se va a escribir nada encima.
 This backup has a password. Make one without a password to bring it here.|Esta copia tiene contraseña. Haz una sin contraseña para traerla aquí.
+Food|Comida
+How much did you spend?|¿Cuánto gastaste?
+What’s your limit this month?|¿Cuál es tu límite este mes?
+Limit for the month|Límite del mes
+Set limit|Poner límite
+Go on without a limit|Seguir sin límite
+Remove the limit|Quitar el límite
+Set a limit for the month|Ponerle un límite al mes
+It repeats every month and you change it whenever you want|Se repite cada mes y lo cambias cuando quieras
+POCKETS tells you how much you have left. It repeats every month and you change it whenever you want.|POCKETS te dice cuánto te queda. Se repite cada mes y lo cambias cuando quieras.
+Type the amount|Escribe el monto
+Tap what it was for and it’s saved|Toca en qué fue y queda guardado
+Expense deleted|Gasto eliminado
+Deleted, and it won’t repeat|Eliminado, y ya no se repite
+Nothing written down yet|Aún no has anotado nada
+Tap + each time you spend. It’s two steps: how much, and on what.|Toca + cada vez que gastes. Son dos pasos: cuánto y en qué.
+See earlier expenses|Ver gastos anteriores
+Nothing written down this month|Este mes no hay nada anotado
+When you add expenses, here you'll see what they went on.|Cuando anotes gastos, aquí verás en qué se fueron.
+The same as last month by this day|Igual que el mes pasado a esta fecha
+The same as the month before|Igual que el mes anterior
+The whole folder|Toda la carpeta
+New…|Nueva…
+How you use POCKETS|Cómo usas POCKETS
+Simple|Sencillo
+Detailed|Detallado
+You only write down what you spend. Detailed adds accounts, pockets, bills and more.|Solo anotas lo que gastas. El detallado suma cuentas, bolsillos, pagos fijos y más.
+Simple leaves only what you spend and what it went on. Nothing you have is erased.|El sencillo deja solo lo que gastas y en qué se fue. No se borra nada de lo que tienes.
+Choose how you want to use it and answer a few quick questions. You can change everything later.|Escoge cómo quieres usarla y responde unas preguntas rápidas. Todo lo puedes cambiar después.
+Your way|A tu manera
+How do you want to use it?|¿Cómo quieres usarla?
+For knowing what you spend, and nothing else.|Para saber cuánto gastas, y ya.
+For managing all your money in one place.|Para manejar toda tu plata en un solo lugar.
+Write down an expense in seconds|Anotas un gasto en segundos
+See what you’ve spent this month|Ves cuánto llevas este mes
+Set a limit, if you want one|Pones un límite, si quieres
+See what it went on|Ves en qué se te fue
+Everything in Simple, in more detail|Todo lo del sencillo, con más detalle
+Your accounts, cards and savings|Tus cuentas, tarjetas y ahorros
+Pockets that split your income|Bolsillos que reparten tu ingreso
+Bills, debts, goals and investments|Pagos fijos, deudas, metas e inversiones
+Shared trips and splits with friends|Viajes y cuentas con amigos
+You can switch any day in your profile, and nothing gets lost.|Puedes cambiar cualquier día en tu perfil, y no se pierde nada.
+Your month|Tu mes
+Each time you spend, tap +, type how much and touch what it was for. That’s all.|Cada vez que gastes, toca +, escribe cuánto y toca en qué fue. Eso es todo.
+No account|Sin cuenta
 Block store|Tienda de bloques
 Discover|Descubrir
 Layouts|Diseños
@@ -3401,6 +3507,14 @@ Last day|Último día
 `;
 
 export const ES_PATTERNS = `
+You can spend this much in {0}|Es lo que puedes gastar en {0}
+Stop asking: {0}|Dejar de preguntar: {0}
+Ask again: {0}|Volver a preguntar: {0}
+Which one in {0}?|¿Cuál de {0}?
+{0} owes me all of it|{0} me debe todo
+I owe {0} all of it|Le debo todo a {0}
+How much does {0} owe you?|¿Cuánto te debe {0}?
+How much do you owe {0}?|¿Cuánto le debes a {0}?
 Deposit opened · −{0} from {1}|Depósito abierto · −{0} de {1}
 {0} active deposits|{0} depósitos activos
 Estimated from what you put in at {0}% a year. Update the balance from your statement for the exact amount.|Estimado con lo que pusiste al {0}% al año. Actualiza el saldo con tu extracto para el valor exacto.
@@ -3533,8 +3647,8 @@ You have {0} expenses without a category|Tienes {0} gastos sin categoría
 {0} left for the next {1}|Quedan {0} para los próximos {1}
 Spent {0} of {1}|Gastaste {0} de {1}
 What do you spend on from {0}?|¿Qué gastos van en {0}?
-Block {0}? You stop being friends, and they can't send you requests or messages again.|¿Bloquear a {0}? Dejan de ser amigos y no podrá volver a enviarte solicitudes ni mensajes.
-Block {0}? They can't send you requests or messages again.|¿Bloquear a {0}? No podrá volver a enviarte solicitudes ni mensajes.
+Block {0}? You stop being friends, and they can't send you requests again.|¿Bloquear a {0}? Dejan de ser amigos y no podrá volver a enviarte solicitudes.
+Block {0}? They can't send you requests again.|¿Bloquear a {0}? No podrá volver a enviarte solicitudes.
 What's wrong? Your report goes to the Pockets team, not to {0}.|¿Qué pasa? Tu reporte le llega al equipo de Pockets, no a {0}.
 {0} is blocked|{0} está bloqueado
 {0} is unblocked|{0} está desbloqueado
@@ -3589,6 +3703,16 @@ Salary {0}|Salario {0}
 Salary {0}%, extra {1}%|Salario {0}%, extra {1}%
 1 friend owes you {0}|1 amigo te debe {0}
 1 friend paid you back|1 amigo te pagó
+Owed to 1 friend|Le debes a 1 amigo
+Owed to {0}|Le debes a {0}
+You paid 1 friend back|Le pagaste a 1 amigo
+What you owe {0}|Lo que le debes a {0}
+Your debt to {0}|Tu deuda con {0}
+{0} did|{0} pagó
+{0}'s part|Parte de {0}
+{0} paid the whole {1}, so your accounts don't change. Your part ({2}) counts as your spending, and you owe it to them in Debts.|{0} pagó todo ({1}), así que tus cuentas no cambian. Tu parte ({2}) cuenta como gasto tuyo, y se la debes en Deudas.
+{0} paid it: the amount here is your part, and what you owe them in Debts changes with it. Deleting this expense deletes that debt too.|{0} lo pagó: el valor aquí es tu parte, y lo que le debes en Deudas cambia con él. Si borras este gasto, también se borra esa deuda.
+Not in any pocket: it won't touch your weekly budgets, but it still counts in {0}'s spending.|Sin bolsillo: no toca tus presupuestos de la semana, pero sí cuenta en los gastos de {0}.
 Split with {0}: the amount here is your part. What they owe you is in Debts. Deleting this expense deletes those debts too.|Dividido con {0}: el valor aquí es tu parte. Lo que te deben está en Deudas. Si borras este gasto, también se borran esas deudas.
 {0} gives {1}% back on every purchase|{0} te devuelve {1}% en todas las compras
 {0} gives {1}% back on some purchases|{0} te devuelve {1}% en algunas compras
@@ -4034,6 +4158,8 @@ Nothing is created or lost: this money leaves {0} now and is added to it when th
 Undone · {0} came back to this pocket|Deshecho · {0} volvió a este bolsillo
 Safe to spend: {0}|Puedes gastar: {0}
 Pockets: {0}|Bolsillos: {0}
+{0} from {1} to {2} on the {3}|{0} de {1} a {2} el {3}
+{0} owed · due {1}|{0} por pagar · vence {1}
 {0} from {1} on the {2}|{0} desde {1} el {2}
 {0} into {1} on the {2}|{0} a {1} el {2}
 {0} in pesos|{0} en pesos
@@ -4073,7 +4199,6 @@ Payment from {0}|Pago de {0}
 You were added to this trip · {0} people. Your share of new expenses shows up here.|Te agregaron a este viaje · {0} personas. Tu parte de los gastos nuevos aparece aquí.
 {0} paid you {1}|{0} te pagó {1}
 · your share {0}|· tu parte {0}
-{0} new messages ·|{0} mensajes nuevos ·
 {0} payment tomorrow|Pago de {0} mañana
 The full balance, from {0}.|El saldo total, desde {0}.
 The minimum payment, from {0}.|El pago mínimo, desde {0}.
@@ -4093,6 +4218,7 @@ The minimum payment{0}.|El pago mínimo{0}.
 {0} payment is due today|El pago de {0} vence hoy
 CDT interest · {0}|Intereses CDT · {0}
 CDT interest from {0}|Intereses del CDT de {0}
++{0} will be added to {1}.|+{0} se sumará a {1}.
 +{0} added to {1}.|+{0} agregado a {1}.
 Your {0} CDT matures {1}|Tu CDT de {0} vence {1}
 On {0} you get {1}. Decide if you'll renew it or cash it out.|El {0} recibes {1}. Decide si lo renuevas o lo retiras.
@@ -4238,7 +4364,6 @@ of {0} · last day|de {0} · último día
 All of {0}|Todo {0}
 Not today · {0} {1}|Hoy no · {0} {1}
 Your share {0}% of {1}|Tu parte {0}% de {1}
-Say hi to {0} 👋 Only the two of you can see this chat.|Saluda a {0} 👋 Solo ustedes dos pueden ver este chat.
 {0} is now your friend|{0} ahora es tu amigo
 Remove {0} from your friends? Shared trips stay.|¿Quitar a {0} de tus amigos? Los viajes compartidos se quedan.
 Request sent{0}|Solicitud enviada{0}
@@ -4249,7 +4374,6 @@ Leave "{0}"? Your expenses stay so the balances stay right.|¿Salir de "{0}"? Tu
 Stocks, CDTs and funds ({0}) count in your net worth|Acciones, CDT y fondos ({0}) cuentan en tu patrimonio
 Left out: net worth shows only accounts{0}|Fuera: el patrimonio solo muestra cuentas{0}
 {0} E.A. · {1} days left|{0} E.A. · quedan {1} días
-{0} ready · add a caption or tap send|{0} listo · agrega un texto o toca enviar
 {0} less than last week so far.|{0} menos que la semana pasada hasta ahora.
 {0} more than last week.|{0} más que la semana pasada.
 {0} scheduled payment{1}|{0} pago{1} programado{1}
@@ -4298,7 +4422,6 @@ Overdue {0}|Vencido {0}
 US${0} at {1}{2}|US${0} a {1}{2}
 {0} paid {1} {2}|{0} le pagó {2} a {1}
 {0} added {1} · {2}{3}|{0} agregó {1} · {2}{3}
-GIF · {0}|GIF · {0}
 to {0}|a {0}
 from {0}|de {0}
 , from {0}|, desde {0}
@@ -4512,4 +4635,13 @@ Expense summary · {0}|Resumen de gastos · {0}
 Pockets vs plan · {0}|Bolsillos contra el plan · {0}
 {0} · Use the arrows on each header to sort or filter · the total follows your filter|{0} · Usa las flechas de cada título para ordenar o filtrar · el total sigue tu filtro
 {0} · statement|{0} · extracto
+In {0} you've spent|En {0} llevas
+In {0} you went over by|En {0} te pasaste por
+In {0} you have left|En {0} te quedan
+You've spent {0} of {1}|Llevas {0} de {1}
+{0} less than last month by this day|{0} menos que el mes pasado a esta fecha
+{0} more than last month by this day|{0} más que el mes pasado a esta fecha
+{0} less than the month before|{0} menos que el mes anterior
+{0} more than the month before|{0} más que el mes anterior
+{0}, like every month.|{0}, como cada mes.
 `;

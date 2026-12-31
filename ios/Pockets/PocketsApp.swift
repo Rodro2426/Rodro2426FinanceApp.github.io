@@ -3,7 +3,7 @@ import SwiftUI
 
 @main
 struct PocketsApp: App {
-    @State private var page = Page()
+    @State private var page = Page.shared
     @Environment(\.scenePhase) private var phase
 
     /// While the page loads, and with the lock on, whenever POCKETS isn't in front (the app switcher keeps a picture of it).
@@ -25,7 +25,8 @@ struct PocketsApp: App {
             // POCKETS itself, edge to edge, with Apple's glass over it.
             PageView(page: page)
                 .overlay(alignment: .topLeading) { if let bar = page.bar { Glass(page: page, bar: bar) } }
-                .overlay { if covered { Color("Launch").overlay { Image("Coin") } } }
+                .overlay(alignment: .topLeading) { if let start = page.start { StartGlass(page: page, start: start) } }
+                .overlay { if covered { Color("Launch").overlay { Image("Splash") } } }
                 .ignoresSafeArea()
                 .background(Color.cobalt.ignoresSafeArea())
         }

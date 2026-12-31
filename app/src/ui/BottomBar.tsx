@@ -46,7 +46,7 @@ export function BottomBar({ tabs, notice, onOpen, onDrop }: { tabs: TabDef[]; no
           return (
             <button key={k} data-tour={`tab-${k}`} onClick={() => (mini ? setDown(false) : setUI({ tab: k }))} aria-label={mini && on ? 'Show the tabs' : label} aria-current={on ? 'page' : undefined} aria-hidden={off || undefined} tabIndex={off ? -1 : undefined}
               style={{ color: on ? 'var(--brand)' : 'var(--color-text)' }}>
-              <Icon size={21} sw={2} />
+              <Icon size={21} sw={2} />{tabs.length < 4 && !mini && <span className="lbl">{label}</span>}
             </button>
           );
         })}

@@ -3,8 +3,8 @@ import { payable } from '../lib/boxes';
 import { codeOf, infoOf } from '../lib/currency';
 import { useState } from 'react';
 import { useApp, setData, closeSheet, openSheet, flash } from '../lib/store';
-import { LINE, RED, TEXT, ink, tint, vivid } from '../lib/constants';
-import { curInfo, fmt, isCOP, num, plainNum, yearRate } from '../lib/derive';
+import { LINE, RED, TEXT, ink, tint, lively } from '../lib/constants';
+import { fmt, num, curInfo, isCOP, plainNum, yearRate } from '../lib/derive';
 import { fmtDay, todayISO } from '../lib/dates';
 import { FUND_KINDS, KIND_HUE, KIND_LABEL, MANAGERS, RISK_FOR, RISK_LABEL, SUB_ABROAD, addFund, addFundMove, closeFund, deleteFund, deleteFundMove, fundView, fundsOf, localValue, updateFund } from '../lib/funds';
 import type { Fund, FundKind, FundMove, FundRisk } from '../lib/types';
@@ -196,7 +196,7 @@ export function FundInfoSheet({ id }: { id: string }) {
   return (
     <SheetFrame title={f.name}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div className="glow" style={{ backgroundColor: vivid(f.hue), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4, color: k }}>
+        <div className="glow" style={{ ...lively(f.hue), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4, color: k }}>
           <span style={{ fontSize: 13, fontWeight: 600 }}>{f.closed ? `Closed ${fmtDay(f.closed, { month: 'short', day: 'numeric' })}` : v.estimated ? 'Estimated value today' : 'Value'}</span>
           <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1 }}>{f.closed ? money(sym, 0) : `${v.estimated ? '≈ ' : ''}${money(sym, v.value)}`}</span>
           {sym === 'US$' && !f.closed && <span style={{ fontSize: 13 }}>≈ {fmt(localValue(d, f, v.value))}</span>}

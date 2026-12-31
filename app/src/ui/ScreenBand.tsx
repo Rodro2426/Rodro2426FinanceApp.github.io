@@ -8,7 +8,7 @@ import { holdTopBand } from '../lib/bg';
 import { useDesk } from './Desk';
 
 /** `pill`: the number that stays on top once the band is gone. */
-export function ScreenBand({ take = 1, tab, pill }: { take?: number; tab: Tab; pill?: { value: ReactNode; word: string } }) {
+export function ScreenBand({ take = 1, tab, pill, foot }: { take?: number; tab: Tab; pill?: { value: ReactNode; word: string }; /** Along its bottom edge, like Home's meter. */ foot?: ReactNode }) {
   const { ui } = useApp();
   const desk = useDesk();
   const me = useRef<HTMLDivElement>(null);
@@ -35,6 +35,7 @@ export function ScreenBand({ take = 1, tab, pill }: { take?: number; tab: Tab; p
     <div ref={me} aria-hidden="true" className="sb-under" />
     <div aria-hidden="true" className="sb-band tab-band" data-h={h} style={{ height: `calc(${h}px + var(--top) + 600px)` }}>
       {!desk && <span className="band-p" />}
+      {foot}
       {pill && !desk && ui.tab === tab && !ui.page && <BandPill {...pill} />}
     </div>
   </>;

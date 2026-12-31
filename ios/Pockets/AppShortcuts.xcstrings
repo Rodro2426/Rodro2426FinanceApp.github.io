@@ -1,0 +1,38 @@
+{
+  "sourceLanguage": "es",
+  "version": "1.0",
+  "strings": {
+    "Agregar gasto en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add expense in ${applicationName}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar gasto en ${applicationName}"
+          }
+        }
+      }
+    },
+    "Anotar un gasto en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log an expense in ${applicationName}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anotar un gasto en ${applicationName}"
+          }
+        }
+      }
+    }
+  }
+}

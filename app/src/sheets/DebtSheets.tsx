@@ -2,8 +2,8 @@
 import { ask } from '../ui/Ask';
 import { payable } from '../lib/boxes';
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { useApp, setData, closeSheet, openSheet, flash, setUI } from '../lib/store';
-import { LINE, RED, TEXT, ink, tint } from '../lib/constants';
+import { useApp, setData, closeSheet, openSheet, flash } from '../lib/store';
+import { LINE, RED, TEXT, ink, lively, tint } from '../lib/constants';
 import { fmt, num, roundAmt, uid } from '../lib/derive';
 import { shortDate, todayISO } from '../lib/dates';
 import { addDebtPay, debtTiming, deleteDebt, deleteDebtPay, leftOf, paidOf, saveDebt } from '../lib/debts';
@@ -12,7 +12,10 @@ import type { Account, Data, Debt } from '../lib/types';
 import { BigAmount, Bar, FieldLabel, GhostDanger, PrimaryBtn, Segmented, Toggle, textInput } from '../ui/bits';
 import { SheetFrame } from './Sheet';
 import { MoneyInput } from '../ui/MoneyInput';
-import { Avatar, useSocial } from '../ui/Friend';
+import { Avatar, hueOf, useSocial } from '../ui/Friend';
+import { FitText } from '../ui/PickSquares';
+import { haptic } from '../ui/haptic';
+import { Check, Plus } from '../ui/icons';
 import { myUid, unshareDebt } from '../lib/social';
 
 export const GREEN = 'var(--money-in)';
@@ -137,7 +140,7 @@ function DebtView({ x, onEdit }: { x: Debt; onEdit: () => void }) {
     if (x.friend && x.share && x.share !== 'gone') unshareDebt(x.id);
   };
   return (
-    <SheetFrame title={owed ? `${x.name} owes you` : `You owe ${x.name}`}>
+    <SheetFrame title={owed ? `${x.name} owes you` : `Your debt to ${x.name}`}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -156,10 +159,7 @@ function DebtView({ x, onEdit }: { x: Debt; onEdit: () => void }) {
         {shareLabel(x) && <span style={{ margin: '0 4px', fontSize: 12, fontWeight: 600, color: shareLabel(x)!.color }}>{shareLabel(x)!.text}</span>}
         <TimingNote d={d} x={x} today={today} />
         {left > 0.004 && <PrimaryBtn mt={0} onClick={() => openSheet({ name: 'debtPay', id: x.id })}>{owed ? `${x.name} paid me back` : `I paid ${x.name} back`}</PrimaryBtn>}
-        <div style={{ display: 'grid', gridTemplateColumns: x.friend ? '1fr 1fr' : '1fr', gap: 8 }}>
-          <button onClick={onEdit} className="hv-n200" style={{ height: 46, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Edit</button>
-          {x.friend && <button onClick={() => { closeSheet(); setUI({ page: `dm:${x.friend}` }); }} className="hv-n200" style={{ height: 46, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Message</button>}
-        </div>
+        <button onClick={onEdit} className="hv-n200" style={{ height: 46, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Edit</button>
         {pays.length > 0 && (
           <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '6px 16px' }}>
             {pays.map((p, i) => (
@@ -227,71 +227,110 @@ export function DebtPaySheet({ id }: { id: string }) {
 }
 
 /* ---------------- Splitting a new expense with people ---------------- */
-export interface SplitPerson { name: string; friend?: string; amt: string }
+/** `amt`: their amount, once it's typed or settled around another one. */
+export interface SplitPerson { name: string; friend?: string; amt?: string }
 /**
- * In the expense form: you paid it all and split it with people. Picks who (friends, people from earlier debts,
- * or any name) and how (equal parts or each one's amount). The form saves the expense and one debt per person.
+ * In the expense form: a purchase shared with people. Picks who (friends, people from earlier debts, or any name),
+ * who paid (you, or one of them) and how it's split (equal parts, or other amounts that start as all of it). The form saves the expense and the debts.
  */
-export function FriendSplitBox({ on, onToggle, people, setPeople, equal, setEqual, mine, owed, price }: {
-  on: boolean; onToggle: (v: boolean) => void; people: SplitPerson[]; setPeople: (f: (p: SplitPerson[]) => SplitPerson[]) => void;
-  equal: boolean; setEqual: (v: boolean) => void; mine: number; owed: number[]; price: number;
+export function FriendSplitBox({ on, onToggle, people, setPeople, payer, setPayer, equal, setEqual, mine, resetMine, setAmount, owed, price }: {
+  on: boolean; onToggle: (v: boolean) => void; people: SplitPerson[]; setPeople: (p: SplitPerson[]) => void;
+  /** Who paid: a place in `people`, or -1 for you. */ payer: number; setPayer: (i: number) => void;
+  equal: boolean; setEqual: (v: boolean) => void; mine: number; resetMine: () => void; /** Other amount: types one (a place in `people`, -1 = yours) and another completes the total. */ setAmount: (who: number, v: string) => void; owed: number[]; price: number;
 }) {
   const { data: d } = useApp();
   const so = useSocial();
-  const [typing, setTyping] = useState(false);
-  const [newName, setNewName] = useState('');
+  const [newName, setNewName] = useState<string | null>(null);
   const friends = so.friends.filter(f => f.status === 'accepted' && f.uid && f.uid !== myUid()).map(f => ({ name: f.name, friend: f.uid }));
   const earlier = [...new Set((d.debts ?? []).filter(x => !x.friend).map(x => x.name))].map(name => ({ name, friend: undefined as string | undefined }));
-  const picked = (x: { name: string; friend?: string }) => people.some(y => (x.friend ? y.friend === x.friend : !y.friend && y.name === x.name));
-  const options = [...friends, ...earlier, ...people.filter(y => !friends.some(f => f.friend === y.friend && y.friend) && !earlier.some(e => !y.friend && e.name === y.name))].slice(0, 12);
-  const pick = (x: { name: string; friend?: string }) => setPeople(ps => (picked(x) ? ps.filter(y => !(x.friend ? y.friend === x.friend : !y.friend && y.name === x.name)) : [...ps, { ...x, amt: '' }]));
-  const add = () => { const n = newName.trim(); if (n && !people.some(y => !y.friend && y.name === n)) setPeople(ps => [...ps, { name: n, amt: '' }]); setNewName(''); setTyping(false); };
-  const others = owed.reduce((s, x) => s + x, 0);
+  const is = (x: { name: string; friend?: string }, y: { name: string; friend?: string }) => (x.friend ? y.friend === x.friend : !y.friend && y.name === x.name);
+  const known = [...friends, ...earlier], options = [...known, ...people.filter(y => !known.some(x => is(x, y)))].slice(0, 12);
+  const pick = (x: { name: string; friend?: string }) => {
+    haptic();
+    const i = people.findIndex(y => is(x, y));
+    if (i < 0) return setPeople([...people, { name: x.name, friend: x.friend }]);
+    setPeople(people.filter((_, j) => j !== i));
+    // Taking out whoever paid leaves it to the first one left; the others keep their place.
+    if (i === payer) { setPayer(0); resetMine(); } else if (i < payer) setPayer(payer - 1);
+  };
+  const add = () => { const name = (newName ?? '').trim(); if (name && !people.some(y => is({ name }, y))) setPeople([...people, { name }]); setNewName(null); };
+  // Someone else paid: the amounts typed for the other way around don't apply, so they start over.
+  const paidBy = (i: number) => { haptic(); if (i === payer) return; setPayer(i); resetMine(); setPeople(people.map(({ name, friend }) => ({ name, friend }))); };
+  const others = owed.reduce((s, x) => s + x, 0), who = people[payer];
   const amtBox: CSSProperties = { width: 120, height: 40, borderRadius: 12, background: 'var(--color-neutral-100)', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', padding: '0 12px', fontSize: 15, fontWeight: 700, flex: 'none' };
+  const amtInput = (v: number, i: number, name: string) => (
+    <div style={amtBox}><MoneyInput value={v ? String(v) : ''} onChange={x => setAmount(i, x)} ariaLabel={name} style={{ width: '100%', border: 0, background: 'transparent', fontSize: 15, fontWeight: 700, color: v < 0 ? RED : TEXT, padding: 0, textAlign: 'right' }} /></div>
+  );
+  const label: CSSProperties = { margin: '4px 4px -2px', fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' };
+  const paidTile = (i: number, face: ReactNode, name: string, hue: number, text: string, sub: string) => (
+    <button key={i} type="button" onClick={() => paidBy(i)} aria-pressed={payer === i} data-on={payer === i || undefined} className="cat-tile pr97" style={payer === i ? lively(hue) : undefined}>
+      <span aria-hidden="true" className="mk">{face}</span>
+      <FitText key={name} className="nm" text={text} />
+      <FitText className="sm" max={12} text={sub} />
+    </button>
+  );
+  const me = d.settings.name || 'You';
   return (
-    <div style={{ marginTop: 10, background: 'var(--surface)', borderRadius: 20, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div style={{ marginTop: 14, background: 'var(--surface)', borderRadius: 20, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 15, fontWeight: 700 }}>Split it with friends?</span>
-          <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>You paid it all and they owe you their part</span>
+          <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>You paid, or one of them did</span>
         </div>
         <Toggle on={on} onChange={onToggle} label="Split it with friends?" />
       </div>
       {on && <>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="faces">
           {options.map(x => {
-            const sel = picked(x);
+            const sel = people.some(y => is(x, y));
             return (
-              <button key={(x.friend ?? '') + x.name} onClick={() => pick(x)} aria-pressed={sel} style={{ height: 44, padding: '0 14px 0 8px', borderRadius: 999, border: 0, display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 600, cursor: 'pointer', background: sel ? TEXT : 'var(--color-neutral-100)', color: sel ? 'var(--on-text)' : TEXT }}>
-                <Avatar name={x.name} uid={x.friend} size={28} /><span translate="no">{x.name}</span>
+              <button key={(x.friend ?? '') + x.name} type="button" onClick={() => pick(x)} aria-pressed={sel} className="face pr97">
+                <span className="ring"><Avatar name={x.name} uid={x.friend} size={48} />{sel && <span aria-hidden="true" className="tick"><Check size={11} sw={3.4} /></span>}</span>
+                <span translate="no" className="who">{x.name}</span>
               </button>
             );
           })}
-          {typing ? (
-            <div style={{ display: 'flex', alignItems: 'center', height: 44, borderRadius: 999, border: '2px dashed var(--color-neutral-300)', padding: '0 4px 0 14px', boxSizing: 'border-box' }}>
-              <input autoFocus value={newName} onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} placeholder="Name" aria-label="Name" style={{ width: 110, border: 0, background: 'transparent', fontSize: 17, fontWeight: 600, color: TEXT, padding: 0, outline: 'none' }} />
-              <button onClick={add} style={{ height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Add</button>
-            </div>
-          ) : <button onClick={() => setTyping(true)} style={{ height: 44, padding: '0 14px', borderRadius: 999, border: '2px dashed var(--color-neutral-300)', background: 'transparent', color: TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>+ Another person</button>}
+          <button type="button" onClick={() => setNewName('')} className="face pr97">
+            <span className="ring"><span className="plus"><Plus size={20} sw={2.4} /></span></span>
+            <span className="who">Another</span>
+          </button>
+        </div>
+        {newName !== null && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <input autoFocus value={newName} onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} enterKeyHint="done" placeholder="Name" aria-label="Name" style={{ ...textInput, flex: 1, minWidth: 0, width: 'auto', background: 'var(--color-neutral-100)' }} />
+            <button type="button" onClick={add} style={{ flex: 'none', height: 44, padding: '0 16px', borderRadius: 14, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Add</button>
+          </div>
+        )}
+        <span style={label}>Who paid?</span>
+        <div role="group" aria-label="Who paid?" className="cat-grid pk-grid paid-grid" data-two={people.length < 2 || undefined}>
+          {paidTile(-1, <Avatar name={me} uid={myUid() || undefined} size={32} />, me, hueOf(me), 'I did', 'They owe you')}
+          {people.length ? people.map((x, i) => paidTile(i, <Avatar name={x.name} uid={x.friend} size={32} />, x.name, hueOf(x.name), `${x.name} did`, 'You owe them'))
+            : paidTile(0, <span className="plus sm-plus">?</span>, '', 280, 'My friend did', 'You owe them')}
         </div>
         {people.length > 0 && <>
-          <Segmented items={[['equal', 'Equal parts'], ['own', 'Each their amount']]} value={equal ? 'equal' : 'own'} onPick={v => setEqual(v === 'equal')} mt={0} />
+          <Segmented items={[['equal', 'Equal parts'], ['own', 'Other amount']]} value={equal ? 'equal' : 'own'} onPick={v => setEqual(v === 'equal')} mt={0} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Avatar name={d.settings.name || 'You'} uid={myUid() || undefined} size={28} />
-            <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>Your part</span>
-            <span style={{ ...amtBox, background: 'transparent', color: mine < 0 ? RED : TEXT }}>{fmt(mine)}</span>
+            <Avatar name={me} uid={myUid() || undefined} size={28} />
+            <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600 }}>{who && !equal ? `What you owe ${who.name}` : 'Your part'}</span>
+            {!equal ? amtInput(mine, -1, who ? `What you owe ${who.name}` : 'Your part')
+              : <span style={{ ...amtBox, background: 'transparent', color: mine < 0 ? RED : TEXT }}>{fmt(mine)}</span>}
           </div>
-          {people.map((x, i) => (
-            <div key={(x.friend ?? '') + x.name} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <Avatar name={x.name} uid={x.friend} size={28} />
-              <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600 }}>{`${x.name} owes you`}</span>
-              {equal ? <span style={amtBox}>{fmt(owed[i] ?? 0)}</span>
-                : <div style={amtBox}><MoneyInput value={x.amt} onChange={v => setPeople(ps => ps.map((y, j) => (j === i ? { ...y, amt: v } : y)))} ariaLabel={`${x.name} owes you`} style={{ width: '100%', border: 0, background: 'transparent', fontSize: 15, fontWeight: 700, color: TEXT, padding: 0, textAlign: 'right' }} /></div>}
-            </div>
-          ))}
+          {people.map((x, i) => {
+            const text = who ? `${x.name}'s part` : `${x.name} owes you`;
+            return (
+              <div key={(x.friend ?? '') + x.name} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Avatar name={x.name} uid={x.friend} size={28} />
+                <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600 }}>{text}</span>
+                {equal ? <span style={{ ...amtBox, background: 'transparent' }}>{fmt(owed[i] ?? 0)}</span>
+                  : amtInput(owed[i] ?? 0, i, text)}
+              </div>
+            );
+          })}
           {price > 0 && (mine < 0
             ? <span style={{ margin: '0 4px', fontSize: 12, color: RED }}>{`Their parts add up to ${fmt(-mine)} more than the total.`}</span>
-            : <span style={{ borderRadius: 14, padding: '10px 12px', background: 'color-mix(in srgb, var(--money-in) 14%, transparent)', fontSize: 13, lineHeight: 1.4 }}>{`The whole ${fmt(price)} is saved on the account, but only your part (${fmt(mine)}) counts in your pockets. They owe you ${fmt(others)} in Debts.`}</span>)}
+            : <span style={{ borderRadius: 14, padding: '10px 12px', background: `color-mix(in srgb, var(${who ? '--brand' : '--money-in'}) 14%, transparent)`, fontSize: 13, lineHeight: 1.4 }}>{who
+              ? `${who.name} paid the whole ${fmt(price)}, so your accounts don't change. Your part (${fmt(mine)}) counts as your spending, and you owe it to them in Debts.`
+              : `The whole ${fmt(price)} is saved on the account, but only your part (${fmt(mine)}) counts in your pockets. They owe you ${fmt(others)} in Debts.`}</span>)}
         </>}
       </>}
     </div>

@@ -83,3 +83,7 @@ The easiest way is to open the project with Claude on the Mac and say "sigue el 
 8. `npm run native` in `app/`, then run it on the iPhone. Open POCKETS once (that fills the widgets), then hold the Home Screen → Edit → Add Widget → POCKETS.
 
 The almost-full-screen size needs iOS 27; the other three work from iOS 26.
+
+## 4. After the version without chat is published
+- **Finnhub and GIPHY:** delete or renew the two old keys in each account. They stay visible in the public code history.
+- **Firestore rules:** once everyone has the new version, stop allowing new documents in `messages`, `media` and `dms`. Keep read and delete, because deleting an account cleans up old messages.

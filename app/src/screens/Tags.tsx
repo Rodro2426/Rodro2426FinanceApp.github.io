@@ -3,7 +3,7 @@
 // so an expense counts once in its category and also shows up in every tag it has.
 import { useEffect, useState, type ReactNode } from 'react';
 import { useApp, openSheet, setData, setUI, flash } from '../lib/store';
-import { HUES, LINE, RED, TEXT, ink, mid, tint, vivid } from '../lib/constants';
+import { HUES, LINE, RED, TEXT, ink, mid, tint, vivid, lively } from '../lib/constants';
 import { byDateDesc, catName, catOf, ctxOf, fmt, initialOf, pctOf, plural, myExpenses } from '../lib/derive';
 import type { Expense } from '../lib/types';
 import { catHue } from '../ui/CategoryPicker';
@@ -134,7 +134,7 @@ function TagPage({ tag, exps, when, onBack, onRenamed }: { tag: string; exps: Ex
   );
   return (
     <>
-      <div className="glow" style={{ backgroundColor: vivid(h), color: ink(h), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div className="glow" style={{ ...lively(h), color: ink(h), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <span translate="no" style={{ flex: 1, minWidth: 0, fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', overflowWrap: 'anywhere' }}>#{tag}</span>
           <button onClick={() => { setEditing(!editing); setConfirm(false); setName(tag); }} aria-pressed={editing} aria-label="Edit tag" style={{ height: 34, padding: '0 12px', borderRadius: 999, border: 0, background: editing ? ink(h) : 'rgba(255,255,255,0.55)', color: editing ? tint(h) : ink(h), fontSize: 13, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>{editing ? 'Done' : <><I.Pencil size={13} />Edit</>}</button>

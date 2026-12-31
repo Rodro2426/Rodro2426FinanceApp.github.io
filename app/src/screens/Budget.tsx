@@ -11,7 +11,7 @@ import { glyph } from '../ui/PocketIcons';
 import { Blocks, type Block } from '../ui/Blocks';
 import { useApp, openSheet, setData, setUI } from '../lib/store';
 import { extraIncomes, monthSummary } from '../lib/plan';
-import { LINE, RED, TEXT, glassOn, ink, mid, vivid } from '../lib/constants';
+import { LINE, RED, TEXT, glassOn, ink, mid, vivid, lively } from '../lib/constants';
 import { allStats, ctxOf, curSymbol, fmt, isHalf, isMonthly, livePockets, monthPlanOf, num, pctOf } from '../lib/derive';
 import { monthLabel, monthName, shortDate } from '../lib/dates';
 import { Bar, Fill, SectionHead, Toggle } from '../ui/bits';
@@ -114,7 +114,7 @@ export default function Budget({ only }: { only?: string }) {
       {d.goals.map(g => {
         const k = ink(g.hue), rem = Math.max(0, g.target - g.saved);
         return (
-          <div key={g.id} onClick={() => openSheet({ name: 'goal', id: g.id })} className="glow" style={{ backgroundColor: vivid(g.hue), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }}>
+          <div key={g.id} onClick={() => openSheet({ name: 'goal', id: g.id })} className="glow" style={{ ...lively(g.hue), borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
               <button style={{ padding: 0, border: 0, background: 'transparent', textAlign: 'left', cursor: 'pointer', font: 'inherit', fontSize: 17, fontWeight: 700, color: k }}>{g.name}</button>
               <span style={{ fontSize: 13, fontWeight: 700, color: k }}>{Math.round(g.saved / g.target * 100)}%</span>

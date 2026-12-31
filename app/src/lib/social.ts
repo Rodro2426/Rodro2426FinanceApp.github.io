@@ -4,7 +4,7 @@
 //   friendships/{a_b}         { users: [a, b], from, status: 'pending' | 'accepted', names }
 //   trips/{tripId}            { name, emoji, owner, members: [uid], guests: [{id, name}], names }
 //   trips/{tripId}/items/{id} expenses and payments (see settle.ts)
-import { addDoc, collection, deleteDoc, deleteField, doc, getDoc, getDocs, limit, orderBy, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore/lite';
+import { addDoc, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore/lite';
 import { auth, db, getSync } from './cloud';
 import { notifyThread, sendBlockList, type Legacy } from './push';
 import { getLang } from './i18n';
@@ -15,7 +15,7 @@ import { fmtPlain } from './derive';
 import { groupWideItems, relinkPerson, withMorePeople, type Member, type TripItem } from './settle';
 
 export interface Friend { uid: string; name: string; email: string; status: 'pending' | 'accepted'; incoming: boolean; id: string }
-export interface Trip { id: string; name: string; emoji: string; owner: string; members: string[]; guests: Member[]; names: Record<string, string>; createdAt: number; updatedAt: number; /** When the last chat message was sent (expenses use updatedAt). */ chatAt?: number }
+export interface Trip { id: string; name: string; emoji: string; owner: string; members: string[]; guests: Member[]; names: Record<string, string>; createdAt: number; updatedAt: number; }
 
 const me = () => auth.currentUser;
 /** Your name as friends see it: the name in your Profile, then your account's name, then your email's first part. */
@@ -26,37 +26,15 @@ const myName = () => {
 /** Text from someone else, as text: anything that isn't a string becomes '' (a map in a name would crash the screen). */
 export const txt = (v: unknown, n = 60) => (typeof v === 'string' ? v : '').slice(0, n);
 const numOr0 = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
-/**
- * A picture from someone else, only if it's safe to load: a photo carried inside the message (data:image) or, with
- * `giphy`, a GIPHY address. Anything else (a link to someone's own server, which would log your IP) is dropped.
- */
-export const safeImg = (v: unknown, giphy = false): string | null =>
-  typeof v === 'string' && (/^data:image\/(jpeg|png|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(v) || (giphy && /^https:\/\/(media\d?|i)\.giphy\.com\/[\w\-./?=&%]+$/.test(v))) ? v : null;
-/** A chat message as read from Firestore, checked field by field. null when it isn't a message. */
-export function cleanMsg(raw: unknown, id: string): Message | null {
-  const x = (raw ?? {}) as Record<string, unknown>;
-  if (typeof x.uid !== 'string' || typeof x.createdAt !== 'number') return null;
-  const m: Message = { id, uid: x.uid, name: txt(x.name) || 'Friend', text: txt(x.text, 2000), createdAt: x.createdAt };
-  const img = x.img as Record<string, unknown> | undefined, thumb = img && safeImg(img.thumb);
-  if (img && thumb) m.img = { thumb, w: numOr0(img.w), h: numOr0(img.h), ...(typeof img.media === 'string' ? { media: img.media.slice(0, 40) } : {}), ...(img.gif === true ? { gif: true } : {}) };
-  const g = x.gif as Record<string, unknown> | undefined, url = g && safeImg(g.url, true), big = g && safeImg(g.big, true);
-  if (g && url && !url.startsWith('data:')) m.gif = { url, w: numOr0(g.w), h: numOr0(g.h), ...(big && !big.startsWith('data:') ? { big } : {}) };
-  return m;
-}
-const cleanMsgs = (docs: { id: string; data: () => unknown }[]) => docs.map(d => cleanMsg(d.data(), d.id)).filter((m): m is Message => !!m);
+/** A picture from someone else, only if it's carried inside the data: a link to someone's own server would log your IP. */
+export const safeImg = (v: unknown): string | null =>
+  typeof v === 'string' && /^data:image\/(jpeg|png|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : null;
 export const pairId = (a: string, b: string) => [a, b].sort().join('_');
 const clean = (e: string) => e.trim().toLowerCase();
 
 /* ---------------- State shared with the screens ---------------- */
-export interface Message {
-  id: string; uid: string; name: string; text: string; createdAt: number;
-  /** A photo: the small preview is here; the full photo is in trips/{id}/media/{media}. */
-  img?: { thumb: string; w: number; h: number; media?: string; gif?: boolean };
-  /** A GIF from GIPHY. */
-  gif?: { url: string; w: number; h: number; big?: string };
-}
-interface SocialState { /** Debts friends sent you, waiting for Accept or Decline. */ debtRequests: DebtDoc[]; /** Direct-message conversations, newest first. */ dms: Dm[]; /** Friends' profile pictures (small), by account id; null = no picture. */ photos: Record<string, string | null>; friends: Friend[]; trips: Trip[]; items: Record<string, TripItem[]>; messages: Record<string, Message[]>; latest: Record<string, number>; loading: boolean; error: string | null; loadedAt: number }
-let state: SocialState = { debtRequests: [], dms: [], photos: {}, friends: [], trips: [], items: {}, messages: {}, latest: {}, loading: false, error: null, loadedAt: 0 };
+interface SocialState { /** Debts friends sent you, waiting for Accept or Decline. */ debtRequests: DebtDoc[]; /** Friends' profile pictures (small), by account id; null = no picture. */ photos: Record<string, string | null>; friends: Friend[]; trips: Trip[]; items: Record<string, TripItem[]>; loading: boolean; error: string | null; loadedAt: number }
+let state: SocialState = { debtRequests: [], photos: {}, friends: [], trips: [], items: {}, loading: false, error: null, loadedAt: 0 };
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach(l => l());
 export const getSocial = () => state;
@@ -101,7 +79,7 @@ export async function publishPhoto(photo: string | null) {
   const u = me(); if (!u) return;
   let small: string | null = null;
   if (photo) {
-    const { shrink } = await import('./chatMedia');
+    const { shrink } = await import('./shrink');
     const blob = await (await fetch(photo)).blob();
     small = (await shrink(blob, 160, 30_000)).data;
   }
@@ -163,7 +141,7 @@ export async function addFriendByEmail(email: string): Promise<string | null> {
   } catch (err) { return fail(err); }
 }
 /** Tells the person who sent the request that it was accepted. */
-const acceptedPush = (id: string) => notifyThread(`fr:${id}`, getLang() === 'es' ? { title: `${myName()} aceptó tu solicitud`, body: 'Ya son amigos: compartan viajes, deudas y mensajes.', url: '#friends', tag: `fr:${id}` } : { title: `${myName()} accepted your request`, body: 'You are friends now: share trips, debts and messages.', url: '#friends', tag: `fr:${id}` });
+const acceptedPush = (id: string) => notifyThread(`fr:${id}`, getLang() === 'es' ? { title: `${myName()} aceptó tu solicitud`, body: 'Ya son amigos: compartan viajes y deudas.', url: '#friends', tag: `fr:${id}` } : { title: `${myName()} accepted your request`, body: 'You are friends now: share trips, debts and messages.', url: '#friends', tag: `fr:${id}` });
 export async function acceptFriend(id: string) { try { await updateDoc(doc(db, 'friendships', id), { status: 'accepted' }); acceptedPush(id); await loadFriends(); return null; } catch (e) { return fail(e); } }
 export async function removeFriend(id: string) { try { await deleteDoc(doc(db, 'friendships', id)); await loadFriends(); return null; } catch (e) { return fail(e); } }
 
@@ -179,7 +157,7 @@ export async function blockUser(uid: string): Promise<string | null> {
     await deleteDoc(doc(db, 'friendships', pairId(u.uid, uid))).catch(() => {});
     setData(x => ({ settings: { ...x.settings, blocked: [...new Set([...(x.settings.blocked ?? []), uid])] } }));
     sendBlockList(blocked());
-    await loadFriends(); await loadDms().catch(() => {});
+    await loadFriends();
     return null;
   } catch (e) { return fail(e); }
 }
@@ -216,7 +194,7 @@ export function cleanTrip(id: string, raw: unknown): Trip {
   const list = (v: unknown) => (Array.isArray(v) ? v : []).filter((y): y is string => typeof y === 'string').slice(0, 30);
   const names = Object.fromEntries(Object.entries((x.names ?? {}) as Record<string, unknown>).slice(0, 60).map(([k, v]) => [k, txt(v) || 'Friend']));
   const guests = (Array.isArray(x.guests) ? x.guests : []).slice(0, 30).map(g => ({ id: txt((g as Member)?.id, 40), name: txt((g as Member)?.name) || 'Guest' })).filter(g => g.id);
-  return { id, name: txt(x.name) || 'Trip', emoji: txt(x.emoji, 16), owner: txt(x.owner, 40), members: list(x.members), guests, names, createdAt: numOr0(x.createdAt), updatedAt: numOr0(x.updatedAt), ...(typeof x.chatAt === 'number' ? { chatAt: x.chatAt } : {}) };
+  return { id, name: txt(x.name) || 'Trip', emoji: txt(x.emoji, 16), owner: txt(x.owner, 40), members: list(x.members), guests, names, createdAt: numOr0(x.createdAt), updatedAt: numOr0(x.updatedAt) };
 }
 /** A trip expense as read from Firestore: the text fields as text, so a bad one can't break the screen. */
 const cleanItem = (id: string, raw: unknown): TripItem => { const x = raw as TripItem; return { ...x, id, desc: txt(x.desc, 120), amount: numOr0(x.amount), date: txt(x.date, 10), paidBy: txt(x.paidBy, 40), createdBy: txt(x.createdBy, 40), ...(x.to !== undefined ? { to: txt(x.to, 40) } : {}), ...(x.cat !== undefined ? { cat: txt(x.cat) } : {}) }; };
@@ -240,11 +218,10 @@ export async function refreshSocial() {
   try {
     await ensureProfile().catch(() => {});
     await Promise.all([loadFriends(), loadTrips()]);
-    await loadDms().catch(() => {});
-    await Promise.all(state.trips.map(t => Promise.all([loadItems(t.id), loadLatest(t.id).catch(() => {})])));
+    await Promise.all(state.trips.map(t => loadItems(t.id)));
     setS({ loading: false, loadedAt: Date.now() });
     syncDebts().catch(() => {});
-    loadPhotos([...state.friends.map(f => f.uid), ...state.trips.flatMap(t => t.members), ...state.dms.map(t => t.other)]).catch(() => {});
+    loadPhotos([...state.friends.map(f => f.uid), ...state.trips.flatMap(t => t.members)]).catch(() => {});
   } catch (e) { fail(e); }
 }
 
@@ -355,137 +332,13 @@ export const myUid = () => testUid || me()?.uid || '';
 // Development builds only: lets screenshots fill in a sample trip without Firebase. Not in the live app.
 if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __social: unknown }).__social = { set: (p: Partial<SocialState>, uid?: string) => { if (uid) testUid = uid; setS(p); } };
 
-/* ---------------- Chats: trips and direct messages ---------------- */
-// A chat is named by a key: a trip's id, or "dm:" + the pair id of two friends (the same id as their friendship).
-//   trips/{tripId}/messages, trips/{tripId}/media     dms/{pairId} (users, names, last), dms/{pairId}/messages, /media
-export const dmKey = (friendUid: string) => `dm:${pairId(myUid(), friendUid)}`;
-const threadPath = (key: string): [string, string] => (key.startsWith('dm:') ? ['dms', key.slice(3)] : ['trips', key]);
-//   trips/{tripId}/messages/{id}  { uid, name, text, createdAt }
-const MAX_LOAD = 150;
-/** When the newest message in a trip was sent (for the "new messages" dot). */
-export async function loadLatest(tripId: string) {
-  const snap = await getDocs(query(collection(db, ...threadPath(tripId), 'messages'), orderBy('createdAt', 'desc'), limit(1)));
-  const at = snap.docs[0]?.data().createdAt as number | undefined;
-  setS({ latest: { ...state.latest, [tripId]: at ?? 0 } });
-}
-/** Loads the last messages, or only the ones newer than what's already here. Cheap to call every few seconds. */
-export async function loadMessages(tripId: string) {
-  const have = state.messages[tripId] ?? [];
-  const after = have.length ? have[have.length - 1].createdAt : 0;
-  const q = after
-    ? query(collection(db, ...threadPath(tripId), 'messages'), where('createdAt', '>', after), orderBy('createdAt'))
-    : query(collection(db, ...threadPath(tripId), 'messages'), orderBy('createdAt', 'desc'), limit(MAX_LOAD));
-  const snap = await getDocs(q);
-  if (!snap.size && after) return;
-  const got = cleanMsgs(snap.docs).filter(m => !blocked().includes(m.uid));
-  const all = [...have, ...got].filter((m, i, arr) => arr.findIndex(x => x.id === m.id) === i).sort((a, b) => a.createdAt - b.createdAt);
-  setS({ messages: { ...state.messages, [tripId]: all }, latest: { ...state.latest, [tripId]: all.length ? all[all.length - 1].createdAt : 0 } });
-}
-export interface Attachment { img?: { thumb: string; w: number; h: number; gif?: boolean }; full?: string; gif?: Message['gif'] }
-/** Sends a message, optionally with a photo (the full photo is saved first, then the message points to it) or a GIF. */
-export async function sendMessage(tripId: string, text: string, att?: Attachment): Promise<string | null> {
-  const u = me(); const t = text.trim();
-  if (!u || (!t && !att)) return null;
-  try {
-    const msg: Omit<Message, 'id'> = { uid: u.uid, name: myName(), text: t.slice(0, 2000), createdAt: Date.now() };
-    if (tripId.startsWith('dm:')) {
-      const other = tripId.slice(3).split('_').find(x => x !== u.uid) ?? '';
-      const f = state.friends.find(x => x.uid === other);
-      const preview = att?.gif || att?.img?.gif ? 'GIF' : att?.img ? (msg.text ? `📷 ${msg.text}` : '📷 Photo') : msg.text;
-      await setDoc(doc(db, 'dms', tripId.slice(3)), { users: [u.uid, other].sort(), names: { [u.uid]: myName(), [other]: f?.name ?? 'Friend' }, updatedAt: msg.createdAt, last: { uid: u.uid, name: msg.name, text: preview.slice(0, 120), at: msg.createdAt } }, { merge: true });
-    }
-    if (att?.img) {
-      msg.img = { ...att.img };
-      if (att.full) { const m = await addDoc(collection(db, ...threadPath(tripId), 'media'), { uid: u.uid, data: att.full, createdAt: Date.now() }); msg.img.media = m.id; media.set(m.id, att.full); }
-      if (!msg.img.gif) delete msg.img.gif;
-    }
-    if (att?.gif) msg.gif = att.gif;
-    await addDoc(collection(db, ...threadPath(tripId), 'messages'), msg);
-    if (!tripId.startsWith('dm:')) await updateDoc(doc(db, 'trips', tripId), { chatAt: msg.createdAt }).catch(() => {});
-    await loadMessages(tripId); markRead(tripId);
-    const shown = msg.gif || msg.img?.gif ? (msg.text ? `GIF · ${msg.text}` : 'GIF') : msg.img ? (msg.text ? `📷 ${msg.text}` : '📷 Photo') : msg.text;
-    if (tripId.startsWith('dm:')) notifyThread(tripId, { title: msg.name, body: shown, url: `#dm:${u.uid}`, tag: tripId });
-    else { const t = state.trips.find(x => x.id === tripId); notifyThread(tripId, { title: `${t?.emoji ?? ''} ${t?.name ?? 'Trip'}`.trim(), body: `${msg.name}: ${shown}`, url: `#tripchat:${tripId}`, tag: `chat:${tripId}` }); }
-    return null;
-  } catch (e) { return fail(e); }
-}
-/** Full-size photos already downloaded during this visit. */
-const media = new Map<string, string>();
-export async function loadMedia(tripId: string, id: string): Promise<string | null> {
-  if (media.has(id)) return media.get(id)!;
-  const snap = await getDoc(doc(db, ...threadPath(tripId), 'media', id));
-  const data = snap.exists() ? safeImg(snap.data().data) : null;
-  if (data) media.set(id, data);
-  return data;
-}
-export async function deleteMessage(tripId: string, id: string) {
-  try {
-    const m = (state.messages[tripId] ?? []).find(x => x.id === id);
-    await deleteDoc(doc(db, ...threadPath(tripId), 'messages', id));
-    if (m?.img?.media) await deleteDoc(doc(db, ...threadPath(tripId), 'media', m.img.media)).catch(() => {});
-    setS({ messages: { ...state.messages, [tripId]: (state.messages[tripId] ?? []).filter(x => x.id !== id) } });
-    return null;
-  } catch (e) { return fail(e); }
-}
-/** Read markers live on this phone only. */
-const readKey = (tripId: string) => `pockets-read-${tripId}`;
-export function markRead(tripId: string) { try { localStorage.setItem(readKey(tripId), String(Date.now())); } catch { /* not saved */ } emit(); }
-export function hasUnread(tripId: string) {
-  const at = state.latest[tripId] ?? 0;
-  let read = 0; try { read = Number(localStorage.getItem(readKey(tripId)) || 0); } catch { /* none */ }
-  const mine = (state.messages[tripId] ?? []).filter(m => m.createdAt === at).every(m => m.uid === myUid());
-  return at > read && !(mine && (state.messages[tripId] ?? []).length > 0);
-}
-
-/* ---------------- Direct messages ---------------- */
-export interface Dm { key: string; other: string; name: string; updatedAt: number; last?: { uid: string; name: string; text: string; at: number } }
-/** Your conversations with friends (one read for all of them). */
-export async function loadDms() {
-  const u = me(); if (!u) return;
-  const snap = await getDocs(query(collection(db, 'dms'), where('users', 'array-contains', u.uid)));
-  const dms: Dm[] = snap.docs.map(d => {
-    const x = d.data() as { users: string[]; names?: Record<string, unknown>; updatedAt: unknown; last?: Record<string, unknown> };
-    const other = (Array.isArray(x.users) ? x.users : []).find(v => v !== u.uid) ?? '';
-    const last = x.last && typeof x.last.uid === 'string' ? { uid: x.last.uid, name: txt(x.last.name), text: txt(x.last.text, 120), at: numOr0(x.last.at) } : undefined;
-    return { key: `dm:${d.id}`, other, name: state.friends.find(f => f.uid === other)?.name ?? (txt(x.names?.[other]) || 'Friend'), updatedAt: numOr0(x.updatedAt), last };
-  }).filter(t => !blocked().includes(t.other)).sort((a, b) => b.updatedAt - a.updatedAt);
-  setS({ dms, latest: { ...state.latest, ...Object.fromEntries(dms.map(t => [t.key, t.last && t.last.uid !== u.uid ? t.last.at : 0])) } });
-}
-
 /* ---------------- Activity for notifications ---------------- */
-export interface DmActivity { dm: Dm; messages: Message[] }
-export interface TripActivity { trip: Trip; items: TripItem[]; messages: Message[]; /** Someone added you to this trip since the last check. */ joined?: boolean }
+export interface TripActivity { trip: Trip; items: TripItem[]; /** Someone added you to this trip since the last check. */ joined?: boolean }
 const seenKey = (tripId: string) => `pockets-seen-${tripId}`;
 /**
- * What other people added to your trips since this phone last checked: expenses, payments and messages.
+ * What other people added to your trips since this phone last checked: expenses and payments.
  * A trip seen for the first time starts from now, so old history doesn't flood the notifications.
- * Costs about one read per trip per kind when nothing is new.
  */
-/** New messages from friends in direct messages since this phone last checked (one read when nothing is new). */
-export async function checkDmActivity(): Promise<DmActivity[]> {
-  const u = me(); if (!u) return [];
-  await loadDms();
-  const out: DmActivity[] = [];
-  await Promise.all(state.dms.map(async dm => {
-    let since = 0; try { since = Number(localStorage.getItem(seenKey(dm.key)) || 0); } catch { /* none */ }
-    if (!since) { try { localStorage.setItem(seenKey(dm.key), String(dm.last?.at ?? Date.now())); } catch { /* not saved */ } if (!dm.last || dm.last.uid === u.uid || dm.last.at < Date.now() - 864e5) return; since = dm.last.at - 1; }
-    if (!dm.last || dm.last.at <= since) return;
-    const ms = await getDocs(query(collection(db, 'dms', dm.key.slice(3), 'messages'), where('createdAt', '>', since), orderBy('createdAt')));
-    const messages = cleanMsgs(ms.docs).filter(m => m.uid !== u.uid);
-    const newest = Math.max(since, ...ms.docs.map(d => numOr0(d.data().createdAt)));
-    try { localStorage.setItem(seenKey(dm.key), String(newest)); } catch { /* not saved */ }
-    if (messages.length) out.push({ dm, messages });
-  }));
-  return out;
-}
-
-/** What to read in a trip since `since`: expenses when updatedAt moved, chat when chatAt did. A trip from before
- *  chatAt existed has its chat read only when the trip itself changed. Nothing new = no reads at all. */
-export function tripNeeds(trip: Pick<Trip, 'updatedAt' | 'chatAt'>, since: number) {
-  const itemsNew = (trip.updatedAt ?? Infinity) > since;
-  return { itemsNew, chatNew: (trip.chatAt ?? (itemsNew ? Infinity : 0)) > since };
-}
-
 export async function checkTripActivity(): Promise<TripActivity[]> {
   const u = me(); if (!u) return [];
   await loadTrips();
@@ -497,24 +350,16 @@ export async function checkTripActivity(): Promise<TripActivity[]> {
     const now = Date.now();
     if (!since) {
       try { localStorage.setItem(seenKey(trip.id), String(now)); } catch { /* not saved */ }
-      if (!first && trip.owner !== u.uid) out.push({ trip, items: [], messages: [], joined: true });
+      if (!first && trip.owner !== u.uid) out.push({ trip, items: [], joined: true });
       return;
     }
-    // Look inside only what changed since the last check: expenses when updatedAt moved, chat when chatAt did.
-    // (Trips from before chatAt existed: their chat is checked when the trip itself changed.)
-    const { itemsNew, chatNew } = tripNeeds(trip, since);
-    if (!itemsNew && !chatNew) return;
-    const none = { docs: [] as { data: () => Record<string, unknown>; id: string }[] };
-    const [it, ms] = await Promise.all([
-      itemsNew ? getDocs(query(collection(db, 'trips', trip.id, 'items'), where('createdAt', '>', since))) : none,
-      chatNew ? getDocs(query(collection(db, 'trips', trip.id, 'messages'), where('createdAt', '>', since), orderBy('createdAt'))) : none
-    ]);
+    // Look inside only what changed since the last check: nothing new = no reads.
+    if ((trip.updatedAt || Infinity) <= since) return;
+    const it = await getDocs(query(collection(db, 'trips', trip.id, 'items'), where('createdAt', '>', since)));
     const items = it.docs.map(d => cleanItem(d.id, d.data())).filter(x => x.createdBy !== u.uid);
-    const messages = cleanMsgs(ms.docs).filter(m => m.uid !== u.uid && !blocked().includes(m.uid));
-    const newest = Math.max(since, ...it.docs.map(d => numOr0(d.data().createdAt)), ...ms.docs.map(d => numOr0(d.data().createdAt)));
+    const newest = Math.max(since, ...it.docs.map(d => numOr0(d.data().createdAt)));
     try { localStorage.setItem(seenKey(trip.id), String(newest)); } catch { /* not saved */ }
-    if (messages.length) setS({ latest: { ...state.latest, [trip.id]: Math.max(state.latest[trip.id] ?? 0, messages[messages.length - 1].createdAt) } });
-    if (items.length || messages.length) out.push({ trip, items, messages });
+    if (items.length) out.push({ trip, items });
   }));
   return out;
 }

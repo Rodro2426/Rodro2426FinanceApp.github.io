@@ -57,7 +57,7 @@
     'f5.p': "CDTs, investment funds, voluntary pension and cesantías next to your stocks, converted with today's TRM.",
     'f5.c2': 'Cesantías', 'f5.c3': 'Stocks in USD',
     'f6.h': 'Trips without the math.',
-    'f6.p': 'Add friends by email, share a trip and log who paid. Pockets works out who owes whom, with chat, photos and GIFs.',
+    'f6.p': 'Add friends by email, share a trip and log who paid. Pockets works out who owes whom.',
     'f6.c0': 'Shared trips', 'f6.c1': 'Settle up', 'f6.c2': 'Trip chat',
     'f7.h': 'Yours. Only yours.',
     'f7.p': 'Lock it with Face ID and hide every amount with one tap. Your data lives on your phone; the cloud is just a copy, if you want one.',

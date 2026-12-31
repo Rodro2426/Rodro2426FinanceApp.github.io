@@ -332,7 +332,7 @@ function Noticed({ d, c }: { d: Data; c: Ctx }) {
       {out.slice(0, 3).map((n, i) => (
         <div key={i} style={{ background: bg[n.tone], color: fg[n.tone], borderRadius: 18, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <span style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.4 }}>{n.text}</span>
-          {n.go && <button onClick={n.go} style={{ alignSelf: 'flex-start', height: 34, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-text)', color: 'var(--surface)', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>{n.btn}</button>}
+          {n.go && <button onClick={n.go} style={{ alignSelf: 'flex-start', height: 34, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-text)', color: 'var(--on-text)', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>{n.btn}</button>}
         </div>
       ))}
     </div>

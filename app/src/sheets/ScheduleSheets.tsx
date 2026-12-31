@@ -2,9 +2,9 @@ import { payable } from '../lib/boxes';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cardCycle, cardDueLabel, payDayOf } from '../lib/cards';
 import { openTripLink } from '../lib/tripNotify';
-import { useApp, setData, flash, openSheet, getData } from '../lib/store';
-import { HUES, TEXT, ink, tint, vivid } from '../lib/constants';
-import { curCode, curInfo, fmt, isCOP, num, roundAmt, uid } from '../lib/derive';
+import { useApp, setData, flash, openSheet, closeSheet, getData, getState } from '../lib/store';
+import { HUES, TEXT, ink, tint, lively } from '../lib/constants';
+import { curCode, fmt, isCOP, num, roundAmt, uid, curInfo } from '../lib/derive';
 import { refreshUsdRate } from '../lib/invest';
 import { prevMonthKey, relDay, todayISO } from '../lib/dates';
 import { ensureTrm, fmtUsd, latestRate, trmFor } from '../lib/trm';
@@ -17,7 +17,7 @@ import { BillBadge, PrimaryBtn, FieldLabel, GhostDanger, Segmented, SmallAmount,
 import { pickPhoto } from '../lib/photo';
 import { makeBackup } from '../lib/backup';
 import { offerGoal } from '../lib/goals';
-import { SheetFrame, useHosted, useSheetClose } from './Sheet';
+import { SheetFrame } from './Sheet';
 import * as I from '../ui/icons';
 import { tr } from '../lib/i18n';
 
@@ -30,12 +30,13 @@ const DEFAULT_CAT: Record<ScheduleKind, string> = { Income: '', Bill: 'Utilities
 const chip = (on: boolean) => ({ background: on ? TEXT : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT });
 
 /* ---------------- Add / edit scheduled income, bill or subscription ---------------- */
-export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | null; day?: number; kind?: ScheduleKind; /** A new one started from a suggestion (setup): its name and category. */ seed?: { name: string; cat?: string; sub?: string; /** Starts on Some months (a once-a-year idea, a bonus). */ when?: 'some' } }) {
+export function ScheduleSheet({ id, day, kind: kind0, seed, card: card0 }: { card?: string; id: string | null; day?: number; kind?: ScheduleKind; /** A new one started from a suggestion (setup): its name and category. */ seed?: { name: string; cat?: string; sub?: string; /** Starts on Some months (a once-a-year idea, a bonus). */ when?: 'some' } }) {
   const { data: d } = useApp();
-  const close = useSheetClose(), hosted = useHosted();
+  const close = closeSheet, hosted = !!getState().ui.setup;
   const base = id ? d.bills.find(b => b.id === id) : undefined;
   // In the setup the pay comes from the income step, so a new item there is never income.
-  const kinds = hosted && base?.kind !== 'Income' ? KIND_ITEMS.filter(([k]) => k !== 'Income') : KIND_ITEMS;
+  // Nor a card payment while there's no card to pay.
+  const kinds = hosted && base?.kind !== 'Income' ? KIND_ITEMS.filter(([k]) => k !== 'Income' && (k !== 'CardPayment' || d.accounts.some(a => a.type === 'card'))) : KIND_ITEMS;
   const [kind, setKind] = useState<ScheduleKind>(base?.kind ?? kind0 ?? 'Bill');
   // The kind is fixed by where you came from; a new item opened without one asks it first, then shows only that kind.
   const [chosen, setChosen] = useState(!!base || !!kind0);
@@ -48,8 +49,8 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
   useEffect(() => { if (usd && isCOP()) ensureTrm([todayISO()]); else if (usd) refreshUsdRate(); }, [usd]);
   const rate = (isCOP() ? todayTrm : undefined) ?? latestRate(d);
   const [dueDay, setDueDay] = useState(base?.dueDay ?? day ?? 1);
-  const [acct, setAcct] = useState(base?.acct ?? (d.accounts.find(a => a.type === 'bank') || d.accounts[0])?.id ?? '');
-  const [auto, setAuto] = useState(base ? !!base.auto : true);
+  const [acct, setAcct] = useState(base?.acct ?? (d.accounts.find(a => a.type === 'bank') || d.accounts.find(a => a.type !== 'card') || d.accounts[0])?.id ?? '');
+  const [auto, setAuto] = useState(base ? !!base.auto : d.accounts.length > 0); // with no account to move it, a reminder
   // Not automatic: ask on the day (a yes moves the money) or only remind.
   const [ask, setAsk] = useState(base ? !!base.ask : true);
   const [others, setOthers] = useState(!!base?.notMine);
@@ -58,7 +59,7 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
   const [confirmDel, setConfirmDel] = useState(false);
   const [photo, setPhoto] = useState<string | null>(base?.photo ?? null);
   const cards = d.accounts.filter(a => a.type === 'card');
-  const [toCard, setToCard] = useState(base?.toCard ?? cards[0]?.id ?? '');
+  const [toCard, setToCard] = useState(base?.toCard ?? card0 ?? cards[0]?.id ?? '');
   const [payMode, setPayMode] = useState<'full' | 'fixed'>(base?.payMode === 'fixed' ? 'fixed' : 'full');
   // Lock-screen notifications for this event: the day before and on the day, each at its own time (or off).
   const [before, setBefore] = useState<string | null>(base ? notifyTime(base, 'before') : DEFAULT_BEFORE);
@@ -139,6 +140,7 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
   const lumpyNow = !income && !cardPay && !notMineOn && !base?.salary && (some || (vary && varied.some(x => !(x > 0))));
   const perMonth = lumpyNow ? monthlyFor(d, { kind, amt: v, amts: vary ? varied : undefined, months: some ? months : undefined } as Bill) : 0;
   const amtText = cardPay ? (payMode === 'full' ? 'Minimum payment' : fmt(v)) : usd ? fmtUsd(v) : fmt(v);
+  const bigText = base?.salary ? fmt(base.amt) : amtText;
   const howText = notMineOn ? 'Someone else pays it · just a reminder'
     : auto && acctName ? (income ? `Arrives on its own in ${acctName}` : `Paid automatically from ${acctName}`) : ask && acctName ? 'Asks me on the day' : "Just remind me, I'll tick it off myself";
   const notifText = before && onDay ? 'The day before and on the day' : before ? 'The day before' : onDay ? 'On the day' : 'Off';
@@ -147,7 +149,7 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
   const row = (k: string, label: string, value: string, body: ReactNode) => <>
     <button onClick={() => setOpen(o => (o === k ? null : k))} aria-expanded={open === k} style={{ width: '100%', minHeight: 52, display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', border: 0, background: 'transparent', color: TEXT, cursor: 'pointer', textAlign: 'left' }}>
       <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{label}</span>
-      <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--action)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '55%' }}>{value}</span>
+      <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--brand)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '55%' }}>{value}</span>
       <span aria-hidden="true" style={{ display: 'flex', color: 'var(--color-neutral-500)', transform: open === k ? 'rotate(90deg)' : 'none', transition: 'transform .2s' }}><I.Chevron size={16} /></span>
     </button>
     {open === k && <div style={{ padding: '0 14px 14px', display: 'flex', flexDirection: 'column' }}>{body}</div>}
@@ -167,7 +169,8 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
   const amountBody = cardPay ? <>
     <Segmented items={[['full', 'Minimum payment'], ['fixed', 'Fixed amount']]} value={payMode} onPick={setPayMode} mt={0} />
     {payMode === 'fixed' && <div style={{ marginTop: 8 }}><SmallAmount value={amt} onChange={setAmt} /></div>}
-    {note(`${payMode === 'full' ? (cy?.cycle ? `Pays what you bought up to the cutoff and haven't paid yet (now ${fmt(cy.statement)}). What you buy after the cutoff waits for the next cycle.` : `Pays whatever the card owes that day${card ? ` (now ${fmt(card.bal)})` : ''}. Add the card's cutoff day to leave out what you buy after it.`) : 'Never more than the card owes.'} If the account doesn't have enough, it pays what's there.`)}
+    {note(payMode === 'full' ? (cy?.cycle ? `Pays what you bought up to the cutoff and haven't paid yet (now ${fmt(cy.statement)}). What you buy after the cutoff waits for the next cycle.` : `Pays whatever the card owes that day${card ? ` (now ${fmt(card.bal)})` : ''}. Add the card's cutoff day to leave out what you buy after it.`) : 'Never more than the card owes.')}
+    {note("If the account doesn't have enough, it pays what's there.")}
   </> : <>
     {canUsd && <div style={{ display: 'flex', gap: 2, background: 'var(--color-neutral-200)', borderRadius: 999, padding: 3, alignSelf: 'flex-start', marginBottom: 8 }}>
       {(['COP', 'USD'] as const).map(c => (
@@ -202,7 +205,7 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
     <SheetFrame title={base ? `Edit ${KIND_LABEL[base.kind].toLowerCase()}` : NEW_TITLE[kind]} action={{ label: base ? 'Save' : 'Add', onClick: save, disabled: cant }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         {/* How it will look. */}
-        <div className="glow" style={{ marginTop: 6, padding: 18, borderRadius: 26, backgroundColor: vivid(cardPay && card ? card.hue : hue), color: ink(cardPay && card ? card.hue : hue), display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="glow" style={{ marginTop: 6, padding: 18, borderRadius: 26, ...lively(cardPay && card ? card.hue : hue), color: ink(cardPay && card ? card.hue : hue), display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             {/* On the card's own colour the badge sits on a plain tile, or its letter would vanish into it. */}
             {(cardPay ? card?.photo : photo) ? <BillBadge b={cardPay && card ? { name: card.name, hue: card.hue, kind, photo: card.photo ?? null } : { name, hue, kind, photo }} size={48} radius={16} />
@@ -212,7 +215,7 @@ export function ScheduleSheet({ id, day, kind: kind0, seed }: { id: string | nul
               <span style={{ fontSize: 13, fontWeight: 600, opacity: 0.8 }}>{when === 'every' || cardPay ? `Every ${ordinal(dueDay)}` : `${tr(whenNow)} · ${ordinal(dueDay)}`}</span>
             </div>
           </div>
-          <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1 }}>{base?.salary ? fmt(base.amt) : amtText}</span>
+          <span style={{ fontSize: `min(34px, calc((min(100vw, 480px) - 76px) / ${tr(bigText).length * 0.6}))`, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1 }}>{bigText}</span>
           <span style={{ fontSize: 13, fontWeight: 600, opacity: 0.85 }}>{howText}</span>
         </div>
 
@@ -385,7 +388,7 @@ export function NotificationsSheet() {
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{n.title}</span>
                 <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', lineHeight: 1.35 }}>{n.body}</span>
-                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-600)', marginTop: 2 }}>{relDay(n.date, today)}{n.link ? (n.link.chat || n.link.dm ? ' · Tap to open the chat' : ' · Tap to see it') : ''}</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-600)', marginTop: 2 }}>{relDay(n.date, today)}{n.link ? ' · Tap to see it' : ''}</span>
                 {n.kind === 'backup' && <BackupNowButton id={n.id} />}
               </div>
               <button onClick={e => { e.stopPropagation(); dismiss(n.id); }} aria-label="Dismiss" className="hit" style={{ width: 30, height: 30, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-600)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.X size={14} /></button>
@@ -407,7 +410,7 @@ export function NotificationsSheet() {
 /* ---------------- "Did you pay it?": a scheduled item that asks on its day ---------------- */
 export function BillAskSheet({ id, month }: { id: string; month?: string }) {
   const { data: d } = useApp();
-  const close = useSheetClose();
+  const close = closeSheet;
   const b = d.bills.find(x => x.id === id);
   const today = todayISO();
   // The time it's asking about: this month's, or last month's if this month's day hasn't come yet.

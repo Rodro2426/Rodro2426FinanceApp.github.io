@@ -22,6 +22,8 @@ export function textOn(hex: string) {
 export const tint = (h: number) => (h >= CUSTOM ? hexOfColor(h) : `oklch(var(--tint-l) var(--tint-c) ${h})`);
 /** Bright colour for a big block (with className="glow", which darkens `ink` and lights the rim to match). */
 export const vivid = (h: number) => (h >= CUSTOM ? hexOfColor(h) : `oklch(var(--viv-l) var(--viv-c) ${h})`);
+/** The same as the background of a `glow` block, which also mixes it with its neighbour colours (styles.css, --g). */
+export const lively = (h: number) => ({ backgroundColor: vivid(h), ['--g' as string]: vivid(h) });
 export const mid = (h: number) => (h >= CUSTOM ? hexOfColor(h) : `oklch(var(--mid-l) 0.1 ${h})`);
 /** Text/icon color for a hue on its tint; follows light/dark mode. On a custom color: white or dark, for contrast. */
 export const ink = (h: number) => (h >= CUSTOM ? textOn(hexOfColor(h)) : `oklch(var(--ink-l) var(--ink-c) ${h})`);

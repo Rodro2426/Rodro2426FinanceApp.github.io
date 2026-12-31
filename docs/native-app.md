@@ -16,6 +16,29 @@ Add to it whenever the iPhone stops a web app from doing something.
   - **Reminders:** the same list as `upcomingReminders`, kept by the phone (no server, no account). iOS keeps 64 per app and the page sends 60, 35 days ahead at most. Tapping one opens its screen.
   - **Google sign-in:** opens in Apple's secure window (PKCE). Hidden without `ios/Pockets/GoogleService-Info.plist`.
   - **The app's own Firebase key** comes from that same file (out of git): the web's key only answers the website. `lib/cloud.ts` picks it. It also starts Firebase with `initializeAuth`, not `getAuth`: that one first loads Google's web pop-up, which never answers inside the app, and every sign-in waits for it (up to 60 s).
+- **Widgets (2026-12-29, `ios/Widget`):** "Anotar rápido" (today's number and a "+ Gasto" button) and "Tus bolsillos" (four squares with what's left), small and medium.
+  - The app does the counting, never the widget: `lib/widget.ts` works out today and the six days after, `ui/widgetFeed.ts` adds words, colours and icons, and `ios/Shared/Feed.swift` keeps it in the App Group `group.com.pocketsbyrodar.app`. So it changes at midnight without opening the app; after a week without opening it, it asks you to. Friends' or another phone's changes only show once the app is opened.
+  - It's sent 1.2 s after a change and right away when you leave the app. The eye hides the amounts there too, signing out empties it, and without pockets (or in simple mode) the squares are folders with what was spent this month.
+  - The free Apple account allows the App Group (checked on 2026-12-29), but `xcodebuild` alone doesn't register it: with a new account or group, open Signing & Capabilities in Xcode once, with the team chosen. Until then it fails with "doesn't match the entitlements file's value".
+  - A widget can't have a keyboard: a tap opens the app (`OpenPockets`, `#add:<pocket>`). In a clear or tinted Home Screen the squares become glass.
+- **Shortcut to add expenses (2026-12-29, `ios/Pockets/AddExpense.swift`):** asks the questions one by one without opening the app. Settings → "Shortcut to add expenses" shows the questions as a chat, and takes each one out or puts it back.
+  - The page decides everything (`lib/shortcut.ts`): it leaves the questions written in `shortcut.json` (`ui/shortcutFeed.ts`), Swift only asks them and keeps the answers in `answered/`, and the page saves them, also with the app closed. If the page doesn't answer in 6 seconds, the expense is saved on opening the app.
+  - Out from the start: who paid (you) and which day (today). They're added in the settings.
+  - A name used before (`learnedNames`), picked or typed, fills in the rest and only asks what you paid with: each answer carries what it no longer needs to ask (`skip`). One filed in several categories asks only which of them; when only the tags change it takes the ones they share.
+  - The options go through `requestValue` with `suggestedEntities`: `requestDisambiguation` draws the same list with much taller rows, and `requestChoice` has no pictures.
+  - A page that opens late takes the expense on its own before the shortcut asks: that's why `takeShortcuts` remembers what it said last.
+  - An app can't put a shortcut in Apple's app by itself. "Update the shortcut" opens a page (`ShortcutAddSheet`) with a picture of each step, and its button opens a new shortcut in Apple's app (`shortcuts://create-shortcut`): Edit, search POCKETS, tap "Add expense", and Apple names it and gives it our icon. The pictures (`app/public/shortcut`) are from iOS 27 in both languages: take them again if Apple changes that screen. Changing the questions never needs a new shortcut.
+- **Apple Pay purchases (2026-12-29, `ios/Pockets/AddPurchase.swift`):** no server, key or dictionary. Settings → "Apple Pay purchases" (`sheets/WalletSheet.tsx`; the web keeps `QuickAddSheet`) hands over `ApplePay.shortcut`, which since iOS 27 carries Wallet's automation inside. It arrives turned off and only the person can turn it on (`shortcuts://automations`).
+  - The file: `WFWorkflowTriggers` with `WFWalletTransactionTrigger`, and our action with Amount, Merchant and Card or Pass as text. The action needs its own `UUID`.
+  - Shortcuts skips, without a word, the question of a parameter that isn't in `parameterSummary`: that's why the answers are listed there.
+  - The purchase is written down before asking (`draft`), so closing the questions doesn't lose it. Unanswered ones are saved uncategorized with a notice, and never count as learned.
+  - A store answered in full once fills itself in from the second visit (`storesBefore`), and with two the same the autofill lists it. Filed without a pocket it takes two, since the questions may have been closed halfway.
+  - The simulator has no Wallet: test with a copy of the shortcut that passes fixed values. Only a real payment proves the automation.
+  - Not in it: a friend you haven't used before, more than one friend, dollars and splitting into categories.
+- **The shortcut's amount (2026-12-30):** Apple's own number box, with the iPhone's keyboard at the bottom. It doesn't write the thousands while you type; the next question shows the amount written out ("$16.000. ¿En qué lo gastaste?"). With a region that uses the decimal comma, Shortcuts itself drops the cents (16000,5 arrives as 16000, iOS 27, checked in Spanish and English): try again on newer versions. Asking as text keeps them, but opens the small full keyboard. Our own keypad was tried and taken out: iOS always draws what an app shows inside a shortcut at the top of the screen, and it can't be moved.
+- **First open (2026-12-29):** one blue from Apple's launch screen (`Launch` colour, `Splash` image) to Home. The welcome's logo starts exactly where the launch screen had it, and the setup's band is that same blue slid up.
+  - Its buttons are Apple's glass: `ui/StartGlass.tsx` marks them with `data-g`, `nativeStart` in `lib/native.ts` says where they are, `ios/Pockets/StartGlass.swift` draws them. One covered by a sheet or the keypad isn't drawn.
+  - The simulator keeps showing a white launch screen when a copy is reinstalled under the same bundle id: check it with a new id.
 - **What doesn't work inside the app yet:**
   - **Friends' notifications** (need Apple's push and the paid developer account), Sign in with Apple (paid account too), and whatever goes through the Worker until its `ALLOWED_ORIGIN` has `pockets://app`.
   - The Apple Pay video (it isn't packed). The app's data is separate from the Home Screen app's: bring it with a backup file or by signing in.
@@ -30,7 +53,7 @@ Add to it whenever the iPhone stops a web app from doing something.
 | **The Face ID lock is a passkey**, because a web app can't call Face ID. It only hides the app and doesn't encrypt anything. | `lib/lock.ts`, `ui/LockScreen.tsx` | Real Face ID (LocalAuthentication), and data kept in the encrypted keychain or file storage. |
 | **Reminders need a server.** The phone works out the next 35 days, uploads them to the Cloudflare Worker, and its cron sends Web Push every 5 minutes. They only work after installing to the home screen (iOS 16.4+) and allowing them. If the app isn't opened for 35 days, they stop. | `lib/reminders.ts`, `lib/push.ts`, `public/sw.js`, `cloudflare/pockets-push.js` | Local notifications scheduled on the phone, with no server, exactly on time and with buttons ("Paid", "Remind me later"). Server push (APNs) only for friends and trips. |
 | **Scheduled money moves and interest only run when the app is opened.** | `lib/schedule.ts`, `lib/interest.ts`, `lib/cdt.ts` (called from `App.tsx`) | Background refresh can apply them even if the app isn't opened. |
-| **Apple Pay purchases go through a Shortcut and the Worker inbox**, because a Shortcut can't sign in to Firebase. The inbox key is the only lock. | `decisions.md` (Apple Pay, quick add), Worker `/q/<key>/…` | An App Intent: the "Transaction" automation calls Pockets directly. No inbox, no key. |
+| **On the web, Apple Pay purchases go through a Shortcut and the Worker inbox**, because a Shortcut can't sign in to Firebase. The inbox key is the only lock. | `decisions.md` (Apple Pay, quick add), Worker `/q/<key>/…` | An App Intent: the "Transaction" automation calls Pockets directly. No inbox, no key. |
 | **Haptics are only a short tick**, using a hidden iOS 18 switch, and only during a tap. | `ui/haptic.ts` | Real haptics of any kind (success, warning, soft, heavy). |
 | **The status bar color is read only at start-up**, so it can't follow sheets or light/dark while the app runs. | `index.html`, `gotchas.md` (status bar) | The status bar is controlled per screen. |
 | **Holding a pocket and dragging its money is hand-made**: the page has to stop scrolling by itself, and the menu and the drop are drawn by us. | `ui/PocketHold.tsx`, `ui/longPress.ts` | The system's hold menu (context menu) and drag and drop, with its haptics. |
@@ -44,7 +67,7 @@ Add to it whenever the iPhone stops a web app from doing something.
 
 ## Things only possible in a real app (ideas)
 
-- **Home Screen widgets: twelve, drawn and compiled, not in the app yet (2026-12-30).** Code in `ios/HomeWidgets/`; how to add them is in `docs/pc-todo.md` (3).
+- **Home Screen widgets: twelve, drawn and compiled, not in the app yet (2026-12-30).** The app has its own two in `ios/Widget/` (2026-12-31); these are extra. Code in `ios/HomeWidgets/`; how to add them is in `docs/pc-todo.md` (3).
   - Safe to spend, Pockets, Bills to pay, Quick add, Until payday, Cards, Goals, Who owes whom, Net worth, This week's spending, Your streak. Each has four sizes, and the bigger one adds something instead of stretching. The other one, New expense, comes only small: a big + and what's left today; a touch opens the app on a new expense (owner's request).
   - **The page does the math, Swift only draws.** `lib/widgets.ts` builds seven days ahead (`buildSnaps`), so a widget is right tomorrow even if the app isn't opened. `lib/widgetSync.ts` hands them over and saves what was touched on the widgets (an expense, a paid bill). `Snap.swift` is the same shape: change both together.
   - With the eye off or the Face ID lock on, amounts go out as dots, because a widget is seen without unlocking the app.
@@ -57,7 +80,7 @@ Add to it whenever the iPhone stops a web app from doing something.
 
 ## Choices made for "free and web" to look at again
 
-- **Keys inside the app** (Finnhub, GIPHY, the Firebase config). They're public today, by choice. In the App Store they're easy to pull out, so stock prices and GIFs should go through our own server.
+- **Keys inside the app:** only the Firebase config. If POCKETS Plus includes stock prices, they go through our own server, never with a key in the app.
 - **Firebase Spark (free plan)** and the **Cloudflare Worker** stand in for server functions. A real app with more users may need Blaze (paid) or one server for push, quick add and prices.
 - **One code for phone and computer.** The website (`site/`) and the desktop version can stay web. Decide whether the app is native (Swift) or this same code inside a native shell (Capacitor), which reuses almost everything.
 

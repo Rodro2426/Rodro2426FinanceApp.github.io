@@ -1,3 +1,4 @@
+import { startJelly } from './ui/jelly';
 import { AskHost } from './ui/Ask';
 import { SheetFrame } from './sheets/Sheet';
 import { Component, memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -46,6 +47,7 @@ import { offerGoal } from './lib/goals';
 import { pullQuickInbox, pushQuickMenu } from './lib/quickaddSync';
 import { quickMenu } from './lib/quickadd';
 import { needsMonthChange } from './lib/monthChange';
+import { moneyHidden } from './lib/privacy';
 import { registerScreens } from './ui/blockCatalog';
 import * as I from './ui/icons';
 import { later } from './ui/later';
@@ -65,15 +67,21 @@ const Welcome = later(() => import('./screens/Welcome').then(m => m.default));
 const Setup = later(() => import('./screens/Setup').then(m => m.default));
 const GuidedTour = later(() => import('./screens/GuidedTour').then(m => m.default));
 const MonthChange = later(() => import('./screens/MonthChange').then(m => m.MonthChange));
-const rest = [Accounts, Budget, CalendarScreen, Insights, SocialPage, SheetRouter, Pages, Setup, GuidedTour, MonthChange];
+const SimpleHome = later(() => import('./screens/Simple').then(m => m.SimpleHome));
+const SimpleSummary = later(() => import('./screens/Simple').then(m => m.SimpleSummary));
+const rest = [SimpleHome, SimpleSummary, Accounts, Budget, CalendarScreen, Insights, SocialPage, SheetRouter, Pages, Setup, GuidedTour, MonthChange];
 
 const TABS: [Tab, string, (p: { size?: number; sw?: number }) => ReactNode][] = [
   ['home', 'Home', I.Home], ['accounts', 'Accounts', I.Wallet], ['budget', 'Budget', I.Pocket], ['calendar', 'Calendar', I.Calendar], ['insights', 'Insights', I.Chart], ['social', 'Friends', People]
 ];
 
+/** Simple mode has two. */
+const SIMPLE_TABS: typeof TABS = [['home', 'Home', I.Home], ['insights', 'Summary', I.Chart]];
+
 // memo: the screens read their own data, so a tab doesn't need to redraw just because the App did (e.g. when a swipe ends).
 /** `live`: the tab on screen (not the one peeking in during a swipe). */
-const TabView = memo(function TabView({ tab, live }: { tab: Tab; live?: boolean }) {
+const TabView = memo(function TabView({ tab, live, simple }: { tab: Tab; live?: boolean; simple?: boolean }) {
+  if (simple) return tab === 'insights' ? <SimpleSummary /> : <SimpleHome />;
   if (tab === 'home') return <Home live={live} />;
   if (tab === 'accounts') return <Accounts />;
   if (tab === 'budget') return <Budget />;
@@ -98,6 +106,10 @@ const DEBT_MAX_AGE = 6 * 3600e3;
 
 export default function App() {
   const { ui, data } = useApp();
+  const simple = !!data.settings.simple, tabs = simple ? SIMPLE_TABS : TABS;
+  // A link or a notice can ask for a tab simple mode doesn't have.
+  const lost = !tabs.some(t => t[0] === ui.tab);
+  useEffect(() => { if (lost) setUI({ tab: 'home' }); }, [lost]);
   // The first screen is up: bring the rest now, so it's there before you tap (a miss is asked for again on opening).
   useEffect(() => { const t = setTimeout(() => rest.forEach(x => { x.load().catch(() => {}); }), 300); return () => clearTimeout(t); }, []);
   const scroll = useRef<HTMLDivElement>(null);
@@ -138,6 +150,7 @@ export default function App() {
     }, 450);
     return () => clearTimeout(t);
   }, [offer, free]);
+  useEffect(startJelly, []);
   useEffect(() => { ensureTrm(trmNeeded(data)); const p = runAutomations(data); if (p) setData(p); }, [data]);
   useEffect(() => {
     const tick = () => { if (document.visibilityState === 'visible') { const p = runAutomations(getData()); if (p) setData(p); } };
@@ -152,13 +165,13 @@ export default function App() {
     registerSW();
     const open = (link: string) => {
       const h = link.replace(/^\.?\/?#?/, '');
-      if (/^(dm|trip|tripchat|tripstats):/.test(h)) setUI({ sheet: null, page: h as never });
+      // Notifications from an older Pockets may still point to a chat: those open the person or the trip.
+      if (/^(dm|trip|tripchat|tripstats):/.test(h)) setUI({ sheet: null, page: h.replace(/^dm:/, 'person:').replace(/^tripchat:/, 'trip:') as never });
       else if (h === 'calendar' || h === 'accounts') setUI({ sheet: null, page: null, tab: h });
       else if (h === 'friends') setUI({ sheet: null, page: null, tab: 'social' });
       else if (h === 'backup') setUI({ sheet: { name: 'appSettings' } });
-      else if (h === 'add') setUI({ sheet: { name: 'add' } });
-      // From the iPhone's widgets: a pocket, a new expense in one, or a tab.
-      else if (h.startsWith('add:')) setUI({ sheet: { name: 'add', pocket: h.slice(4) } });
+      // From a widget: `add:<pocket>` starts in that pocket (just the sheet if it's gone).
+      else if (h === 'add' || h.startsWith('add:')) setUI({ sheet: { name: 'add', pocket: getData().pockets.find(p => p.id === h.slice(4) && !p.off)?.id } });
       else if (h.startsWith('pocket:')) { if (getData().pockets.some(p => p.id === h.slice(7))) setUI({ page: null, tab: 'home', sheet: { name: 'pocket', id: h.slice(7) } }); }
       else if (h === 'home' || h === 'budget' || h === 'insights') setUI({ sheet: null, page: null, tab: h });
       else if (h.startsWith('bill:')) setUI({ sheet: { name: 'billAsk', id: h.slice(5) } });
@@ -187,7 +200,27 @@ export default function App() {
     return () => { clearTimeout(t); document.removeEventListener('visibilitychange', run); };
   }, [data]);
 
-  // Shared trips: while signed in and the app is open, check for friends' expenses and messages every 90 seconds
+  // The iPhone's widgets: a moment after anything they show changes, and right away when you leave the app.
+  const hide = moneyHidden();
+  useEffect(() => {
+    if (!phoneFacts) return;
+    const send = () => { import('./ui/widgetFeed').then(m => m.sendWidgets()).catch(() => {}); import('./ui/shortcutFeed').then(m => m.sendShortcut()).catch(() => {}); };
+    const t = setTimeout(send, 1200), leave = () => { clearTimeout(t); if (document.visibilityState === 'hidden') send(); };
+    document.addEventListener('visibilitychange', leave);
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', leave); };
+  }, [data, ui.welcome, ui.setup, hide]);
+  // Expenses answered in the iPhone's shortcut: saved when it finishes, when the app opens and when you come back to it.
+  useEffect(() => {
+    if (!phoneFacts || ui.welcome || ui.setup) return;
+    const take = () => import('./ui/shortcutFeed').then(m => m.takeShortcuts());
+    const back = () => { if (document.visibilityState === 'visible') take().catch(() => {}); };
+    (window as unknown as { pocketsShortcut?: typeof take }).pocketsShortcut = take;
+    take().catch(() => {});
+    document.addEventListener('visibilitychange', back);
+    return () => { delete (window as unknown as { pocketsShortcut?: typeof take }).pocketsShortcut; document.removeEventListener('visibilitychange', back); };
+  }, [ui.welcome, ui.setup]);
+
+  // Shared trips: while signed in and the app is open, check for friends' expenses every 90 seconds
   // (and right away when you come back to the app). There is no push, so this only runs while Pockets is open.
   const sync = useSync();
   const desk = useDesk();
@@ -198,8 +231,8 @@ export default function App() {
     return () => clearInterval(t);
   }, [desk, sync.uid]);
   // Each check only looks inside trips that changed. It runs when the app opens or comes back (at most every
-  // 5 minutes), and every 90 seconds only while a trip, its chat or a conversation is on screen.
-  const onTrip = !!ui.page && /^(trip|tripchat|tripstats|dm):/.test(ui.page);
+  // 5 minutes), and every 90 seconds only while a trip is on screen.
+  const onTrip = !!ui.page && /^(trip|tripstats):/.test(ui.page);
   useEffect(() => {
     if (!sync.uid) return;
     let last = 0;
@@ -222,7 +255,7 @@ export default function App() {
   }, [sync.uid, photo]);
 
   // Today's newest notification: a banner at the top on a computer, a strip over the bar on the phone. Paying its bill clears it.
-  const banner = liveNotifs(data).find(n => n.date === todayISO() && !n.bannered);
+  const banner = liveNotifs(data).find(n => n.date === todayISO() && !n.bannered && (!simple || n.kind === 'backup' || n.id.startsWith('ran:')));
   useEffect(() => {
     // On the phone it waits by the tab bar until you throw it away (ui/BottomBar.tsx).
     if (!desk || !banner || banner.kind === 'backup') return;
@@ -234,7 +267,7 @@ export default function App() {
   const openBanner = (n: Notif) => { if (n.kind === 'reminder') { patchNotif(n.id, { bannered: true, dismissed: true }); openSheet({ name: 'add' }); } else if (n.card) { patchNotif(n.id, { bannered: true }); openSheet({ name: 'cardLink', card: n.card }); } else if (n.bill) { patchNotif(n.id, { bannered: true }); openSheet({ name: 'billAsk', id: n.bill }); } else if (n.txn) { patchNotif(n.id, { bannered: true, dismissed: true }); openSheet({ name: 'txn', kind: 'expense', id: n.txn }); } else if (n.link) { patchNotif(n.id, { bannered: true, dismissed: true }); openTripLink(n.link); } else { patchNotif(n.id, { bannered: true }); openSheet({ name: 'notifications' }); } };
 
   // After a finger swipe the new tab was already on screen (and maybe scrolled by you), so it stays where it is.
-  useEffect(() => { if (!bySwipe.current) scroll.current?.scrollTo({ top: 0 }); if (ui.page) setUI({ page: null }); }, [ui.tab]);
+  useEffect(() => { if (!bySwipe.current) scroll.current?.scrollTo({ top: 0 }); if (ui.page) setUI({ page: null }); if (ui.undo) setUI({ toast: null, undo: undefined }); }, [ui.tab]);
   // Shared debts: send and receive changes when the app opens or comes back, and shortly after a shared debt changes.
   const debtKey = sync.uid ? JSON.stringify((data.debts ?? []).filter(x => x.friend).map(x => [x.id, x.dir, x.amt, x.date, x.due, x.note, x.pays.map(p => [p.id, p.amt, p.date])])) : '';
   // Opening the app (or coming back) reads them at most every 6 hours; a change you made is sent right away.
@@ -254,7 +287,7 @@ export default function App() {
   // Phone swipes: left edge → back; left/right on a main tab → next/previous tab.
   const [peek, setPeek] = useState<Peek | null>(null);
   const peekRef = useRef<HTMLDivElement>(null);
-  useSwipeNav({ tabs: TABS.map(t => t[0]), enabled: !desk, scroller: scroll, peek: peekRef, setPeek });
+  useSwipeNav({ tabs: tabs.map(t => t[0]), enabled: !desk, scroller: scroll, peek: peekRef, setPeek });
   // After a swipe the tab changes while the old one is slid off-screen: put the scroller back before the screen is drawn.
   useLayoutEffect(() => { const el = scroll.current; if (el) { el.style.transition = ''; el.style.transform = ''; } }, [ui.tab]);
   // A tapped tab glides in from its side; after a finger swipe it's already in place, so no second animation.
@@ -262,7 +295,7 @@ export default function App() {
   const tabAnim = useRef('');
   const bySwipe = useRef(false);
   if (lastTab.current !== ui.tab) {
-    const order = TABS.map(t => t[0]);
+    const order = tabs.map(t => t[0]);
     bySwipe.current = tookSwipe();
     tabAnim.current = desk || bySwipe.current ? '' : order.indexOf(ui.tab) > order.indexOf(lastTab.current) ? 'tab-in-r' : 'tab-in-l';
     lastTab.current = ui.tab;
@@ -291,12 +324,12 @@ export default function App() {
   }, []);
   // A new month: the month change opens on its own (once, early in the month), also when the app comes back from the background.
   useEffect(() => {
-    const check = () => { const u = getState().ui; if (!u.welcome && !u.setup && !u.guide && !u.monthChange && !getData().settings.setupStep && needsMonthChange(getData(), todayISO())) setUI({ monthChange: 'auto' }); };
+    const check = () => { const u = getState().ui; if (!u.welcome && !u.setup && !u.guide && !u.monthChange && !getData().settings.simple && !getData().settings.setupStep && needsMonthChange(getData(), todayISO())) setUI({ monthChange: 'auto' }); };
     check();
     const vis = () => { if (document.visibilityState === 'visible') check(); };
     document.addEventListener('visibilitychange', vis);
     return () => document.removeEventListener('visibilitychange', vis);
-  }, [ui.welcome, ui.setup, data.settings.monthChange, data.pockets.length]);
+  }, [ui.welcome, ui.setup, data.settings.monthChange, data.pockets.length, simple]);
   // Closed the app in the middle of the first-time setup: open it again at the same step.
   useEffect(() => { if (getData().settings.setupStep && !ui.welcome) setUI({ setup: true }); }, [ui.welcome]);
   // Light/dark: follow the setting, or the iPhone when it's "System".
@@ -326,8 +359,8 @@ export default function App() {
   }, []);
 
   return (
-    <div className={desk ? 'shell desk' : 'shell'}>
-      {desk && <TopBar tabs={TABS} />}
+    <div className={desk ? 'shell desk' : 'shell'} data-welcome={ui.welcome || undefined}>
+      {desk && <TopBar tabs={tabs} simple={simple} />}
       <div className="main">
       {ui.tab === 'social' && <div ref={brand} className={`brand-reveal${ptr === 'hold' ? ' holding' : ptr === 'letgo' ? ' letgo' : ''}`} aria-hidden="true">
         {/* Only the logo's gold coin (styles.css .brand-coin); it spins while Friends reloads. */}
@@ -336,13 +369,13 @@ export default function App() {
       {/* The current tab, plus the one sliding beside it while you swipe (see ui/swipe.ts). Each is keyed by its tab and listed
           in tab order, so when a swipe ends and the two swap roles React only changes their styles: nothing is redrawn from scratch
           (that redraw made letting go of a swipe stutter). */}
-      {TABS.filter(([t]) => t === ui.tab || t === peek?.tab).map(([t]) => t === ui.tab
+      {tabs.filter(([t]) => t === ui.tab || t === peek?.tab).map(([t]) => t === ui.tab
         ? <div key={t} ref={scroll} onScroll={t === 'social' ? onScroll : undefined} onTouchStart={() => { pulled.current = 0; }}
             onTouchEnd={() => { if (t === 'social' && pulled.current > 84 && ptr === 'idle') reload(); pulled.current = 0; }} className="noscroll scroller" style={{ flex: 1, minHeight: 0, position: 'relative', zIndex: 1 }}>
-            <div className={`scroll-body ${tabAnim.current}`} style={{ padding: `var(--top) 18px calc(var(--tb) + 100px)`, boxSizing: 'border-box', ...(t === 'social' ? { transform: ptr === 'hold' ? 'translateY(64px)' : undefined, transition: 'transform .35s var(--ease-drawer)' } : {}) }}><TabView tab={t} live /></div>
+            <div className={`scroll-body ${tabAnim.current}`} style={{ padding: `var(--top) 18px calc(var(--tb) + 100px)`, boxSizing: 'border-box', ...(t === 'social' ? { transform: ptr === 'hold' ? 'translateY(64px)' : undefined, transition: 'transform .35s var(--ease-drawer)' } : {}) }}><TabView tab={t} live simple={simple} /></div>
           </div>
         : <div key={t} ref={peekRef} aria-hidden="true" className="noscroll scroller" style={{ position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none', transform: `translateX(${peek!.side * 100}%)` }}>
-            <div className="scroll-body" style={{ padding: `var(--top) 18px calc(var(--tb) + 100px)`, boxSizing: 'border-box' }}><TabView tab={t} /></div>
+            <div className="scroll-body" style={{ padding: `var(--top) 18px calc(var(--tb) + 100px)`, boxSizing: 'border-box' }}><TabView tab={t} simple={simple} /></div>
           </div>)}
 
       {ui.page && ui.page !== 'streak' && <PageSafety><Pages page={ui.page} /></PageSafety>}
@@ -355,7 +388,8 @@ export default function App() {
       {ui.toast && ui.stamp == null && (
         <div role="status" style={{ position: 'absolute', left: 18, right: 18, bottom: 'calc(var(--tb) + 82px)', zIndex: 30, background: 'var(--color-text)', color: 'var(--on-text)', padding: '14px 18px', borderRadius: 999, fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 10, boxShadow: 'var(--shadow-lg)' }}>
           <I.Check size={16} sw={2.5} />
-          <span>{ui.toast}</span>
+          <span style={{ flex: 1, minWidth: 0 }}>{ui.toast}</span>
+          {ui.undo && <button onClick={() => { const undo = ui.undo; haptic(); setUI({ toast: null, undo: undefined }); undo?.(); }} style={{ height: 44, margin: '-8px -12px -8px 0', padding: '0 18px', borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', font: 'inherit', fontWeight: 700, cursor: 'pointer', flex: 'none' }}>Undo</button>}
         </div>
       )}
 
@@ -372,7 +406,7 @@ export default function App() {
         </div>
       )}
 
-      {!desk && <BottomBar tabs={TABS} notice={ui.sheet ? undefined : banner} onOpen={openBanner} onDrop={id => patchNotif(id, { bannered: true })} />}
+      {!desk && <BottomBar tabs={tabs} notice={ui.sheet ? undefined : banner} onOpen={openBanner} onDrop={id => patchNotif(id, { bannered: true })} />}
 
       {ui.sheet && <SheetSafety key={JSON.stringify(ui.sheet)}><SheetRouter sheet={ui.sheet} /></SheetSafety>}
       {ui.welcome && <Welcome />}

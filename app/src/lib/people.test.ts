@@ -10,7 +10,7 @@ const friend = (uid: string, name: string, status: Friend['status'] = 'accepted'
 const trip: Trip = { id: 't', name: 'Cartagena', emoji: '✈️', owner: 'me', members: ['me', 'juan', 'laura'], guests: [{ id: 'g:1', name: 'Mamá' }], names: { me: 'Me', juan: 'Juan', laura: 'Laura' }, createdAt: 0, updatedAt: 0 };
 // I paid 400 for four people: each owes me 100.
 const items: TripItem[] = [{ id: 'i', kind: 'expense', desc: 'Hotel', amount: 400, date: '2026-11-02', createdBy: 'me', createdAt: 0, paidBy: 'me', split: { mode: 'equal', among: ['me', 'juan', 'laura', 'g:1'] } }];
-const src = (p: Partial<{ friends: Friend[]; trips: Trip[] }> = {}) => ({ friends: [], trips: [], items: { t: items }, dms: [], ...p });
+const src = (p: Partial<{ friends: Friend[]; trips: Trip[] }> = {}) => ({ friends: [], trips: [], items: { t: items }, ...p });
 
 describe('peopleOf', () => {
   it('adds a friend\'s debts and their part of a trip into one number', () => {

@@ -12,7 +12,7 @@ import { SheetFrame } from './Sheet';
 import { useSocial } from '../ui/Friend';
 
 const EMOJI = ['✈️', '🏖️', '🏔️', '🍽️', '🎉', '🏠', '🚗', '⚽', '🎁', '🛒'];
-const chip = (on: boolean) => ({ height: 36, padding: '0 13px', borderRadius: 999, border: 0, background: on ? TEXT : 'var(--surface)', color: on ? 'var(--surface)' : TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' as const, boxShadow: on ? 'none' : 'inset 0 0 0 1px var(--color-neutral-200)' });
+const chip = (on: boolean) => ({ height: 36, padding: '0 13px', borderRadius: 999, border: 0, background: on ? TEXT : 'var(--surface)', color: on ? 'var(--on-text)' : TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' as const, boxShadow: on ? 'none' : 'inset 0 0 0 1px var(--color-neutral-200)' });
 
 /* ---------------- New trip ---------------- */
 export function TripNewSheet() {
@@ -44,7 +44,7 @@ export function TripNewSheet() {
         <FieldLabel>Guests without an account (optional)</FieldLabel>
         <div style={{ display: 'flex', gap: 8 }}>
           <input value={guest} onChange={e => setGuest(e.target.value)} placeholder="Name" aria-label="Guest name" style={{ ...textInput, flex: 1 }} />
-          <button onClick={() => { if (guest.trim()) { setGuests(g => [...g, guest.trim()]); setGuest(''); } }} style={{ height: 52, padding: '0 16px', borderRadius: 14, border: 0, background: TEXT, color: 'var(--surface)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Add</button>
+          <button onClick={() => { if (guest.trim()) { setGuests(g => [...g, guest.trim()]); setGuest(''); } }} style={{ height: 52, padding: '0 16px', borderRadius: 14, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Add</button>
         </div>
         {guests.length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>{guests.map((g, i) => <button key={g + i} onClick={() => setGuests(x => x.filter((_, j) => j !== i))} style={chip(true)}>{g} ✕</button>)}</div>}
         <PrimaryBtn onClick={create} disabled={!name.trim() || busy} mt={18}>{busy ? <Wait>Creating…</Wait> : 'Create trip'}</PrimaryBtn>
@@ -98,7 +98,7 @@ export function TripPeopleSheet({ trip }: { trip: string }) {
         <FieldLabel>Guests without an account</FieldLabel>
         <div style={{ display: 'flex', gap: 8 }}>
           <input value={guest} onChange={e => setGuest(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && guest.trim()) { setGuests(g => [...g, guest.trim()]); setGuest(''); } }} placeholder="Name" aria-label="Guest name" style={{ ...textInput, flex: 1 }} />
-          <button onClick={() => { if (guest.trim()) { setGuests(g => [...g, guest.trim()]); setGuest(''); } }} style={{ height: 52, padding: '0 16px', borderRadius: 14, border: 0, background: TEXT, color: 'var(--surface)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Add</button>
+          <button onClick={() => { if (guest.trim()) { setGuests(g => [...g, guest.trim()]); setGuest(''); } }} style={{ height: 52, padding: '0 16px', borderRadius: 14, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Add</button>
         </div>
         {guests.length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>{guests.map((g, i) => <button key={g + i} onClick={() => setGuests(x => x.filter((_, j) => j !== i))} style={chip(true)}>{g} ✕</button>)}</div>}
 
@@ -216,7 +216,7 @@ export function TripItemSheet({ trip, id, payment }: { trip: string; id: string 
               const on = among.includes(m.id), share = on && !problem ? sharesOf(draft, tripScale())[m.id] ?? 0 : 0;
               return (
                 <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: i ? '1px solid var(--color-neutral-200)' : 0 }}>
-                  <button onClick={() => setAmong(s => (on ? s.filter(x => x !== m.id) : [...s, m.id]))} aria-pressed={on} aria-label={`Include ${nameOf(m.id)}`} style={{ width: 26, height: 26, borderRadius: 10, border: on ? 0 : '2px solid var(--color-neutral-300)', background: on ? TEXT : 'transparent', color: 'var(--surface)', fontSize: 15, fontWeight: 800, cursor: 'pointer', flex: 'none' }}>{on ? '✓' : ''}</button>
+                  <button onClick={() => setAmong(s => (on ? s.filter(x => x !== m.id) : [...s, m.id]))} aria-pressed={on} aria-label={`Include ${nameOf(m.id)}`} style={{ width: 26, height: 26, borderRadius: 10, border: on ? 0 : '2px solid var(--color-neutral-300)', background: on ? TEXT : 'transparent', color: 'var(--on-text)', fontSize: 15, fontWeight: 800, cursor: 'pointer', flex: 'none' }}>{on ? '✓' : ''}</button>
                   <span style={{ flex: 1, fontSize: 15, fontWeight: 600, opacity: on ? 1 : 0.5 }}>{nameOf(m.id)}</span>
                   {on && mode !== 'equal' && <div style={{ display: 'flex', alignItems: 'baseline', gap: 2, background: 'var(--color-neutral-100)', borderRadius: 14, padding: '6px 10px', width: 110 }}>
                     {mode === 'amounts' && <span style={{ fontSize: 13, color: 'var(--color-neutral-600)' }}>{curSymbol()}</span>}

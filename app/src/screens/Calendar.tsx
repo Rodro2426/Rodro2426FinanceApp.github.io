@@ -342,7 +342,7 @@ function RemindersBlock() {
   </>;
 }
 
-/** The latest notifications: bills, money in and out, budget warnings, trips, messages and your reminders. */
+/** The latest notifications: bills, money in and out, budget warnings, trips and your reminders. */
 function NotificationCenter() {
   const { data: d } = useApp();
   const today = todayISO();

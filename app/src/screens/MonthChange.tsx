@@ -383,17 +383,17 @@ export function Slide({ name, note, color, value, max, step, days, onChange, mar
     onChange(n);
   };
   return (
-    <div style={{ padding: '12px 16px 14px', borderRadius: 20, background: 'rgba(255,255,255,0.06)' }}>
+    <div style={{ padding: '12px 16px 14px', borderRadius: 20, background: 'var(--sl-box, rgba(255,255,255,0.06))' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <i style={{ width: 10, height: 10, borderRadius: 5, background: color, flex: 'none' }} />
         <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
         <b style={{ fontSize: 16, fontWeight: 800 }}>{fmt(value)}</b>
         <button onClick={() => { setOpen(o => !o); setStr(null); }} aria-expanded={open} aria-label={`Type the amount for ${name}`}
-          style={{ width: 32, height: 32, marginRight: -6, borderRadius: 999, border: 0, background: open ? 'rgba(255,255,255,0.16)' : 'transparent', color: INK, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, flex: 'none' }}>
+          style={{ width: 32, height: 32, marginRight: -6, borderRadius: 999, border: 0, background: open ? 'var(--sl-fill, rgba(255,255,255,0.16))' : 'transparent', color: 'var(--sl-ink, #f2efea)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, flex: 'none' }}>
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}><path d="M3 5.5L7 9.5L11 5.5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
       </div>
-      <span style={{ display: 'block', margin: '2px 0 0 20px', fontSize: 12, fontWeight: 600, color: SOFT }}>{note}</span>
+      <span style={{ display: 'block', margin: '2px 0 0 20px', fontSize: 12, fontWeight: 600, color: 'var(--sl-soft, #a9a49e)' }}>{note}</span>
       <div style={{ position: 'relative', margin: '10px 0 0 20px' }}>
         <input type="range" className="mc-range" min={0} max={max} step={step} value={Math.min(value, max)} aria-label={name} aria-valuetext={fmt(value)}
           onChange={e => { setStr(null); slide(Number(e.target.value)); }}
@@ -402,17 +402,17 @@ export function Slide({ name, note, color, value, max, step, days, onChange, mar
         {mark && <i aria-hidden="true" style={{ position: 'absolute', top: 9, left: `calc(13px + (100% - 26px) * ${Math.min(1, mark.at / Math.max(1, max))})`, width: 10, height: 10, marginLeft: -5, borderRadius: 5, background: INK, boxShadow: '0 0 0 2px #070b1a', pointerEvents: 'none' }} />}
       </div>
       {mark && <div style={{ position: 'relative', height: 26, margin: '2px 0 0 20px' }}>
-        <button onClick={() => { haptic(); setStr(null); onChange(mark.at); }} style={{ position: 'absolute', top: 0, left: `clamp(48px, calc(13px + (100% - 26px) * ${Math.min(1, mark.at / Math.max(1, max))}), calc(100% - 48px))`, transform: 'translateX(-50%)', height: 26, padding: '0 8px', border: 0, borderRadius: 999, background: onMark ? 'rgba(255,255,255,0.14)' : 'transparent', color: onMark ? INK : SOFT, fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background .15s, color .15s' }}>{onMark ? `✓ ${mark.label}` : mark.label}</button>
+        <button onClick={() => { haptic(); setStr(null); onChange(mark.at); }} style={{ position: 'absolute', top: 0, left: `clamp(48px, calc(13px + (100% - 26px) * ${Math.min(1, mark.at / Math.max(1, max))}), calc(100% - 48px))`, transform: 'translateX(-50%)', height: 26, padding: '0 8px', border: 0, borderRadius: 999, background: onMark ? 'var(--sl-fill, rgba(255,255,255,0.14))' : 'transparent', color: onMark ? 'var(--sl-ink, #f2efea)' : 'var(--sl-soft, #a9a49e)', fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background .15s, color .15s' }}>{onMark ? `✓ ${mark.label}` : mark.label}</button>
       </div>}
       {open && <div style={{ margin: '12px 0 0 20px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div role="radiogroup" aria-label="Type it per" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 999, background: 'rgba(255,255,255,0.08)' }}>
+        <div role="radiogroup" aria-label="Type it per" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 999, background: 'var(--sl-fill, rgba(255,255,255,0.08))' }}>
           {units.map(([u, label]) => <button key={u} role="radio" aria-checked={unit === u} onClick={() => { setUnit(u); setStr(null); }}
-            style={{ flex: 1, height: 32, borderRadius: 999, border: 0, background: unit === u ? INK : 'transparent', color: unit === u ? BG : SOFT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>{label}</button>)}
+            style={{ flex: 1, height: 32, borderRadius: 999, border: 0, background: unit === u ? 'var(--sl-ink, #f2efea)' : 'transparent', color: unit === u ? 'var(--sl-on, #070b1a)' : 'var(--sl-soft, #a9a49e)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>{label}</button>)}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, height: 46, padding: '0 14px', borderRadius: 14, background: 'rgba(255,255,255,0.1)' }}>
-          <span style={{ fontSize: 17, fontWeight: 800, color: SOFT }}>{curSymbol()}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, height: 46, padding: '0 14px', borderRadius: 14, background: 'var(--sl-fill, rgba(255,255,255,0.1))' }}>
+          <span style={{ fontSize: 17, fontWeight: 800, color: 'var(--sl-soft, #a9a49e)' }}>{curSymbol()}</span>
           <MoneyInput value={str ?? String(per(value, unit))} ariaLabel={`${name} per ${unit}`} onChange={s => { setStr(s); onChange(roundAmt(from(num(s), unit))); }}
-            style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', color: INK, fontSize: 17, fontWeight: 800, outline: 'none', padding: 0 }} />
+            style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', color: 'var(--sl-ink, #f2efea)', fontSize: 17, fontWeight: 800, outline: 'none', padding: 0 }} />
         </div>
       </div>}
     </div>

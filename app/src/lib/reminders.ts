@@ -4,7 +4,7 @@ import { cardCycle } from './cards';
 import { tr } from './i18n';
 import type { Bill, Data } from './types';
 import { addDays, monthKey, todayISO } from './dates';
-import { askTitle, backupDue, billAmount, dueDate, handledIn, isAsk, isAuto, isCardPay, isIncome, notMine } from './schedule';
+import { askTitle, backupDue, billAmount, dueDate, handledIn, isAsk, isAuto, loose, isCardPay, isIncome, notMine } from './schedule';
 import { fmt } from './derive';
 import { customLockReminders } from './customReminders';
 
@@ -28,7 +28,7 @@ export function upcomingReminders(d: Data, today = todayISO(), days = 35): Remin
     const due = addDays(today, k), remind = nineAm(addDays(due, -1)), m = monthKey(due);
     for (const b of d.bills) {
       const t = notifyTime(b, 'before'), when = t ? atTime(addDays(due, -1), t) : 0;
-      if (!t || when < now) continue;
+      if (!t || when < now || loose(b)) continue;
       if (dueDate(b, m) !== due || handledIn(b, m) || (b.start && due < b.start)) continue;
       const auto = isAuto(b, d);
       const r = isCardPay(b) ? { title: `${acct(b.toCard)} payment tomorrow`, body: b.payMode === 'fixed' ? `${fmt(b.amt)} from ${acct(b.acct)}.` : `The minimum payment, from ${acct(b.acct)}.` }
@@ -49,7 +49,7 @@ export function upcomingReminders(d: Data, today = todayISO(), days = 35): Remin
     const day = addDays(today, k), eight = at(day, 8), m = monthKey(day);
     for (const b of d.bills) {
       const t = notifyTime(b, 'day'), when = t ? atTime(day, t) : 0;
-      if (!t || when < now) continue;
+      if (!t || when < now || loose(b)) continue;
       if (dueDate(b, m) !== day || handledIn(b, m) || (b.start && day < b.start)) continue;
       const auto = isAuto(b, d);
       const r = isCardPay(b) ? { title: `${acct(b.toCard)} payment is today`, body: b.payMode === 'fixed' ? `${fmt(b.amt)}${auto ? ` from ${acct(b.acct)}` : '. Remember to pay it'}.` : `The minimum payment${auto ? `, from ${acct(b.acct)}` : '. Remember to pay it'}.` }

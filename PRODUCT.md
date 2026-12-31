@@ -38,8 +38,8 @@ A budget built around the Colombian pay rhythm (quincenas, COP, TRM, CDTs, cesan
 - Accounts: bank, savings, cash, credit cards, card designs and photos, interest in % E.A., "this isn't mine" switch.
 - Scheduled items: income, bills, subscriptions, card payments; can move money automatically or just remind; USD items converted with the TRM.
 - Insights: categories, budgets, reports, net worth over time, Excel export with a "For AI" sheet.
-- Investments: stocks (Finnhub prices), CDTs, investment funds (FIC, voluntary pension, cesantías), custom asset/debt groups.
-- With friends (needs an account): friends by email, shared trips with settle-up, trip chat, direct messages, photos and GIFs.
+- Investments: stocks (live prices with your own Finnhub key, or typed in), CDTs, investment funds (FIC, voluntary pension, cesantías), custom asset/debt groups.
+- With friends (needs an account): friends by email, shared trips with settle-up, and shared debts.
 - Privacy: Face ID lock (a passkey-based privacy lock; it does not encrypt data), hide-amounts eye, backup to file.
 - Look: dark mode, custom background color, editable Home layout, practice tour.
 - Free. There is no pricing, no paid tier and no app store listing.

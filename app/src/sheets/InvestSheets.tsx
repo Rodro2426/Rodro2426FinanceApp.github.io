@@ -214,7 +214,7 @@ export function PriceSettingsSheet() {
   return (
     <SheetFrame title="Prices">
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <span style={{ margin: '0 4px', fontSize: 15, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>US stocks and ETFs update on their own when you open Investments. For anything without a live price, open the stock and type its price yourself.</span>
+        <span style={{ margin: '0 4px', fontSize: 15, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>With your own Finnhub key, US stocks and ETFs update when you open Investments. Without it, open the stock and type its price yourself.</span>
 
         {d.settings.currency === 'COP' && <>
           <FieldLabel m="20px 4px 6px">Dollar rate (1 USD in COP)</FieldLabel>
@@ -227,15 +227,15 @@ export function PriceSettingsSheet() {
             {inv.usdManual && <button onClick={() => { setData(x => ({ investments: { ...x.investments, usdManual: false } })); refreshUsdRate(true).then(() => setRate(String(Math.round(getData().investments.usdRate)))); }} style={{ border: 0, padding: 0, background: 'transparent', color: 'var(--brand)', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Update automatically</button>}
           </span>
         </>}
-        <details style={{ marginTop: 20, background: 'var(--surface)', borderRadius: 24, padding: '12px 14px' }}>
-          <summary style={{ cursor: 'pointer', fontSize: 15, fontWeight: 700 }}>Advanced</summary>
-          <span style={{ display: 'block', margin: '10px 0 0', fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Prices come from Finnhub. If they stop updating, you can use your own free key: create an account at finnhub.io, copy the key and paste it here. It stays on this phone.</span>
-          <a href="https://finnhub.io/register" target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 6, fontSize: 13, fontWeight: 700, color: 'var(--brand)' }}>Open finnhub.io</a>
+        <div style={{ marginTop: 20, background: 'var(--surface)', borderRadius: 24, padding: '14px 16px', display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: 15, fontWeight: 700 }}>Live prices</span>
+          <span style={{ display: 'block', margin: '10px 0 0', fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Create a free account at finnhub.io, copy your key and paste it here.</span>
+          <a href="https://finnhub.io/register" target="_blank" rel="noreferrer" style={{ alignSelf: 'flex-start', marginTop: 6, fontSize: 13, fontWeight: 700, color: 'var(--brand)' }}>Open finnhub.io</a>
           <FieldLabel m="12px 0 6px">Finnhub key</FieldLabel>
           <input value={key} onChange={e => setKey(e.target.value.trim())} placeholder="Paste your key" autoCapitalize="off" autoCorrect="off" spellCheck={false} style={{ ...textInput, fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 17 }} />
           <PrimaryBtn onClick={saveKey} disabled={testing} mt={10} h={46} fs={15}>{testing ? <Wait>Checking…</Wait> : 'Save key'}</PrimaryBtn>
           {d.settings.finnhubKey && <GhostDanger onClick={() => { setKey(''); setData(x => ({ settings: { ...x.settings, finnhubKey: undefined } })); flash('Key removed'); }}>Remove key</GhostDanger>}
-        </details>
+        </div>
       </div>
     </SheetFrame>
   );

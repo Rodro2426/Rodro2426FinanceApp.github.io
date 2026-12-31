@@ -10,13 +10,13 @@ import TagsPage from './screens/Tags';
 import CheckupPage from './screens/Checkup';
 import { TrophiesPage } from './ui/Streak';
 import { PersonPage, TripPage } from './screens/Social';
-import { DmPage, TripChatPage, TripStatsPage } from './screens/TripExtras';
+import { TripStatsPage } from './screens/TripExtras';
 import AutofillPage from './screens/AutofillPage';
 import BlockStore from './screens/BlockStore';
 import { type Screen } from './ui/blockCatalog';
 
 export default function Pages({ page }: { page: NonNullable<UI['page']> }) {
-  const tripUnder = page.match(/^(?:trip|tripchat|tripstats):(.+)$/)?.[1] ?? null;
+  const tripUnder = page.match(/^(?:trip|tripstats):(.+)$/)?.[1] ?? null;
   return (
     <>
       {page === 'investments' && <Investments />}
@@ -32,12 +32,10 @@ export default function Pages({ page }: { page: NonNullable<UI['page']> }) {
       {page === 'trophies' && <TrophiesPage />}
       {page.startsWith('pockets:') && <PocketManager id={page.slice(8)} />}
       {page.startsWith('report:') && <ReportPage key={page} id={page.slice(7)} />}
-      {/* A trip stays drawn under its chat and its spending, so going back (button or swipe) lands on it at once
+      {/* A trip stays drawn under its spending, so going back (button or swipe) lands on it at once
           instead of showing Friends & trips for a moment while it comes back. */}
       {tripUnder && <PageSafety key={tripUnder}><TripPage key={tripUnder} id={tripUnder} /></PageSafety>}
       {page.startsWith('tripstats:') && <PageSafety key={page}><TripStatsPage id={page.slice(10)} /></PageSafety>}
-      {page.startsWith('tripchat:') && <PageSafety key={page}><TripChatPage id={page.slice(9)} /></PageSafety>}
-      {page.startsWith('dm:') && <PageSafety key={page}><DmPage uid={page.slice(3)} /></PageSafety>}
       {page.startsWith('person:') && <PageSafety key={page}><PersonPage k={page.slice(7)} /></PageSafety>}
     </>
   );

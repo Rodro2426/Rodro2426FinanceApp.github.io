@@ -6,6 +6,8 @@
 // Prints each problem once with where it was seen. Exit code 1 if anything was found. Needs the dev server (see lib.cjs).
 const { args, openApp, go, englishLeft } = require('./lib.cjs');
 
+/** Simple mode's own screens (settings.simple). */
+const SIMPLE = ['tab:home', 'tab:insights', 'setup:name', 'setup:mode', 'setup:limit', 'setup:done', 'sheet:add', 'sheet:limit', 'sheet:settings', 'sheet:appSettings', 'sheet:search', 'txn'];
 /** Each setup is one way of using the app; together they cover size, theme, language, data and the calendar's edges. */
 const SETUPS = {
   'phone-en': {},
@@ -15,6 +17,9 @@ const SETUPS = {
   'empty': { lang: 'es', data: 'empty' },
   'over': { lang: 'es', theme: 'dark', width: 320, data: 'over', places: ['tab:home', 'tab:budget'] },
   'over-desktop': { size: 'desktop', data: 'over', places: ['tab:home', 'tab:budget'] },
+  'simple': { lang: 'es', data: 'simple', places: SIMPLE },
+  'simple-small': { lang: 'es', theme: 'dark', width: 320, data: 'simpleBig', places: SIMPLE },
+  'simple-empty': { size: 'desktop', lang: 'es', data: 'simpleEmpty', places: SIMPLE },
   'month-end': { date: '2026-12-31' },
   'month-start': { date: '2027-03-01', lang: 'es' },
   // Other currencies, with amounts of a normal size for each: every price in its own format, and nothing that only exists in Colombia.
@@ -22,21 +27,24 @@ const SETUPS = {
   'dollars-en': { cur: 'USD', by: 1 / 4000, format: ['$', ',', '.'], theme: 'dark' }
 };
 /** Allowed with another currency: the lists of currencies and stocks priced in Colombian pesos. */
-const PESOS_OK = /^\W*[A-Z]{3} · |^(Colombian pesos|Pesos colombianos)$/;
+const PESOS_OK = /^\W*[A-Z]{3} · |^(Colombian pesos|Pesos colombianos|COP)$/;
 const TABS = ['home', 'accounts', 'budget', 'calendar', 'insights', 'social'].map(t => 'tab:' + t);
 const PAGES = ['investments', 'autofill', 'categories', 'folder:week:Groceries', 'folder:month:Groceries', 'tags', 'reports', 'report:cat-exp', 'report:cattime-exp', 'report:cashflow', 'report:networth', 'fixed', 'trophies', 'streak', 'checkup', 'blocks:home', 'blocks:accounts', 'blocks:budget', 'blocks:insights', 'blocks:home:insights:where', 'blocks:insights:accounts:cards'].map(t => 'page:' + t);
-const PLAIN = ['search', 'tags', 'sort', 'add', 'cover', 'moneyCheck', 'fund', 'editPocket', 'addAcct', 'debt', 'friendNew', 'friendAdd', 'transfer', 'setAside', 'needs', 'newGoal', 'vacation', 'settings', 'appSettings', 'reminder', 'quickAdd', 'privacy', 'incomeMonth', 'schedule', 'notifications', 'trade', 'cdt', 'mortgage', 'reconcile', 'cloud', 'tripNew', 'group', 'priceSettings'];
+/** The first-time setup, on top of the data that is loaded. */
+const SETUP = ['name', 'mode', 'currency', 'account', 'income', 'pockets', 'done', 'card', 'bills', 'split', 'cats', 'touches'].map(t => 'setup:' + t);
+const PLAIN = ['search', 'tags', 'sort', 'add', 'cover', 'moneyCheck', 'fund', 'editPocket', 'addAcct', 'debt', 'friendNew', 'friendAdd', 'transfer', 'setAside', 'needs', 'newGoal', 'vacation', 'settings', 'appSettings', 'reminder', 'quickAdd', 'shortcut', 'shortcutAdd', 'wallet', 'privacy', 'incomeMonth', 'schedule', 'notifications', 'trade', 'cdt', 'mortgage', 'reconcile', 'cloud', 'tripNew', 'group', 'priceSettings'];
 
 /** Every place worth opening with the data that is loaded: each kind of account, pocket, bill, goal… gets its own sheets. */
 const placesOf = d => {
   const one = (list, key) => { const seen = new Set(); return (list ?? []).filter(x => { const k = key(x); if (seen.has(k)) return false; seen.add(k); return true; }); };
-  const out = [...TABS, ...PAGES, ...PLAIN.map(n => ({ name: n, id: null }))];
+  const out = [...TABS, ...PAGES, ...SETUP, ...PLAIN.map(n => ({ name: n, id: null }))];
   const add = (names, id, more = {}) => names.forEach(name => out.push({ name, id, ...more }));
   one(d.pockets, p => `${p.period}${p.kind ?? ''}${!!p.start}`).forEach(p => { add(['pocket', 'editPocket', 'move', 'refill'], p.id); out.push(`page:pockets:${p.id}`); });
   one(d.accounts, a => `${a.type}${!!a.notMine}`).forEach(a => { add(['acct', 'editAcct', 'acctActions', 'adjust', 'pay'], a.id); out.push({ name: 'export', acct: a.id }, { name: 'newBox', acct: a.id }, { name: 'cardLink', card: a.name }); });
+  (d.cats ?? []).slice(0, 1).forEach(k => out.push({ name: 'editCat', folder: k.name }));
   one(d.goals, g => !!g.date).forEach(g => add(['goal', 'saved'], g.id));
   one(d.debts, x => x.dir).forEach(x => add(['debt', 'debtPay'], x.id));
-  one(d.schedule, r => r.kind).forEach(r => add(['schedule', 'billAsk'], r.id));
+  one(d.bills, r => r.kind).forEach(r => add(['schedule', 'billAsk'], r.id));
   one(d.expenses, e => `${!!e.split}${!!e.ruleId}`).forEach(e => { add(['txn'], e.id, { kind: 'expense' }); add(['splitBuy'], e.id); });
   one(d.incomes, i => !!i.ruleId).forEach(i => { add(['txn'], i.id, { kind: 'income' }); out.push({ name: 'setAside', income: i.id }); });
   (d.investments?.funds ?? []).slice(0, 2).forEach(f => { add(['fund', 'fundInfo'], f.id); add(['fundMove'], f.id, { kind: 'in' }); });
@@ -57,18 +65,21 @@ function look() {
   if (/Something went wrong|Algo salió mal/.test(document.body.innerText)) out.push('CRASH: "Something went wrong"');
   const rgb = v => { const m = v.match(/[\d.]+/g).map(Number), f = /^color\(srgb/.test(v) ? 255 : 1; return [m[0] * f, m[1] * f, m[2] * f, m[3] ?? 1]; };
   const lum = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  // The page, and a sheet where the light behind its glass is strongest: the worst spot for text.
+  const LIT = (() => { const c = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d'), v = getComputedStyle(document.documentElement); return ['--page', '--lit-a'].map(k => { c.fillStyle = v.getPropertyValue(k).trim(); c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data.slice(0, 3), 1]; }); })();
   /** Text against the solid colours (under 1.3 the real background is a picture or a band this can't see) behind it; null when there is a picture, a gradient or something unusual. */
   const contrast = (el, cs) => {
     const layers = []; let op = 1;
     for (let p = el; p; p = p.parentElement) {
       const s = getComputedStyle(p); op *= +s.opacity;
       if (p.querySelector(':scope > img,:scope > svg[aria-hidden]') && p !== el.parentElement && p !== el) return null;
+      if (p.matches('.shell,.page,.scroll-body,.sheet-panel')) { layers.push(p.matches('.sheet-panel') ? LIT[1] : LIT[0]); break; }
       const bg = s.backgroundColor; if (!/^(rgb|color\(srgb)/.test(bg)) return null;
       const c = rgb(bg); if (c[3] > 0) layers.push(c);
       if (s.backgroundImage !== 'none' && !/tex\//.test(s.backgroundImage)) return null;
       if (c[3] === 1) break;
       if (p.matches('.hero-seg .on')) { layers.push([255, 255, 255, 1]); break; } // its white mark, drawn by a sibling
-      if (p.matches('.on-band')) { layers.push([47, 79, 224, 1]); break; } // the cobalt band, drawn by a sibling
+      if (p.matches('.on-band,.page-band,.has-band > :nth-child(3)')) { layers.push([47, 79, 224, 1]); break; } // the cobalt band, drawn by a sibling
       if (/absolute|fixed/.test(s.position) && !layers.length) return null;
     }
     if (!layers.length || layers[layers.length - 1][3] < 1 || op < 1 || !/^(rgb|color\(srgb)/.test(cs.color)) return null;
@@ -116,6 +127,13 @@ function look() {
     if (!scrolls && !el.closest('[disabled],[aria-disabled=true]')) { const c = contrast(el, cs); const big = parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.6 && +cs.fontWeight >= 700); if (!/^(0|[$€£]|US\$)$/.test(t) && c && (c > 1.3 || (el.closest('button') && /^(rgb\(|color\(srgb [^/]*\)$)/.test(getComputedStyle(el.closest('button')).backgroundColor))) && c < (big ? 3 : 4.5) - 0.05) out.push(`HARD TO READ (${c.toFixed(1)}:1, ${cs.color} ${cs.fontSize}): ${t.slice(0, 40)}`); }
     if (!scrolls && !cut && (b.right > W + 1.5 || b.left < -1.5)) out.push(`TEXT OFF THE SCREEN: ${t.slice(0, 60)}`);
   }
+  // An icon drawn in nearly the same colour as its own circle (a canvas turns oklch into rgb).
+  const px = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  root.querySelectorAll('svg[stroke=currentColor]').forEach(v => {
+    const el = v.parentElement, cs = getComputedStyle(el), r = el.getBoundingClientRect(); if (!r.width || cs.visibility === 'hidden' || !/^rgb\(/.test(cs.backgroundColor)) return; // a see-through circle: what is behind it can't be read here
+    px.clearRect(0, 0, 1, 1); px.fillStyle = getComputedStyle(v).color; px.fillRect(0, 0, 1, 1); const [R, G, B, A] = px.getImageData(0, 0, 1, 1).data;
+    const c = A === 255 ? contrast(el, { color: `rgb(${R}, ${G}, ${B})` }) : null; if (c && c < 1.6) out.push(`ICON HARD TO SEE (${c.toFixed(1)}): ${el.outerHTML.slice(0, 110)}`);
+  });
   // The big rolling amounts are hidden from screen readers, so the walk above skips them: they need room on both sides too.
   root.querySelectorAll('.roll').forEach(el => {
     const r = el.getBoundingClientRect(), box = el.closest('.band-glass,.pk-tile,button') ?? document.body, q = box.getBoundingClientRect();
@@ -148,7 +166,11 @@ const DATA = {
     bills: x.bills.map(b => (b.kind === 'Income' ? { ...b, paidMonths: [...b.paidMonths, new Date().toISOString().slice(0, 7)] } : b)),
     accounts: x.accounts.map(a => (a.type === 'card' ? { ...a, bal: 900000000 } : a))
   }),
-  empty: () => ({ accounts: [], pockets: [], expenses: [], incomes: [], moves: [], goals: [], debts: [], schedule: [], notifications: [] })
+  simple: x => ({ settings: { ...x.settings, simple: true } }),
+  /** Nothing fits easily: huge amounts, over the limit, and expenses in every folder. */
+  simpleBig: x => ({ settings: { ...x.settings, simple: true, limit: 90000000 }, expenses: [...x.cats.map((k, i) => ({ id: 'z' + i, ts: i, p: '', a: '', amt: 98765432 - i * 7000000, note: i % 2 ? k.name : 'Arriendo del apartamento de la familia Rodríguez', date: new Date().toISOString().slice(0, 10), tags: [], cat: k.name, sub: '' })), ...x.expenses] }),
+  simpleEmpty: x => ({ settings: { ...x.settings, simple: true }, accounts: [], pockets: [], expenses: [], bills: [] }),
+  empty: () => ({ accounts: [], pockets: [], expenses: [], incomes: [], moves: [], goals: [], debts: [], bills: [], notifications: [] })
 };
 
 /** Runs inside the page: the sample data in another currency, its amounts brought down to a normal size for it. */
@@ -190,10 +212,10 @@ function wrongMoney([sym, group, dec]) {
       if (s.data) { await page.evaluate(`window.__setData(${DATA[s.data]})`); await page.waitForTimeout(400); }
       if (s.cur) { await page.evaluate(inCurrency, [s.cur, s.by]); await page.waitForTimeout(400); }
       const d = await page.evaluate(() => { let y; window.__setData(x => { y = x; return {}; }); return JSON.parse(JSON.stringify(y)); });
-      const places = a.places ? a.places.split(',') : s.places ?? placesOf(d);
+      const places = (a.places ? a.places.split(',') : s.places ?? placesOf(d)).flatMap(p => (p !== 'txn' ? [p] : d.expenses.length ? [{ name: 'txn', kind: 'expense', id: d.expenses[0].id }] : []));
       const flushErrors = where => { errors.splice(0).forEach(e => note('ERROR: ' + e.split('\n')[0].slice(0, 220), `${name} ${where}`)); };
       flushErrors('opening');
-      const open = async p => (typeof p === 'string' ? go(page, p, 380) : (await page.evaluate(x => window.__setUI({ sheet: x }), p), page.waitForTimeout(380)));
+      const open = async p => (typeof p === 'string' ? go(page, p, p.startsWith('setup:') ? 560 : 380) : (await page.evaluate(x => window.__setUI({ sheet: x }), p), page.waitForTimeout(380)));
       for (const p of places) {
         if (typeof p !== 'string') await page.evaluate(() => window.__setUI({ sheet: null, page: null, tab: 'home' }));
         await open(p);

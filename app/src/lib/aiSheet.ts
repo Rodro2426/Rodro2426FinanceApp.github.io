@@ -114,7 +114,7 @@ export function buildAiSheet(d: Data, months: string[], acctId: string): AiSheet
 
   sections.push({
     title: 'Spending by account', header: ['Account', 'Spent', 'Expenses'],
-    rows: group(e => acc(e.a)?.name || tr('Deleted account')).map(([k, x]) => [k, money(x.sum), x.n])
+    rows: group(e => acc(e.a)?.name || tr(e.a ? 'Deleted account' : 'No account')).map(([k, x]) => [k, money(x.sum), x.n])
   });
 
   sections.push({

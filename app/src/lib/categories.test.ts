@@ -1,14 +1,23 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { sampleData } from './seed';
+import { emptyData, sampleData } from './seed';
 import { catOf } from './derive';
 import { incCatOf } from './reports';
-import { moveExpenses, moveIncomes, renameExpenseCat, renameIncomeCat } from './categories';
+import { moveExpenses, moveIncomes, renameExpenseCat, renameIncomeCat, unusedIdeas } from './categories';
 import type { Data } from './types';
 
 const apply = (d: Data, p: Partial<Data> | null) => ({ ...d, ...p });
 
 describe('organizing categories', () => {
+  it('counts as untouched only the built-in folders with nothing in them', () => {
+    const e = emptyData(sampleData());
+    expect(unusedIdeas(e)).toHaveLength(e.cats.length - 1);
+    expect(unusedIdeas(e)).not.toContain('Other');
+    const bill = { id: 'b', name: 'Rent', kind: 'Bill', amt: 1, dueDay: 1, hue: 1, paidMonths: [], cat: 'Home' } as unknown as Data['bills'][number];
+    const d = { ...e, bills: [bill], cats: [...e.cats.map(k => (k.name === 'Pets' ? { ...k, hue: 9 } : k)), { name: 'Mine', subs: [] }] };
+    for (const n of ['Home', 'Pets', 'Mine']) expect(unusedIdeas(d)).not.toContain(n);
+    expect(unusedIdeas(d)).toContain('Travel');
+  });
   it('renames a category in the list, its expenses and its bills', () => {
     const d = sampleData();
     const from = catOf(d.expenses[0])[0];

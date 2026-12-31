@@ -1,9 +1,10 @@
 // A savings goal: its page (what it has and where), and the sheet that sets money aside for it in a box (lib/goals.ts, lib/boxes.ts).
+import { padText } from '../ui/AmountPad';
 import { Fit } from '../ui/Fit';
 import { useState, type ReactNode } from 'react';
 import { useApp, closeSheet, flash, openSheet, setData } from '../lib/store';
-import { LINE, RED, TEXT, glassOn, ink, tint, vivid } from '../lib/constants';
-import { ctxOf, fmt, initialOf, livePockets, num, pctOf, roundAmt, yearRate } from '../lib/derive';
+import { LINE, RED, TEXT, glassOn, ink, tint, lively } from '../lib/constants';
+import { ctxOf, fmt, initialOf, livePockets, num, pctOf, roundAmt, curSymbol, yearRate } from '../lib/derive';
 import { infoOf } from '../lib/currency';
 import { boxesOf, goalBoxes, inBoxes, takeFromGoal } from '../lib/boxes';
 import { boxAccounts, goalCut, saveToGoal, setAsideIn } from '../lib/goals';
@@ -64,7 +65,7 @@ export function SetAsideSheet({ goal, income, place, amt: amt0 }: { goal?: strin
     closeSheet(); flash(`${fmt(v)} set aside for ${g.name}`);
   };
   const quick = inc ? ([[10, '10%'], [25, '25%'], [50, '50%'], [100, 'All of it']] as const).map(([p, label]) => ({ label, n: roundAmt(inc.amt * p / 100) }))
-    : place ? [] : infoOf(d.settings.currency).quick.map(n => ({ label: `+${fmt(n)}`, n }));
+    : place ? [] : infoOf(d.settings.currency).quick.map(n => ({ label: `+${curSymbol()}${padText(String(n), undefined, false)}`, n }));
   return (
     <SheetFrame title={inc ? 'Save some of it?' : place ? 'Put it in a box' : 'Set money aside'}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -134,7 +135,7 @@ export function GoalSheet({ id }: { id: string }) {
   return (
     <SheetFrame title={g.name}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div className="glow" style={{ backgroundColor: vivid(g.hue), color: k, borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column' }}>
+        <div className="glow" style={{ ...lively(g.hue), color: k, borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: 13, fontWeight: 700 }}>Saved</span>
           <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.2 }}><Fit t={fmt(g.saved)} /></span>
           <div style={{ margin: '10px 0 8px' }}><Bar pct={pctOf(g.saved, g.target)} track={glassOn(g.hue)} fill={k} /></div>

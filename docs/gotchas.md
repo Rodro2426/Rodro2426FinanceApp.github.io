@@ -67,7 +67,7 @@ Changing `bal` alone made the difference look older than the cutoff, so a paid c
     - `trips/{id}`, with `items`, `messages` and `media`
     - `dms/{pairId}`, with `messages` and `media`
 - **For direct messages, the `dms/{pair}` document must exist before the first media is written.** The rules check that the person is a member of the parent document.
-- **firestore/lite has no realtime updates.** Chats and trips only change when a poll or refresh runs.
+- **firestore/lite has no realtime updates.** Trips only change when a poll or refresh runs.
 - `social.ts` shows "Firebase refused this. Check that the new security rules were published." on `permission-denied`. That message almost always means the rules are out of date.
 
 ## Push / Cloudflare

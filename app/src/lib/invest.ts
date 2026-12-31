@@ -1,4 +1,4 @@
-// Stock portfolio: holdings from trades, live prices from Finnhub (free key), USD→COP rate.
+// Stock portfolio: holdings from trades, live prices from Finnhub (with the person's own key), USD→COP rate.
 import type { Data, Investments, Quote, Trade } from './types';
 import { getData, setData } from './store';
 import { CURRENCY_LIST, codeOf } from './currency';
@@ -40,11 +40,13 @@ export function holdings(d: Data): Holding[] {
     });
     const q = inv.quotes[ticker], last = ts[ts.length - 1];
     const price = q?.price ?? last.price, value = qty * price, invested = cost;
-    const dayChange = q && !q.manual ? qty * q.change : 0;
+    // "Today" only counts from a price of the last 4 days (a long weekend): without a key, the last one stays forever.
+    const fresh = !!q && !q.manual && Date.now() - q.at < 4 * 864e5;
+    const dayChange = q && fresh ? qty * q.change : 0;
     const cur = last.currency;
     out.push({
       ticker, name: q?.name || last.name || ticker, currency: cur, qty, avgCost: qty ? cost / qty : 0, invested, realized,
-      price, value, gain: value - invested, gainPct: invested ? (value - invested) / invested : 0, dayChange, dayChangePct: q && !q.manual ? q.changePct / 100 : 0, quote: q,
+      price, value, gain: value - invested, gainPct: invested ? (value - invested) / invested : 0, dayChange, dayChangePct: q && fresh ? q.changePct / 100 : 0, quote: q,
       firstTs: ts[0].ts, valueLocal: toLocal(inv, value, cur), investedLocal: toLocal(inv, invested, cur), gainLocal: toLocal(inv, value - invested, cur), dayChangeLocal: toLocal(inv, dayChange, cur)
     });
   });
@@ -60,9 +62,8 @@ async function fh<T>(path: string, key: string): Promise<T> {
   return r.json();
 }
 
-/** Finnhub key built into the app so live prices work for everyone. Someone's own key (Prices) takes priority. */
-export const FINNHUB_KEY: string = 'dblbfj1r01qqt93ev3o0dblbfj1r01qqt93ev3og';
-export const finnhubKey = (d: { settings: { finnhubKey?: string } }) => d.settings.finnhubKey || FINNHUB_KEY;
+/** Each person's own Finnhub key (Investments → Prices). None is built in: its free plan is for personal use only. */
+export const finnhubKey = (d: { settings: { finnhubKey?: string } }) => d.settings.finnhubKey;
 
 export interface SymbolMatch { symbol: string; description: string; type: string }
 export async function searchSymbols(q: string): Promise<SymbolMatch[]> {

@@ -45,5 +45,12 @@ const { openApp, go } = require('./lib.cjs');
   const y0 = box.y + 90; await pull('touchStart', y0); for (let d = 10; d < box.height * 0.5; d += 25) await pull('touchMove', y0 + d);
   await pull('touchEnd'); await page.waitForTimeout(700);
   assert(!(await page.locator('.sheet-panel').count()), 'pulling its content down closes a sheet');
+  // The first-time setup's buttons are Apple's too, and step aside for a sheet or the keypad.
+  const start = () => page.evaluate(() => window.__bar.findLast(m => 'start' in m).start.map(x => x.id).sort().join());
+  await go(page, 'setup:income', 900);
+  assert.equal(await start(), 'back,main,small', 'the setup shows its three buttons');
+  assert(!(await bar()).show, 'and no bar under them');
+  await page.evaluate(() => document.querySelector('.su-type').click()); await page.waitForTimeout(700);
+  assert.equal(await start(), '', 'the keypad covers them');
   await browser.close(); console.log('native bar: ok');
 })().catch(e => { console.error(e.message); process.exit(1); });

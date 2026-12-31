@@ -41,6 +41,32 @@ export function AmountField({ value, onChange, title, sub, code, symbol, ariaLab
   </>;
 }
 
+/** What is typed after pressing a key (a digit, 000, a point or ⌫). */
+export function typeKey(d: string, k: string) {
+  let next = d;
+  if (k === '⌫') next = d.slice(0, -1);
+  else if (k === '.') next = d.includes('.') ? d : (d || '0') + '.';
+  else if (d.includes('.')) next = d + k.slice(0, Math.max(0, 2 - d.split('.')[1].length));
+  else next = (d + k).replace(/^0+(?=\d)/, '');
+  return next.replace('.', '').length <= 12 ? next : d;
+}
+/** What the keypad of a currency needs: a point for cents, 000 for the ones counted in thousands. */
+export const padFor = (code?: string) => ({ cents: lookOf(code).decimals > 0, thousands: !infoOf(code ?? getData().settings.currency).decimals });
+export function PadKeys({ cents, thousands, unit, code, onKey, style }: { code?: string; cents: boolean; thousands: boolean; unit?: boolean; onKey: (k: string) => void; style?: CSSProperties }) {
+  const padBtn = (k: string) => (
+    <button key={k} onClick={() => onKey(k)} aria-label={k === '⌫' ? 'Erase one digit' : k === '.' ? 'Decimal point' : undefined} className="hv-n200 pad-key"
+      style={{ height: 54, borderRadius: 16, border: 0, color: 'var(--color-text)', flex: 1, minWidth: 0, padding: 0, fontSize: k === '000' && thousands && cents ? 20 : 24, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      {k === '⌫' ? <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M8 1h15a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8L1 10z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /><path d="M12 6.5l7 7M19 6.5l-7 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg> : k === '.' ? lookOf(code).dec : k}
+    </button>
+  );
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, ...style }}>
+      {['1', '2', '3', '4', '5', '6', '7', '8', '9', thousands && cents ? '000.' : cents ? '.' : unit ? '' : '000', '0', '⌫'].map(k => k === '' ? <span key="_" />
+        : k === '000.' ? <span key={k} style={{ display: 'flex', gap: 6 }}>{padBtn('000')}{padBtn('.')}</span> : padBtn(k))}
+    </div>
+  );
+}
+
 function AmountPad({ value, title, sub, code, symbol, unit, onDone, onClose }: { value: string; title: string; sub?: string; code?: string; symbol: string; unit?: PadUnit; onDone: (v: string) => void; onClose: () => void }) {
   const cents = unit ? unit.decimals : lookOf(code).decimals > 0;
   // Pesos keep their thousands keys, with or without cents.
@@ -52,13 +78,7 @@ function AmountPad({ value, title, sub, code, symbol, unit, onDone, onClose }: {
   const round = (x: number) => String(cents ? Math.round(x * 100) / 100 : Math.round(x));
   const press = (k: string) => {
     haptic();
-    const d = fresh && k !== '⌫' ? '' : draft;
-    let next = d;
-    if (k === '⌫') next = d.slice(0, -1);
-    else if (k === '.') next = d.includes('.') ? d : (d || '0') + '.';
-    else if (d.includes('.')) next = d + k.slice(0, Math.max(0, 2 - d.split('.')[1].length));
-    else next = (d + k).replace(/^0+(?=\d)/, '');
-    if (next.replace('.', '').length <= 12) setDraft(next);
+    setDraft(typeKey(fresh && k !== '⌫' ? '' : draft, k));
     setFresh(false);
   };
   const add = (x: number) => { haptic(); setDraft(round(quickAdd(n(draft), x, thousands))); setFresh(false); };
@@ -82,12 +102,6 @@ function AmountPad({ value, title, sub, code, symbol, unit, onDone, onClose }: {
   const steps = unit?.steps ?? (thousands ? [500, 1000, 5000] : [1, 5, 10]);
   const chip: CSSProperties = { height: 34, padding: '0 12px', borderRadius: 999, border: 0, color: 'var(--color-text)', fontSize: 13, fontWeight: 700, cursor: 'pointer' };
   const text = padText(draft, code, false);
-  const padBtn = (k: string) => (
-    <button key={k} onClick={() => press(k)} aria-label={k === '⌫' ? 'Delete' : k === '.' ? 'Decimal point' : undefined} className="hv-n200 pad-key"
-      style={{ height: 54, borderRadius: 16, border: 0, color: 'var(--color-text)', flex: 1, minWidth: 0, padding: 0, fontSize: k === '000' && thousands && cents ? 20 : 24, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      {k === '⌫' ? <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M8 1h15a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8L1 10z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /><path d="M12 6.5l7 7M19 6.5l-7 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg> : k === '.' ? lookOf(code).dec : k}
-    </button>
-  );
   return createPortal(
     <div className="pad-wrap" style={{ position: 'fixed', inset: 0, zIndex: 300, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
       <div className="pad-scrim" onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.35)' }} />
@@ -112,10 +126,7 @@ function AmountPad({ value, title, sub, code, symbol, unit, onDone, onClose }: {
           {steps.map(s => <button key={s} onClick={() => add(s)} className="hv-n200 pad-key" style={chip}>{'+' + padText(String(s), code, false)}</button>)}
           {changed && <button onClick={() => { haptic(); setDraft(value); setFresh(true); }} className="hv-n200 pad-key" style={chip}>As it was</button>}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginTop: 14 }}>
-          {['1', '2', '3', '4', '5', '6', '7', '8', '9', thousands && cents ? '000.' : cents ? '.' : unit ? '' : '000', '0', '⌫'].map(k => k === '' ? <span key="_" />
-            : k === '000.' ? <span key={k} style={{ display: 'flex', gap: 6 }}>{padBtn('000')}{padBtn('.')}</span> : padBtn(k))}
-        </div>
+        <PadKeys code={code} cents={cents} thousands={thousands} unit={!!unit} onKey={press} style={{ marginTop: 14 }} />
       </div>
     </div>, document.body);
 }

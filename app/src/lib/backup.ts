@@ -78,7 +78,7 @@ export async function readBackup(f: File, ask: () => Promise<string | null>): Pr
   if (!d || d.version !== 1 || !Array.isArray(d.accounts) || !Array.isArray(d.expenses) || !d.settings) throw new Error("That file isn't a Pockets backup.");
   const data = normalize(d);
   // Backups leave out the Apple Pay key: keep this device's own Apple Pay setup (or none), not a broken one.
-  if (data.settings.quickAdd && !data.settings.quickAdd.key) data.settings = { ...data.settings, quickAdd: getData().settings.quickAdd };
+  if (data.settings.quickAdd && !data.settings.quickAdd.key) data.settings = { ...data.settings, quickAdd: getData().settings.quickAdd ?? data.settings.quickAdd };
   return {
     data,
     summary: {

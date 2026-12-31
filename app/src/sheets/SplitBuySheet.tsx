@@ -1,19 +1,19 @@
 // One purchase split across categories (Add expense → Split into categories): the whole purchase with every part, the
 // folder and pocket each one went to. Tapping a part edits it; "Join into one" turns it back into a single expense.
 import { useState } from 'react';
-import { useApp, setData, openSheet, flash } from '../lib/store';
+import { useApp, setData, openSheet, closeSheet, flash } from '../lib/store';
 import { LINE, RED, TEXT, ink, mid, tint } from '../lib/constants';
 import { catOf, fmt } from '../lib/derive';
 import { shortDate } from '../lib/dates';
 import { joinSplit, splitParts } from '../lib/categories';
 import { catLabel } from '../lib/folders';
 import { FolderIcon, catHue } from '../ui/CategoryPicker';
-import { SheetFrame, useSheetClose } from './Sheet';
+import { SheetFrame } from './Sheet';
 import * as I from '../ui/icons';
 
 export function SplitBuySheet({ id }: { id: string }) {
   const { data: d } = useApp();
-  const close = useSheetClose();
+  const close = closeSheet;
   const [confirm, setConfirm] = useState(false);
   const parts = splitParts(d, id);
   if (!parts.length) return <SheetFrame title="Split purchase"><span style={{ padding: 20, fontSize: 15, color: 'var(--color-neutral-700)' }}>This purchase isn't split anymore.</span></SheetFrame>;

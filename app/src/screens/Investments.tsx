@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { EyeToggle } from '../ui/EyeToggle';
 import { useApp, setUI, openSheet, setData, flash } from '../lib/store';
-import { LINE, TEXT, ink, tint, vivid } from '../lib/constants';
-import { curCode, curInfo, curSymbol, fmt, fmtIn, isCOP, num, plainNum, rateUnit, yearRate } from '../lib/derive';
+import { LINE, TEXT, ink, tint, lively } from '../lib/constants';
+import { curCode, curInfo, curSymbol, fmt, isCOP, num, fmtIn, plainNum, rateUnit, yearRate } from '../lib/derive';
 import { formatNumber } from '../lib/currency';
 import { fmtUsd } from '../lib/trm';
 import { dailyRate, earnsInterest, monthlyRate, perDay as acctPerDay } from '../lib/interest';
@@ -144,7 +144,7 @@ function Portfolio() {
       </div>
 
       {!finnhubKey(d) && (
-        <div onClick={() => openSheet({ name: 'priceSettings' })} className="glow" style={{ backgroundColor: vivid(250), color: TEXT, borderRadius: 24, padding: 16, display: 'flex', gap: 12, alignItems: 'center', cursor: 'pointer' }}>
+        <div onClick={() => openSheet({ name: 'priceSettings' })} className="glow" style={{ ...lively(250), color: TEXT, borderRadius: 24, padding: 16, display: 'flex', gap: 12, alignItems: 'center', cursor: 'pointer' }}>
           <div style={{ width: 38, height: 38, borderRadius: 999, background: 'var(--surface)', color: ink(250), display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I.TrendUp size={18} /></div>
           <span style={{ flex: 1, fontSize: 15, lineHeight: 1.35, fontWeight: 600 }}>Connect live prices with a free Finnhub key. Until then, you can type prices in yourself.</span>
           <I.Chevron size={16} color={ink(250)} />
@@ -300,8 +300,8 @@ export function ChartColor({ k, color, note = 'Only its color in the Investments
       </button>
       {open && <div role="radiogroup" aria-label="Chart color" style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 30px)', gap: 8, justifyContent: 'center', padding: '4px 16px 16px' }}>
         {PICKABLE.map(([c, name]) => <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={name} onClick={() => pick(c)}
-          style={{ width: 30, height: 30, borderRadius: 999, border: 0, padding: 0, background: c, cursor: 'pointer', boxShadow: color === c ? `0 0 0 2px var(--surface), 0 0 0 4px ${c}` : 'none', transition: 'box-shadow .15s' }} />)}
-        <label title="Pick any color" style={{ position: 'relative', width: 30, height: 30, borderRadius: 999, cursor: 'pointer', background: own ? color : 'conic-gradient(#f44, #fd4, #4d6, #4cf, #64f, #f4c, #f44)', boxShadow: own ? `0 0 0 2px var(--surface), 0 0 0 4px ${color}` : 'none' }}>
+          style={{ width: 30, height: 30, borderRadius: 999, border: 0, padding: 0, background: c, cursor: 'pointer', boxShadow: color === c ? `0 0 0 2px var(--surface-solid), 0 0 0 4px ${c}` : 'none', transition: 'box-shadow .15s' }} />)}
+        <label title="Pick any color" style={{ position: 'relative', width: 30, height: 30, borderRadius: 999, cursor: 'pointer', background: own ? color : 'conic-gradient(#f44, #fd4, #4d6, #4cf, #64f, #f4c, #f44)', boxShadow: own ? `0 0 0 2px var(--surface-solid), 0 0 0 4px ${color}` : 'none' }}>
           <input type="color" value={color} onChange={e => pick(e.target.value)} aria-label="Chart color: pick any color" style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer', border: 0, padding: 0 }} />
         </label>
       </div>}

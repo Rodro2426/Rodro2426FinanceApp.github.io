@@ -1,7 +1,7 @@
 // Friends & trips, people first: one entry per person, adding up the debts with them and their part of each trip's
 // settle-up plan. A person is a friend's account id when there is one, otherwise their name (Mamá, a trip guest).
 import type { Data, Debt } from './types';
-import type { Dm, Friend, Trip } from './social';
+import type { Friend, Trip } from './social';
 import { balances, settleUp, type TripItem } from './settle';
 import { isOpen, leftOf } from './debts';
 
@@ -9,12 +9,12 @@ const EPS = 0.004;
 /** + they pay you, − you pay them (from the trip's fewest-payments plan). */
 export interface PersonTrip { trip: Trip; amount: number }
 export interface Person {
-  key: string; name: string; uid?: string; friend?: Friend; dm?: Dm;
+  key: string; name: string; uid?: string; friend?: Friend;
   /** Every debt with them, open and paid back. */ debts: Debt[];
   trips: PersonTrip[];
   /** + they owe you, − you owe them: open debts plus trips. */ net: number;
 }
-export interface PeopleSource { friends: Friend[]; trips: Trip[]; items: Record<string, TripItem[]>; dms: Dm[] }
+export interface PeopleSource { friends: Friend[]; trips: Trip[]; items: Record<string, TripItem[]> }
 
 export const personKey = (uid: string | undefined, name: string) => (uid ? uid : `n:${name.trim().toLocaleLowerCase()}`);
 
@@ -47,7 +47,6 @@ export function peopleOf(d: Data, s: PeopleSource, me: string, scale = 1): Perso
       p.net += amount;
     }
   }
-  for (const dm of s.dms) if (dm.other !== me) get(dm.other, dm.name).dm = dm;
   for (const p of map.values()) p.net = Math.round(p.net * 100) / 100;
   // Money first (biggest either way), then everyone else by name.
   return [...map.values()].sort((a, b) => Math.abs(b.net) - Math.abs(a.net) || a.name.localeCompare(b.name));

@@ -66,6 +66,14 @@ export function PkIcon({ code }: { code: string }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" width="1.15em" height="1.15em" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: BY.get(code) ?? '' }} />;
 }
 
+/** The same drawing as an element of its own, to turn into a picture; undefined when it isn't one of ours. */
+export function iconMarkup(code: string): SVGElement | undefined {
+  if (!BY.has(code)) return;
+  const box = document.createElement('div');
+  box.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${BY.get(code)}</svg>`;
+  return box.firstElementChild as SVGElement;
+}
+
 /** What a pocket's emoji/initial slot shows: our icon for a `pk:` code, otherwise the text as-is. */
 export const glyph = (s: string | null | undefined): ReactNode => (s && BY.has(s) ? <PkIcon code={s} /> : s);
 

@@ -458,7 +458,7 @@ function PocketGrid({ items, tour, view }: { items: { p: PocketStats; left: numb
           </> : <>
             <span style={{ marginTop: 12, fontSize: 24, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.15, color: left < 0 ? RED : undefined }}><RollingMoney value={left} chip={false} /></span>
             <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: '-0.02em' }}>left of {fmt(budget)}{view === 'day' ? ' today' : view === 'week' && p.period !== 'week' ? ` · until ${shortDate(p.to)}` : ''}</span>
-            <span className="meter" aria-hidden="true"><i style={{ width: `${budget > 0 ? Math.min(1, Math.max(0, left) / budget) * 100 : 0}%` }} /></span>
+            <span className="meter" aria-hidden="true"><i style={{ transform: `translateX(${budget > 0 ? Math.min(1, Math.max(0, left) / budget) * 100 - 100 : -100}%)` }} /></span>
           </>}
         </PocketHold>
       ))}

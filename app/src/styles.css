@@ -3,11 +3,14 @@
 /* Tokens. Brand colours come from the $100.000 bill ("Cien mil"): deep teal brand, lime action, lavender accent.
    Red (--color-accent) stays for warnings: overspent, delete, unread. */
 :root {
-  /* Cards are clear glass: mostly see-through white, blurred (see the glass rules below). Things that float over
+  /* Cards are thick glass: solid, with a lit rim. In a sheet they turn see-through, over a soft light (see the glass rules below). Things that float over
      other content use --surface-solid; rows that hide buttons under them use --surface-row (the glass's look, solid). */
   --surface: #ffffff;
   --surface-solid: #fff;
   --surface-row: var(--surface);
+  --lit-a: rgba(96,130,255,.21); --lit-b: rgba(120,190,255,.30);
+  --rim: inset 1.6px 1.6px .6px -.8px #fff, inset -1.6px -1.6px .6px -.8px rgba(47,79,224,.17), inset 0 0 14px rgba(47,79,224,.05), 0 8px 18px -12px rgba(20,34,110,.28);
+  --rim-color: inset 1.6px 1.6px .6px -.8px rgba(255,255,255,.5), inset -1.6px -1.6px .6px -.8px rgba(255,255,255,.28), inset 0 0 12px rgba(255,255,255,.14);
   --glass-edge: rgba(255,255,255,0.55);
   /* A faint outline so glass boxes keep their shape on plain backgrounds (sheets). */
   --glass-line: rgba(47,79,224,0.08);
@@ -16,7 +19,7 @@
   /* Home's top band (cobalt, the app's colour, light and dark), behind the greeting and safe to spend. The iPhone
      status bar takes the same colour. Its bottom edge is a meter in Colombia's colours: blue fine, yellow careful, red over. */
   --band: #2f4fe0;
-  --meter-ok: #5a9cff; --meter-warn: #FCD116; --meter-bad: #ff5a5f;
+  --meter-ok: #8dbdff; --meter-warn: #FCD116; --meter-bad: #ff5a5f;
   --brand: #2f4fe0; --brand-tint: #e3e8fd;
   --action: #2f4fe0; --action-press: #2440c4; --action-ink: #fff;
   --lavender: #7a68b8;
@@ -42,6 +45,8 @@
      the background-color of whatever fixed layer covers the top, ignores gradients, and can keep it after the layer goes. */
   --veil-bg: linear-gradient(var(--status) 0 env(safe-area-inset-top, 0px), var(--page) 0) var(--status);
   --ground: var(--page);
+  /* The light behind the glass of a sheet: two still, soft spots, painted once. They start under the header, which stays plain. */
+  --ground-sheet: radial-gradient(330px 300px at 100% 430px, var(--lit-a), transparent) no-repeat, radial-gradient(350px 340px at 0 690px, var(--lit-b), transparent) no-repeat, var(--page);
   /* The safe-to-spend card is engraved like a banknote, in its own ink. */
   /* Motion: strong ease-out for things that respond or arrive; iOS drawer curve for sheets. */
   --ease-out: cubic-bezier(.23, 1, .32, 1);
@@ -61,8 +66,8 @@
   --color-neutral-300: #cbd3e6;
   --color-neutral-400: #b3bcd0;
   --color-neutral-500: #8e97ab;
-  --color-neutral-600: #666f84;
-  --color-neutral-700: #565f74;
+  --color-neutral-600: #586076;
+  --color-neutral-700: #4a5368;
   --color-neutral-800: #3f4659;
   --color-neutral-900: #262c3d;
   --color-accent-100: #fff2ef;
@@ -202,7 +207,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 [data-sheet].closing > .sheet-panel { animation: sheet-out .22s var(--ease-drawer) forwards; }
 [data-sheet].closing > .sheet-scrim { animation: fade-out .22s ease forwards; }
 /* Full pages (Investments, Friends & trips…) slide in from the right and back out: ui/swipe.ts. */
-.shell:not(.desk) :is(.page, .chatpage) { box-shadow: -8px 0 30px rgba(0,0,0,.10); }
+.shell:not(.desk) .page { box-shadow: -8px 0 30px rgba(0,0,0,.10); }
 /* Tapping a tab: the new tab glides in from its side. */
 @keyframes tab-in-r { from { transform: translateX(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes tab-in-l { from { transform: translateX(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -247,6 +252,8 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   --surface: #131a30;
   --surface-solid: #1a2240;
   --surface-row: var(--surface);
+  --lit-a: rgba(58,92,240,.34); --lit-b: rgba(40,110,220,.34);
+  --rim: inset 1.6px 1.6px .6px -.8px rgba(255,255,255,.34), inset -1.6px -1.6px .6px -.8px rgba(255,255,255,.18), inset 0 0 16px rgba(140,165,255,.08);
   --glass-edge: rgba(255,255,255,0.08);
   --glass-line: transparent;
   /* "Medianoche": black with a touch of the cobalt, so dark mode matches the band. */
@@ -267,7 +274,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   --color-neutral-300: #343e60;
   --color-neutral-400: #4c5677;
   --color-neutral-500: #6f7895;
-  --color-neutral-600: #9199b3;
+  --color-neutral-600: #a0a8c4;
   --color-neutral-700: #b3b9cd;
   --color-neutral-800: #d2d6e3;
   --color-neutral-900: #eceef5;
@@ -301,13 +308,38 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
    Inside, `ink` turns dark and chips turn see-through white, in both modes. */
 .glow { --ink-l: 0.27; --ink-c: 0.075; --glass: rgba(255,255,255,.45); --surface: rgba(255,255,255,.5); --knob: #fff; --color-text: #161a2e; --color-neutral-700: #2b3048; --color-accent-700: #8a1000; position: relative; isolation: isolate; overflow: hidden; }
 :root[data-theme="dark"] .glow { --viv-l: 0.79; --viv-c: 0.1; }
+/* Living colour: every big block mixes its own colour with its neighbours on the wheel (two soft spots of the same
+   lightness, so the text on top reads the same), and they slide as the page scrolls. Only `transform` moves, so it costs no repaint. */
+.glow { --vivid-a: oklch(from var(--g, var(--pt)) l calc(c * 1.25) calc(h + 34)); --vivid-b: oklch(from var(--g, var(--pt)) l calc(c * 1.25) calc(h - 28)); }
+.glow:not(button)::before, .glow:not(button)::after { content: ""; position: absolute; z-index: -1; width: min(130%, 270px); aspect-ratio: 1; border-radius: 50%; pointer-events: none; }
+.glow:not(button)::before { right: -90px; top: -90px; background: radial-gradient(closest-side, var(--vivid-a), oklch(from var(--vivid-a) l c h / 0)); }
+.glow:not(button)::after { left: -110px; bottom: -130px; background: radial-gradient(closest-side, var(--vivid-b), oklch(from var(--vivid-b) l c h / 0)); }
+/* The cobalt band breathes between its blue, a violet and a sky blue. White text stays readable on all three. It rests after about
+   a minute (an even count ends where it began), so an open screen doesn't use battery for nothing. */
+:is(.tab-band, .dh-band)::before, :is(.tab-band, .dh-band)::after { content: ""; position: absolute; pointer-events: none; width: 520px; height: 420px; border-radius: 50%; }
+:is(.tab-band, .dh-band)::before { right: -190px; bottom: -150px; background: radial-gradient(closest-side, rgba(122,61,240,.55), rgba(122,61,240,0)); animation: band-a 13s ease-in-out 4 alternate; }
+:is(.tab-band, .dh-band)::after { left: -240px; bottom: -190px; background: radial-gradient(closest-side, rgba(20,115,216,.6), rgba(20,115,216,0)); animation: band-b 17s ease-in-out 4 alternate; }
+@keyframes band-a { from { transform: translate(40px, 30px) scale(.9); } to { transform: translate(-110px, -50px) scale(1.15); } }
+@keyframes band-b { from { transform: translate(-30px, 20px); } to { transform: translate(120px, -40px) scale(1.2); } }
+@supports (animation-timeline: scroll()) {
+  .scroller { scroll-timeline: --page block; }
+  .glow:not(button)::before { animation: glow-a linear both; animation-timeline: --page; animation-range: 0px 700px; }
+  .glow:not(button)::after { animation: glow-b linear both; animation-timeline: --page; animation-range: 0px 700px; }
+}
+@keyframes glow-a { to { transform: translate(-55%, 45%); } }
+@keyframes glow-b { to { transform: translate(60%, -35%); } }
+@media (prefers-reduced-motion: reduce) { .glow::before, .glow::after, .tab-band::before, .tab-band::after, .dh-band::before, .dh-band::after { animation: none !important; } }
+/* While a block is held like jelly (ui/jelly.ts) it swells: the old "press in" stays out of the way. */
+[data-jelly][data-jelly]:active { transform: none; }
+[data-jelly] { z-index: 1; will-change: scale, translate; }
+
 /* A pocket's tile: flat, with a thin meter along the bottom edge. */
 .pk-tile { background-color: var(--pt); color: var(--pi); display: flex; flex-direction: column; border-radius: 24px; padding: 14px 14px 20px; cursor: pointer; min-width: 0; }
 .pk-tile .pk-dot { position: relative; overflow: hidden; width: 38px; height: 38px; border-radius: 999px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 700; color: inherit; background: var(--pg); }
 /* Narrow screens, and big text on the iPhone: a smaller icon leaves room for the pocket's name on one line. */
 @media (max-width: 360px) { .pk-tile { padding: 13px 11px 19px; } .pk-tile .pk-dot { width: 26px; height: 26px; font-size: 14px; } .pk-tile > span:first-child { gap: 6px !important; } .pk-tile > span:first-child > :last-child { font-size: 14px !important; hyphens: auto; } }
-.pk-tile .meter { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255,255,255,.42); }
-.pk-tile .meter i { display: block; height: 100%; border-radius: 0 99px 99px 0; background: currentColor; transition: width .5s var(--ease-out); }
+.pk-tile .meter { overflow: hidden; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255,255,255,.42); }
+.pk-tile .meter i { display: block; height: 100%; border-radius: 0 99px 99px 0; background: currentColor; transition: transform .5s var(--ease-out); }
 :root[data-theme="dark"] .banner { background: #2a2826; }
 
 @media (min-width: 600px) { :root[data-theme="dark"] body, :root[data-theme="dark"] html { background: #050505; } }
@@ -397,7 +429,6 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   .desk > [role=status] { left: auto !important; right: 28px !important; bottom: 28px !important; width: auto; max-width: 420px; }
   .desk .conflict-slot { left: auto !important; right: 28px !important; width: 420px; top: 84px !important; }
   .desk-hide { display: none !important; }
-  .desk .chatpage { padding: 0 max(24px, calc((100% - 860px) / 2)); z-index: 5 !important; }
   .dh { display: flex; }
   .desk .phone-only { display: none !important; }
 }
@@ -636,16 +667,20 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .arrive-mark { animation: none; } }
 
 /* ---------- Glass cards ----------
-   Every box drawn with var(--surface) lets the page show softly through, with a thin light edge.
+   Every box drawn with var(--surface) is a thick glass box: lit on two opposite corners, with a soft glow inside its edge.
+   In a sheet the boxes are see-through and let its soft light (--ground-sheet) show.
    No live blur on cards: a dozen blurred layers re-drawn on every scroll, swipe and sheet made the iPhone drop
    frames (measured: 10 slow frames per swipe+sheet+scroll with it, 1 without). Only the few floating parts blur
    (tab bar, + button, banner). */
-[style*="var(--surface)"] { box-shadow: inset 0 0 0 1px var(--glass-edge), 0 0 0 1px var(--glass-line); }
+[style*="var(--surface)"], .dh-lines, .nw-counts, .desk .hubs { box-shadow: var(--rim), inset 0 0 0 1px var(--glass-edge), 0 0 0 1px var(--glass-line); }
+.glow { box-shadow: var(--rim-color); }
+.sheet-panel, .su, .wl-phone { --surface: rgba(255,255,255,.64); --surface-row: #f8faff; --rim: inset 1.4px 1.4px .6px -.8px #fff, inset -1.4px -1.4px .6px -.8px rgba(255,255,255,.9); --rim-color: inset 1.4px 1.4px .6px -.8px rgba(255,255,255,.5), inset -1.4px -1.4px .6px -.8px rgba(255,255,255,.26); }
+:root[data-theme="dark"] :is(.sheet-panel, .su, .wl-phone) { --surface: rgba(150,172,255,.10); --surface-row: #161d38; --rim: inset 1.4px 1.4px .6px -.8px rgba(255,255,255,.32), inset -1.4px -1.4px .6px -.8px rgba(255,255,255,.17); }
 /* Things floating over other content stay solid so what's under them doesn't show through. */
 [style*="var(--surface)"][style*="position: absolute"], [style*="var(--surface)"][style*="position: fixed"], [style*="var(--surface)"][style*="position: sticky"] { background: var(--surface-solid) !important; }
 /* Text boxes keep a visible outline now that their fill is see-through. */
-input[style*="var(--surface)"], textarea[style*="var(--surface)"], select[style*="var(--surface)"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 10%, transparent); }
-@media (prefers-reduced-transparency: reduce) { :root { --surface: var(--surface-solid); } [style*="var(--surface)"] { backdrop-filter: none; -webkit-backdrop-filter: none; } }
+input[style*="var(--surface)"], textarea[style*="var(--surface)"], select[style*="var(--surface)"] { box-shadow: var(--rim), inset 0 0 0 1px color-mix(in srgb, var(--color-text) 10%, transparent); }
+@media (prefers-reduced-transparency: reduce) { :root, .sheet-panel, .su, .wl-phone, :root[data-theme="dark"] :is(.sheet-panel, .su, .wl-phone) { --surface: var(--surface-solid); --lit-a: transparent; --lit-b: transparent; } [style*="var(--surface)"] { backdrop-filter: none; -webkit-backdrop-filter: none; } }
 
 /* ---------- The safe-to-spend card: the logo's p, large and faint, in the corner (in the card's own ink) ---------- */
 .safe-p { overflow: hidden; isolation: isolate; }
@@ -677,28 +712,8 @@ input[style*="var(--surface)"], textarea[style*="var(--surface)"], select[style*
 
 /* ---------------- First-time setup (screens/Setup.tsx) ---------------- */
 /* Its colours: dark by default, light with the app's light theme. The ground is the page colour, so the iPhone's top bar matches it. */
-.setup { --su-bg: var(--page); --su-ink: #eef0f7; --su-soft: #b3b9cd; --su-accent: #8ea6ff; --su-on-accent: #0b1440; --su-fill: rgba(255,255,255,0.08); --su-fill2: rgba(255,255,255,0.1); --su-dot: rgba(255,255,255,0.18); --su-line: rgba(255,255,255,0.12); --su-card: rgba(255,255,255,0.06); --su-card2: rgba(255,255,255,0.04); --su-panel: rgba(19,26,48,0.96); --su-row: #131a30; --su-good: rgba(142,166,255,0.12); --su-ph: rgba(238,240,247,0.38); --su-g1: rgba(47,79,224,0.55); --su-g2: rgba(122,104,184,0.5); --su-g3: rgba(142,166,255,0.45); --su-glow: rgba(142,166,255,0.7); --su-glow2: rgba(122,104,184,0.45); --su-red: #ff8a80; --su-hue-l: 0.78; }
-:root[data-theme="light"] .setup { --su-ink: #141a33; --su-soft: #454c66; --su-accent: #2f4fe0; --su-on-accent: #ffffff; --su-fill: rgba(20,26,51,0.06); --su-fill2: rgba(20,26,51,0.08); --su-dot: rgba(47,79,224,0.2); --su-line: rgba(20,26,51,0.1); --su-card: rgba(20,26,51,0.045); --su-card2: rgba(20,26,51,0.035); --su-panel: rgba(255,255,255,0.94); --su-row: #ffffff; --su-good: rgba(47,79,224,0.1); --su-ph: rgba(20,26,51,0.4); --su-g1: rgba(142,166,255,0.5); --su-g2: rgba(217,205,234,0.7); --su-g3: rgba(185,168,230,0.45); --su-glow: rgba(142,166,255,0.55); --su-glow2: rgba(122,104,184,0.25); --su-red: #c0392b; --su-hue-l: 0.5; }
-/* The story-style setup (Setup.tsx) is always dark, like the month plan, whatever the theme. */
-:root[data-theme="light"] .setup.story { --su-ph: rgba(238,240,247,0.38); }
-/* A box being typed in never hides under the docked Continue button. */
-.setup.story input, .setup.story [aria-haspopup] { scroll-margin-bottom: 120px; }
-/* A pocket or bill form shown inside the setup (sheets/Sheet.tsx SheetHost): the app's own colour names, set to the
-   story's dark glass, so the same form takes the story's look in either theme. */
-.story-skin {
-  color-scheme: dark; color: var(--color-text);
-  --page: transparent; --surface: rgba(255,255,255,0.07); --surface-solid: #1a2240; --surface-row: rgba(255,255,255,0.07);
-  --on-text: #0b1440; --color-text: #eef0f7; --brand: #8ea6ff; --brand-tint: rgba(142,166,255,0.16);
-  --action: #8ea6ff; --action-press: #7d95f0; --action-ink: #0b1440;
-  --color-neutral-100: rgba(255,255,255,0.08); --color-neutral-200: rgba(255,255,255,0.12); --color-neutral-300: rgba(255,255,255,0.22);
-  --color-neutral-400: rgba(255,255,255,0.36); --color-neutral-500: rgba(255,255,255,0.5); --color-neutral-600: #9199b3;
-  --color-neutral-700: #b3b9cd; --color-neutral-800: #d2d6e3; --color-neutral-900: #eceef5;
-  --color-accent-100: #3b1711; --color-accent-200: #4f1c12; --color-accent-300: #7c2817; --color-accent-700: #ff8f78; --color-accent-800: #ffb4a4; --color-accent-900: #ffd8cf;
-  --tint-l: 0.31; --tint-c: 0.055; --ink-l: 0.87; --ink-c: 0.09; --mid-l: 0.66;
-  --folder-l: 0.56; --folder-c: 0.11; --folder-ink-l: 0.93; --folder-ink-c: 0.045;
-  --ok-bg: oklch(0.3 0.05 155); --ok-ink: oklch(0.88 0.08 155); --warn-bg: oklch(0.32 0.05 80); --warn-ink: oklch(0.9 0.08 85);
-  --shadow-sm: 0 1px 2px rgba(0,0,0,.5); --shadow-md: 0 3px 10px rgba(0,0,0,.5); --glass: rgba(255,255,255,.12);
-}
+.setup { --su-bg: var(--page); --su-ink: #f2efea; --su-soft: #a9a49e; --su-accent: #8ea6ff; --su-on-accent: #0b1440; --su-fill: rgba(255,255,255,0.08); --su-fill2: rgba(255,255,255,0.1); --su-dot: rgba(255,255,255,0.18); --su-line: rgba(255,255,255,0.12); --su-card: rgba(255,255,255,0.06); --su-card2: rgba(255,255,255,0.04); --su-panel: rgba(22,22,21,0.95); --su-row: #1d1c1b; --su-good: rgba(142,166,255,0.12); --su-ph: rgba(242,239,234,0.38); --su-g1: rgba(47,79,224,0.55); --su-g2: rgba(122,104,184,0.5); --su-g3: rgba(142,166,255,0.45); --su-glow: rgba(142,166,255,0.7); --su-glow2: rgba(122,104,184,0.45); --su-red: #ff8a80; --su-hue-l: 0.78; }
+:root[data-theme="light"] .setup { --su-ink: #1f2a28; --su-soft: #5d6a67; --su-accent: #2f4fe0; --su-on-accent: #ffffff; --su-fill: rgba(31,42,40,0.06); --su-fill2: rgba(31,42,40,0.08); --su-dot: rgba(47,79,224,0.2); --su-line: rgba(31,42,40,0.1); --su-card: rgba(31,42,40,0.045); --su-card2: rgba(31,42,40,0.035); --su-panel: rgba(255,255,255,0.94); --su-row: #ffffff; --su-good: rgba(47,79,224,0.1); --su-ph: rgba(31,42,40,0.4); --su-g1: rgba(142,166,255,0.5); --su-g2: rgba(217,205,234,0.7); --su-g3: rgba(185,168,230,0.45); --su-glow: rgba(142,166,255,0.55); --su-glow2: rgba(122,104,184,0.25); --su-red: #c0392b; --su-hue-l: 0.5; }
 .su-mark-light { display: none !important; }
 :root[data-theme="light"] .setup .su-mark-dark { display: none !important; }
 :root[data-theme="light"] .setup .su-mark-light { display: block !important; }
@@ -778,7 +793,7 @@ body:has(.guided) .banner { display: none !important; }
 .hero-seg > i { position: absolute; left: 0; top: 3px; bottom: 3px; border-radius: 999px; background: #fff; transition: transform .36s var(--ease-drawer), width .36s var(--ease-drawer); }
 @media (prefers-reduced-motion: reduce) { .hero-seg > i { transition: none; } }
 .on-band .hv-w75, .on-band .hv-w75:hover { background: rgba(255,255,255,.16) !important; }
-.band-glass { background: rgba(255,255,255,.13); border-radius: 22px; padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 1px; color: #fff; min-width: 0; }
+.band-glass { box-shadow: inset 0 1px 0 rgba(255,255,255,.26), inset 0 0 0 1px rgba(255,255,255,.07); background: rgba(255,255,255,.13); border-radius: 22px; padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 1px; color: #fff; min-width: 0; }
 .band-glass:active { background: rgba(255,255,255,.2); }
 .band-p { position: absolute; left: 50%; bottom: -70px; width: 250px; height: 325px; margin-left: -125px; opacity: .07; background: #fff; pointer-events: none;
   -webkit-mask: url("/pockets-p.svg") center / contain no-repeat; mask: url("/pockets-p.svg") center / contain no-repeat; }
@@ -917,7 +932,7 @@ body:has(.guided) .banner { display: none !important; }
 @keyframes block-spot { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 20%, 60% { box-shadow: 0 0 0 5px var(--brand); } }
 @media (prefers-reduced-motion: reduce) { .block-spot { animation: none; box-shadow: 0 0 0 4px var(--brand); } }
 .page-band { position: relative; isolation: isolate; color: #fff; display: flex; flex-direction: column; gap: 14px; padding: 4px 0 18px; margin-bottom: 2px; }
-.page-band::before { content: ""; position: absolute; z-index: -1; left: -18px; right: -18px; top: calc(-1 * var(--top) - 600px); bottom: 0; background: var(--band); border-radius: 0 0 28px 28px; }
+.page-band::before { content: ""; position: absolute; z-index: -1; left: -18px; right: -18px; top: calc(-1 * var(--top) - 600px); bottom: 0; background: radial-gradient(260px 220px at 92% 100%, rgba(122,61,240,.55), rgba(122,61,240,0)), radial-gradient(300px 200px at 0% 100%, rgba(20,115,216,.6), rgba(20,115,216,0)), var(--band); border-radius: 0 0 28px 28px; }
 /* Pulling a page down (phone): iOS doesn't draw what sits above the scrolled content, so the blue behind it is the page's own
    top half, and its content carries the page colour. Same idea as .shell for the tabs. */
 .shell:not(.desk) .page:has(.page-band) { background: linear-gradient(var(--band) 50%, var(--page) 50%) !important; }
@@ -1073,30 +1088,107 @@ body:has(.guided) .banner { display: none !important; }
 /* ---------------- Welcome (screens/Welcome.tsx): the same cobalt band as every tab, tall here; signing in folds it up ---------------- */
 .wl { position: absolute; inset: 0; z-index: 80; overflow-y: auto; background: var(--veil-bg); display: flex; flex-direction: column; }
 .wl .wordmark { color: #fff; font-weight: 800; }
-.wl-band { position: relative; flex: 1 0 auto; min-height: 290px; box-sizing: border-box; overflow: hidden; background: var(--band); color: #fff; border-radius: 0 0 36px 36px; display: flex; flex-direction: column; justify-content: center; padding: calc(var(--top) + 52px) 28px 26px; transition: flex-grow .5s var(--ease-drawer), min-height .5s var(--ease-drawer); }
 .wl-band .band-p { width: 330px; height: 428px; margin-left: -165px; }
-.wl-top { position: absolute; z-index: 1; top: calc(var(--top) + 2px); left: 18px; right: 18px; height: 44px; display: flex; align-items: center; justify-content: space-between; }
-.wl-top > :last-child { margin-left: auto; }
-.wl-top .wordmark { position: absolute; left: 50%; translate: -50% 0; font-size: 19px; }
 .wl-round { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 999px; background: rgba(255,255,255,.16); color: #fff; font: inherit; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .wl-round:active { background: rgba(255,255,255,.28); }
-.wl-brand { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; transition: opacity .2s, transform .5s var(--ease-drawer); }
-.wl-brand .wordmark { font-size: 36px; line-height: 1.2; }
-.wl-brand p { margin: 8px 0 0; max-width: 300px; font-size: 16px; line-height: 1.45; text-wrap: balance; }
-.wl[data-in] .wl-band { flex-grow: 0; min-height: calc(var(--top) + 66px); padding-block: 0; height: 0; }
-.wl[data-in] .wl-brand { position: absolute; left: 28px; right: 28px; opacity: 0; transform: translateY(-40px) scale(.7); pointer-events: none; }
-.wl-body { flex: none; display: flex; flex-direction: column; gap: 12px; padding: 24px 24px calc(var(--tb) + 18px); animation: wl-in .45s var(--ease-drawer); }
-.wl[data-in] .wl-body { flex: 1 0 auto; }
-@keyframes wl-in { from { opacity: 0; transform: translateY(16px); } }
-.wl-btn { height: 54px; flex: none; border: 0; border-radius: 999px; background: var(--action); color: var(--action-ink); font: inherit; font-size: 16.5px; font-weight: 800; cursor: pointer; }
-.wl-btn.soft { background: var(--brand-tint); color: var(--brand); }
+
+/* On the phone: one blue the height of the screen. It slides up to leave the top bar, never resized (screens/Welcome.tsx). */
+.wl-phone { overflow: hidden; --wl-bar: calc(var(--top) + 66px); background: var(--ground-sheet); }
+.wl-blue { position: absolute; inset: 0; overflow: hidden; background: var(--band); color: #fff; display: flex; flex-direction: column; transition: transform .5s var(--ease-drawer), border-radius .5s; }
+.wl[data-in] .wl-blue { transform: translateY(calc(var(--wl-bar) - 100%)); border-radius: 0 0 28px 28px; }
+.wl-brand, .wl-go { position: relative; transition: opacity .25s; }
+.wl[data-in] .wl-brand, .wl[data-in] .wl-go { opacity: 0; }
+.wl-brand { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: calc(var(--top) + 40px) 28px 0; }
+.wl-brand .wordmark { font-size: 40px; line-height: 1.2; margin-top: 14px; }
+.wl-brand p { margin: 8px 0 0; max-width: 300px; font-size: 17px; line-height: 1.45; text-wrap: balance; }
+/* The opening screen's logo comes up to its place while its coin jumps and drops back in: the same drawing twice, the second one cut to the coin. */
+.wl-mark { position: relative; left: 8px; width: 132px; height: 132px; animation: wl-rise .7s cubic-bezier(.3,.9,.3,1) both; }
+@keyframes wl-rise { from { transform: translate(-8px, var(--from)) scale(var(--small)); } }
+.wl-mark > i { position: absolute; left: 7.8%; top: 5.5%; width: 71.5%; height: 92.6%; background: #fff; -webkit-mask: url("/pockets-p.svg") left center / contain no-repeat; mask: url("/pockets-p.svg") left center / contain no-repeat; }
+.wl-mark > img { position: relative; width: 100%; height: 100%; clip-path: circle(19.2% at 50% 39%); transform-origin: 49.7% 38.6%; animation: wl-coin .95s .1s both; }
+@keyframes wl-coin { 0% { transform: none; animation-timing-function: cubic-bezier(.2,.7,.3,1); } 46% { transform: translateY(-74px) scale(1.06); animation-timing-function: cubic-bezier(.6,0,.85,.6); } 80% { transform: translateY(3px) scale(1.05,.94); animation-timing-function: ease-out; } 100% { transform: none; } }
+.wl-brand .wordmark, .wl-brand p, .wl-go { animation: wl-in .5s var(--ease-drawer) .5s both; }
+/* What the glass of the buttons has behind it: three pocket colours, painted once and only moved. */
+.wl-lights { position: absolute; inset: auto 0 0; height: 60%; }
+.wl-lights i { position: absolute; width: 460px; height: 460px; border-radius: 50%; animation: wl-light 16s ease-in-out infinite alternate; }
+.wl-lights i:nth-child(1) { left: -210px; bottom: -190px; background: radial-gradient(closest-side, rgba(64,214,196,.62), rgba(64,214,196,0)); }
+.wl-lights i:nth-child(2) { right: -230px; bottom: -60px; background: radial-gradient(closest-side, rgba(190,120,255,.55), rgba(190,120,255,0)); animation-delay: -6s; }
+.wl-lights i:nth-child(3) { left: 60px; bottom: -330px; background: radial-gradient(closest-side, rgba(255,150,120,.6), rgba(255,150,120,0)); animation-delay: -11s; }
+@keyframes wl-light { from { transform: translate(-18px, 14px); } to { transform: translate(34px, -40px) scale(1.12); } }
+.wl-go { display: flex; flex-direction: column; gap: 10px; padding: 0 22px calc(var(--tb) + 8px); }
+.wl-text { min-height: 48px; border: 0; background: transparent; color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.wl-top { position: absolute; top: calc(var(--top) + 6px); left: 18px; right: 18px; height: 44px; display: flex; align-items: center; justify-content: space-between; }
+.wl-top .wordmark { position: absolute; left: 50%; translate: -50% 0; font-size: 19px; }
+.wl-body { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: calc(var(--wl-bar) + 26px) 22px calc(var(--tb) + 18px); animation: wl-in .45s var(--ease-drawer) .08s both; }
+.wl-body h2 { margin: 0 4px 6px; font-size: 25px; font-weight: 800; letter-spacing: -.025em; }
+@keyframes wl-in { from { opacity: 0; transform: translateY(22px); } }
+
+/* ---------------- The start-up's glass buttons (ui/StartGlass.tsx). In the iPhone app Apple draws them over these. ---------------- */
+.g-btn { font: inherit; border: 0; padding: 0; cursor: pointer; border-radius: 999px; flex: none; display: flex; align-items: center; justify-content: center; transition: opacity .2s, background-color .3s, color .3s; }
+.g-back, .g-small { width: 44px; height: 44px; background: rgba(255,255,255,.14); color: #fff; box-shadow: var(--rim-color); font-size: 14.5px; font-weight: 700; }
+.g-small { width: auto; min-width: 44px; padding: 0 16px; }
+.g-main, .g-soft { height: 54px; width: 100%; font-size: 17px; font-weight: 700; }
+.g-main { background: var(--action); color: var(--action-ink); box-shadow: var(--rim-color), 0 10px 24px -10px rgba(47,79,224,.6); }
+.g-soft { background: var(--surface-solid); color: var(--brand); box-shadow: var(--rim), 0 0 0 1px var(--glass-line); }
+[data-blue] .g-main { background: #fff; color: #2f4fe0; box-shadow: 0 10px 26px -12px rgba(11,18,48,.6); }
+[data-blue] .g-soft { background: rgba(255,255,255,.2); color: #fff; box-shadow: var(--rim-color); }
+.g-main:disabled { background: var(--color-neutral-300); color: var(--color-neutral-700); box-shadow: none; cursor: default; }
+.g-btn[data-apple] { opacity: 0 !important; }
+
+/* ---------------- First-time setup (screens/Setup.tsx) ---------------- */
+.su { position: absolute; inset: 0; z-index: 85; overflow: hidden; background: var(--ground-sheet); color: var(--color-text); transition: opacity .3s; }
+.su-out { opacity: 0; pointer-events: none; }
+/* isolate: a block held like jelly comes in front of its neighbours, never in front of the top bar. */
+.su-scroll { position: absolute; inset: 0; overflow: hidden auto; isolation: isolate; }
+.su-blue { position: absolute; left: 0; right: 0; overflow: hidden; background: var(--band); border-radius: 0 0 28px 28px; transition: transform .55s var(--ease-drawer); }
+.su-step { position: relative; max-width: 480px; box-sizing: border-box; margin: 0 auto; padding: 0 18px calc(var(--tb, 0px) + 150px); display: flex; flex-direction: column; animation: su-in .42s var(--ease-drawer); }
+.su-step.back { animation-name: su-back; }
+@keyframes su-in { from { opacity: 0; transform: translateX(46px); } }
+@keyframes su-back { from { opacity: 0; transform: translateX(-46px); } }
+.su-head { padding: calc(var(--top) + 70px) 4px 24px; margin-bottom: 18px; color: #fff; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.su-head h1 { margin: 0; font-size: 27px; font-weight: 700; letter-spacing: -.025em; line-height: 1.15; text-wrap: balance; }
+.su-head p { margin: 0; max-width: 330px; font-size: 15px; line-height: 1.4; color: rgba(255,255,255,.86); text-wrap: balance; }
+.su-head .hero-seg { margin: 8px 0 4px; }
+.su-head[data-tall] { min-height: 56dvh; box-sizing: border-box; justify-content: center; gap: 18px; }
+.kb .su-head[data-tall] { min-height: 0; }
+.su-num { font-size: min(52px, calc((min(100vw, 480px) - 84px) / (var(--n) * .6))); font-weight: 700; letter-spacing: -.04em; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; transition: opacity .2s; }
+.su-type, .su-name { display: block; width: 100%; box-sizing: border-box; border: 0; border-radius: 24px; background: rgba(255,255,255,.15); box-shadow: var(--rim-color); color: #fff; text-align: center; padding: 12px 16px; }
+.su-name { font: inherit; font-size: 26px; font-weight: 700; letter-spacing: -.02em; padding: 16px; outline: none; caret-color: #fff; }
+.setup .su-name::placeholder { color: rgba(255,255,255,.6); }
+.su-name:focus { background: rgba(255,255,255,.22); }
+/* The top bar stays blue while a long list scrolls under it. */
+.su-bar { position: absolute; inset: 0 0 auto; height: calc(var(--top) + 60px); box-sizing: border-box; padding: calc(var(--top) + 6px) 18px 0; background: var(--band); color: #fff; border-radius: 0 0 24px 24px; display: grid; grid-template-columns: 78px 1fr 78px; align-items: center; }
+.su-bar > :last-child { justify-self: end; }
+.su-head + div:not([class]):not([aria-hidden]) { margin-top: 0 !important; }
+.su-bar .wordmark { text-align: center; font-weight: 800; font-size: 19px; color: #fff; }
+.su-prog { justify-self: center; width: min(150px, 100%); height: 6px; border-radius: 6px; overflow: hidden; background: rgba(255,255,255,.25); }
+.su-prog i { display: block; height: 100%; border-radius: 6px; background: #fff; transform-origin: left; transition: transform .5s var(--ease-drawer); }
+.su-dock { position: absolute; left: 0; right: 0; bottom: 0; max-width: 480px; box-sizing: border-box; margin: 0 auto; padding: 0 18px calc(var(--tb, 0px) + 12px); display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+.su-dock > * { pointer-events: auto; position: relative; }
+/* What scrolls under the button fades out, like at the edge of an iPhone list. */
+.su-dock:not(:empty)::before { content: ""; position: absolute; left: -100vw; right: -100vw; bottom: 0; height: calc(100% + 28px); background: linear-gradient(transparent, var(--page) 62%); opacity: .94; }
+.kb .su-dock { padding-bottom: 12px; }
+.su-list { border-radius: 24px; overflow: hidden; }
+.su-row { width: 100%; min-height: 54px; padding: 0 16px; border: 0; background: transparent; color: inherit; font: inherit; font-size: 16.5px; text-align: left; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.su-row + .su-row { border-top: 1px solid var(--color-neutral-200); }
+.su-row:active { background: var(--brand-tint); }
+.su-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.su-more button { position: relative; border: 0; border-radius: 24px; min-height: 104px; padding: 14px; font: inherit; color: inherit; text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; cursor: pointer; }
+.su-more span { font-size: 25px; display: flex; color: var(--brand); }
+.su-more b { font-size: 15px; font-weight: 700; line-height: 1.25; }
+.su-more i { position: absolute; top: 12px; right: 12px; width: 24px; height: 24px; border-radius: 50%; background: var(--action); color: #fff; display: grid; place-items: center; }
+.su-picked { background: radial-gradient(130px 110px at 100% 0, var(--vivid-a), transparent), radial-gradient(130px 110px at 0 110%, var(--vivid-b), transparent), var(--pt); color: var(--pi); animation: su-pick .32s var(--ease-out); }
+@keyframes su-pick { from { transform: scale(.94); } }
+.su-note { border-radius: 24px; padding: 18px; font-size: 16px; line-height: 1.45; text-align: center; }
+.su { --sl-box: var(--surface); --sl-ink: var(--color-text); --sl-soft: var(--color-neutral-700); --sl-fill: var(--color-neutral-200); --sl-on: var(--on-text); --t: var(--color-neutral-200); }
+@media (max-height: 720px) { .su-head { padding-bottom: 16px; margin-bottom: 14px; } .wl-mark { width: 96px; height: 96px; } .wl-brand .wordmark { font-size: 32px; margin-top: 8px; } .wl-brand p { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .wl-blue, .su-blue, .su-prog i { transition: none; } .su-step, .su-step.back, .wl-mark, .wl-mark > *, .wl-lights i, .wl-brand .wordmark, .wl-brand p, .wl-go, .wl-body { animation: none; } }
 .wl-more summary { list-style: none; min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: var(--brand); cursor: pointer; }
 .wl-more summary::-webkit-details-marker { display: none; }
 .wl-more > div { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
-@media (max-height: 720px) { .wl:not(.wl-desk) .wl-band { min-height: 230px; } .wl[data-in]:not(.wl-desk) .wl-band { min-height: calc(var(--top) + 66px); } .wl-brand img { width: 56px; height: 56px; } .wl-brand .wordmark { font-size: 30px; } .wl-brand p { margin-top: 4px; font-size: 14.5px; } }
 /* On a computer: the band behind the headline and the top of the sign-in card. */
 .wl-desk { display: block; }
-.wl-desk .wl-band { position: absolute; inset: 0 0 auto; height: 440px; min-height: 0; border-radius: 0 0 48px 48px; }
+.wl-desk .wl-band { position: absolute; inset: 0 0 auto; height: 440px; overflow: hidden; background: var(--band); color: #fff; border-radius: 0 0 48px 48px; }
 .wl-desk .band-p { left: auto; right: 38%; margin: 0; }
 .wl-desk header, .wl-desk main { position: relative; max-width: 1200px; margin: 0 auto; padding: 28px 48px 0; }
 .wl-desk header { display: flex; align-items: center; gap: 12px; }
@@ -1111,4 +1203,120 @@ body:has(.guided) .banner { display: none !important; }
 .wl-feats p { margin: 4px 0 0; font-size: 15px; line-height: 1.45; color: var(--color-neutral-700); }
 .wl-card { border-radius: 28px; padding: 26px 24px 20px; background: var(--surface-solid); box-shadow: 0 24px 60px -16px rgba(20,34,110,.35); }
 @media (max-width: 980px) { .wl-say h1 { font-size: 40px; } .wl-say p { font-size: 17px; } .wl-desk main { gap: 36px; grid-template-columns: minmax(0, 1fr) 360px; } .wl-feats { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .wl-band, .wl-brand { transition: none; } .wl-body { animation: none; } }
+
+/* Folders as coloured squares: detailed category picker and simple mode (ui/CategoryPicker.tsx CatTile). */
+.cat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; transition: opacity .2s; }
+.cat-tile { --ink-l: .27; --ink-c: .075; position: relative; height: 78px; min-width: 0; border: 0; border-radius: 22px; padding: 6px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #161a2e; font: inherit; font-size: 14px; font-weight: 600; line-height: 1.12; text-align: center; cursor: pointer; box-shadow: var(--rim-color); }
+:root[data-theme="dark"] .cat-tile { --viv-l: .79; --viv-c: .1; }
+.cat-tile .mk { font-size: 23px; line-height: 1; height: 26px; display: flex; align-items: center; justify-content: center; flex: none; }
+.cat-tile .nm { width: 100%; padding-bottom: 2px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.cat-tile .sm { width: 100%; font-size: 12px; font-weight: 500; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cat-tile .ph { position: relative; width: 26px; height: 26px; border-radius: 8px; overflow: hidden; }
+.pk-grid .cat-tile { height: 90px; }
+.pk-grid .cat-tile:not([data-on]) { --ink-l: .39; --ink-c: .1; background: var(--surface); color: var(--color-text); box-shadow: var(--rim), inset 0 0 0 1px var(--glass-edge); }
+:root[data-theme="dark"] .pk-grid .cat-tile:not([data-on]) { --ink-l: .87; --ink-c: .09; }
+.pk-grid .cat-tile:not([data-on]) .over { color: var(--color-accent-700); }
+.pk-grid:not(.paid-grid) .cat-tile[data-on]:last-child { background: var(--color-neutral-200); color: var(--color-text); }
+/* Who paid: big squares, two across with one friend. */
+.paid-grid .cat-tile { height: 100px; }
+.paid-grid .cat-tile:not([data-on]) { background: var(--color-neutral-100); }
+.paid-grid .cat-tile .mk { height: 34px; }
+.paid-grid .cat-tile[data-on] .mk > span[aria-hidden] { background: rgba(255,255,255,.6) !important; color: #161a2e !important; }
+.paid-grid[data-two] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* People to pick, as faces with their name under it. */
+.faces { display: flex; flex-wrap: wrap; gap: 10px 6px; }
+.face { width: 68px; padding: 4px 0 0; border: 0; background: none; color: var(--color-text); font: inherit; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+.face .ring { position: relative; padding: 3px; border-radius: 999px; box-shadow: inset 0 0 0 2.5px transparent; }
+.face[aria-pressed="true"] .ring { box-shadow: inset 0 0 0 2.5px var(--brand); }
+.face .tick { position: absolute; right: -1px; bottom: -1px; width: 20px; height: 20px; border-radius: 999px; background: var(--action); color: var(--action-ink); display: flex; align-items: center; justify-content: center; animation: tick-in .18s cubic-bezier(.23, 1, .32, 1); }
+@keyframes tick-in { from { transform: scale(.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .face .tick { animation: none; } }
+.face .who { max-width: 100%; font-size: 13px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.face .plus, .sm-plus { width: 48px; height: 48px; border-radius: 999px; background: var(--color-neutral-200); display: flex; align-items: center; justify-content: center; }
+.sm-plus { width: 32px; height: 32px; font-size: 16px; font-weight: 700; color: #161a2e; background: rgba(255,255,255,.7); }
+/* Words to pick from (tags, recent categories): the chosen ones are underlined. */
+.words { display: flex; flex-wrap: wrap; gap: 0 18px; padding: 0 4px; }
+.word { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: 44px; padding: 3px 0 0; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--color-neutral-700); font: inherit; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; outline-offset: -2px; }
+.word[aria-pressed="true"] { color: var(--color-text); border-color: var(--brand); }
+.word.new { color: var(--brand); }
+input.word { outline: none; border-color: var(--brand); }
+.cat-tile[data-on] { outline: 3px solid var(--brand); outline-offset: 2px; }
+.cat-tile select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; margin: 0; padding: 0; font-size: 16px; cursor: pointer; }
+.cat-tile:has(select:focus-visible) { outline: 3px solid var(--brand); outline-offset: 2px; }
+.cat-tile.more { background: var(--color-neutral-200); color: var(--color-text); }
+/* The questions of the iPhone's shortcut, as a chat (sheets/ShortcutSheet.tsx). */
+.chat { display: flex; flex-direction: column; gap: 10px; }
+.chat-x { width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; display: flex; flex-direction: column; gap: 6px; animation: chat-in .24s cubic-bezier(.23, 1, .32, 1); }
+button.chat-x { cursor: pointer; }
+@keyframes chat-in { from { transform: translateY(8px); opacity: 0; } }
+.chat-q { display: flex; align-items: flex-end; gap: 8px; }
+.chat-q img { width: 30px; height: 30px; border-radius: 9px; flex: none; }
+.chat-q b { min-width: 0; padding: 10px 14px; border-radius: 20px 20px 20px 6px; background: var(--color-neutral-200); font-size: 15.5px; font-weight: 600; line-height: 1.3; }
+.chat-do { margin-left: auto; align-self: center; width: 28px; height: 28px; border-radius: 999px; flex: none; display: flex; align-items: center; justify-content: center; background: var(--color-neutral-200); }
+.chat-a { align-self: flex-end; max-width: 78%; margin-right: 40px; padding: 10px 14px; border-radius: 20px 20px 6px 20px; background: #2f4fe0; color: #fff; display: flex; align-items: center; gap: 8px; font-size: 15.5px; font-weight: 600; line-height: 1.3; }
+.chat-a > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.chat-a .mk { position: relative; width: 22px; height: 22px; border-radius: 7px; overflow: hidden; flex: none; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; filter: grayscale(1); }
+.chat-a .mk svg { width: 21px; height: 21px; }
+.chat-x > small { margin-left: 52px; font-size: 13px; line-height: 1.35; color: var(--color-neutral-700); }
+.chat-x[data-off] img, .chat-x[data-off] b { opacity: .7; }
+@media (prefers-reduced-motion: reduce) { .chat-x { animation: none; } }
+/* The pictures of Apple's Shortcuts, step by step. */
+.sc-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+.sc-steps b { display: flex; align-items: center; gap: 10px; margin: 0 4px 9px; font-size: 16px; line-height: 1.3; }
+.sc-steps i { width: 26px; height: 26px; border-radius: 26px; flex: none; display: flex; align-items: center; justify-content: center; background: #2f4fe0; color: #fff; font-style: normal; font-size: 14px; }
+.sc-shot { position: relative; display: block; border-radius: 22px; overflow: hidden; background: #f2f2f7; }
+.sc-shot img { display: block; width: 100%; height: auto; }
+.sc-shot em { position: absolute; box-sizing: border-box; border: 3px solid #2f4fe0; border-radius: 999px; }
+/* Simple mode (screens/Simple.tsx, sheets/SimpleSheets.tsx). */
+.simple { display: flex; flex-direction: column; gap: 14px; }
+.simple-top { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 4px 0; color: #fff; }
+.simple-top b { flex: 1; min-width: 0; font-size: 19px; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.simple .on-band { color: #fff; }
+.simple-num { margin-top: 2px; font-size: 52px; font-weight: 700; letter-spacing: -.035em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.simple-num[data-long] { font-size: 36px; }
+.simple-pair { display: inline-flex; gap: 6px; }
+.simple-pair b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.simple-meter { position: absolute; left: 0; right: 0; bottom: 0; height: 9px; background: rgba(255,255,255,.2); }
+.simple-meter i { display: block; height: 100%; transform-origin: 0 0; transition: transform .5s var(--ease-out), background-color .3s; }
+.simple-day { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 6px 6px 9px; }
+.simple-day h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.simple-day span { font-size: 14px; font-weight: 500; color: var(--color-neutral-700); font-variant-numeric: tabular-nums; }
+.simple-row { width: 100%; min-height: 64px; border: 0; border-top: 1px solid var(--color-neutral-200); background: transparent; color: var(--color-text); padding: 0; display: flex; align-items: center; gap: 13px; font: inherit; font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
+.simple-row:first-child { border-top: 0; }
+.simple-row .ic { width: 42px; height: 42px; border-radius: 999px; display: grid; place-items: center; flex: none; color: #161a2e; font-size: 19px; font-weight: 700; }
+:root[data-theme="dark"] .simple-row .ic { --viv-l: .79; --viv-c: .1; }
+.simple-row .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.simple-row .tx > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.simple-row small { font-size: 13px; font-weight: 500; color: var(--color-neutral-700); }
+.simple-row em { font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.simple-empty { padding: 28px 24px; display: flex; flex-direction: column; gap: 6px; text-align: center; text-wrap: balance; font-size: 15px; line-height: 1.45; color: var(--color-neutral-700); }
+.simple-empty b { font-size: 18px; color: var(--color-text); }
+.simple-more { min-height: 46px; border: 0; border-radius: 999px; background: var(--surface); color: var(--brand); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.simple-blk { min-width: min-content; max-width: 100%; flex-basis: 0; box-sizing: border-box; border: 0; border-radius: 24px; padding: 13px 14px; font: inherit; color: #161a2e; text-align: left; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; }
+.simple-blk .hd { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+.simple-blk .mk { font-size: 19px; display: inline-flex; flex: none; }
+.simple-blk .nm { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.simple-blk b { font-size: 17px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.simple-blk.big b { font-size: 34px; }
+.simple-blk.sm .mk { display: none; } .simple-blk.sm .hd { font-size: 13px; } .simple-blk.sm b { font-size: 15px; }
+.simple-amt { margin: 10px 0 14px; text-align: center; font-size: 56px; font-weight: 700; letter-spacing: -.035em; line-height: 1; font-variant-numeric: tabular-nums; }
+.simple-amt[data-long] { font-size: 38px; }
+.simple-amt[data-zero] { color: var(--color-neutral-600); }
+.simple-amt.shake { animation: simple-shake .3s; }
+@keyframes simple-shake { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+.simple-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; }
+.cat-grid[data-wait] { opacity: .55; }
+.simple-hint { margin: 12px 0; text-align: center; font-size: 14px; font-weight: 500; color: var(--color-neutral-700); }
+.tabbar nav > button .lbl { margin-left: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+/* Everything in sight without scrolling on the shorter iPhones. */
+@media (max-height: 780px) { .simple-amt { margin: 4px 0 10px; font-size: 44px; } .simple-chips { margin-bottom: 10px; } .simple-hint { margin: 8px 0; } .sheet-panel:has(.simple-amt) .cat-tile { height: 66px; } .sheet-panel:has(.simple-amt) .pad-key { height: 46px !important; } }
+.shell.desk .simple { max-width: 620px; margin: 0 auto; }
+@media (prefers-reduced-motion: reduce) { .simple-amt.shake { animation: none; } .simple-meter i { transition: none; } }
+/* Setup: simple or detailed. */
+.mode-card { border: 0; border-radius: 26px; padding: 18px; color: var(--color-text); font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 8px; }
+.mode-card b { flex: 1; font-size: 24px; font-weight: 800; letter-spacing: -.03em; }
+.mode-card .ic { width: 32px; height: 32px; border-radius: 11px; display: grid; place-items: center; color: #161a2e; font-size: 16px; }
+.mode-card .line { font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--color-neutral-700); }
+.mode-card .does { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500; line-height: 1.35; }
+.mode-card .does > span { display: flex; align-items: flex-start; gap: 9px; }
+.mode-card .does svg { flex: none; margin-top: 2px; color: #8ea6ff; }

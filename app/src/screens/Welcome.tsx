@@ -1,5 +1,5 @@
 import { askText } from '../ui/Ask';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { glyph } from '../ui/PocketIcons';
 import { getSync, pullForWelcome, subscribeSync, withoutMarking } from '../lib/cloud';
 import { takeHandoff, type Handoff } from '../lib/handoff';
@@ -15,10 +15,13 @@ import * as I from '../ui/icons';
 import { useDesk } from '../ui/Desk';
 import { holdTopBand } from '../lib/bg';
 import { LangSwitch } from '../ui/LangSwitch';
+import { GlassBtn, useAppleGlass } from '../ui/StartGlass';
+import { getLang, setLang } from '../lib/i18n';
 
 /**
- * First open on a device. On the phone: one big "Start" that opens the setup, "I have an account" for people
- * coming back, and "More options" (sample data, a backup file). On a computer the account comes first.
+ * First open on a device. On the phone it carries on from the iPhone's opening screen: the same blue and the same logo, which
+ * rises while its coin jumps and drops back in. "Start" opens the setup, where that blue gathers into the band; "I already have an account" and "More
+ * options" (sample data, a backup file) slide it up. On a computer the account comes first.
  */
 // The website's note, read once per page load (outside React so StrictMode's double render can't lose it).
 let pending: Handoff | null | undefined;
@@ -29,12 +32,21 @@ export default function Welcome() {
   const [arriving, setArriving] = useState(() => { const h = pendingHandoff(); return h?.kind === 'signedin' || h?.kind === 'sample'; });
   const [name, setName] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
-  const [signIn, setSignIn] = useState(false);
+  const [view, setView] = useState<'start' | 'in' | 'more'>('start');
   const [privacy, setPrivacy] = useState(false);
   const who = name.trim();
   const desk = useDesk();
   // The band reaches the iPhone's status bar, like on every tab.
   useEffect(() => (desk ? undefined : holdTopBand()), [desk]);
+
+  const root = useRef<HTMLDivElement>(null), mark = useRef<HTMLSpanElement>(null);
+  useAppleGlass(root);
+  // The logo starts where the opening screen had it: the middle of the screen, 64 px wide.
+  useLayoutEffect(() => {
+    const el = mark.current; if (!el) return;
+    let y = el.offsetHeight / 2; for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) y += e.offsetTop;
+    el.style.setProperty('--from', `${innerHeight / 2 - y}px`); el.style.setProperty('--small', String(64 / el.offsetWidth));
+  }, [arriving]);
 
   const scratch = (n = who) => {
     const d = emptyData(sampleData());
@@ -110,7 +122,7 @@ export default function Welcome() {
   const features: [string, string, string][] = [
     ['pk:pocket', 'Weekly pockets', "Split your income into pockets and see what's safe to spend today, this week and this month."],
     ['pk:cloud', 'Same data everywhere', 'Sign in on your iPhone and here: every change backs up to the cloud and shows up on both.'],
-    ['pk:beach', 'Trips with friends', 'Share expenses, see who owes what, settle up in the fewest payments and chat.'],
+    ['pk:beach', 'Trips with friends', 'Share expenses, see who owes what, and settle up in the fewest payments.'],
     ['pk:chart', 'Net worth and investments', 'Accounts, cards, stocks and CDTs in one place, with reports you can filter.']
   ];
   if (arriving) return <ArrivalScreen text="Bringing back your data…" />;
@@ -158,41 +170,34 @@ export default function Welcome() {
     </div>
   );
 
+  const start = view === 'start' && !busy, other = getLang() === 'es' ? 'en' : 'es';
   return (
-    <div className="noscroll wl" data-in={signIn || undefined}>
-      <div className="wl-band">
-        <span className="band-p" aria-hidden="true" />
-        <div className="wl-top">
-          {signIn && <>
-            <button onClick={() => setSignIn(false)} className="wl-round" aria-label="Back" data-back><I.ChevronLeft size={20} sw={2.4} /></button>
-            <span className="wordmark">Pockets</span>
-          </>}
-          <LangSwitch />
-        </div>
-        <div className="wl-brand" aria-hidden={signIn || undefined}>
-          <img src="./pockets-mark-dark.svg" alt="" width={92} height={92} />
+    <div ref={root} className="wl wl-phone" data-in={!start || undefined} data-blue={start || undefined}>
+      <section key={view} aria-label="Start" className="noscroll wl-body" inert={start}>
+        {busy ? waiting : view === 'in' ? <SignInForm onDone={afterSignIn} welcome="Good to see you again" /> : view === 'more' ? <>
+          <h2>More options</h2>
+          {option('pk:flask', 'Try it with sample data', 'Explore with made-up accounts and expenses', sample)}
+          {option('pk:folder', 'Restore a backup file', 'Bring back your data from a backup file', restore)}
+          {promise}
+        </> : null}
+      </section>
+      <div className="wl-blue" aria-hidden={!start || undefined} inert={!start}>
+        <div className="wl-lights" aria-hidden="true"><i /><i /><i /></div>
+        <div className="wl-brand">
+          <span ref={mark} className="wl-mark" aria-hidden="true"><i /><img src="./pockets-mark-dark.svg" alt="" /></span>
           <span className="wordmark">Pockets</span>
           <p>Split your income into pockets and always know what's safe to spend.</p>
         </div>
+        <div className="wl-go">
+          <GlassBtn kind="main" onClick={() => scratch()}>Start</GlassBtn>
+          <GlassBtn kind="soft" onClick={() => setView('in')}>I already have an account</GlassBtn>
+          <button onClick={() => setView('more')} className="wl-text">More options</button>
+        </div>
       </div>
-      <section key={signIn ? 'in' : 'start'} aria-label="Start" className="wl-body">
-        {busy ? waiting : signIn ? <SignInForm onDone={afterSignIn} welcome="Good to see you again" /> : <>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ margin: '0 4px', fontSize: 13.5, fontWeight: 600, color: 'var(--color-neutral-700)' }}>What should we call you?</span>
-            <input value={name} onChange={e => setName(e.target.value)} placeholder="Your name" autoComplete="given-name" aria-label="Your name" style={textInput} />
-          </label>
-          <button onClick={() => scratch()} className="pr97 wl-btn">Start</button>
-          <button onClick={() => setSignIn(true)} className="pr97 wl-btn soft">I already have an account</button>
-          <details className="wl-more">
-            <summary>More options</summary>
-            <div>
-              {option('pk:flask', 'Try it with sample data', 'Explore with made-up accounts and expenses', sample)}
-              {option('pk:folder', 'Restore a backup file', 'Bring back your data from a backup file', restore)}
-            </div>
-          </details>
-          {promise}
-        </>}
-      </section>
+      <div className="wl-top">
+        {start ? <span /> : <><GlassBtn kind="back" onClick={() => setView('start')} disabled={!!busy} /><span className="wordmark">Pockets</span></>}
+        <GlassBtn kind="small" onClick={() => setLang(other)} label={other === 'es' ? 'Español' : 'English'}><span translate="no">{other.toUpperCase()}</span></GlassBtn>
+      </div>
       {privacyModal}
     </div>
   );

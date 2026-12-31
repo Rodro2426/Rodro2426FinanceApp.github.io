@@ -20,8 +20,8 @@ export function PushToggle() {
     : !sync.uid ? 'Sign in to Pockets first: notifications use your account.'
     : support === 'install' ? 'On iPhone, open Pockets from its home-screen icon to turn these on.'
     : support === 'old' ? 'This browser can\'t show notifications (iPhone needs iOS 16.4 or newer).'
-    : on ? 'On for this phone: friends\' messages and expenses, and reminders the day before bills are due.'
-    : 'Get friends\' messages and expenses, and bill reminders, even when Pockets is closed.';
+    : on ? 'On for this phone: friends\' expenses, and reminders the day before bills are due.'
+    : 'Get friends\' expenses, and bill reminders, even when Pockets is closed.';
   const can = (!!phoneFacts || !!sync.uid) && support === 'ok' && !busy;
   const flip = async (v: boolean) => {
     setBusy(true);

@@ -89,6 +89,12 @@ export function addCat(d: Pick<Data, 'cats'>, folder: string, sub = ''): Pick<Da
   return { cats: d.cats.map(k => (k === has ? { ...k, subs: [...k.subs, s] } : k)) };
 }
 
+/** The app's own folders nobody has touched: same as they come and with nothing in them. "Other" isn't one: something always needs a place. */
+export const unusedIdeas = (d: Data) => d.cats.filter(k => {
+  const base = CATS.find(x => x.name === k.name), it = catItems(d, k.name);
+  return !!base && k.name !== 'Other' && JSON.stringify(k) === JSON.stringify(base) && !it.expenses.length && !it.bills.length;
+}).map(k => k.name);
+
 /** Renames an income category (merging if that name already exists). Incomes that got it automatically keep it. */
 export function renameIncomeCat(d: Data, from: string, toRaw: string): Partial<Data> | null {
   const to0 = toRaw.trim(), list = incomeCatList(d);

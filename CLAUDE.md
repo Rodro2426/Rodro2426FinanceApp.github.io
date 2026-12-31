@@ -27,10 +27,10 @@ The root `README.md` is the original Claude Design handoff note (`chats/` and `p
 - **Accounts:** bank, savings, cash and credit cards, with photos, card designs, interest (% E.A.), and a "this isn't mine" switch.
 - **Scheduled items:** income, bills, subscriptions and card payments that repeat monthly. They can move money automatically and send reminders.
 - **Insights and reports:** categories, budgets, net worth over time, and an Excel export that includes a "For AI" sheet.
-- **Investments:** stocks (Finnhub prices), CDTs, investment funds (FICs, pension, cesantías), and custom asset/debt groups.
+- **Investments:** stocks (live prices with each person's own Finnhub key, or typed in), CDTs, investment funds (FICs, pension, cesantías), and custom asset/debt groups.
 
 **With friends** (needs an account)
-- Friends by email, shared trips with settle-up, trip chat, and direct messages, all with photos and GIFs.
+- Friends by email, shared trips with settle-up, and shared debts. (The chat and GIFs were taken out; see `docs/decisions.md`.)
 
 **Account, sync and app-level features**
 - Firebase account with cloud sync, plus backup to a file.
@@ -44,11 +44,10 @@ The root `README.md` is the original Claude Design handoff note (`chats/` and `p
 - **Data:** a single `Data` object (`src/lib/types.ts`) held in a small custom store (`src/lib/store.ts`). It is saved to IndexedDB with idb-keyval under the key `pockets-data-v1`, and the phone is the source of truth.
 - **Firebase project `pockets-rodar`** (Spark, the free plan): Auth (email/password and Google) and Firestore. It uses **`firebase/firestore/lite` only**, so there are no realtime listeners; social features poll.
   - `users/{uid}`: the cloud copy of `Data`, in chunks (`cloud.ts`).
-  - `profiles`, `emails`, `friendships`, `trips/{id}/items|messages|media`, and `dms/{pair}/messages|media` (`social.ts`).
+  - `profiles`, `emails`, `friendships` and `trips/{id}/items` (`social.ts`). Old chats stay in `trips/{id}/messages|media` and `dms/{pair}`; only deleting an account touches them (`session.ts`).
 - **Push:** a Cloudflare Worker, `cloudflare/pockets-push.js`, at https://pockets-push.santi-health.workers.dev. Web Push with VAPID, KV binding `SCHED`, cron `*/5 * * * *`. The app side is `src/lib/push.ts`, `src/lib/reminders.ts` and `public/sw.js`.
 - **Outside services:**
-  - Finnhub for stock prices.
-  - GIPHY for GIF search.
+  - Finnhub for stock prices, only with the person's own key.
   - datos.gov.co for the official TRM (dollar rate), in `lib/trm.ts`.
   - open.er-api.com for the dollar rate used with investments, in `lib/invest.ts`.
   - xlsx-js-style for Excel files.
@@ -72,6 +71,7 @@ The root `README.md` is the original Claude Design handoff note (`chats/` and `p
   - `store.ts`, `cloud.ts`, `social.ts`, `schedule.ts`, `reminders.ts`, `push.ts`.
   - `i18n.ts` and `es.ts`: Spanish.
 - `App.tsx` draws the first screen. Everything else comes in separate files right after (`ui/later.tsx`): the other tabs, `Sheets.tsx` (sheet `name → component`), `Pages.tsx` (full pages), setup and tour. Don't import a screen or a sheet from `lib/`, `ui/` or `Home.tsx`: it drags the whole file back into the first load.
+- `lib/simple.ts` and `screens/Simple.tsx`: Simple mode (only expenses, optional monthly limit).
 - `screens/`: the tabs and full pages (Home, Budget, Accounts, Calendar, Insights, Investments, Social, Welcome, Tour…).
 - `sheets/`: bottom sheets, opened with `openSheet({ name, ... })`. The `name → component` switch is in `Sheets.tsx`.
 - `ui/`: shared pieces such as `bits.tsx` (PocketDot, BillBadge, Fill, Toggle…), `Desk.tsx` (desktop sidebar plus `useDesk`), Cropper, CategoryPicker, LockScreen and `charts.tsx`.
@@ -83,16 +83,16 @@ cd app
 npm ci
 npm run dev -- --port 5199        # dev server
 npx tsc --noEmit -p .              # typecheck (also part of npm run build)
-npx vitest run                     # unit tests (lib/*.test.ts, ui/*.test.ts), currently 829
+npx vitest run                     # unit tests (lib/*.test.ts, ui/*.test.ts), currently 866
 npm run build                      # what CI runs
 npm run native                     # packs the app into ios/web for the iPhone app; run before building or previewing it
 ```
 
-**Whole-app check:** `node scripts/sweep.cjs` (dev server running, 1 to 2.5 minutes). It opens every screen and sheet in 11 setups (phone, desktop, dark, Spanish, a small phone with huge numbers, an empty app, month end and start, euros, dollars), plus Home and Budget in a month that went over, then taps at random. It reports crashes, NaN, text out of its box, too close to a pill's edge or hard to read, big amounts with no room, English left in Spanish, and buttons with no name. It must say `0 problem(s)` before shipping. GitHub also runs it with the tests after every push and every Monday (`.github/workflows/check.yml`) and emails the owner if it fails. New sheet or page: add it to the lists at the top of the script.
+**Whole-app check:** `node scripts/sweep.cjs` (dev server running, 1 to 2.5 minutes). It opens every screen and sheet in 14 setups (phone, desktop, dark, Spanish, a small phone with huge numbers, an empty app, month end and start, euros, dollars), plus Home and Budget in a month that went over, then taps at random. It reports crashes, NaN, text out of its box, too close to a pill's edge or hard to read, big amounts with no room, English left in Spanish, and buttons with no name. It must say `0 problem(s)` before shipping. GitHub also runs it with the tests after every push and every Monday (`.github/workflows/check.yml`) and emails the owner if it fails. New sheet or page: add it to the lists at the top of the script.
 
 **Browser checks:** for one screen, use Playwright against the dev server with a throwaway script in the scratchpad.
 - Start from the welcome screen: dismiss the install dialog, tap "More ways to start", then "Try it with sample data".
-- Block outside hosts with `page.route(...)`: github.io, finnhub, er-api, datos.gov, googleapis, firebaseapp, giphy, workers.dev.
+- Block outside hosts with `page.route(...)`: github.io, finnhub, er-api, datos.gov, googleapis, firebaseapp, workers.dev.
 - DEV-only hooks:
   - `window.__setUI({ tab, page, sheet })` and `window.__setData(patch)`.
   - `window.__sync(partial)`, which fakes the sync state.
@@ -130,7 +130,7 @@ Usual order for a feature: build it → `money-logic-reviewer` (if money changed
   ```
 - **Commit only the files of this change**, by name. Never `git add -A`: the folder holds the owner's own drafts (`marketing/`, `mocks/`, `excel-draft/`), and the repo is public.
 - **Never commit the VAPID private key.** It exists only as the Cloudflare secret `VAPID_JWK`. The public key in `push.ts` is fine.
-- The Firebase web config, the GIPHY key (`chatMedia.ts`) and the Finnhub key are meant to be public in the app; the owner chose this.
+- The Firebase web config is meant to be public in the app; the owner chose this. No other key is built in.
 - **User-facing text:**
   - Write it in English in the code, then add the Spanish line to `src/lib/es.ts`: `English|Spanish` in `ES_WORDS`, or a `{0}` pattern in `ES_PATTERNS`.
   - Keep each sentence one whole string. Text split across JSX expressions gets translated piece by piece.

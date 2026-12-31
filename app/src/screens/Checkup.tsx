@@ -149,7 +149,7 @@ function Checks({ did, next }: { did: (s: string) => void; next: () => void }) {
       <div key={f.id} style={{ background: warn ? 'var(--warn-bg)' : 'var(--color-accent-100)', color: warn ? 'var(--warn-ink)' : 'var(--color-accent-900)', borderRadius: 20, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
         <b style={{ fontSize: 15 }}>{title}</b>
         <span style={{ fontSize: 13, lineHeight: 1.4 }}>{sub}</span>
-        {actions.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{actions.map(([t, go, p]) => <button key={t} onClick={go} style={{ ...btn(p), height: 38, background: p ? 'var(--color-text)' : 'var(--surface)', color: p ? 'var(--surface)' : TEXT }}>{t}</button>)}</div>}
+        {actions.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{actions.map(([t, go, p]) => <button key={t} onClick={go} style={{ ...btn(p), height: 38, background: p ? 'var(--color-text)' : 'var(--surface)', color: p ? 'var(--on-text)' : TEXT }}>{t}</button>)}</div>}
       </div>
     );
   };
@@ -208,7 +208,7 @@ function Done({ log }: { log: string[] }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'stretch' }}>
       <div style={{ background: allGood ? 'var(--safe-g-bg)' : 'var(--band)', borderRadius: 28, padding: '28px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <span style={{ width: 64, height: 64, borderRadius: 99, background: allGood ? 'var(--safe-g-label)' : '#fff', color: allGood ? 'var(--surface)' : 'var(--band)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><I.Check size={32} /></span>
+        <span style={{ width: 64, height: 64, borderRadius: 99, background: allGood ? 'var(--safe-g-label)' : '#fff', color: allGood ? 'var(--on-text)' : 'var(--band)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><I.Check size={32} /></span>
         <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', color: allGood ? 'var(--safe-g-amt)' : '#fff' }}>{allGood ? 'Everything adds up' : 'Almost there'}</span>
         <span style={{ fontSize: 15, lineHeight: 1.45, color: allGood ? 'var(--safe-g-label)' : '#fff' }}>{allGood ? 'Your accounts, your pockets and your bills say the same thing.' : short > 0 ? `Your pockets still promise ${fmt(short)} more than you have. You can come back to it any time.` : 'A few things were left to look at. You can come back to them any time.'}</span>
       </div>

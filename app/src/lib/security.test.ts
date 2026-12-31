@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JS module of the Cloudflare Worker
 import { LINK, buildNotice, cleanSub, parseThread } from '../../../cloudflare/pockets-push.js';
-import { cleanMsg, cleanTrip, safeImg } from './social';
+import { cleanTrip, safeImg } from './social';
 import { lockJson, unlockJson } from './backup';
 import { newDebtDoc, planDebtSync } from './debtShare';
 import type { Debt } from './types';
@@ -33,19 +33,13 @@ describe('notification server', () => {
 });
 
 describe('what friends send', () => {
-  it('shows only pictures carried in the message, or GIPHY', () => {
+  it('shows only pictures carried in the data, never a link', () => {
     expect(safeImg('data:image/png;base64,AAAA')).toBe('data:image/png;base64,AAAA');
     expect(safeImg('https://evil.example/track.gif')).toBeNull();
-    expect(safeImg('https://media2.giphy.com/media/x/giphy.gif', true)).not.toBeNull();
     expect(safeImg('https://media2.giphy.com/media/x/giphy.gif')).toBeNull();
     expect(safeImg('data:text/html;base64,AAAA')).toBeNull();
   });
-  it('drops bad fields from a message and a trip', () => {
-    const m = cleanMsg({ uid: A, createdAt: 1, name: { x: 1 }, text: 'hi', img: { thumb: 'https://evil.example/a.png' }, gif: { url: 'https://evil.example/a.gif' } }, 'm1');
-    expect(m).toMatchObject({ name: 'Friend', text: 'hi' });
-    expect(m?.img).toBeUndefined();
-    expect(m?.gif).toBeUndefined();
-    expect(cleanMsg({ text: 'no sender' }, 'm2')).toBeNull();
+  it('drops bad fields from a trip', () => {
     const t = cleanTrip('t1', { name: 'n'.repeat(500), members: [A, 5, B], names: { [A]: 7 } });
     expect(t.name).toHaveLength(60);
     expect(t.members).toEqual([A, B]);

@@ -1,6 +1,7 @@
 // Settings → Autofill, a full page: the names Pockets learned from your expenses, and your own. Make one by hand (a
 // name and what it fills), edit any of them, pin a learned one so it always fills the same way, or forget it.
 // Only what you make, pin or forget is saved (lib/autofill.ts); the rest comes from your expenses.
+import { PocketSquares, TagWords } from '../ui/PickSquares';
 import { useState } from 'react';
 import { useApp, setData, setUI, flash } from '../lib/store';
 import { allStats, ctxOf, plural } from '../lib/derive';
@@ -9,7 +10,7 @@ import { TEXT, ink, tint } from '../lib/constants';
 import { fillLine } from '../ui/Autofill';
 import { isInnerBox } from '../lib/boxes';
 import { CategoryPicker } from '../ui/CategoryPicker';
-import { FieldLabel, PickChip, PrimaryBtn, textInput } from '../ui/bits';
+import { FieldLabel, PrimaryBtn, textInput } from '../ui/bits';
 import { SubPage } from './Reports';
 import * as I from '../ui/icons';
 
@@ -75,7 +76,6 @@ export default function AutofillPage() {
 /** Make or edit one: a name, then what it fills (category, pocket, account, tags). Saving pins it. */
 function Editor({ start, taken, onClose }: { start: { key: string | null; name: string; f: Fill }; taken: (key: string) => boolean; onClose: () => void }) {
   const { data: d } = useApp();
-  const all = allStats(d, ctxOf(d));
   const [name, setName] = useState(start.name), [f, setF] = useState(start.f);
   const key = nameKey(name), clash = !!key && taken(key);
   const ok = !!key && !!f.cat && !clash;
@@ -92,25 +92,15 @@ function Editor({ start, taken, onClose }: { start: { key: string | null; name: 
       <FieldLabel m="16px 4px 6px">Category</FieldLabel>
       <CategoryPicker value={[f.cat, f.sub]} onChange={([cat, sub]) => setF(x => ({ ...x, cat, sub }))} />
       <FieldLabel>Pocket</FieldLabel>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        {all.filter(x => x.id === f.p || !d.pockets.find(y => y.id === x.id)?.off).map(x => <PickChip key={x.id} st={x} on={x.id === f.p} hue={x.hue} onClick={() => setF(y => ({ ...y, p: x.id }))} />)}
-        <button onClick={() => setF(y => ({ ...y, p: '' }))} aria-pressed={f.p === ''} style={{ height: 44, padding: '0 14px', borderRadius: 999, border: f.p === '' ? `2px solid ${TEXT}` : '2px dashed var(--color-neutral-300)', background: f.p === '' ? TEXT : 'transparent', color: f.p === '' ? 'var(--on-text)' : TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>No pocket</button>
-      </div>
+      <PocketSquares d={d} at={ctxOf(d)} value={f.p} onChange={p => setF(y => ({ ...y, p }))} />
       <FieldLabel>Paid with</FieldLabel>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {d.accounts.filter(x => !isInnerBox(d, x) || x.id === f.a).map(x => (
           <button key={x.id} onClick={() => setF(y => ({ ...y, a: x.id }))} aria-pressed={x.id === f.a} style={{ height: 44, padding: '0 14px', borderRadius: 14, border: `2px solid ${x.id === f.a ? ink(x.hue) : 'var(--color-neutral-200)'}`, background: x.id === f.a ? tint(x.hue) : 'transparent', color: x.id === f.a ? ink(x.hue) : TEXT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>{x.name}</button>
         ))}
       </div>
-      {d.tags.length > 0 && <>
-        <FieldLabel>Tags</FieldLabel>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {d.tags.map(t => {
-            const on = f.tags.includes(t);
-            return <button key={t} className="chip1" onClick={() => setF(y => ({ ...y, tags: on ? y.tags.filter(z => z !== t) : [...y.tags, t] }))} aria-pressed={on} style={{ height: 36, padding: '0 12px', borderRadius: 999, border: 0, background: on ? 'var(--brand)' : 'var(--color-neutral-100)', color: on ? '#fff' : TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>#{t}</button>;
-          })}
-        </div>
-      </>}
+      <FieldLabel>Tags</FieldLabel>
+      <TagWords tags={d.tags} value={f.tags} onChange={tags => setF(y => ({ ...y, tags }))} />
       <div style={{ marginTop: 18 }}><PrimaryBtn disabled={!ok} onClick={save}>{start.key ? 'Save changes' : 'Create autofill'}</PrimaryBtn></div>
       {!f.cat && <span style={{ margin: '8px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)', textAlign: 'center' }}>Pick a category to save it.</span>}
     </div>

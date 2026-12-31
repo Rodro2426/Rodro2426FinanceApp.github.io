@@ -1,6 +1,6 @@
 // A credit card as it appears on Accounts: the account's color, or a photo of the real card's design.
 import type { ReactNode } from 'react';
-import { ink, isCustomColor, vivid } from '../lib/constants';
+import { ink, isCustomColor, lively, vivid } from '../lib/constants';
 import { fmt, initialOf, pctOf } from '../lib/derive';
 import { AcctBadge } from './bits';
 import { CARD_RATIO } from './Cropper';
@@ -33,7 +33,7 @@ export function CardFace({ a, onClick, action }: { a: CardLook; onClick?: () => 
     : 'linear-gradient(180deg, rgba(255,255,255,.45) 0%, rgba(255,255,255,.1) 38%, rgba(255,255,255,.15) 60%, rgba(255,255,255,.6) 100%)';
   return (
     <div onClick={onClick} className={`${onClick ? 'pr98' : ''}${a.cardImg ? '' : ' glow'}`}
-      style={{ background: a.cardImg ? `${scrim}, url(${a.cardImg}) center / cover no-repeat` : undefined, backgroundColor: a.cardImg ? undefined : vivid(a.hue), borderRadius: 18, boxShadow: a.cardImg ? 'inset 0 0 0 1px rgba(128,128,128,.34)' : undefined, padding: 20, display: 'flex', flexDirection: 'column', gap: 4, cursor: onClick ? 'pointer' : 'default', transition: 'transform .15s', textShadow: shadow, ...(a.cardImg ? { aspectRatio: String(CARD_RATIO), justifyContent: 'space-between', boxShadow: '0 10px 26px rgba(0,0,0,.18)' } : {}) }}>
+      style={{ background: a.cardImg ? `${scrim}, url(${a.cardImg}) center / cover no-repeat` : undefined, ...(a.cardImg ? {} : lively(a.hue)), borderRadius: 18, boxShadow: a.cardImg ? 'inset 0 0 0 1px rgba(128,128,128,.34)' : undefined, padding: 20, display: 'flex', flexDirection: 'column', gap: 4, cursor: onClick ? 'pointer' : 'default', transition: 'transform .15s', textShadow: shadow, ...(a.cardImg ? { aspectRatio: String(CARD_RATIO), justifyContent: 'space-between', boxShadow: '0 10px 26px rgba(0,0,0,.18)' } : {}) }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, fontSize: 15, fontWeight: 700, color: k }}>
           {!a.cardImg && <AcctBadge photo={a.photo} initial={initialOf(a.name)} size={34} radius={12} bg={glass} color={k} fs={14} />}
