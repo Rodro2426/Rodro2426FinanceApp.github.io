@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-12-29. Everything in "Done" is deployed to GitHub Pages.
+Last updated: 2026-12-31. Next: POCKETS Plus, with AI (`docs/plus.md`). Everything in "Done" is deployed to GitHub Pages.
 
 ## Done
 

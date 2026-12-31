@@ -181,6 +181,10 @@ The owner found pockets, categories and subcategories confusing. We kept one ide
 - The ticket is drawn over the screen, not inside the pockets' carousel, which would cut it off. It's skipped while amounts are hidden. All three are off with Reduce Motion.
 - Left out on purpose: tab changes, the number pad and lists while scrolling, where motion would only make people wait.
 
+## Widgets at launch (2026-12-31)
+- Apple sets no limit on how many widgets an app offers. The only number is ten per `WidgetBundle`, solved by putting one bundle inside another (`Widgets.swift`).
+- Suggested to the owner, not decided: launch with six (Safe to spend, New expense, Pockets, Bills to pay, Your streak, Until payday) and bring the rest in updates. Don't take away a widget people already use: it stops working on their screen.
+
 ## Other currencies don't get Colombia's rules (2026-12-30)
 - With any currency but COP, the app leaves out what only exists here: the 4% withheld from CDT interest, the popular CDT offers, UVR, the FRECH subsidy, housing leasing, cesantías, the tax note of the home loan and "E.A." (it says "a year"). CDTs are called term deposits, and the banks suggested are the country's.
 - Something saved before changing the currency keeps its settings (a CDT with withholding, a loan in UVR), so no amount changes by itself.
