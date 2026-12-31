@@ -28,6 +28,11 @@ struct Look {
     var bandDeep: Color { mono ? .clear : Look.hex(0x1d349f) }
     var glass: Color { .white.opacity(0.14) }
     static let gold = hex(0xFCD116)
+    /// The streak's stamp: lavender ink, what's written on it, that ink as text, and its paper.
+    var stamp: Color { mono ? .white : pick(0x6a58a8, 0xb9aae6) }
+    var stampInk: Color { mono ? .white : pick(0xffffff, 0x1c1633) }
+    var stampText: Color { mono ? .white : pick(0x5a4898, 0xb9aae6) }
+    var stampTint: Color { mono ? .clear : pick(0xece3fb, 0x2a2547) }
 
     /// On the band: blue doing fine, yellow careful, red over.
     func meter(_ t: Snap.Tone) -> Color { mono ? .white : t == .fine ? Look.hex(0x8fc0ff) : t == .careful ? Look.gold : Look.hex(0xff5a5f) }
@@ -58,8 +63,8 @@ struct Look {
     }
 }
 
-/// What you touched on the widgets that the app hasn't saved yet: the bills you paid, and how many expenses.
-struct Touched: Sendable { var paid: Set<String> = [], expenses = 0 }
+/// What you touched on the widgets that the app hasn't saved yet: the bills you paid, how many expenses, and the days they mark for the streak.
+struct Touched: Sendable { var paid: Set<String> = [], expenses = 0, days: Set<String> = [] }
 private struct TouchedKey: EnvironmentKey { static let defaultValue = Touched() }
 extension EnvironmentValues { var touched: Touched { get { self[TouchedKey.self] } set { self[TouchedKey.self] = newValue } } }
 

@@ -14,6 +14,8 @@ enum Go: Hashable, Sendable {
     case often(String)
     /// "Paid" on a bill.
     case paid(String)
+    /// "I spent nothing today".
+    case zero
 }
 
 /// The drawing program has no Home Screen to touch, so there this is only its content.
@@ -31,6 +33,7 @@ struct Tap<Content: View>: View {
         case .save: Button(intent: SaveTyped()) { content }.buttonStyle(.plain)
         case .often(let id): Button(intent: SaveOften(often: id)) { content }.buttonStyle(.plain)
         case .paid(let id): Button(intent: MarkPaid(bill: id)) { content }.buttonStyle(.plain)
+        case .zero: Button(intent: SpentNothing()) { content }.buttonStyle(.plain)
         }
         #endif
     }

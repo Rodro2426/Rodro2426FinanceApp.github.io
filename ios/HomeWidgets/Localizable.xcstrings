@@ -220,6 +220,26 @@
           }
         }
       }
+    },
+    "Your streak": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu racha"
+          }
+        }
+      }
+    },
+    "The days in a row you've noted, and today's to mark.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los días seguidos que llevas, y el de hoy por marcar."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
