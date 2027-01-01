@@ -2,7 +2,8 @@
 // is the statement, and it has to be paid by the pay-by day ("fecha límite de pago"). Anything bought after the
 // cutoff belongs to the next statement, so it isn't due yet.
 import type { Account, Data } from './types';
-import { acctTxns, roundAmt } from './derive';
+import { ownCur } from './acctCur';
+import { acctTxns, ownTxns, roundAmt } from './derive';
 import { daysInMonth, shortDate } from './dates';
 import { parseShortDate } from './schedule';
 
@@ -49,7 +50,7 @@ export interface CardCycle {
 /** An account with its balance typed by hand. A card remembers the day: what appears after the cutoff isn't part of the statement already due. */
 export function fixBalance(a: Account, bal: number, today: string): Account {
   const amt = cents(bal - a.bal);
-  return a.type === 'card' && amt ? { ...a, bal, fixes: [...(a.fixes ?? []), { date: today, amt }].slice(-20) } : { ...a, bal };
+  return a.type === 'card' && amt ? { ...a, bal, fixes: [...(a.fixes ?? []), { date: today, amt, ...(a.fx ? { own: amt / a.fx.rate } : {}) }].slice(-20) } : { ...a, bal };
 }
 
 /** Where a card stands in its billing cycle today. */
@@ -65,10 +66,12 @@ export function cardCycle(d: Data, a: Account, today: string): CardCycle {
   }
   const lastCut = cutOnOrBefore(cutDay, today), nextCut = dayIn(shiftMonth(lastCut.slice(0, 7), 1), cutDay);
   // What the card owed at the cutoff, then every payment or refund since comes off that statement first.
-  const after = [...acctTxns(d, a.id).list, ...(a.fixes ?? []).map(f => ({ date: f.date, effect: f.amt }))].filter(t => t.date > lastCut);
-  const atCut = a.bal - after.reduce((s, t) => s + t.effect, 0);
+  // In its own currency, worked out there: a new rate must not move part of the statement to the next one.
+  const fx = ownCur(d, a) ? a.fx : undefined, k = fx?.rate ?? 1;
+  const after = [...ownTxns(d, a, acctTxns(d, a.id).list), ...(a.fixes ?? []).map(f => ({ date: f.date, effect: fx ? f.own ?? f.amt / k : f.amt }))].filter(t => t.date > lastCut);
+  const atCut = (fx?.bal ?? a.bal) - after.reduce((s, t) => s + t.effect, 0);
   const paid = after.reduce((s, t) => s + (t.effect < 0 ? -t.effect : 0), 0);
-  const left = cents(Math.min(owed, Math.max(0, atCut - paid)));
+  const left = cents(Math.min(owed, Math.max(0, atCut - paid) * k));
   const statement = roundAmt(left) ? left : 0; // cents too small to show ("Show cents" off) are never overdue
   const later = cents(owed - statement);
   const thisDue = payAfter(payDay, lastCut);

@@ -1,11 +1,12 @@
 import { getLang, tr } from './i18n';
 import { codeOf, formatNumber, infoFor, infoOf, unitsOf } from './currency';
-import type { Account, Data, Expense, Income, Move } from './types';
+import type { Account, Data, Expense, FxOrig, Income, Move } from './types';
 import { debtAcctLines } from './debts';
 import { transferEffect } from './transfer';
 import { POCKET_CAT } from './constants';
 import { addDays, ctxAt, daysBetween, fmtDay, inRange, iso as isoOf, lastOfMonth, monthKey, parse, weekPart, weekParts, weekStart, type Ctx } from './dates';
 import { getData } from './store';
+import { ownCur } from './acctCur';
 import { STARS, moneyHidden } from './privacy';
 import { largestRemainder, unitsFor } from './split';
 
@@ -43,12 +44,19 @@ export function fmt(n: number, sign?: boolean) {
 }
 /** For tight spots that only compare (an arrow on a folder, the year table): the currency's own look, without the extra cents. */
 export const fmtRound = (n: number) => (moneyHidden() || curInfo().decimals === infoOf(getData().settings.currency).decimals ? fmt(n) : fmt(Math.round(n)).slice(0, -3));
-/** A whole amount in another currency (a trip abroad): "€820", "US$250", "$1.500 MXN" (a "$" that isn't yours says which). */
-export function fmtIn(n: number, code: string) {
-  const i = infoOf(code), other$ = i.symbol === '$' && code !== curCode();
-  const sym = other$ && code === 'USD' ? 'US$' : i.symbol, tail = other$ && code !== 'USD' ? ' ' + code : '';
+/** A "$" that isn't yours says which: "US$250", "$1.500 MXN". */
+export const symbolIn = (code: string) => (code === 'USD' && curCode() !== 'USD' ? 'US$' : infoOf(code).symbol);
+/** An amount in another currency: "€820", "US$250", "$1.500 MXN". Whole for a trip abroad; with `exact`, its cents too. */
+export function fmtIn(n: number, code: string, exact = false) {
+  const mine = curInfo(), i = { ...infoOf(code), group: mine.group, dec: mine.dec }, other$ = i.symbol === '$' && code !== curCode();
+  const sym = symbolIn(code), dec = exact ? i.decimals : 0, tail = other$ && code !== 'USD' ? ' ' + code : '';
   if (moneyHidden()) return sym + STARS + tail;
-  return (n < 0 ? '−' : '') + sym + (i.space ? ' ' : '') + formatNumber(Math.round(n), i, 0) + tail;
+  return (n < 0 && Number(Math.abs(n).toFixed(dec)) ? '−' : '') + sym + (i.space ? ' ' : '') + formatNumber(dec ? n : Math.round(n), i, dec) + tail;
+}
+/** An account's money in its own currency. `n` is in the app's, like `bal`; without it, the balance. */
+export function fmtAcct(a: Account, n?: number) {
+  const cur = ownCur(getData(), a);
+  return !cur ? fmt(n ?? a.bal) : fmtIn(n === undefined || n === a.bal ? a.fx!.bal : n === a.limit ? a.fx!.limit ?? n / a.fx!.rate : n / a.fx!.rate, cur, true);
 }
 /** Every money slider moves 500 at a time in pesos (currencies without cents), 0.50 in dollars, euros and the like. */
 // shortcut: CLP and PYG (also without cents) step by 500 too; give each its own step if one asks for it.
@@ -60,7 +68,7 @@ export const pctOf = (a: number, b: number) => (b > 0 ? Math.max(0, Math.min(100
 export const uid = (p: string) => p + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
 
 /** "US$20,00 at TRM $4.123" for converted dollar amounts. */
-export const fxText = (o?: { amt: number; rate: number; official: boolean }) => (o ? moneyHidden() ? `US$${STARS}` : `US$${formatNumber(o.amt, curInfo(), 2)} at ${o.official ? 'TRM ' : '≈'}${fmt(o.rate)}` : undefined);
+export const fxText = (o?: FxOrig) => (o ? moneyHidden() ? fmtIn(o.amt, o.cur) : `${o.cur === 'USD' ? `US$${formatNumber(o.amt, curInfo(), 2)}` : fmtIn(o.amt, o.cur, true)} at ${o.official ? 'TRM ' : '≈'}${fmt(o.rate)}` : undefined);
 export const ctxOf = (_d?: Data) => ctxAt();
 /** An expense's folder and subcategory ('' = the folder itself). Very old expenses without one get their pocket's. */
 export const catOf = (e: Expense): [string, string] => {
@@ -480,6 +488,19 @@ export interface Txn {
   kind: 'expense' | 'payment' | 'income'; id: string; icon: string | null; photoBg: string; ts: number; date: string; note: string; pocket: string;
   hue: number; tags: string[]; category: string; show: number; effect: number; after: number; fx?: string; /** Expense cashback, already taken off `show`. */ cb?: number; /** Expense split with people: their parts (debts on this account), not in `show`. */ lent?: number;
   /** Lending, borrowing or paying back: the debt it belongs to. */ debt?: string;
+}
+/** An account's history in its own currency: each movement at what it was there, not at today's rate. */
+export function ownTxns(d: Data, a: Account, list: Txn[]): Txn[] {
+  if (!ownCur(d, a)) return list;
+  const { bal: b0, rate } = a.fx!, own = new Map<string, number | undefined>([...d.expenses, ...d.incomes, ...d.payments].map(t => [t.id, t.own?.[a.id]]));
+  for (const [id, n] of Object.entries(a.fx!.own ?? {})) own.set(id, Math.abs(n));
+  let bal = b0;
+  return list.map(t => {
+    const o = own.get(t.id), k = o !== undefined && t.show ? o / Math.abs(t.show) : 1 / rate;
+    const x = { ...t, show: t.show * k, effect: t.effect * k, after: bal, cb: t.cb && t.cb * k, lent: t.lent && t.lent * k };
+    bal -= x.effect;
+    return x;
+  });
 }
 /** Every movement on an account, newest first, with the running balance after each one. */
 export function acctTxns(d: Data, id: string): { list: Txn[]; opening: number; card: boolean } {

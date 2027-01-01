@@ -5,8 +5,8 @@ import { getData } from '../lib/store';
 import { STARS, moneyHidden } from '../lib/privacy';
 import { haptic } from './haptic';
 
-/** The look of a currency; without one, yours (with cents if Settings → Cents is on). */
-const lookOf = (code?: string) => (code ? infoOf(code) : infoFor(getData().settings));
+/** The look of a currency, always with your separators; without one, yours (with cents if Settings → Cents is on). */
+const lookOf = (code?: string) => { const mine = infoFor(getData().settings); return code ? { ...infoOf(code), group: mine.group, dec: mine.dec } : mine; };
 /** "16000" or "12.5" (how amounts are kept while typed) in a currency's own look: "16.000", "12,5". */
 export function padText(raw: string, code?: string, hide = moneyHidden()) {
   if (hide) return STARS;

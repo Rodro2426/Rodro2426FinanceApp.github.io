@@ -100,9 +100,11 @@ export async function refreshUsdRate(force = false, also?: string) {
   // A currency picked just now (the app's, or `also`, a trip's) has no live rate yet: fetch it right away instead of
   // waiting out the 6 hours.
   const known = (k: string) => k === 'COP' || k === 'USD' || !!inv.fxPerUsd?.[k];
-  const have = known(code) && (!also || known(also));
+  // Accounts with their own currency need theirs too, and need it kept up to date.
+  const theirs = getData().accounts.flatMap(a => (a.fx ? [a.fx.cur] : [])), market = theirs.some(k => k !== 'COP' && k !== 'USD');
+  const have = known(code) && (!also || known(also)) && theirs.every(known);
   if (!force && have && Date.now() - inv.usdRateAt < 6 * 3600e3) return;
-  if (inv.usdManual && code === 'COP') return;
+  if (inv.usdManual && code === 'COP' && !market && (!also || known(also))) return;
   // Prefer Colombia's official TRM for today (unless you typed your own rate); fall back to a market rate.
   const { fetchTrm } = await import('./trm');
   const { todayISO } = await import('./dates');
@@ -110,14 +112,14 @@ export async function refreshUsdRate(force = false, also?: string) {
   if (trm) setData(x => ({ investments: { ...x.investments, usdRate: trm, usdRateAt: Date.now() }, fx: { ...x.fx, trm: { ...x.fx.trm, [todayISO()]: trm } } }));
   // The market service is only needed without a TRM, or when the app isn't in pesos or dollars.
   const app = codeOf(getData().settings.currency);
-  if (trm && (app === 'COP' || app === 'USD') && (!also || known(also))) return;
+  if (trm && (app === 'COP' || app === 'USD') && !market && (!also || known(also))) return;
   try {
     const r = await fetch('https://open.er-api.com/v6/latest/USD');
     const j = await r.json();
     const rates = (j?.rates ?? {}) as Record<string, number>, cop = rates.COP;
     // Keep only the currencies Pockets offers, and only real positive numbers.
     const fx = Object.fromEntries(CURRENCY_LIST.filter(k => k !== 'COP' && k !== 'USD' && rates[k] > 0).map(k => [k, rates[k]]));
-    setData(x => ({ investments: { ...x.investments, ...(!trm && cop > 0 ? { usdRate: cop } : {}), ...(Object.keys(fx).length ? { fxPerUsd: { ...x.investments.fxPerUsd, ...fx } } : {}), usdRateAt: Date.now() } }));
+    setData(x => ({ investments: { ...x.investments, ...(!trm && !(inv.usdManual && code === 'COP') && cop > 0 ? { usdRate: cop } : {}), ...(Object.keys(fx).length ? { fxPerUsd: { ...x.investments.fxPerUsd, ...fx } } : {}), usdRateAt: Date.now() } }));
   } catch { /* keep the last rate */ }
 }
 

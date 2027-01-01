@@ -45,7 +45,7 @@ describe('fmtIn: a trip abroad in its own currency', () => {
     setCurrency('COP');
     expect(fmtIn(820.4, 'EUR')).toBe('€820');
     expect(fmtIn(250, 'USD')).toBe('US$250');
-    expect(fmtIn(1500, 'MXN')).toBe('$1,500 MXN');
+    expect(fmtIn(1500, 'MXN')).toBe('$1.500 MXN');
     expect(fmtIn(-1500000, 'COP')).toBe('−$1.500.000');
   });
 });

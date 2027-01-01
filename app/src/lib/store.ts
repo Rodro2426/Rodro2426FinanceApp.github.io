@@ -5,6 +5,7 @@ import type { Data, UI } from './types';
 import { sampleData } from './seed';
 import { migrateSalary } from './salary';
 import { nestCats } from './folders';
+import { syncFx } from './acctCur';
 
 const KEY = 'pockets-data-v1';
 
@@ -44,7 +45,7 @@ export const getData = () => state.data;
 type Patch<T> = Partial<T> | ((s: T) => Partial<T>);
 export function setData(p: Patch<Data>) {
   const patch = typeof p === 'function' ? p(state.data) : p;
-  state = { ...state, data: { ...state.data, ...patch } };
+  state = { ...state, data: syncFx({ ...state.data, ...patch }, state.data) };
   persist(); emit();
 }
 export function setUI(p: Patch<UI>) {
@@ -68,7 +69,7 @@ export function normalize(d: Data): Data {
   if (d.settings.noPockets) { const settings = { ...d.settings }; delete settings.noPockets; d = { ...d, settings, pockets: d.pockets.map(p => ({ ...p, off: true })) }; }
   // Cents are on for everyone until switched off in Settings (2026-12-29).
   if (d.settings.cents === undefined) d = { ...d, settings: { ...d.settings, cents: true } };
-  return nestCats(migrateSalary({ ...d, fx: { trm: {}, tried: {}, ...((d as Partial<Data>).fx || {}) }, incomes: d.incomes ?? [], groups: d.groups ?? [], debts: d.debts ?? [], notifications: d.notifications ?? [], investments: { ...{ cdts: [], trades: [], quotes: {}, usdRate: 4000, usdRateAt: 0 }, ...((d as Partial<Data>).investments || {}) }, bills: (d.bills ?? []).map(b => ({ ...b, paidMonths: b.paidMonths ?? [] })) }));
+  return syncFx(nestCats(migrateSalary({ ...d, fx: { trm: {}, tried: {}, ...((d as Partial<Data>).fx || {}) }, incomes: d.incomes ?? [], groups: d.groups ?? [], debts: d.debts ?? [], notifications: d.notifications ?? [], investments: { ...{ cdts: [], trades: [], quotes: {}, usdRate: 4000, usdRateAt: 0 }, ...((d as Partial<Data>).investments || {}) }, bills: (d.bills ?? []).map(b => ({ ...b, paidMonths: b.paidMonths ?? [] })) })));
 }
 
 /** Load saved data, or keep the sample data on first run. */

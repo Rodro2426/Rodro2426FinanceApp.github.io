@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usualPocket, type Draft } from '../lib/ask';
 import { catHue } from '../lib/catHue';
 import { codeOf } from '../lib/currency';
+import { ownCur } from '../lib/acctCur';
 import { relDay, shortDate, todayISO } from '../lib/dates';
 import { fmt, num, roundAmt } from '../lib/derive';
 import { tr } from '../lib/i18n';
@@ -135,10 +136,13 @@ function Statement({ f }: { f: Found }) {
     {tick(`${e.name}, ${fmt(e.amt)}`, drop.includes(e.id), () => setDrop(l => (l.includes(e.id) ? l.filter(z => z !== e.id) : [...l, e.id])), !e.plain || e.soon)}
     <span className="bd"><span className="t"><b translate="no">{e.name}</b><small translate="no">{[shortDate(e.date), tr(drop.includes(e.id) ? 'It will be taken out' : e.soon ? 'Close to the cutoff' : 'Not in the statement')].join(' · ')}</small></span><b className="am" translate="no">{(e.way === 'in' ? '+' : '') + fmt(e.amt)}</b></span>
   </div></div>;
+  const which = <section ref={seen}><h3>Which account is it from?</h3><Cards d={d} value={acct} on={id => { setAcct(id); setKeep(undefined); setDrop([]); setOpen(-1); setXs(l => match(l, id)); }} /></section>;
+  // shortcut: the match works in the app's currency, so a statement in another one is refused; convert its lines if someone needs it.
+  if (!simple && ownCur(d, a)) return <>{which}<p className="sc-warn" role="status"><I.Bulb size={18} /><span>{`This account is in ${ownCur(d, a)}. For now I can only compare statements of accounts in your currency. To match it, use Adjust balance.`}</span></p></>;
   return <>
     {f.missed > 2 && <p className="sc-warn" role="status"><I.Bulb size={18} /><span>{`I may have missed some: ${f.missed} more lines look like movements. Compare the total with your statement.`}</span></p>}
     {f.missed <= 2 && f.card === false && f.start !== undefined && f.total !== undefined && !near(sum, f.total) && <p className="sc-warn" role="status"><I.Bulb size={18} /><span>{`What I read adds up to ${fmt(sum)}, not to the final balance. Something may be missing or misread.`}</span></p>}
-    {!simple && <section ref={seen}><h3>Which account is it from?</h3><Cards d={d} value={acct} on={id => { setAcct(id); setKeep(undefined); setDrop([]); setOpen(-1); setXs(l => match(l, id)); }} /></section>}
+    {!simple && which}
     {a && r && <section className="sc-sum" data-ok={(total !== undefined && !r.gap) || undefined}>
       <h4 role="status">{total === undefined ? (card ? 'How much do you owe, says the bank?' : 'How much is there, says the bank?') : r.gap ? 'The numbers are not the same' : <><I.Check size={20} sw={3} /><span>The numbers are the same</span></>}</h4>
       <dl>

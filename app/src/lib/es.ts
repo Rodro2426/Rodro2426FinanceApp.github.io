@@ -586,6 +586,7 @@ Show cents|Mostrar centavos
 Amounts show 2 decimals and you can type them.|Los valores salen con 2 decimales y los puedes escribir.
 Amounts are rounded to whole numbers. Nothing you saved changes.|Los valores se redondean sin decimales. Lo que guardaste no cambia.
 Currency of this expense|Moneda de este gasto
+Currency of this account|Moneda de esta cuenta
 Amount in US dollars|Monto en dólares
 On the day it runs, it uses that day's rate.|El día que se ejecuta, usa la tasa de ese día.
  (converted at that day's rate)| (convertido con la tasa de ese día)
@@ -3812,6 +3813,8 @@ Spent yesterday|Gastado ayer
 `;
 
 export const ES_PATTERNS = `
+In your totals: ≈ {0} (1 {1} = {2}).|En tus totales: ≈ {0} (1 {1} = {2}).
+This account is in {0}. For now I can only compare statements of accounts in your currency. To match it, use Adjust balance.|Esta cuenta está en {0}. Por ahora solo puedo comparar extractos de cuentas en tu moneda. Para cuadrarla, usa Ajustar saldo.
 Reading part {0} of {1}…|Leyendo la parte {0} de {1}…
 You may already have it: {0}, {1}. If it's the same one, don't save it.|Puede que ya la tengas: {0}, {1}. Si es la misma, no la guardes.
 This receipt is in {0}. Write the amount in your currency.|Esta factura está en {0}. Escribe el valor en tu moneda.

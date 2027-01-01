@@ -4,7 +4,7 @@
 import { freeBal } from '../lib/boxes';
 import { useState, type ReactNode } from 'react';
 import { useApp, setUI, openSheet } from '../lib/store';
-import { ctxOf, fmt, myAccounts, pctOf } from '../lib/derive';
+import { ctxOf, fmt, fmtAcct, myAccounts, pctOf } from '../lib/derive';
 import { addDays, fmtDay, monthName, shortDate } from '../lib/dates';
 import { cashflow, expenseCats, monthsIn, netWorthSeries, pieSlices } from '../lib/reports';
 import { investmentsValue, netWorth } from '../lib/networth';
@@ -233,7 +233,7 @@ function AccountsBox() {
             <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}</span>
             <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{a.kind}</span>
           </span>
-          <b style={{ fontSize: 15, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{fmt(freeBal(d, a))}</b>
+          <b style={{ fontSize: 15, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{fmtAcct(a, freeBal(d, a))}</b>
         </div>
       )) : <Empty text="No accounts yet." />}
     </Card>

@@ -11,9 +11,11 @@ import { addPaidByFriend, addYouPaid, otherAmounts, splitShares, typeAmount, typ
 import { FriendSplitBox, type SplitPerson } from './DebtSheets';
 import { HUES, LINE, RED, TEXT, glassOn, ink, mid, tint, lively } from '../lib/constants';
 import { freeMode, monthRoom, tiedBills } from '../lib/free';
-import { DEFAULT_PAYDAYS, halfBase, livePockets, curCode, moneyScale, curInfo, isMonthly, periodsInMonth, sliderStep, withMonthPlan, weekBase, weeksText, weeksWorth, DAY_LETTERS, DAY_NAMES, catOf, editMove, incomeMoves, moveInPeriod, moveMax, moveMonth, moveTime, undoMove, allStats, monthAhead, byDateDesc, chargeAccount, ctxOf, curSymbol, dayLabel, dayStats, fmt, isHalf, monthExpenses, monthPlanOf, monthStats, num, pctOf, periodAt, pocketCtx, pocketStats, weekdayOf, roundAmt, sortedExpenses, uid, weekExpenses, weeksLeft, type DayStats, myExpenses } from '../lib/derive';
+import { DEFAULT_PAYDAYS, halfBase, livePockets, curCode, moneyScale, curInfo, isMonthly, periodsInMonth, sliderStep, withMonthPlan, weekBase, weeksText, weeksWorth, DAY_LETTERS, DAY_NAMES, catOf, editMove, incomeMoves, moveInPeriod, moveMax, moveMonth, moveTime, undoMove, allStats, monthAhead, byDateDesc, chargeAccount, ctxOf, curSymbol, dayLabel, dayStats, fmt, fmtAcct, fmtIn, symbolIn, isHalf, monthExpenses, monthPlanOf, monthStats, num, pctOf, periodAt, pocketCtx, pocketStats, weekdayOf, roundAmt, sortedExpenses, uid, weekExpenses, weeksLeft, type DayStats, myExpenses } from '../lib/derive';
 import { formatNumber } from '../lib/currency';
 import { latestRate } from '../lib/trm';
+import { ownCur, rateOf } from '../lib/acctCur';
+import type { CurrencyCode } from '../lib/currency';
 import { salaryBills } from '../lib/salary';
 import { refreshUsdRate } from '../lib/invest';
 import { addDays, ctxAt, daysBetween, daysInMonth, inRange, monthName, relDay, shortDate, todayISO, weekPart, weekParts } from '../lib/dates';
@@ -198,7 +200,7 @@ function IncomeForm({ day }: { day?: string }) {
         {accounts.map(x => (
           <button key={x.id} onClick={() => setA(x.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${x.id === a ? ink(x.hue) : 'var(--surface)'}`, background: x.id === a ? tint(x.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: x.id === a ? ink(x.hue) : TEXT }}>
             <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{x.name}</span>
-            <span style={{ fontSize: 12, color: x.id === a ? 'inherit' : 'var(--color-neutral-700)', opacity: x.id === a ? 0.8 : 1, whiteSpace: 'nowrap' }}>{fmt(x.bal)}</span>
+            <span style={{ fontSize: 12, color: x.id === a ? 'inherit' : 'var(--color-neutral-700)', opacity: x.id === a ? 0.8 : 1, whiteSpace: 'nowrap' }}>{fmtAcct(x)}</span>
           </button>
         ))}
         {accounts.length === 0 && <span style={{ fontSize: 13, color: 'var(--color-neutral-700)', padding: '6px 0' }}>Add a bank or cash account first, in the Accounts tab.</span>}
@@ -294,12 +296,13 @@ function ExpenseForm({ pocket, day, start }: { pocket?: string; day?: string; st
   // Paying with a goal's money: it was saved apart, so it doesn't come out of a pocket unless you pick one.
   const first = start || (freeMode(d, ctxAt(today)) !== 'pockets' && !pocket) ? '' : [pocket, ui.lastAdd.pocket].find(id => id && livePockets(d).some(p => p.id === id)) || livePockets(d)[0]?.id || '';
   const [amt, setAmt] = useState(start ? String(start.amt) : '');
-  // In dollars: what's typed is USD; the expense is saved in the app's currency at today's rate, keeping the dollar amount.
-  const [usd, setUsd] = useState(false);
-  useEffect(() => { if (usd) refreshUsdRate(); }, [usd]);
-  const rate = latestRate(d), canUsd = curCode() !== 'USD';
   const [p, setP] = useState(first);
   const [a, setA] = useState(start?.acct && d.accounts.some(x => x.id === start.acct) ? start.acct : d.accounts.some(x => x.id === ui.lastAdd.acct) ? ui.lastAdd.acct : d.accounts[0]?.id || '');
+  // An account with its own currency: what's typed is in it, unless it came filled in.
+  const own = ownCur(d, d.accounts.find(x => x.id === a)), [cur, setCur] = useState<CurrencyCode>(start ? curCode() : own ?? curCode());
+  const usd = cur !== curCode(), code = usd ? cur : undefined;
+  useEffect(() => { if (code) void refreshUsdRate(false, code); }, [code]);
+  const rate = cur === 'USD' && own !== 'USD' ? latestRate(d) : rateOf(d, cur), curs = [...new Set<CurrencyCode>([curCode(), 'USD', ...(own ? [own] : []), cur])];
   const [note, setNote] = useState(start?.note ?? '');
   const [tagSel, setTagSel] = useState<string[]>([]);
   // Every expense needs a category: nothing is picked until you choose one.
@@ -313,12 +316,19 @@ function ExpenseForm({ pocket, day, start }: { pocket?: string; day?: string; st
   const [nameFocus, setNameFocus] = useState(false);
   const [filled, setFilled] = useState<{ key: string; name: string; before: AutoFill } | null>(null);
   const [choice, setChoice] = useState<Learned | null>(null);
+  // Tapping an account reads the number typed in its currency. A purchase being split stays as it is, and so does a number
+  // already typed when autofill picks the account: 50.000 pesos must not turn into 50.000 dollars on their own.
+  const pay = (id: string, auto = false) => {
+    const to = ownCur(d, d.accounts.find(x => x.id === id));
+    setA(id);
+    if (!split && !(auto && amt) && (to || cur === own)) setCur(to ?? curCode());
+  };
   const apply = (l: Learned, f: AutoFill) => {
     const now: AutoFill = { p, a, cat, sub, tags: tagSel }, u = usable(d, f, now);
     setFilled(x => ({ key: l.key, name: l.name, before: x?.before ?? now }));
-    setP(u.p); setA(u.a); setCatOnly([u.cat, u.sub]); setTagSel(u.tags); setChoice(null);
+    setP(u.p); pay(u.a, true); setCatOnly([u.cat, u.sub]); setTagSel(u.tags); setChoice(null);
   };
-  const undoFill = () => { if (!filled) return; const b = filled.before; setP(b.p); setA(b.a); setCatOnly([b.cat, b.sub]); setTagSel(b.tags); setFilled(null); };
+  const undoFill = () => { if (!filled) return; const b = filled.before; setP(b.p); pay(b.a, true); setCatOnly([b.cat, b.sub]); setTagSel(b.tags); setFilled(null); };
   // When you leave the name field: fill on its own if it was always filed the same way, else ask which one.
   const nameDone = (name = note) => {
     if (split) return;
@@ -400,7 +410,7 @@ function ExpenseForm({ pocket, day, start }: { pocket?: string; day?: string; st
       const id = uid('e'), name = note.trim() || cat || UNCAT;
       setData(x => addYouPaid(x, { id, ts, p, a, amt: fs.mine - cb, note: name, date: c.today, tags: tagSel, cat: sub ? cat : UNCAT, sub, ...(cb > 0 ? { cb } : {}) }, people, fs.owed));
     } else setData(x => ({
-      expenses: [{ id: uid('e'), ts, p, a, amt: val - cb, note: note.trim() || cat || UNCAT, date: c.today, tags: tagSel, cat: sub ? cat : UNCAT, sub, ...(cb > 0 ? { cb } : {}), ...(usd ? { orig: { amt: Math.round(num(amt) * 100) / 100, cur: 'USD' as const, rate, official: false } } : {}) }, ...x.expenses],
+      expenses: [{ id: uid('e'), ts, p, a, amt: val - cb, note: note.trim() || cat || UNCAT, date: c.today, tags: tagSel, cat: sub ? cat : UNCAT, sub, ...(cb > 0 ? { cb } : {}), ...(usd ? { orig: { amt: Math.round(num(amt) * 100) / 100, cur, rate, official: false }, ...(cur === own ? { own: { [a]: num(amt) * (val ? (val - cb) / val : 1) } } : {}) } : {}) }, ...x.expenses],
       accounts: chargeAccount(x.accounts, a, val - cb)
     }));
     if (p && !otherWeek) setUI({ sheet: { name: 'saved', id: p }, lastAdd: { pocket: p, acct: a } });
@@ -411,14 +421,14 @@ function ExpenseForm({ pocket, day, start }: { pocket?: string; day?: string; st
   return (
     <>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <BigAmount value={amt} onChange={setAmt} mt={10} lead={!start && !amt && <SayButton />} autoFocus={!desk && !start} sub={amt ? undefined : 'Next: category, account and tags'} {...(usd ? { code: 'USD', symbol: 'US$', title: 'Amount in US dollars' } : { title: 'Expense' })} />
-        {canUsd && (
+        <BigAmount value={amt} onChange={setAmt} mt={10} lead={!start && !amt && <SayButton />} autoFocus={!desk && !start} sub={amt ? undefined : 'Next: category, account and tags'} {...(usd ? { code: cur, symbol: symbolIn(cur), title: cur === 'USD' ? 'Amount in US dollars' : 'Expense' } : { title: 'Expense' })} />
+        {curs.length > 1 && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '8px 4px 0' }}>
-            <span style={{ flex: 1, fontSize: 12, color: 'var(--color-neutral-700)' }}>{usd && v > 0 ? `≈ ${fmt(v)} at ${fmt(rate)} per dollar` : usd ? `1 USD ≈ ${fmt(rate)}` : ''}</span>
+            <span style={{ flex: 1, fontSize: 12, color: 'var(--color-neutral-700)' }}>{usd && v > 0 ? `≈ ${fmt(v)} · 1 ${cur} = ${fmt(rate)}` : usd ? `1 ${cur} ≈ ${fmt(rate)}` : ''}</span>
             <div role="group" aria-label="Currency of this expense" style={{ display: 'flex', gap: 2, background: 'var(--color-neutral-200)', borderRadius: 999, padding: 3 }}>
-              {([[false, curCode()], [true, 'USD']] as const).map(([on, label]) => (
-                <button key={label} onClick={() => { if (on !== usd) { setUsd(on); setAmt(''); setSplit(false); } }} aria-pressed={on === usd}
-                  style={{ height: 28, padding: '0 12px', borderRadius: 999, border: 0, background: on === usd ? 'var(--surface)' : 'transparent', boxShadow: on === usd ? 'var(--shadow-sm)' : 'none', color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{label}</button>
+              {curs.map(k => (
+                <button key={k} onClick={() => { if (k !== cur) { setCur(k); setAmt(''); setSplit(false); } }} aria-pressed={k === cur}
+                  style={{ height: 28, padding: '0 12px', borderRadius: 999, border: 0, background: k === cur ? 'var(--surface)' : 'transparent', boxShadow: k === cur ? 'var(--shadow-sm)' : 'none', color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{k}</button>
               ))}
             </div>
           </div>
@@ -428,7 +438,7 @@ function ExpenseForm({ pocket, day, start }: { pocket?: string; day?: string; st
           onFocus={() => setNameFocus(true)} onBlur={e => { const el = e.currentTarget; setTimeout(() => { if (document.activeElement !== el) { setNameFocus(false); nameDone(); } }, 250); }} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} autoComplete="off" style={textInput} />
         {nameFocus && !split && <NameSuggestions d={d} all={all} items={suggest(d, note).filter(l => !(filled?.key === l.key && nameKey(note) === l.key))}
           onPick={l => { setNote(l.name); (document.activeElement as HTMLElement | null)?.blur(); nameDone(l.name); }} />}
-        {!nameFocus && lastAmt !== undefined && lastAmt > 0 && <button onClick={() => setAmt(String(lastAmt))} style={{ alignSelf: 'flex-start', margin: '8px 4px 0', padding: 0, border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
+        {!nameFocus && lastAmt !== undefined && lastAmt > 0 && <button onClick={() => { setCur(curCode()); setAmt(String(lastAmt)); }} style={{ alignSelf: 'flex-start', margin: '8px 4px 0', padding: 0, border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
           {`Last time: ${fmt(lastAmt)} · tap to use it`}
         </button>}
         {filled && !nameFocus && nameKey(note) === filled.key && <FilledPill name={filled.name} onUndo={undoFill} />}
@@ -480,12 +490,13 @@ function ExpenseForm({ pocket, day, start }: { pocket?: string; day?: string; st
         {!theyPaid && <FieldLabel>Paid with</FieldLabel>}
         {!theyPaid && <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
           {d.accounts.filter(x => !isInnerBox(d, x) || x.id === a).map(x => (
-            <button key={x.id} onClick={() => setA(x.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${x.id === a ? ink(x.hue) : 'var(--surface)'}`, background: x.id === a ? tint(x.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: x.id === a ? ink(x.hue) : TEXT }}>
+            <button key={x.id} onClick={() => pay(x.id)} style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, padding: '10px 14px', borderRadius: 14, border: `2px solid ${x.id === a ? ink(x.hue) : 'var(--surface)'}`, background: x.id === a ? tint(x.hue) : 'var(--surface)', cursor: 'pointer', textAlign: 'left', color: x.id === a ? ink(x.hue) : TEXT }}>
               <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{x.name}</span>
-              <span style={{ fontSize: 12, color: x.id === a ? 'inherit' : 'var(--color-neutral-700)', opacity: x.id === a ? 0.8 : 1, whiteSpace: 'nowrap' }}>{x.type === 'card' ? `${fmt((x.limit || 0) - x.bal)} available` : fmt(x.bal)}</span>
+              <span style={{ fontSize: 12, color: x.id === a ? 'inherit' : 'var(--color-neutral-700)', opacity: x.id === a ? 0.8 : 1, whiteSpace: 'nowrap' }}>{x.type === 'card' ? `${fmtAcct(x, (x.limit || 0) - x.bal)} available` : fmtAcct(x)}</span>
             </button>
           ))}
         </div>}
+        {usd && v > 0 && !theyPaid && <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>{`${fmtIn(num(amt), cur, true)} ≈ ${fmt(v)}`}</span>}
         {payA && !theyPaid && cbPct > 0 && <CashbackBox card={payA} ask={!cbAll} on={cbOn} onChange={setCbAsk} price={v} cb={cb} />}
         {!theyPaid && d.accounts.find(x => x.id === a)?.notMine && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>This card or account isn't yours: the expense is saved on it, but it isn't counted as your spending or taken from your pockets.</span>}
         <div style={{ margin: '14px 4px 0', fontSize: 13, color: previewColor }}>{preview}</div>

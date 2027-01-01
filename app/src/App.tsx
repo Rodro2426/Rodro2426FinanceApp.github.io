@@ -16,6 +16,7 @@ import { haptic } from './ui/haptic';
 import { ConflictChoice, useSync } from './sheets/CloudSheet';
 import { liveNotifs, runSchedule, trmNeeded } from './lib/schedule';
 import { ensureTrm } from './lib/trm';
+import { refreshUsdRate } from './lib/invest';
 import { runInterest } from './lib/interest';
 import { runCdts } from './lib/cdt';
 import { runSetAside } from './lib/setAside';
@@ -155,8 +156,11 @@ export default function App() {
   }, [offer, free]);
   useEffect(startJelly, []);
   useEffect(() => { ensureTrm(trmNeeded(data)); const p = runAutomations(data); if (p) setData(p); }, [data]);
+  // Accounts in another currency: today's rate when the app opens and when it comes back (at most every 6 hours).
+  const foreign = data.accounts.some(a => a.fx);
+  useEffect(() => { if (foreign) void refreshUsdRate(); }, [foreign]);
   useEffect(() => {
-    const tick = () => { if (document.visibilityState === 'visible') { const p = runAutomations(getData()); if (p) setData(p); } };
+    const tick = () => { if (document.visibilityState === 'visible') { if (getData().accounts.some(a => a.fx)) void refreshUsdRate(); const p = runAutomations(getData()); if (p) setData(p); } };
     document.addEventListener('visibilitychange', tick);
     const t = setInterval(tick, 60000);
     return () => { document.removeEventListener('visibilitychange', tick); clearInterval(t); };

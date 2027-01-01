@@ -122,6 +122,16 @@ Key choices, with the reason behind each one. Newest topics are near the end of 
 ## Home loans are a switch (2026-12-09)
 The Home loans section in Investments is off until the person turns it on (Settings.homeLoans), so people without a mortgage do not see it. Once a loan exists it stays visible.
 
+## An account can have its own currency (2027-01-01)
+- Picked in the account's form (`Account.fx`, `lib/acctCur.ts`). `bal` and `limit` stay in the app's currency, so totals, pockets and reports needed no change; `fx.bal` is the real figure and `syncFx` keeps both together on every save.
+- When the rate moves, the pesos change and the dollars don't. Each movement keeps how many dollars it was (`own`), so deleting it later gives those same dollars back.
+- Debts keep theirs in the account (`fx.own`), because a debt is shared with friends and the account isn't. Changing the account's currency clears the old figures.
+- A card in another currency works out its statement in that currency, so a new rate doesn't move purchases to the next one.
+- Changing the currency of an account that already has money converts it, so net worth stays the same; a new account keeps the number typed.
+- Typed in the account's currency: its balance, expenses, moving money out of it and Adjust balance. Still in the app's currency: paying a card, goals, boxes, scheduled items, the Excel file. A bank statement of an account in another currency isn't compared yet.
+- Moving money between currencies uses the market rate; what the bank really gave is corrected with Adjust balance.
+- Every amount in another currency uses your separators (US$1.700,00 in a peso app), also in trips.
+
 ## Cents in every currency (2026-12-29)
 - Amounts show 2 decimals in pesos too, on by default for everyone. "Show cents" in Settings turns it off (`settings.cents`); currencies that already have cents don't show the switch.
 - Off only changes how amounts look and how new ones are split or rounded. What is saved stays as it was.

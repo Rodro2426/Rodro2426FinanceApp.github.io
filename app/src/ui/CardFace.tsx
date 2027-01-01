@@ -1,11 +1,12 @@
 // A credit card as it appears on Accounts: the account's color, or a photo of the real card's design.
 import type { ReactNode } from 'react';
 import { ink, isCustomColor, lively, vivid } from '../lib/constants';
-import { fmt, initialOf, pctOf } from '../lib/derive';
+import type { Account } from '../lib/types';
+import { fmtAcct, initialOf, pctOf } from '../lib/derive';
 import { AcctBadge } from './bits';
 import { CARD_RATIO } from './Cropper';
 
-export interface CardLook { name: string; hue: number; photo?: string | null; cardImg?: string | null; cardText?: 'light' | 'dark'; bal: number; limit?: number; due?: string; notMine?: boolean }
+export interface CardLook { name: string; hue: number; photo?: string | null; cardImg?: string | null; cardText?: 'light' | 'dark'; bal: number; limit?: number; due?: string; notMine?: boolean; fx?: Account['fx'] }
 
 /**
  * Colors for text, the small glass chips and the Pay button, on a plain color or on a card photo. The button is the
@@ -43,12 +44,12 @@ export function CardFace({ a, onClick, action }: { a: CardLook; onClick?: () => 
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span style={{ marginTop: a.cardImg ? 0 : 10, fontSize: 13, color: k }}>{a.notMine ? 'Balance owed · not yours' : 'Balance owed'}</span>
-        <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', color: k, lineHeight: 1.1 }}>{fmt(a.bal)}</span>
+        <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', color: k, lineHeight: 1.1 }}>{fmtAcct(a as Account)}</span>
         <div style={{ marginTop: 8, height: 10, borderRadius: 999, background: glass, overflow: 'hidden' }}>
           <div className="bar-fill" style={{ height: 10, borderRadius: 999, width: '100%', clipPath: `inset(0 calc(100% - ${pctOf(a.bal, lim)}) 0 0 round 999px)`, background: k }} />
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, gap: 10 }}>
-          <span style={{ fontSize: 12, color: k }}>{Math.round(lim ? a.bal / lim * 100 : 0)}% of {fmt(lim)} used</span>
+          <span style={{ fontSize: 12, color: k }}>{Math.round(lim ? a.bal / lim * 100 : 0)}% of {fmtAcct(a as Account, lim)} used</span>
           {action}
         </div>
       </div>

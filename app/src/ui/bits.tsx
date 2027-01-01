@@ -5,7 +5,7 @@ import { glyph } from './PocketIcons';
 import type { Account, Data, Expense } from '../lib/types';
 import { expenseDebts, owedLine, paidByFriend } from '../lib/friendSplit';
 import { LINE, TEXT, ink, tint, mid, vivid, glassOn } from '../lib/constants';
-import { catName, curSymbol, fmt, fxText, initialOf, moneyScale, plainNum, pocketStats, type PocketStats } from '../lib/derive';
+import { catName, curSymbol, symbolIn, fmt, fxText, initialOf, moneyScale, plainNum, pocketStats, type PocketStats } from '../lib/derive';
 import { relDay, type Ctx } from '../lib/dates';
 import { AmountField, padText } from './AmountPad';
 import { MoneyInput } from './MoneyInput';
@@ -103,11 +103,11 @@ export function BigAmount({ value, onChange, autoFocus, mt = 12, title = 'Amount
   );
 }
 
-export function SmallAmount({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function SmallAmount({ value, onChange, code }: { value: string; onChange: (v: string) => void; code?: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, background: 'var(--surface)', borderRadius: 14, padding: '13px 18px' }}>
-      <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{curSymbol()}</span>
-      <MoneyInput value={value} onChange={onChange}
+      <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{code ? symbolIn(code) : curSymbol()}</span>
+      <MoneyInput code={code} value={value} onChange={onChange}
         style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontSize: 17, fontWeight: 700, color: TEXT, padding: 0, outline: 'none' }} />
     </div>
   );

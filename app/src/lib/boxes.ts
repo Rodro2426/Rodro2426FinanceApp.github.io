@@ -3,6 +3,7 @@
 // (interest.ts), net worth and Investments count them like any account. Money goes in and out as transfers.
 import type { Account, Data, Goal, Payment } from './types';
 import { addTransfer, deleteTransfer } from './transfer';
+import { inCur } from './acctCur';
 import { roundAmt, uid } from './derive';
 import { monthKey, todayISO } from './dates';
 
@@ -16,8 +17,9 @@ export const isInnerBox = (d: Data, a: Account) => !!a.box && d.accounts.some(x 
 /** A new box in `parent`, moving `amt` into it from the account now (0 moves nothing). */
 export function newBox(d: Data, parent: Account, f: { name: string; rate: number; amt: number; hue: number }): Partial<Data> {
   const rate = f.rate > 0 ? f.rate : undefined;
-  const box: Account = { id: uid('x'), name: f.name.trim(), kind: 'Box', type: 'savings', bal: 0, hue: f.hue, photo: null, box: parent.id, notMine: parent.notMine,
+  const plain: Account = { id: uid('x'), name: f.name.trim(), kind: 'Box', type: 'savings', bal: 0, hue: f.hue, photo: null, box: parent.id, notMine: parent.notMine,
     ...(rate ? { rate, accruedTo: todayISO(), earned: 0 } : {}) };
+  const box = parent.fx ? inCur(d, plain, parent.fx.cur, { bal: 0 }) : plain;
   const withBox = { ...d, accounts: [...d.accounts, box] };
   const amt = roundAmt(f.amt);
   if (!(amt > 0)) return { accounts: withBox.accounts };

@@ -22,6 +22,8 @@ const SETUPS = {
   'simple-empty': { size: 'desktop', lang: 'es', data: 'simpleEmpty', places: SIMPLE },
   'month-end': { date: '2026-12-31' },
   'month-start': { date: '2027-03-01', lang: 'es' },
+  // Accounts kept in their own currency: dollars in the bank, euros on a card, on a small phone with big amounts.
+  'foreign': { lang: 'es', width: 320, data: 'foreign', places: ['tab:home', 'tab:accounts', 'page:investments', ...['acct', 'editAcct', 'acctActions', 'adjust', 'newBox', 'transfer', 'add'].map(name => ({ name, id: 'a1', acct: 'a1', from: 'a1' })), ...['acct', 'editAcct', 'adjust', 'pay'].map(name => ({ name, id: 'c1' }))] },
   // Other currencies, with amounts of a normal size for each: every price in its own format, and nothing that only exists in Colombia.
   'euros-es': { lang: 'es', cur: 'EUR', by: 1 / 4500, format: ['€', '.', ','] },
   'dollars-en': { cur: 'USD', by: 1 / 4000, format: ['$', ',', '.'], theme: 'dark' }
@@ -170,6 +172,7 @@ const DATA = {
     bills: x.bills.map(b => (b.kind === 'Income' ? { ...b, paidMonths: [...b.paidMonths, new Date().toISOString().slice(0, 7)] } : b)),
     accounts: x.accounts.map(a => (a.type === 'card' ? { ...a, bal: 900000000 } : a))
   }),
+  foreign: x => ({ accounts: x.accounts.map(a => (a.id === 'a1' ? { ...a, bal: 493826000, fx: { cur: 'USD', bal: 123456.5, rate: 4000 } } : a.id === 'c1' ? { ...a, bal: 400000, limit: 50000000, fx: { cur: 'EUR', bal: 100, limit: 12500, rate: 4000 } } : a)) }),
   simple: x => ({ settings: { ...x.settings, simple: true } }),
   /** Nothing fits easily: huge amounts, over the limit, and expenses in every folder. */
   simpleBig: x => ({ settings: { ...x.settings, simple: true, limit: 90000000 }, expenses: [...x.cats.map((k, i) => ({ id: 'z' + i, ts: i, p: '', a: '', amt: 98765432 - i * 7000000, note: i % 2 ? k.name : 'Arriendo del apartamento de la familia Rodríguez', date: new Date().toISOString().slice(0, 10), tags: [], cat: k.name, sub: '' })), ...x.expenses] }),

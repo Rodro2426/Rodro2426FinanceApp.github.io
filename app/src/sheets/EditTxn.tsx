@@ -10,7 +10,8 @@ import { RED, TEXT, ink, tint } from '../lib/constants';
 import { ctxAt } from '../lib/dates';
 import { tr } from '../lib/i18n';
 import { fmtUsd } from '../lib/trm';
-import { catOf, chargeAccount, fmt, incomeMoves, num, roundAmt } from '../lib/derive';
+import { ownCur } from '../lib/acctCur';
+import { catOf, chargeAccount, fmt, fmtAcct, fmtIn, symbolIn, incomeMoves, num, roundAmt } from '../lib/derive';
 import type { Sheet } from '../lib/types';
 import { BigAmount, CashbackBox, FieldLabel, GhostDanger, textInput } from '../ui/bits';
 import { SheetFrame } from './Sheet';
@@ -56,7 +57,9 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
   const inc = kind === 'income' ? d.incomes.find(x => x.id === id) : undefined;
   const t = e || inc;
 
-  const [amt, setAmt] = useState(t ? String(roundAmt(t.amt + (e?.cb || 0))) : '');
+  // Paid from an account with its own currency, in that currency: it's edited there, at the rate it was saved with.
+  const [oc] = useState(() => (e?.orig && ownCur(d, d.accounts.find(a => a.id === e.a)) === e.orig.cur ? e.orig : undefined));
+  const [amt, setAmt] = useState(oc ? String(oc.amt) : t ? String(roundAmt(t.amt + (e?.cb || 0))) : '');
   const [note, setNote] = useState(t?.note ?? '');
   const [date, setDate] = useState(t?.date ?? '');
   const [acct, setAcct] = useState(t?.a ?? '');
@@ -83,7 +86,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
   const linked = inc ? incomeMoves(d.moves, inc) : [];
   const splitTotal = linked.reduce((a, m) => a + m.amt, 0);
   const splitNames = linked.map(m => d.pockets.find(p => p.id === m.to)?.name).filter(Boolean).join(', ');
-  const v = num(amt);
+  const v = !oc || !e ? num(amt) : num(amt) === oc.amt ? roundAmt(e.amt + (e.cb || 0)) : roundAmt(num(amt) * oc.rate);
   // Cashback: the card's % on the price (an expense marked before keeps its amount while the price and card stay the same).
   const payA = d.accounts.find(a => a.id === acct), cbPct = cashbackPct(payA);
   const cb = !e || !cbOn ? 0 : e.cb && acct === e.a && roundAmt(v) === roundAmt(e.amt + e.cb) ? e.cb : cashbackOn(v, cbPct);
@@ -109,7 +112,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
         // An Apple Pay purchase renamed by hand: remember the name for that store's next purchases.
         // The store's earlier purchases that still have the automatic name get the new name too.
         const settings = learnStoreName(x, e, note);
-        const edited = x.expenses.map(y => (y.id === e.id ? { ...y, amt: val - cb, cb: cb || undefined, note: note.trim() || y.note, date, a: acct, p: pocket, cat: halfCat ? UNCAT : cat || UNCAT, sub, tags, orig: val === roundAmt(y.amt + (y.cb || 0)) ? y.orig : undefined } : y));
+        const edited = x.expenses.map(y => (y.id === e.id ? { ...y, amt: val - cb, cb: cb || undefined, note: note.trim() || y.note, date, a: acct, p: pocket, cat: halfCat ? UNCAT : cat || UNCAT, sub, tags, orig: val === roundAmt(y.amt + (y.cb || 0)) ? y.orig : oc ? { ...oc, amt: num(amt) } : undefined, own: !oc || d.accounts.find(a => a.id === acct)?.fx?.cur !== oc.cur ? y.own : { [acct]: num(amt) * (val ? (val - cb) / val : 1) } } : y));
         const before = e.store ? x.settings.quickAdd?.names?.[storeKey(e.store)] : undefined;
         return followPart({ ...x, accounts, expenses: settings ? renameStorePurchases(edited, e, note, before) : edited, ...(settings ? { settings } : {}) }, e);
       });
@@ -127,9 +130,10 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
   return (
     <SheetFrame title={kind === 'income' ? 'Edit income' : 'Edit expense'} action={{ label: 'Save', onClick: save, disabled: cant }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <BigAmount value={amt} onChange={setAmt} mt={6} title={kind === 'income' ? 'Income' : 'Expense'} />
+        <BigAmount value={amt} onChange={setAmt} mt={6} {...(oc ? { code: oc.cur, symbol: symbolIn(oc.cur) } : {})} title={kind === 'income' ? 'Income' : 'Expense'} />
         {v > most + 0.004 && <span style={{ margin: '6px 4px 0', fontSize: 12, color: RED }}>{`It can't be more than the ${fmt(most)} they owed you.`}</span>}
-        {t.orig && <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>{`Converted from ${fmtUsd(t.orig.amt)} at ${fmt(t.orig.rate)}. Changing the amount drops the dollar note.`}</span>}
+        {oc && <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>{`≈ ${fmt(v)} · 1 ${oc.cur} = ${fmt(oc.rate)}`}</span>}
+        {t.orig && !oc && <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>{`Converted from ${t.orig.cur === 'USD' ? fmtUsd(t.orig.amt) : fmtIn(t.orig.amt, t.orig.cur, true)} at ${fmt(t.orig.rate)}. Changing the amount drops the dollar note.`}</span>}
         <FieldLabel m="14px 4px 6px">Name of the transaction</FieldLabel>
         <input value={note} onChange={x => setNote(x.target.value)} aria-label="Name of the transaction" style={textInput} />
         <FieldLabel m="14px 4px 6px">Date</FieldLabel>
@@ -160,7 +164,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
           {accounts.map(a => (
             <button key={a.id} onClick={() => setAcct(a.id)} style={acctBtn(a.id === acct, a.hue)}>
               <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{a.name}</span>
-              <span style={{ fontSize: 12, color: 'inherit', opacity: 0.75, whiteSpace: 'nowrap' }}>{a.type === 'card' ? `${fmt(a.bal)} owed` : fmt(a.bal)}</span>
+              <span style={{ fontSize: 12, color: 'inherit', opacity: 0.75, whiteSpace: 'nowrap' }}>{a.type === 'card' ? `${fmtAcct(a)} owed` : fmtAcct(a)}</span>
             </button>
           ))}
         </div>}

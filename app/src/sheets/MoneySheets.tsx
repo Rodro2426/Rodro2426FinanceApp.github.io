@@ -8,7 +8,10 @@ import { requestCrop } from '../ui/Cropper';
 import { HuePicker } from '../ui/HuePicker';
 import { useApp, setData, openSheet, closeSheet, flash, setUI } from '../lib/store';
 import { ACCT_KIND, ACCT_TYPE_LABEL, HUES, LINE, RED, TEXT, glassOn, ink, tint, vivid, lively } from '../lib/constants';
-import { acctTxns, editedBalance, fmt, initialOf, isCOP, num, pctOf, plural, roundAmt, uid, rateUnit, yearRate } from '../lib/derive';
+import { inCur, ownCur, rateOf } from '../lib/acctCur';
+import { CURRENCIES, CURRENCY_LIST, codeOf, type CurrencyCode } from '../lib/currency';
+import { refreshUsdRate } from '../lib/invest';
+import { acctTxns, curCode, editedBalance, fmt, fmtAcct, fmtIn, ownTxns, symbolIn, initialOf, isCOP, num, pctOf, plural, roundAmt, uid, rateUnit, yearRate } from '../lib/derive';
 import { allMonths, downloadCSV, exportData } from '../lib/exportData';
 import { monthLabel, shortDate, todayISO } from '../lib/dates';
 import { pickPhoto } from '../lib/photo';
@@ -131,7 +134,7 @@ export function AcctSheet({ id }: { id: string }) {
   const { data: d } = useApp();
   const a = d.accounts.find(x => x.id === id);
   if (!a) return null;
-  const { list, card } = acctTxns(d, id);
+  const { list: raw, card } = acctTxns(d, id), list = ownTxns(d, a, raw), own = ownCur(d, a), money = (n: number) => (own ? fmtIn(n, own, true) : fmt(n));
   const k = ink(a.hue), lim = a.limit || 0;
   const mTotals: Record<string, number> = {};
   list.forEach(t => { if (t.kind === 'expense') mTotals[t.date.slice(0, 7)] = (mTotals[t.date.slice(0, 7)] || 0) + Math.abs(t.show); });
@@ -151,17 +154,18 @@ export function AcctSheet({ id }: { id: string }) {
               <span style={{ fontSize: 13, color: k, whiteSpace: 'nowrap' }}>{card ? 'Balance owed' : 'Current balance'}</span>
             </div>
           </div>
-          <span style={{ marginTop: 10, fontSize: 'min(34px, 9.5vw)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: k }}><Fit t={fmt(a.bal)} /></span>
+          <span style={{ marginTop: 10, fontSize: 'min(34px, 9.5vw)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.05, color: k }}><Fit t={fmtAcct(a)} /></span>
+          {own && <span style={{ fontSize: 13, color: k }}>{`≈ ${fmt(a.bal)} · 1 ${own} = ${fmt(a.fx!.rate)}`}</span>}
           {earnsInterest(a) && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: GREEN_TEXT, background: glassOn(a.hue), padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>+{fmt(a.earned || 0)} earned</span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: k, background: glassOn(a.hue), padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>{yearRate(a.rate)} · +{fmt(perDay(a))} a day</span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: GREEN_TEXT, background: glassOn(a.hue), padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>+{fmtAcct(a, a.earned || 0)} earned</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: k, background: glassOn(a.hue), padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>{yearRate(a.rate)} · +{fmtAcct(a, perDay(a))} a day</span>
             </div>
           )}
           {card && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10 }}>
               <Bar pct={pctOf(a.bal, lim)} track={glassOn(a.hue)} fill={k} ease="0s" />
-              <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '2px 8px', fontSize: 12, color: k }}><span style={{ whiteSpace: 'nowrap' }}>Limit {fmt(lim)}</span><span style={{ whiteSpace: 'nowrap' }}>{fmt(lim - a.bal)} available</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '2px 8px', fontSize: 12, color: k }}><span style={{ whiteSpace: 'nowrap' }}>Limit {fmtAcct(a, lim)}</span><span style={{ whiteSpace: 'nowrap' }}>{fmtAcct(a, lim - a.bal)} available</span></div>
             </div>
           )}
         </div>
@@ -191,7 +195,7 @@ export function AcctSheet({ id }: { id: string }) {
                 {header && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '2px 8px', alignItems: 'baseline', padding: '14px 0 6px', borderBottom: '1px solid var(--color-neutral-200)' }}>
                     <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{monthLabel(mk)}</span>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>Spent {fmt(mTotals[mk] || 0)}</span>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>Spent {money(mTotals[mk] || 0)}</span>
                   </div>
                 )}
                 {(() => {
@@ -204,10 +208,10 @@ export function AcctSheet({ id }: { id: string }) {
                     {t.tags.length > 0 && <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-accent-700)' }}>{t.tags.map(x => '#' + x).join('  ')}</span>}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                    <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: t.show > 0 ? GREEN_TEXT : TEXT }}>{(t.show > 0 ? '+' : '−') + fmt(Math.abs(t.show) + (t.cb || 0) + (t.lent || 0))}</span>
+                    <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: t.show > 0 ? GREEN_TEXT : TEXT }}>{(t.show > 0 ? '+' : '−') + money(Math.abs(t.show) + (t.cb || 0) + (t.lent || 0))}</span>
                     {!!t.lent && <span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--money-in)' }}>{owedLine(expenseDebts(d, t.id))}</span>}
-                    {!!t.cb && <span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--money-in)' }}>{'+ ' + fmt(t.cb)}</span>}
-                    <span style={{ fontSize: 12, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>{(card ? 'Owed ' : 'Bal. ') + fmt(t.after)}</span>
+                    {!!t.cb && <span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--money-in)' }}>{'+ ' + money(t.cb)}</span>}
+                    <span style={{ fontSize: 12, color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>{(card ? 'Owed ' : 'Bal. ') + money(t.after)}</span>
                   </div>
                 </div>
                   );
@@ -248,7 +252,7 @@ const cashbackFields = (f: { cashback?: { pct: string; all: boolean } }) =>
 
 function AcctForm({ title, initial, isNew, onSave, onDelete }: {
   title: string;
-  initial: { box?: string; name: string; type: AcctType; bal: string; limit: string; due: string; cutDay?: string; payDay?: string; photo: string | null; hue: number; rate: string; cardImg?: string | null; cardText?: 'light' | 'dark'; notMine?: boolean; cashback?: { pct: string; all: boolean } };
+  initial: { cur: CurrencyCode; box?: string; name: string; type: AcctType; bal: string; limit: string; due: string; cutDay?: string; payDay?: string; photo: string | null; hue: number; rate: string; cardImg?: string | null; cardText?: 'light' | 'dark'; notMine?: boolean; cashback?: { pct: string; all: boolean } };
   isNew: boolean; onSave: (v: typeof initial) => void; onDelete?: () => void;
 }) {
   const [f, setF] = useState(initial);
@@ -262,6 +266,13 @@ function AcctForm({ title, initial, isNew, onSave, onDelete }: {
     findLogo(site).then(u => { if (u) { setF(x => ({ ...x, photo: u })); setSite(''); } setLogo(u ? 'idle' : 'none'); });
   };
   const set = (k: keyof typeof f) => (v: string) => setF(x => ({ ...x, [k]: v }));
+  const { data: d } = useApp(), app = codeOf(d.settings.currency), code = f.cur === app ? undefined : f.cur, rate = rateOf(d, f.cur);
+  useEffect(() => { if (code) void refreshUsdRate(false, code); }, [code]);
+  // Another currency: a new account keeps the number typed; one that already has money is converted, so your total stays the same.
+  const setCur = (cur: CurrencyCode) => setF(x => {
+    const k = isNew ? 1 : rateOf(d, x.cur) / rateOf(d, cur), to = (v: string) => (v && k !== 1 ? String(Math.round(num(v) * k * 100) / 100) : v);
+    return cur === initial.cur ? { ...x, cur, ...(isNew ? {} : { bal: initial.bal, limit: initial.limit }) } : { ...x, cur, bal: to(x.bal), limit: to(x.limit) };
+  });
   const isCard = f.type === 'card';
   const cant = !f.name.trim() || (isCard && !(num(f.limit) > 0));
   const namePh = { bank: 'Davivienda', savings: 'Emergency savings', cash: 'Wallet', card: 'Visa Platinum' }[f.type];
@@ -288,12 +299,19 @@ function AcctForm({ title, initial, isNew, onSave, onDelete }: {
       {logo === 'none' && <span role="status" style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>No logo found for that website. Check the address, or add a photo instead.</span>}
       <Segmented items={TYPES} value={f.type} onPick={t => setF(x => ({ ...x, type: t }))} h={isNew ? 40 : 38} />
       <FieldLabel m="14px 4px 6px">{isCard ? 'Balance owed' : 'Current balance'}</FieldLabel>
-      <SmallAmount value={f.bal} onChange={set('bal')} />
+      <SmallAmount code={code} value={f.bal} onChange={set('bal')} />
+      {!initial.box && <>
+        <FieldLabel m="14px 4px 6px">Currency</FieldLabel>
+        <select aria-label="Currency of this account" value={f.cur} onChange={e => setCur(e.target.value as CurrencyCode)} style={{ ...textInput, height: 52, padding: '0 18px', fontWeight: 600 }}>
+          {[app, ...CURRENCY_LIST.filter(k => k !== app)].map(k => <option key={k} value={k}>{`${CURRENCIES[k].flag} ${k} · ${CURRENCIES[k].name}`}</option>)}
+        </select>
+        {code && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>{`In your totals: ≈ ${fmt(num(f.bal) * rate)} (1 ${code} = ${fmt(rate)}).`}</span>}
+      </>}
       {isCard && (
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 8, marginTop: 14 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, gridColumn: '1 / -1' }}>
             <span style={{ margin: '0 4px', fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Credit limit</span>
-            <MoneyInput value={f.limit} onChange={set('limit')} style={{ ...textInput, fontWeight: 600 }} />
+            <MoneyInput code={code} value={f.limit} onChange={set('limit')} style={{ ...textInput, fontWeight: 600 }} />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <span style={{ margin: '0 4px', fontSize: 13, fontWeight: 600, color: 'var(--color-neutral-700)' }}>Cutoff day</span>
@@ -311,7 +329,7 @@ function AcctForm({ title, initial, isNew, onSave, onDelete }: {
       {isCard && (
         <>
           <FieldLabel m="16px 4px 6px">Card design</FieldLabel>
-          <CardFace a={{ name: f.name || namePh, hue: f.hue, photo: f.photo, cardImg: f.cardImg, cardText: f.cardText, bal: num(f.bal), limit: num(f.limit), due: f.due }} />
+          <CardFace a={{ name: f.name || namePh, hue: f.hue, photo: f.photo, cardImg: f.cardImg, cardText: f.cardText, ...(code ? { fx: { cur: code, bal: num(f.bal), limit: num(f.limit), rate } } : {}), bal: num(f.bal) * rate, limit: num(f.limit) * rate, due: f.due }} />
           <div className="card-art" role="group" aria-label="Card design">
             {CARD_ART.map(([name, img, text]) => <button key={name} aria-pressed={f.cardImg === img} onClick={() => setF(x => ({ ...x, cardImg: img, cardText: text ?? 'light' }))}><img src={img} alt="" /><span>{name}</span></button>)}
             <button aria-pressed={!!f.cardImg && !isCardArt(f.cardImg)} onClick={() => pickPhoto({ card: true }).then(p => p && setF(x => ({ ...x, cardImg: p })))}>{f.cardImg && !isCardArt(f.cardImg) ? <img src={f.cardImg} alt="" /> : <i><I.Image size={18} /></i>}<span>Your photo</span></button>
@@ -334,7 +352,7 @@ function AcctForm({ title, initial, isNew, onSave, onDelete }: {
             <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-600)' }}>{rateUnit()}</span>
           </div>
           <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>
-            {num(f.rate) > 0 ? `${isCOP() ? 'Like a Cajita: interest' : 'Interest'} is added every day. ${fmt(dayGain(num(f.bal), num(f.rate), todayISO(), isCOP()))} a day on this balance.` : 'Leave at 0 if this account earns no interest.'}
+            {num(f.rate) > 0 ? `${isCOP() ? 'Like a Cajita: interest' : 'Interest'} is added every day. ${(code ? (n: number) => fmtIn(n, code, true) : fmt)(dayGain(num(f.bal), num(f.rate), todayISO(), isCOP()))} a day on this balance.` : 'Leave at 0 if this account earns no interest.'}
           </span>
         </>
       )}
@@ -380,10 +398,18 @@ export function EditAcctSheet({ id }: { id: string }) {
   return (
     <>
       <AcctForm title="Edit account" isNew={false}
-        initial={{ box: a.box, name: a.name, type: a.type, bal: String(roundAmt(a.bal)), limit: String(a.limit || ''), due: a.due || '', cutDay: a.cutDay ? String(a.cutDay) : '', payDay: payDayOf(a) ? String(payDayOf(a)) : '', photo: a.photo || null, hue: a.hue, rate: a.rate ? String(a.rate) : '', cardImg: a.cardImg ?? null, cardText: a.cardText, notMine: a.notMine, cashback: a.cashback?.pct ? { pct: String(a.cashback.pct), all: a.cashback.all } : undefined }}
+        initial={{ cur: a.fx?.cur ?? curCode(), box: a.box, name: a.name, type: a.type, bal: String(a.fx ? Math.round(a.fx.bal * 100) / 100 : roundAmt(a.bal)), limit: String((a.fx ? a.fx.limit : a.limit) || ''), due: a.due || '', cutDay: a.cutDay ? String(a.cutDay) : '', payDay: payDayOf(a) ? String(payDayOf(a)) : '', photo: a.photo || null, hue: a.hue, rate: a.rate ? String(a.rate) : '', cardImg: a.cardImg ?? null, cardText: a.cardText, notMine: a.notMine, cashback: a.cashback?.pct ? { pct: String(a.cashback.pct), all: a.cashback.all } : undefined }}
         onSave={f => {
           const card = f.type === 'card';
-          setData(x => ({ accounts: x.accounts.map(y => (y.id === id ? { ...fixBalance(y, editedBalance(num(f.bal), y.bal), todayISO()), name: f.name.trim(), type: f.type, kind: ACCT_KIND[f.type], limit: card ? num(f.limit) : undefined, ...(card ? cycleFields(f) : { cutDay: undefined, payDay: undefined, minPay: undefined, due: undefined }), photo: f.photo, hue: f.hue, cardImg: card ? f.cardImg : undefined, cardText: card && f.cardImg ? f.cardText : undefined, notMine: f.notMine || undefined, ...(card ? cashbackFields(f) : { cashback: undefined }), ...rateFields(y, f) } : y)) }));
+          // In its own currency, what's typed is what it really has; its boxes follow it to the new currency with the same money.
+          const other = f.cur !== curCode(), lim = card ? num(f.limit) : undefined;
+          const typed = (x: typeof d, y: Account): Account => {
+            if (!other) return { ...fixBalance(y, editedBalance(num(f.bal), y.bal), todayISO()), fx: undefined, limit: lim };
+            const had = y.fx?.cur === f.cur ? y.fx.bal : undefined, now = inCur(x, y, f.cur, { bal: had !== undefined && Math.round(had * 100) / 100 === num(f.bal) ? had : num(f.bal), limit: lim });
+            return { ...fixBalance(y, now.bal, todayISO()), fx: now.fx, limit: now.limit };
+          };
+          const boxTo = (x: typeof d, y: Account) => (y.box !== id || (y.fx?.cur ?? curCode()) === f.cur ? y : inCur(x, y, f.cur, { bal: other ? y.bal / rateOf(x, f.cur) : y.bal }));
+          setData(x => ({ accounts: x.accounts.map(y => (y.id === id ? { ...typed(x, y), name: f.name.trim(), type: f.type, kind: ACCT_KIND[f.type], ...(card ? cycleFields(f) : { cutDay: undefined, payDay: undefined, minPay: undefined, due: undefined }), photo: f.photo, hue: f.hue, cardImg: card ? f.cardImg : undefined, cardText: card && f.cardImg ? f.cardText : undefined, notMine: f.notMine || undefined, ...(card ? cashbackFields(f) : { cashback: undefined }), ...rateFields(y, f) } : boxTo(x, y))) }));
           openSheet({ name: 'acct', id }); flash('Account updated');
         }}
         onDelete={() => {
@@ -400,11 +426,11 @@ export function AddAcctSheet({ name0, type0, linkCard: wallet }: { name0?: strin
   const { data: d } = useApp();
   return (
     <>
-      <AcctForm title="New account" isNew initial={{ name: name0 ?? '', type: type0 ?? 'bank', bal: '', limit: '', due: '', photo: null, hue: HUES[d.accounts.length % HUES.length], rate: '' }}
+      <AcctForm title="New account" isNew initial={{ cur: curCode(), name: name0 ?? '', type: type0 ?? 'bank', bal: '', limit: '', due: '', photo: null, hue: HUES[d.accounts.length % HUES.length], rate: '' }}
         onSave={f => {
           const card = f.type === 'card';
           const a = { id: uid('x'), name: f.name.trim(), kind: ACCT_KIND[f.type], type: f.type, bal: roundAmt(num(f.bal)), hue: f.hue, photo: f.photo, ...(card && f.cardImg ? { cardImg: f.cardImg, cardText: f.cardText } : {}), ...(card ? { limit: num(f.limit), ...cycleFields(f) } : {}), ...(f.notMine ? { notMine: true } : {}), ...(card ? cashbackFields(f) : {}), ...rateFields(null, f) };
-          setData(x => ({ accounts: [...x.accounts, a] }));
+          setData(x => ({ accounts: [...x.accounts, f.cur === curCode() ? a : inCur(x, a, f.cur, { bal: num(f.bal), ...(card ? { limit: num(f.limit) } : {}) })] }));
           if (wallet) { setData(x => linkCard(x, wallet, a.id)); setUI({ sheet: null }); flash(`${a.name} added · ${wallet} purchases go here`); return; }
           setUI({ sheet: null, tab: 'accounts' }); flash(`${a.name} added`);
         }} />
@@ -512,13 +538,13 @@ export function TransferSheet({ from: from0, to: to0, id }: { from?: string; to?
   // Bring the picked accounts into view in their rows (a card is often off to the right).
   const rows = useRef<HTMLDivElement>(null);
   useEffect(() => { rows.current?.querySelectorAll<HTMLElement>('[aria-pressed="true"]').forEach(el => el.scrollIntoView({ block: 'nearest', inline: 'nearest' })); }, [from, to]);
-  const fa = accts.find(a => a.id === from), ta = accts.find(a => a.id === to), v = roundAmt(num(amt));
+  const fa = accts.find(a => a.id === from), ta = accts.find(a => a.id === to), cur = ownCur(d, fa), v = roundAmt(num(amt) * (cur ? fa!.fx!.rate : 1));
   if (old) {
     return (
       <SheetFrame title="Moved between accounts">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em' }}>{fmt(old.amt)}</span>
+            <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em' }}>{fa && ownCur(d, fa) && old.own?.[fa.id] ? fmtIn(old.own[fa.id], fa.fx!.cur, true) : fmt(old.amt)}</span>
             <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>{`From ${fa?.name ?? 'an account'} to ${ta?.name ?? 'an account'} · ${shortDate(old.date)}`}</span>
           </div>
           <span style={{ margin: '0 4px', fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Moving money between your accounts isn't income or spending, so it doesn't touch your pockets.</span>
@@ -536,14 +562,15 @@ export function TransferSheet({ from: from0, to: to0, id }: { from?: string; to?
   const fromAfter = fa ? fa.bal + effect(fa, -1) : 0, toAfter = ta ? ta.bal + effect(ta, 1) : 0;
   // Goal money in a box only comes out through its goal.
   const held = fa?.box ? heldIn(d, fa.id) : 0;
-  const tooMuch = !!fa && fa.type !== 'card' && v > fa.bal - held + 0.004;
+  const tooMuch = !!fa && fa.type !== 'card' && (cur ? num(amt) > Math.round((fa.fx!.bal - held / fa.fx!.rate) * 100) / 100 + 0.004 : v > fa.bal - held + 0.004);
   const ok = !!fa && !!ta && from !== to && v > 0 && !tooMuch;
   const save = () => {
     if (!ok) return;
-    setData(x => addTransfer(x, { id: uid('pay'), ts: Date.now(), from, to, amt: v, date: todayISO() }));
-    closeSheet(); flash(`Moved ${fmt(v)} to ${ta!.name}`);
+    setData(x => addTransfer(x, { id: uid('pay'), ts: Date.now(), from, to, amt: v, date: todayISO(), ...(cur ? { own: { [from]: num(amt), ...(ta!.fx?.cur === cur ? { [to]: num(amt) } : {}) } } : {}) }));
+    closeSheet(); flash(`Moved ${shown} to ${ta!.name}`);
   };
-  const owe = (a: Account, b: number) => (a.type === 'card' ? `you'll owe ${fmt(b)}` : `${fmt(b)} left`);
+  const shown = cur ? fmtIn(num(amt), cur, true) : fmt(v);
+  const owe = (a: Account, b: number) => (a.type === 'card' ? `you'll owe ${fmtAcct(a, b)}` : `${fmtAcct(a, b)} left`);
   const picker = (label: string, value: string, set: (v: string) => void, other: string) => (
     <>
       <FieldLabel m="16px 4px 8px">{label}</FieldLabel>
@@ -555,7 +582,7 @@ export function TransferSheet({ from: from0, to: to0, id }: { from?: string; to?
               <AcctBadge bank={a.name} photo={a.photo} initial={initialOf(a.name)} size={30} radius={999} bg={tint(a.hue)} color={ink(a.hue)} fs={13} />
               <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
                 <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{a.name}</span>
-                <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{a.type === 'card' ? `${fmt(a.bal)} owed` : fmt(a.bal)}</span>
+                <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{a.type === 'card' ? `${fmtAcct(a)} owed` : fmtAcct(a)}</span>
               </span>
             </button>
           );
@@ -567,15 +594,15 @@ export function TransferSheet({ from: from0, to: to0, id }: { from?: string; to?
     <SheetFrame title="Move money" action={{ label: 'Move', onClick: save, disabled: !ok }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         {accts.length < 2 ? <span style={{ margin: '4px', fontSize: 15, color: 'var(--color-neutral-700)' }}>Add a second account to move money between them.</span> : <div ref={rows} style={{ display: 'flex', flexDirection: 'column' }}>
-          <BigAmount value={amt} onChange={setAmt} autoFocus />
+          <BigAmount value={amt} onChange={setAmt} autoFocus {...(cur ? { code: cur, symbol: symbolIn(cur) } : {})} />
           {picker('From', from, f => { setFrom(f); if (f === to) setTo(accts.find(a => a.id !== f)?.id ?? ''); }, '')}
           {picker('To', to, setTo, from)}
           <div style={{ margin: '16px 4px 0', fontSize: 13, lineHeight: 1.45, color: tooMuch ? RED : 'var(--color-neutral-700)' }}>
-            {tooMuch && held > 0.004 ? `${fmt(held)} in ${fa!.name} is set aside for a goal. To use it, take it out from the goal, in Budget.` : tooMuch ? `${fa!.name} only has ${fmt(fa!.bal)}.`
+            {tooMuch && held > 0.004 ? `${fmt(held)} in ${fa!.name} is set aside for a goal. To use it, take it out from the goal, in Budget.` : tooMuch ? `${fa!.name} only has ${fmtAcct(fa!)}.`
               : v > 0 && fa && ta ? `${fa.name}: ${owe(fa, fromAfter)}. ${ta.name}: ${owe(ta, toAfter)}.`
               : ta?.type === 'card' ? 'Money into a card pays it off.' : fa?.type === 'card' ? 'Money out of a card is a cash advance: you owe more.' : "It isn't income or spending, so your pockets don't change."}
           </div>
-          <PrimaryBtn haptic onClick={save} disabled={!ok}>{v > 0 ? `Move ${fmt(v)}` : 'Move'}</PrimaryBtn>
+          <PrimaryBtn haptic onClick={save} disabled={!ok}>{v > 0 ? `Move ${shown}` : 'Move'}</PrimaryBtn>
         </div>}
       </div>
     </SheetFrame>
@@ -600,7 +627,7 @@ export function AcctActionsSheet({ id }: { id: string }) {
   const svg = (p: ReactNode) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">{p}</svg>;
   return (
     <SheetFrame title={a.name}>
-      <span style={{ margin: '-2px 0 8px', fontSize: 15, color: 'var(--color-neutral-700)' }}>{card ? `${fmt(a.bal)} owed` : fmt(a.bal)}</span>
+      <span style={{ margin: '-2px 0 8px', fontSize: 15, color: 'var(--color-neutral-700)' }}>{card ? `${fmtAcct(a)} owed` : fmtAcct(a)}</span>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {row(svg(<path d="M4 8h13l-3-3M20 16H7l3 3" />), 'Move money', card ? 'To or from another account' : 'To another account or a card', () => openSheet({ name: 'transfer', from: id }))}
         {card && row(svg(<><rect x="3" y="6" width="18" height="12" rx="2.5" /><path d="M3 10h18" /></>), 'Pay card', 'From a bank or cash account', () => openSheet({ name: 'pay', id }))}

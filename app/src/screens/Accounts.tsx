@@ -1,3 +1,4 @@
+import { ownCur } from '../lib/acctCur';
 import { boxesOf, heldIn, isInnerBox } from '../lib/boxes';
 import { ScreenBand } from '../ui/ScreenBand';
 import { BandSeg, BandTop } from '../ui/BandTop';
@@ -15,7 +16,7 @@ import { RollingMoney } from '../ui/RollingMoney';
 
 const GREEN_TEXT = 'var(--money-in)';
 import { LINE, ink, tint, lively } from '../lib/constants';
-import { fmt, initialOf, pctOf, plural, isCOP, plainNum, yearRate } from '../lib/derive';
+import { fmt, fmtAcct, fmtRound, initialOf, pctOf, plural, isCOP, plainNum, yearRate } from '../lib/derive';
 import { AcctBadge, ListCard } from '../ui/bits';
 import * as I from '../ui/icons';
 import { setData } from '../lib/store';
@@ -110,7 +111,7 @@ export default function Accounts({ only }: { only?: string }) {
           // An account with boxes unfolds them under it on tap, and its big number is the account plus its boxes.
           const boxes = boxesOf(d, a.id), open = unfolded === a.id, held = goalTotal(a.id);
           const cut: CSSProperties = { flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
-          const bal = <span style={{ fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(a.bal + boxTotal(a.id))}</span>;
+          const bal = <span style={{ fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmtAcct(a, a.bal + boxTotal(a.id))}</span>;
           const sub: CSSProperties = { width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', border: 0, background: 'transparent', color: 'var(--color-text)', cursor: 'pointer', textAlign: 'left', font: 'inherit' };
           return (
           <div key={a.id} style={{ borderBottom: `1px solid ${i === cash.length - 1 ? 'transparent' : LINE}` }}>
@@ -120,9 +121,9 @@ export default function Accounts({ only }: { only?: string }) {
                 goals, both sides have two lines (it isn't in the big number, so it says "+"); without, the balance sits in the middle. */}
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
               <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><span style={{ ...cut, fontSize: 15, fontWeight: 600 }}>{a.name}</span>{held > 0.004 && bal}</span>
-              <span style={{ display: 'flex', alignItems: 'baseline', gap: 8, fontSize: 12.5, color: 'var(--color-neutral-700)' }}><span style={cut}>{a.notMine ? 'Not yours' : a.kind}</span>{held > 0.004 && <span style={{ whiteSpace: 'nowrap' }}>{`+${fmt(held)} for goals`}</span>}</span>
+              <span style={{ display: 'flex', alignItems: 'baseline', gap: 8, fontSize: 12.5, color: 'var(--color-neutral-700)' }}><span style={cut}>{a.notMine ? 'Not yours' : a.kind}</span>{held > 0.004 && <span style={{ whiteSpace: 'nowrap' }}>{`+${fmtAcct(a, held)} for goals`}</span>}</span>
             </span>
-            {held <= 0.004 && bal}
+            {held <= 0.004 && (ownCur(d, a) ? <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1 }}>{bal}<span style={{ fontSize: 12.5, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{`≈ ${fmtRound(a.bal + boxTotal(a.id))}`}</span></span> : bal)}
             <span style={{ display: 'flex', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .25s cubic-bezier(.2,.8,.2,1)' }}><I.Chevron size={16} color="var(--color-neutral-400)" /></span>
           </HoldRow>
           {boxes.length > 0 && <div className={open ? 'fold open' : 'fold'}><div>
@@ -133,7 +134,7 @@ export default function Accounts({ only }: { only?: string }) {
                   <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Available</span>
                   <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>What you can spend</span>
                 </span>
-                <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(a.bal)}</span>
+                <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmtAcct(a)}</span>
                 <I.Chevron size={14} color="var(--color-neutral-400)" />
               </button>
               {boxes.map(b => (
@@ -142,10 +143,10 @@ export default function Accounts({ only }: { only?: string }) {
                   <AcctBadge photo={b.photo} initial={initialOf(b.name)} size={30} radius={10} bg={tint(b.hue)} color={ink(b.hue)} fs={13} />
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                     <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</span>
-                    <span style={{ fontSize: 12, color: b.rate && !b.offSum ? GREEN_TEXT : 'var(--color-neutral-700)', fontWeight: b.rate && !b.offSum ? 700 : 400 }}>{b.offSum ? 'Not in the total' : heldIn(d, b.id) > 0.004 ? `${fmt(heldIn(d, b.id))} apart for your goals` : b.rate ? ((b.earned ?? 0) > 0.5 ? `${yearRate(b.rate)} · +${fmt(b.earned!)}` : `${yearRate(b.rate)}`) : 'No interest'}</span>
+                    <span style={{ fontSize: 12, color: b.rate && !b.offSum ? GREEN_TEXT : 'var(--color-neutral-700)', fontWeight: b.rate && !b.offSum ? 700 : 400 }}>{b.offSum ? 'Not in the total' : heldIn(d, b.id) > 0.004 ? `${fmtAcct(b, heldIn(d, b.id))} apart for your goals` : b.rate ? ((b.earned ?? 0) > 0.5 ? `${yearRate(b.rate)} · +${fmtAcct(b, b.earned!)}` : `${yearRate(b.rate)}`) : 'No interest'}</span>
                   </span>
                   {b.offSum && <EyeIcon off size={15} />}
-                  <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(b.bal)}</span>
+                  <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmtAcct(b)}</span>
                   <I.Chevron size={14} color="var(--color-neutral-400)" />
                 </button>
                 </SwipeRow>
