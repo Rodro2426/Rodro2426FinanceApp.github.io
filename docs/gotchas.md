@@ -4,6 +4,7 @@ Bugs already hit, approaches that failed, and fragile areas. Read this before to
 
 ## Rendering on iPhone / React
 
+- **Safari widens a box with `aspect-ratio` to fit what's inside**, even with a `width`, `height` and `overflow: hidden`. The block store's miniature phones came out at 390px instead of 160px, "zoomed in", only on the iPhone. Put the big content out of the flow (`position: absolute`), as `.bs-phone .in` does. The sweep runs on Chrome and can't see this: for something that only looks wrong on the iPhone, `apt-get install webkit2gtk-driver xvfb` gives Safari's engine in the cloud session (`WebKitWebDriver` opening `MiniBrowser --automation`).
 - **Never draw photos with CSS `background-image`.**
   - What happened: `BillBadge` set the `background` shorthand together with `backgroundImage`/`backgroundSize`. When the logo changed, React rewrote the shorthand and wiped the image settings, so a new logo showed only the color, or appeared zoomed, until the app restarted.
   - Fix: every photo is now `<Fill src>` (an absolutely positioned `<img>` with `object-fit: cover`) inside a `position: relative; overflow: hidden` box.
