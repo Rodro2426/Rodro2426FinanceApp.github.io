@@ -96,3 +96,11 @@ The almost-full-screen size needs iOS 27; the other three work from iOS 26.
 ## 4. After the version without chat is published
 - **Finnhub and GIPHY:** delete or renew the two old keys in each account. They stay visible in the public code history.
 - **Firestore rules:** once everyone has the new version, stop allowing new documents in `messages`, `media` and `dms`. Keep read and delete, because deleting an account cleans up old messages.
+
+## 5. Turn on Claude for POCKETS Plus — added 2026-12-31 (only when the API is paid)
+
+1. In the Claude Console, make an API key and set a monthly spending limit for the whole account.
+2. Cloudflare > `pockets-push` > Edit code: paste the new `cloudflare/pockets-push.js`, Deploy.
+3. Settings > Variables and Secrets: `ANTHROPIC_API_KEY` as a **secret**, and `AI_CAP_USD` (the most one person can spend a month, in dollars).
+4. KV `SCHED`: add the key `plus:<account id>` with the value `1` for each person who has Plus.
+5. In the code: give `AGENT` in `app/src/lib/brain.ts` the Worker's address, `PUSH_URL + '/ai'`, and show the bubble only to people with Plus (`hasAssistant`). The permission and the text on the Plus page are already there. Publish the Worker's new code first: `/ai` now takes the conversation and the tools, and answers as it's written.

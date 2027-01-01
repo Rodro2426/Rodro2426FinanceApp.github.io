@@ -2,6 +2,7 @@
 // two glass tiles. Same sizes as Home's, so the band is about as tall on every tab. ScreenBand draws the blue behind it.
 import { Fit } from './Fit';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Chevron } from './icons';
 
 export interface Tile { label: string; value: ReactNode; onClick: () => void; /** Drawn on the right of the tile. */ mark?: ReactNode }
 
@@ -26,12 +27,19 @@ export function BandSeg<K extends string>({ label, options, value, onChange }: {
   );
 }
 
-export function BandTop({ nav, label, amount, sub, tiles, children, tour }: { nav: ReactNode; label: string; amount: ReactNode; sub?: ReactNode; tiles?: Tile[]; /** In place of the tiles. */ children?: ReactNode; tour?: string }) {
+/** Arrows beside the label, to the period before and the one after; without one, that arrow rests. */
+export interface Step { back?: () => void; next?: () => void }
+
+export function BandTop({ nav, label, amount, sub, tiles, children, tour, step }: { step?: Step; nav: ReactNode; label: string; amount: ReactNode; sub?: ReactNode; tiles?: Tile[]; /** In place of the tiles. */ children?: ReactNode; tour?: string }) {
   return (
     <div className="band-top on-band">
       <div className="band-nav">{nav}</div>
       <div className="band-num" data-tour={tour} aria-live="polite">
-        <span className="l">{label}</span>
+        {step ? <span className="l band-step">
+          <button aria-label="Previous period" disabled={!step.back} onClick={step.back}><Chevron size={18} /></button>
+          <span>{label}</span>
+          <button aria-label="Next period" disabled={!step.next} onClick={step.next}><Chevron size={18} /></button>
+        </span> : <span className="l">{label}</span>}
         <span className="n">{amount}</span>
         <span className="s">{sub}</span>
       </div>

@@ -1,5 +1,4 @@
-// Profile > Lock-screen notifications: on or off for this phone.
-import { glyph } from './PocketIcons';
+// Settings > Notifications > Lock-screen notifications: on or off for this phone.
 import { dateLocale } from '../lib/i18n';
 import { useEffect, useState } from 'react';
 import { flash, useApp } from '../lib/store';
@@ -7,9 +6,9 @@ import { useSync } from '../sheets/CloudSheet';
 import { disablePush, enablePush, pushOn, pushStatus, pushSupport, sendTestPush, syncRemindersNow, type PushStatus } from '../lib/push';
 import { pushLegacy } from '../lib/social';
 import { phoneFacts } from '../lib/native';
-import { FieldLabel, Toggle } from './bits';
+import { Toggle } from './bits';
 
-export function PushToggle() {
+export function PushToggle({ onFlip }: { onFlip: (on: boolean) => void }) {
   const { data: d } = useApp();
   const sync = useSync();
   const [on, setOn] = useState(pushOn());
@@ -25,14 +24,12 @@ export function PushToggle() {
   const can = (!!phoneFacts || !!sync.uid) && support === 'ok' && !busy;
   const flip = async (v: boolean) => {
     setBusy(true);
-    if (v) { const e = await enablePush(pushLegacy, d); setOn(!e); flash(e ?? 'Notifications on for this phone'); }
-    else { await disablePush(pushLegacy); setOn(false); flash('Notifications off for this phone'); }
+    if (v) { const e = await enablePush(pushLegacy, d); setOn(!e); onFlip(!e); flash(e ?? 'Notifications on for this phone'); }
+    else { await disablePush(pushLegacy); setOn(false); onFlip(false); flash('Notifications off for this phone'); }
     setBusy(false);
   };
   return (<>
-    <FieldLabel m="18px 4px 0">Notifications</FieldLabel>
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', borderRadius: 24, padding: '14px 16px', marginTop: 8 }}>
-      <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 14, background: 'var(--color-neutral-100)', alignItems: 'center', justifyContent: 'center', flex: 'none', fontSize: 20, color: 'var(--brand)', display: 'inline-flex' }}>{glyph('pk:bell')}</span>
       <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontSize: 15, fontWeight: 700 }}>Lock-screen notifications</span>
         <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{busy ? 'One moment…' : sub}</span>

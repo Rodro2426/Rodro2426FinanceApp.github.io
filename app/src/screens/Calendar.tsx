@@ -259,7 +259,7 @@ export function FixedPage() {
   const title = { Bill: 'Rent and bills', Subscription: 'Subscriptions', CardPayment: 'Card payments', Income: 'Your income' } as const;
   const num = { fontVariantNumeric: 'tabular-nums' } as const;
   const row = (r: BillRow) => {
-    const inc = r.kind === 'Income', on = startedBy(r), tick = !inc && r.kind !== 'CardPayment' && !r.others && on;
+    const inc = r.kind === 'Income', on = startedBy(r), tick = ((!inc && r.kind !== 'CardPayment') || isAsk(r, d)) && !r.others && on;
     const sub = r.others ? `${shortDate(r.due)} · Not paid by you` : !on ? `Starts ${shortDate(r.start!)}` : inc ? [r.paid ? 'Received' : shortDate(r.due), r.acctName].filter(Boolean).join(' · ') : tick && r.paid && r.acctName ? r.acctName : r.dueLabel;
     const quiet = r.others || !on || (r.paid && !inc);
     return (
@@ -333,7 +333,7 @@ function RemindersBlock() {
       )}
     </ListCard>
     {list.length > 0 && !pushOn() && (
-      <button onClick={() => openSheet({ name: 'appSettings' })} className="hv-n100" style={{ display: 'flex', alignItems: 'center', gap: 10, border: 0, background: 'var(--surface)', borderRadius: 14, padding: '12px 14px', color: TEXT, textAlign: 'left', cursor: 'pointer' }}>
+      <button onClick={() => setUI({ page: 'settings:alerts' })} className="hv-n100" style={{ display: 'flex', alignItems: 'center', gap: 10, border: 0, background: 'var(--surface)', borderRadius: 14, padding: '12px 14px', color: TEXT, textAlign: 'left', cursor: 'pointer' }}>
         <I.Bell size={18} />
         <span style={{ flex: 1, fontSize: 13, lineHeight: 1.4 }}>Lock-screen notifications are off, so reminders only show inside Pockets. Turn them on in Settings.</span>
         <I.Chevron size={16} color="var(--color-neutral-500)" />

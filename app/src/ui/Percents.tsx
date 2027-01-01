@@ -47,8 +47,8 @@ function Pie({ s }: { s: Shares }) {
 
 const arrow = { width: 44, height: 44, margin: '-12px 0', border: 0, background: 'transparent', color: SUB, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' } as const;
 
-export function Percents({ d, c }: { d: Data; c: Ctx }) {
-  const [month, setMonth] = useState(c.month);
+export function Percents({ d, c, at = c.month }: { d: Data; c: Ctx; /** The month to start on. */ at?: string }) {
+  const [month, setMonth] = useState(at);
   const s = sharesOf(d, c, month), empty = !s || (!s.items.length && !s.closed), back = hasBefore(d, month), now = month === c.month;
   const say = s && advice(s), big = s && !s.need.ok && heavy(s);
   const canGoal = boxAccounts(d).length > 0 && d.goals.some(g => g.saved < g.target);

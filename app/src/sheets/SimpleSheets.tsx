@@ -10,6 +10,7 @@ import { isInnerBox } from '../lib/boxes';
 import { tr } from '../lib/i18n';
 import type { Sheet } from '../lib/types';
 import { SheetFrame } from './Sheet';
+import { SayButton } from './SaySheet';
 import { deleteTxn } from './EditTxn';
 import { PadKeys, padFor, padText, typeKey } from '../ui/AmountPad';
 import { CatTile } from '../ui/CategoryPicker';
@@ -98,6 +99,7 @@ export function SimpleExpenseSheet({ id, back, date: day0, start }: { id?: strin
 
   return (
     <SheetFrame title={old ? 'Edit expense' : 'How much did you spend?'} action={old && { label: 'Save', onClick: () => save(cat) }}>
+      {!old && !start && <SayButton />}
       <Amount amt={pad.amt} shake={shake} />
       <div className="simple-chips">
         {writing ? <>

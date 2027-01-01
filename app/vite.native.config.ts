@@ -2,7 +2,7 @@ import { cpSync, rmSync } from 'node:fs';
 import { defineConfig, mergeConfig } from 'vite';
 import base from './vite.config';
 // The same app, packed inside the iPhone app (ios/web). Run `npm run native` before building in Xcode.
-const out = '../ios/web';
+const out = process.env.OUT ?? '../ios/web';
 export default mergeConfig(base, defineConfig({
   publicDir: false,
   build: { outDir: out, emptyOutDir: true },

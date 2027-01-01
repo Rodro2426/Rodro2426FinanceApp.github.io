@@ -52,6 +52,7 @@ import { moneyHidden } from './lib/privacy';
 import { registerScreens } from './ui/blockCatalog';
 import * as I from './ui/icons';
 import { later } from './ui/later';
+import { hasAssistant } from './lib/brain';
 import { PageSafety } from './ui/PageSafety';
 
 // Everything the first screen doesn't need, in files of its own. They're fetched as soon as the app is up (see `rest` below).
@@ -70,7 +71,8 @@ const GuidedTour = later(() => import('./screens/GuidedTour').then(m => m.defaul
 const MonthChange = later(() => import('./screens/MonthChange').then(m => m.MonthChange));
 const SimpleHome = later(() => import('./screens/Simple').then(m => m.SimpleHome));
 const SimpleSummary = later(() => import('./screens/Simple').then(m => m.SimpleSummary));
-const rest = [SimpleHome, SimpleSummary, Accounts, Budget, CalendarScreen, Insights, SocialPage, SheetRouter, Pages, Setup, GuidedTour, MonthChange];
+const AskChat = later(() => import('./ui/AskChat').then(m => m.default));
+const rest = [SimpleHome, SimpleSummary, Accounts, Budget, CalendarScreen, Insights, SocialPage, SheetRouter, Pages, Setup, GuidedTour, MonthChange, ...(hasAssistant() ? [AskChat] : [])];
 
 const TABS: [Tab, string, (p: { size?: number; sw?: number }) => ReactNode][] = [
   ['home', 'Home', I.Home], ['accounts', 'Accounts', I.Wallet], ['budget', 'Budget', I.Pocket], ['calendar', 'Calendar', I.Calendar], ['insights', 'Insights', I.Chart], ['social', 'Friends', People]
@@ -170,7 +172,7 @@ export default function App() {
       if (/^(dm|trip|tripchat|tripstats):/.test(h)) setUI({ sheet: null, page: h.replace(/^dm:/, 'person:').replace(/^tripchat:/, 'trip:') as never });
       else if (h === 'calendar' || h === 'accounts') setUI({ sheet: null, page: null, tab: h });
       else if (h === 'friends') setUI({ sheet: null, page: null, tab: 'social' });
-      else if (h === 'backup') setUI({ sheet: { name: 'appSettings' } });
+      else if (h === 'backup') setUI({ sheet: null, page: 'settings:backup' });
       // From a widget: `add:<pocket>` starts in that pocket (just the sheet if it's gone).
       else if (h === 'add' || h.startsWith('add:')) setUI({ sheet: { name: 'add', pocket: getData().pockets.find(p => p.id === h.slice(4) && !p.off)?.id } });
       else if (h.startsWith('pocket:')) { if (getData().pockets.some(p => p.id === h.slice(7))) setUI({ page: null, tab: 'home', sheet: { name: 'pocket', id: h.slice(7) } }); }
@@ -256,7 +258,7 @@ export default function App() {
   }, [sync.uid, photo]);
 
   // Today's newest notification: a banner at the top on a computer, a strip over the bar on the phone. Paying its bill clears it.
-  const banner = liveNotifs(data).find(n => n.date === todayISO() && !n.bannered && (!simple || n.kind === 'backup' || n.id.startsWith('ran:')));
+  const banner = liveNotifs(data).find(n => n.date === todayISO() && !n.bannered && !(n.bill && ui.tab === 'home' && !ui.page) /* Home asks it in its own card */ && (!simple || n.kind === 'backup' || n.id.startsWith('ran:')));
   useEffect(() => {
     // On the phone it waits by the tab bar until you throw it away (ui/BottomBar.tsx).
     if (!desk || !banner || banner.kind === 'backup') return;
@@ -409,6 +411,7 @@ export default function App() {
 
       {!desk && <BottomBar tabs={tabs} notice={ui.sheet ? undefined : banner} onOpen={openBanner} onDrop={id => patchNotif(id, { bannered: true })} />}
 
+      {ui.ask !== undefined && <PageSafety><AskChat /></PageSafety>}
       {ui.sheet && <SheetSafety key={JSON.stringify(ui.sheet)}><SheetRouter sheet={ui.sheet} /></SheetSafety>}
       {ui.welcome && <Welcome />}
       {ui.setup && <Setup />}

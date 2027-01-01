@@ -15,6 +15,7 @@ final class Phone: NSObject, WKScriptMessageHandlerWithReply, UNUserNotification
     @ObservationIgnored weak var page: Page?
     @ObservationIgnored private var window: ASWebAuthenticationSession?
     private let center = UNUserNotificationCenter.current()
+    @ObservationIgnored private let ears = Ears()
 
     override init() { super.init(); center.delegate = self }
 
@@ -22,7 +23,7 @@ final class Phone: NSObject, WKScriptMessageHandlerWithReply, UNUserNotification
     static var facts: String {
         let lock = LAContext()
         _ = lock.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
-        var facts: [String: Any] = ["bio": lock.biometryType == .touchID ? "Touch ID" : "Face ID", "google": google != nil]
+        var facts: [String: Any] = ["bio": lock.biometryType == .touchID ? "Touch ID" : "Face ID", "google": google != nil, "ai": Brain.state]
         if let key = firebase?["API_KEY"], let app = firebase?["GOOGLE_APP_ID"] { facts["firebase"] = ["apiKey": key, "appId": app] }
         return String(data: try! JSONSerialization.data(withJSONObject: facts), encoding: .utf8)!
     }
@@ -53,8 +54,25 @@ final class Phone: NSObject, WKScriptMessageHandlerWithReply, UNUserNotification
         case "shortcut": return (addShortcut(body["name"] as? String ?? "POCKETS", file: body["file"] as? String ?? ""), nil)
         // Straight to a place of Apple's Shortcuts: a new shortcut, its list of automations, or a shortcut that runs.
         case "shortcuts": return (await UIApplication.shared.open(URL(string: "shortcuts://" + (body["at"] as? String ?? "")) ?? URL(string: "shortcuts://")!), nil)
+        // The assistant (app/src/lib/brain.ts): Apple's AI fills in a shape or writes freely, and the microphone takes dictation.
+        case "aiState": return (Brain.state, nil)
+        case "aiWarm": Brain.warm(); Task { await Hearing.fetch() }; return (true, nil)
+        case "ai":
+            let text = body["text"] as? String ?? "", rules = body["rules"] as? String ?? ""
+            do {
+                if let shape = body["shape"] as? [String: Any] { return (try await Brain.fill(text, rules: rules, shape: shape), nil) }
+                return (try await Brain.write(text, rules: rules) { [weak self] in self?.tell("pocketsWrote", ["id": body["id"] as? String ?? "", "text": $0]) }, nil)
+            } catch { return (nil, "ai") }
+        case "listen": return (await ears.start(body["lang"] as? String ?? "es") { [weak self] in self?.tell("pocketsHeard", ["text": $0, "loud": $1, "over": $2]) }, nil)
+        case "listenEnd": if body["drop"] as? Bool == true { ears.stop() } else { ears.finish() }; return (true, nil)
+        case "pdf": return (await Papers.read(body["data"] as? String ?? "", password: body["password"] as? String ?? ""), nil)
         default: return (nil, "unknown")
         }
+    }
+
+    /// Hands the page something while it's still going on: an event with its details.
+    private func tell(_ event: String, _ detail: [String: Any]) {
+        page?.web.callAsyncJavaScript("dispatchEvent(new CustomEvent(name, { detail }))", arguments: ["name": event, "detail": detail], in: nil, in: .page)
     }
 
     // MARK: Face ID

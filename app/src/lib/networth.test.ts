@@ -33,6 +33,11 @@ describe('accounts that earn interest, shown with the investments', () => {
     expect(nw.investments).toBe(0);
     expect(nw.total).toBe(4000000 - 200000);
   });
+  it('"You have" is only the accounts: no cards, investments, groups or money lent', () => {
+    const d = { ...data(), groups: [{ id: 'g', name: 'Car', emoji: '', hue: 1, inNetWorth: true, items: [{ id: 'c', name: 'Car', value: 900, updated: '' }] }] }, nw = netWorth(d);
+    expect(nw.accounts).toBe(4000000); expect(nw.others).toBe(900); expect(nw.total).toBe(nw.accounts + nw.others - nw.debts);
+    const more = netWorth({ ...d, accounts: d.accounts.map(a => (a.type === 'card' ? { ...a, bal: 9e6, limit: 2e7 } : a)) }); expect(more.accounts).toBe(4000000);
+  });
   it('excludeInvestments does not drop them from net worth (they are accounts)', () => {
     const d = data();
     expect(netWorth({ ...d, settings: { ...d.settings, excludeInvestments: true } }).total).toBe(4000000 - 200000);

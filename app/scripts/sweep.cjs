@@ -7,7 +7,7 @@
 const { args, openApp, go, englishLeft } = require('./lib.cjs');
 
 /** Simple mode's own screens (settings.simple). */
-const SIMPLE = ['tab:home', 'tab:insights', 'setup:name', 'setup:mode', 'setup:limit', 'setup:done', 'sheet:add', 'sheet:limit', 'sheet:settings', 'sheet:appSettings', 'sheet:search', 'txn'];
+const SIMPLE = ['tab:home', 'tab:insights', 'setup:name', 'setup:mode', 'setup:limit', 'setup:done', 'sheet:add', 'sheet:say', 'sheet:scan', 'sheet:limit', 'page:settings', 'page:settings:me', 'page:settings:mode', 'page:settings:alerts', 'page:settings:lock', 'page:settings:backup', 'page:settings:money', 'sheet:search', 'txn'];
 /** Each setup is one way of using the app; together they cover size, theme, language, data and the calendar's edges. */
 const SETUPS = {
   'phone-en': {},
@@ -29,15 +29,17 @@ const SETUPS = {
 /** Allowed with another currency: the lists of currencies and stocks priced in Colombian pesos. */
 const PESOS_OK = /^\W*[A-Z]{3} · |^(Colombian pesos|Pesos colombianos|COP)$/;
 const TABS = ['home', 'accounts', 'budget', 'calendar', 'insights', 'social'].map(t => 'tab:' + t);
-const PAGES = ['investments', 'autofill', 'categories', 'folder:week:Groceries', 'folder:month:Groceries', 'tags', 'reports', 'report:cat-exp', 'report:cattime-exp', 'report:cashflow', 'report:networth', 'fixed', 'trophies', 'streak', 'checkup', 'blocks:home', 'blocks:accounts', 'blocks:budget', 'blocks:insights', 'blocks:home:insights:where', 'blocks:insights:accounts:cards', 'person:n:juan', 'person:n:mamá'].map(t => 'page:' + t);
+/** The assistant only exists in the iPhone app; here it runs with an AI that has nothing to say. */
+const ASK = ['ask:', 'ask:Si invierto 10 millones al 10% efectivo anual en un año', 'ask:Un préstamo de 20 millones al 24% a 36 cuotas', 'ask:30 mil de almuerzo con Ana, mitad y mitad, y 12 mil de taxi', 'ask:¿Cuánto me queda hoy?', 'ask:¿Cómo fue mi semana?', 'ask:¿Qué me falta por pagar?', 'ask:¿Cómo ahorro más?', 'ask:Quiero ahorrar 6 millones para un viaje en junio', 'ask:Gráfica de mis gastos por mes', 'ask:Gráfica de torta de mis gastos por categoría', 'ask:Dibuja mi patrimonio', 'ask:Gráfica de mis gastos los próximos 3 meses', 'ask:Gráfica de lo que gano y lo que gasto'];
+const PAGES = ['plus', 'settings', 'settings:me', 'settings:mode', 'settings:alerts', 'settings:lock', 'settings:backup', 'settings:money', 'settings:autofill', 'investments', 'categories', 'folder:week:Groceries', 'folder:month:Groceries', 'tags', 'reports', 'report:cat-exp', 'report:cattime-exp', 'report:cashflow', 'report:networth', 'fixed', 'trophies', 'streak', 'checkup', 'blocks:home', 'blocks:accounts', 'blocks:budget', 'blocks:insights', 'blocks:home:insights:where', 'blocks:insights:accounts:cards', 'person:n:juan', 'person:n:mamá'].map(t => 'page:' + t);
 /** The first-time setup, on top of the data that is loaded. */
 const SETUP = ['name', 'mode', 'currency', 'account', 'income', 'pockets', 'done', 'card', 'bills', 'split', 'cats', 'touches'].map(t => 'setup:' + t);
-const PLAIN = ['search', 'tags', 'sort', 'add', 'cover', 'moneyCheck', 'fund', 'editPocket', 'addAcct', 'debt', 'friendNew', 'friendAdd', 'transfer', 'setAside', 'needs', 'newGoal', 'vacation', 'settings', 'appSettings', 'reminder', 'quickAdd', 'shortcut', 'shortcutAdd', 'wallet', 'privacy', 'incomeMonth', 'schedule', 'notifications', 'trade', 'cdt', 'mortgage', 'reconcile', 'cloud', 'tripNew', 'group', 'priceSettings'];
+const PLAIN = ['search', 'tags', 'sort', 'add', 'say', 'scan', 'cover', 'moneyCheck', 'fund', 'editPocket', 'addAcct', 'debt', 'friendNew', 'friendAdd', 'transfer', 'setAside', 'needs', 'newGoal', 'vacation', 'reminder', 'quickAdd', 'shortcut', 'shortcutAdd', 'wallet', 'privacy', 'incomeMonth', 'schedule', 'notifications', 'trade', 'cdt', 'mortgage', 'reconcile', 'cloud', 'tripNew', 'group', 'priceSettings'];
 
 /** Every place worth opening with the data that is loaded: each kind of account, pocket, bill, goal… gets its own sheets. */
 const placesOf = d => {
   const one = (list, key) => { const seen = new Set(); return (list ?? []).filter(x => { const k = key(x); if (seen.has(k)) return false; seen.add(k); return true; }); };
-  const out = [...TABS, ...PAGES, ...SETUP, ...PLAIN.map(n => ({ name: n, id: null }))];
+  const out = [...TABS, ...ASK, ...PAGES, ...SETUP, ...PLAIN.map(n => ({ name: n, id: null }))];
   const add = (names, id, more = {}) => names.forEach(name => out.push({ name, id, ...more }));
   one(d.pockets, p => `${p.period}${p.kind ?? ''}${!!p.start}`).forEach(p => { add(['pocket', 'editPocket', 'move', 'refill'], p.id); out.push(`page:pockets:${p.id}`); });
   one(d.accounts, a => `${a.type}${!!a.notMine}`).forEach(a => { add(['acct', 'editAcct', 'acctActions', 'adjust', 'pay'], a.id); out.push({ name: 'export', acct: a.id }, { name: 'newBox', acct: a.id }, { name: 'cardLink', card: a.name }); });
@@ -60,7 +62,7 @@ const label = p => (typeof p === 'string' ? p : `sheet:${Object.values(p).filter
 function look() {
   const out = [], W = innerWidth;
   const nm = el => (el.innerText || el.getAttribute('aria-label') || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 60);
-  const sheet = document.querySelector('.sheet-panel'), page = [...document.querySelectorAll('.page')].pop();
+  const sheet = document.querySelector('.chat,.sheet-panel'), page = [...document.querySelectorAll('.page')].pop();
   const root = sheet ?? page ?? document.querySelector('.shell') ?? document.body;
   if (/Something went wrong|Algo salió mal/.test(document.body.innerText)) out.push('CRASH: "Something went wrong"');
   const rgb = v => { const m = v.match(/[\d.]+/g).map(Number), f = /^color\(srgb/.test(v) ? 255 : 1; return [m[0] * f, m[1] * f, m[2] * f, m[3] ?? 1]; };
@@ -73,7 +75,7 @@ function look() {
     for (let p = el; p; p = p.parentElement) {
       const s = getComputedStyle(p); op *= +s.opacity;
       if (p.querySelector(':scope > img,:scope > svg[aria-hidden]') && p !== el.parentElement && p !== el) return null;
-      if (p.matches('.shell,.page,.scroll-body,.sheet-panel')) { layers.push(p.matches('.sheet-panel') ? LIT[1] : LIT[0]); break; }
+      if (p.matches('.shell,.page,.scroll-body,.sheet-panel,.chat')) { layers.push(p.matches('.sheet-panel,.chat') ? LIT[1] : LIT[0]); break; }
       const bg = s.backgroundColor; if (!/^(rgb|color\(srgb)/.test(bg)) return null;
       const c = rgb(bg); if (c[3] > 0) layers.push(c);
       if (s.backgroundImage !== 'none' && !/tex\//.test(s.backgroundImage)) return null;
@@ -154,6 +156,8 @@ function look() {
 /** Long names and huge amounts, or a person who just started. */
 const DATA = {
   big: x => ({
+    // Half of what's scheduled asks, with months waiting for an answer: Home's question card.
+    bills: x.bills.map((b, i) => (i % 2 ? b : { ...b, auto: false, ask: true, start: '2026-01-01', paidMonths: [], dueDay: 1, name: `${b.name} del apartamento de la familia Rodríguez` })),
     accounts: x.accounts.map((a, i) => ({ ...a, bal: (a.bal || 1) * 100, name: i % 2 ? a.name : `${a.name} de la familia Rodríguez Santamaría` })),
     pockets: x.pockets.map((p, i) => ({ ...p, weeklyStr: String((parseInt(p.weeklyStr) || 1) * 10), name: i % 2 ? p.name : `${p.name} y otras cosas del apartamento` })),
     cats: x.cats.map((k, i) => (i % 2 || k.name === 'Other' ? k : { ...k, name: `${k.name} y gastos de toda la familia` })), tags: x.tags.map(t => `${t}-con-la-familia-en-diciembre`),
@@ -188,7 +192,7 @@ function inCurrency([cur, by]) {
 }
 /** Runs inside the page: amounts written with another currency's symbol or separators, and words only Colombia uses. */
 function wrongMoney([sym, group, dec]) {
-  const text = (document.querySelector('.sheet-panel') ?? [...document.querySelectorAll('.page')].pop() ?? document.querySelector('.shell') ?? document.body).innerText.replace(/\u00a0/g, ' ');
+  const text = (document.querySelector('.chat,.sheet-panel') ?? [...document.querySelectorAll('.page')].pop() ?? document.querySelector('.shell') ?? document.body).innerText.replace(/\u00a0/g, ' ');
   const e = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const ok = new RegExp(`^(US)?${e(sym)}(\\d{1,3}(${e(group)}\\d{3})+|\\d+)(${e(dec)}\\d{1,2})?$`), usd = new RegExp(`^US\\$(\\d{1,3}(${e(group)}\\d{3})+|\\d+)(${e(dec)}\\d{1,2})?$`);
   const money = [...text.matchAll(/(US)?[$€] ?\d[\d.,]*/g)].map(m => m[0].replace(/[.,]$/, '')).filter(v => !ok.test(v) && !usd.test(v));
@@ -206,6 +210,9 @@ function wrongMoney([sym, group, dec]) {
     try {
       page.on('dialog', d => d.dismiss().catch(() => {}));
       page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|ERR_FAILED|FirebaseError|blocked by CORS/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
+      await page.evaluate(() => { window.__ai = { ready: async () => true, fill: async () => { throw new Error('nothing'); }, write: async () => '' }; localStorage.setItem('pockets-claude-files', 'yes');
+        const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), m = (n, name, amount, way, sort, folder) => ({ date: day(n), name, amount, way, sort, folder, currency: 'COP' });
+        window.__scan = { bank: 'Bancolombia', credit_card: false, closing: 1234567890, movements: [m(2, 'Rappi', 45900, 'out', 'normal', 'Food & dining > Delivery'), m(3, 'Supermercado La Vereda de la Esquina', 1234567, 'out', 'normal', ''), m(4, 'Julián', 150000, 'in', 'normal', ''), m(5, 'Nequi', 90000, 'out', 'own', '')] }; window.__setUI({}); });
       if (s.width) await page.setViewportSize({ width: s.width, height: 640 });
       // The small phone also gets slightly wider letters, as some systems draw them: a row that only just fits is a bug waiting.
       if (s.width) await page.addStyleTag({ content: 'body *{letter-spacing:0.3px!important}' });
@@ -217,7 +224,7 @@ function wrongMoney([sym, group, dec]) {
       flushErrors('opening');
       const open = async p => (typeof p === 'string' ? go(page, p, p.startsWith('setup:') ? 560 : 380) : (await page.evaluate(x => window.__setUI({ sheet: x }), p), page.waitForTimeout(380)));
       for (const p of places) {
-        if (typeof p !== 'string') await page.evaluate(() => window.__setUI({ sheet: null, page: null, tab: 'home' }));
+        if (typeof p !== 'string') await page.evaluate(() => window.__setUI({ sheet: null, page: null, tab: 'home', ask: undefined }));
         await open(p);
         const check = async at => {
           (await page.evaluate(look)).forEach(x => note(x, `${name} ${at}`));
@@ -233,9 +240,9 @@ function wrongMoney([sym, group, dec]) {
       let r = +a.seed; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
       let trail = [];
       for (let i = 0; i < +a.taps; i++) {
-        if (i % 12 === 0) { const p = places[Math.floor(rnd() * places.length)]; await page.evaluate(() => window.__setUI({ sheet: null, page: null })); await open(p); trail = [label(p)]; }
+        if (i % 12 === 0) { const p = places[Math.floor(rnd() * places.length)]; await page.evaluate(() => window.__setUI({ sheet: null, page: null, ask: undefined })); await open(p); trail = [label(p)]; }
         const hit = await page.evaluate(x => {
-          const top = document.querySelector('.sheet-panel') ?? [...document.querySelectorAll('.page')].pop() ?? document;
+          const top = document.querySelector('.chat,.sheet-panel') ?? [...document.querySelectorAll('.page')].pop() ?? document;
           const all = [...top.querySelectorAll('button:not([disabled]),[role=button],[role=switch]')].filter(e => { const b = e.getBoundingClientRect(); return b.width && b.top >= 0 && b.bottom <= innerHeight && !/log out|cerrar sesión|google|language|idioma|español|english|file|archivo/i.test(e.innerText + (e.getAttribute('aria-label') ?? '')); });
           const e = all[Math.floor(x * all.length)]; if (!e) return null; const n = (e.innerText || e.getAttribute('aria-label') || '?').trim().slice(0, 30); e.click(); return n;
         }, rnd());

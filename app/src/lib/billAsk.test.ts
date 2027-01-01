@@ -2,7 +2,11 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import type { Bill, Data } from './types';
 import { emptyData, sampleData } from './seed';
-import { applyOccurrence, isAsk, liveNotifs, runSchedule, undoOccurrence } from './schedule';
+import { applyOccurrence, askDay, askNow, askTomorrow, isAsk, liveNotifs, pendingAsks, eventsOn, runSchedule, skipMonth, undoOccurrence } from './schedule';
+import { upcomingReminders } from './reminders';
+import { addDays, ctxAt, monthKey, todayISO } from './dates';
+import { monthBills, monthRoom } from './free';
+import { planIn, planOut } from './yearPlan';
 
 const bill = (extra: Partial<Bill> = {}): Bill => ({ id: 'net', name: 'Netflix', kind: 'Subscription', amt: 44900, dueDay: 8, hue: 1, paidMonths: [], acct: 'bank', ...extra });
 function world(b: Bill): Data {
@@ -56,7 +60,7 @@ describe('ask edge cases', () => {
     const u = { ...a, ...undoOccurrence(a, a.bills[0], '2026-12') };
     expect(u.accounts[0].bal).toBe(1000000);
     expect(u.expenses.length).toBe(0);
-    expect(runSchedule(u, '2026-12-20')?.accounts).toBeUndefined(); // no catch-up for an ask item
+    expect(runSchedule(u, '2026-12-20')!.accounts![0].bal).toBe(1000000); // it asks again, but moves nothing
     const b = { ...u, ...applyOccurrence(u, u.bills[0], '2026-12', '2026-12-09', 50000) };
     expect(b.accounts[0].bal).toBe(950000);
   });
@@ -75,7 +79,7 @@ describe('ask edge cases', () => {
     const off = world(bill({ ask: false }));
     expect(applyOccurrence(off, off.bills[0], '2026-12', '2026-12-08', 5).accounts).toBeUndefined();
   });
-  it('asks only on the due day, not before start or once paid', () => {
+  it('does not ask before start or once paid', () => {
     const d = world(bill({ ask: true, start: '2027-01-01' }));
     expect(runSchedule(d, '2026-12-08')?.notifications?.some(n => n.id.startsWith('ask:')) ?? false).toBe(false);
     const p = world(bill({ ask: true, paidMonths: ['2026-12'] }));
@@ -101,5 +105,88 @@ describe('a notice for something already paid', () => {
     const due = { ...d, ...runSchedule(d, '2026-12-09')! }, isCard = (x: Data) => liveNotifs(x).filter(n => n.id.startsWith('card:')).length;
     expect(isCard(due)).toBe(1);
     expect(isCard({ ...due, payments: [{ id: 'p', ts: 2, from: 'bank', to: 'visa', amt: 300000, date: '2026-12-09' }], accounts: due.accounts.map(a => ({ ...a, bal: 0 })) })).toBe(0);
+  });
+});
+
+describe('no answer yet: it waits and asks again', () => {
+  const at = (d: Data, day: string) => ({ ...d, ...(runSchedule(d, day) ?? {}) }), asks = (d: Data) => liveNotifs(d).filter(n => n.id.startsWith('ask:'));
+  const due = (d: Data, day: string) => pendingAsks(d, day).map(p => p.due);
+
+  it('asks every day until the yes, one question at a time, and never moves money on its own', () => {
+    let d = world(bill({ ask: true, start: '2026-12-01' }));
+    expect(asks(at(d, '2026-12-07'))).toEqual([]);
+    d = at(d, '2026-12-08'); d = at(d, '2026-12-08'); d = at(d, '2026-12-09'); d = at(d, '2026-12-12');
+    expect(asks(d).map(n => n.date)).toEqual(['2026-12-12']);
+    expect(d.accounts[0].bal).toBe(1000000);
+    d = { ...d, ...applyOccurrence(d, d.bills[0], '2026-12', '2026-12-12') };
+    expect(asks(d)).toEqual([]);
+    expect(asks(at(d, '2026-12-13'))).toEqual([]);
+  });
+  it('"Not yet" is quiet today, asks tomorrow, and the yes is written down on the day it really came', () => {
+    let d = world(bill({ kind: 'Income', name: 'Salary', ask: true, dueDay: 30, start: '2026-11-01' }));
+    expect(askDay(askNow(d, '2026-11-30')[0], '2026-11-30')).toBe('2026-11-30');
+    d = { ...d, ...askTomorrow(d, 'net', '2026-11-30') };
+    expect(askNow(d, '2026-11-30')).toEqual([]);
+    // December has begun: November's salary is still the one it asks about.
+    const p = askNow(d, '2026-12-02')[0];
+    expect([p.m, askDay(p, '2026-12-02')]).toEqual(['2026-11', '2026-12-02']);
+    d = { ...d, ...applyOccurrence(d, p.b, p.m, '2026-12-02') };
+    expect([d.incomes[0].date, d.incomes[0].ruleMonth, d.bills[0].paidMonths, d.accounts[0].bal]).toEqual(['2026-12-02', '2026-11', ['2026-11'], 1044900]);
+    expect(due(d, '2026-12-29')).toEqual([]);
+    expect(due(d, '2026-12-30')).toEqual(['2026-12-30']);
+  });
+  it('the amount is the one of its own month, even when it is paid in the next', () => {
+    const d = world(bill({ ask: true, start: '2026-11-01', amts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 70000, 90000] }));
+    expect(applyOccurrence(d, d.bills[0], '2026-11', '2026-12-02').expenses![0].amt).toBe(70000);
+  });
+  it('two months with no answer are two questions, oldest first', () => {
+    const d = world(bill({ ask: true, start: '2026-11-01' }));
+    expect(due(d, '2026-12-10')).toEqual(['2026-11-08', '2026-12-08']);
+    expect(due({ ...d, ...skipMonth(d, 'net', '2026-11') }, '2026-12-10')).toEqual(['2026-12-08']);
+  });
+  it('a yes by mistake can be undone and it asks again', () => {
+    const d = world(bill({ ask: true, start: '2026-12-01' })), y = { ...d, ...applyOccurrence(d, d.bills[0], '2026-12', '2026-12-08') }, u = { ...y, ...undoOccurrence(y, y.bills[0], '2026-12') };
+    expect([u.accounts[0].bal, due(u, '2026-12-09')]).toEqual([1000000, ['2026-12-08']]);
+  });
+  it('with no start date it is still remembered when the month ends', () => {
+    const d = at(world(bill({ ask: true })), '2026-12-10');
+    expect(due(d, '2027-01-03')).toEqual(['2026-12-08']);
+  });
+  it('a card: only its latest payment, and nothing when nothing is owed', () => {
+    const e = world(bill()), card = (bal: number): Data => ({ ...e, accounts: [...e.accounts, { id: 'visa', name: 'Visa', kind: 'Credit', type: 'card', bal, hue: 1 } as Data['accounts'][number]],
+      bills: [bill({ kind: 'CardPayment', ask: true, toCard: 'visa', payMode: 'fixed', amt: 100000, start: '2026-10-01' })] });
+    expect(due(card(300000), '2026-12-10')).toEqual(['2026-12-08']);
+    const none = at(card(0), '2026-12-10');
+    expect([due(none, '2026-12-10'), asks(none), none.payments]).toEqual([[], [], []]);
+  });
+  it('the phone keeps asking with the app closed: every day for a week, once a day', () => {
+    const today = todayISO(), yest = addDays(today, -1);
+    const d = world(bill({ ask: true, start: yest, dueDay: Number(yest.slice(8)), askLater: addDays(today, 1) }));
+    const mine = upcomingReminders(d).filter(r => r.tag.startsWith(`day:net:${yest}:`)).map(r => r.tag.slice(-10));
+    expect(mine).toEqual([1, 2, 3, 4, 5, 6, 7].map(k => addDays(today, k)));
+    expect(upcomingReminders({ ...d, ...applyOccurrence(d, d.bills[0], monthKey(yest), today) }).some(r => r.tag.startsWith(`day:net:${yest}:`))).toBe(false);
+  });
+});
+
+describe('"Not this month"', () => {
+  it('counts nowhere: not owed, not in the plan, not on the calendar; an undone automatic one is still owed', () => {
+    const c = ctxAt('2026-12-05'), d = world(bill({ ask: true })), s = { ...d, ...skipMonth(d, 'net', '2026-12') }, out = (x: Data) => [monthBills(x, c).billsLeft, monthRoom(x, c).available, planOut(x, '2026-12'), eventsOn(x, '2026-12-08').length];
+    expect(out(d)).toEqual([44900, 955100, 44900, 1]);
+    expect(out(s)).toEqual([0, 1000000, 0, 0]);
+    expect(planOut(s, '2027-01')).toBe(44900);
+    expect(monthBills(world(bill({ auto: true, skipMonths: ['2026-12'] })), c).billsLeft).toBe(44900);
+    const pay = world(bill({ kind: 'Income', ask: true })); expect([planIn(pay, '2026-12'), planIn({ ...pay, ...skipMonth(pay, 'net', '2026-12') }, '2026-12')]).toEqual([44900, 0]);
+  });
+});
+
+describe('asking across February and the new year', () => {
+  it('due on the 31st asks on the month\'s last day; skipping one month leaves the others', () => {
+    const d = world(bill({ ask: true, dueDay: 31, start: '2026-12-01' }));
+    expect(pendingAsks(d, '2027-02-28').map(p => p.due)).toEqual(['2026-12-31', '2027-01-31', '2027-02-28']);
+    const s = { ...d, ...skipMonth(d, 'net', '2027-01') };
+    expect(pendingAsks(s, '2027-02-28').map(p => p.m)).toEqual(['2026-12', '2027-02']);
+    // A later yes for the skipped month charges it once and clears the skip.
+    const y = applyOccurrence(s, s.bills[0], '2027-01', '2027-02-28');
+    expect([y.accounts![0].bal, y.bills![0].skipMonths, y.bills![0].paidMonths]).toEqual([955100, [], ['2027-01']]);
   });
 });

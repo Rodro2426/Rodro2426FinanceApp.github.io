@@ -82,7 +82,7 @@ export function TopBar({ tabs, simple }: { simple?: boolean; tabs: [Tab, string,
             <I.Bell size={19} />{unread > 0 && <span className="top-badge">{unread}</span>}
           </button>}
           <button data-tour="add" onClick={() => openSheet({ name: 'add' })} className="top-add hv-acc600"><I.Plus size={18} sw={2.6} /> Add</button>
-          <button data-tour="profile" onClick={() => openSheet({ name: 'settings' })} className="top-avatar" aria-label="Profile and settings" title={sync.uid ? syncLabel(sync) : 'Profile and settings'}>
+          <button data-tour="profile" onClick={() => setUI({ page: 'settings' })} className="top-avatar" aria-label="Profile and settings" title={sync.uid ? syncLabel(sync) : 'Profile and settings'}>
             {photo ? <Fill src={photo} /> : (d.settings.name.trim().charAt(0).toUpperCase() || 'P')}
           </button>
         </div>

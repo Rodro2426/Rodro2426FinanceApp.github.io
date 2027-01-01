@@ -1,7 +1,8 @@
 // Simple mode (settings.simple): two screens instead of six. Home says what you've spent (or what's left of your limit)
 // with the expenses under it, and Summary says where it went. The same expenses the detailed app uses.
+import { AskDue } from '../ui/AskDue';
 import { useState } from 'react';
-import { openSheet, useApp } from '../lib/store';
+import { openSheet, useApp, setUI } from '../lib/store';
 import { ctxOf, fmt, myExpenses, catOf } from '../lib/derive';
 import { addDays, fmtDay, monthKey, monthName, prevMonthKey, weekStart } from '../lib/dates';
 import { byFolder, limitState, shortCat, spentBetween, spentIn, versusBefore } from '../lib/simple';
@@ -12,6 +13,7 @@ import { RollingMoney } from '../ui/RollingMoney';
 import { catHue, catMark } from '../ui/CategoryPicker';
 import { Fill, ListCard, SectionHead } from '../ui/bits';
 import { glyph } from '../ui/PocketIcons';
+import { GoldRing, plusOn } from '../ui/AskBubble';
 import * as I from '../ui/icons';
 
 const METER = { blue: '#8dbdff', yellow: '#FCD116', red: '#ff5a5f' };
@@ -29,14 +31,15 @@ export function SimpleHome() {
   const pill = { minHeight: 44, border: 0, borderRadius: 999, padding: '0 16px', background: 'rgba(255,255,255,.16)', color: '#fff', font: 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8, alignSelf: 'flex-start' } as const;
   return (
     <div className="has-band simple">
-      <ScreenBand tab="home" pill={{ value: fmt(shown), word: lim ? (lim.over ? 'over' : 'left') : 'spent' }}
+      <ScreenBand tab="home" pill={{ value: fmt(shown), word: lim ? (lim.over ? 'over the limit' : 'left to spend') : 'spent' }}
         foot={lim && <span className="simple-meter"><i style={{ transform: `scaleX(${lim.used})`, background: METER[lim.tone] }} /></span>} />
       <div className="on-band simple-top">
         <img src="./pockets-mark-dark.svg" alt="" width={36} height={36} className="desk-hide" />
         <b>{st.name.trim() ? `Hi, ${st.name.trim()}` : 'Hi'}</b>
-        <button onClick={() => openSheet({ name: 'settings' })} aria-label="Profile and settings" className="desk-hide"
-          style={{ width: 44, height: 44, borderRadius: 999, background: 'rgba(255,255,255,.16)', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 17, border: 0, padding: 0, cursor: 'pointer', overflow: 'hidden' }}>
-          {photo ? <span style={{ position: 'relative', width: '100%', height: '100%', display: 'block' }}><Fill src={photo} /></span> : <span>{st.name.trim().charAt(0).toUpperCase() || 'P'}</span>}
+        <button onClick={() => setUI({ page: 'settings' })} aria-label="Profile and settings" className="desk-hide"
+          style={{ width: 44, height: 44, borderRadius: 999, background: 'rgba(255,255,255,.16)', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 17, border: 0, padding: 0, cursor: 'pointer', position: 'relative', isolation: 'isolate' }}>
+          {plusOn(st.plusOff) && <GoldRing />}
+          {photo ? <span style={{ position: 'relative', width: '100%', height: '100%', display: 'block', borderRadius: 999, overflow: 'hidden' }}><Fill src={photo} /></span> : <span>{st.name.trim().charAt(0).toUpperCase() || 'P'}</span>}
         </button>
       </div>
       <div className="on-band" style={{ display: 'flex', flexDirection: 'column', padding: lim ? '0 4px 10px' : '0 4px 2px' }}>
@@ -50,6 +53,7 @@ export function SimpleHome() {
           {lim ? <span>{`You've spent ${fmt(spent)} of ${fmt(st.limit!)}`}</span> : <><span style={{ fontSize: 16, display: 'inline-flex' }}>{glyph('pk:target')}</span><span>Set a limit for the month</span></>}
         </button>
       </div>
+      <AskDue />
       {days.map(day => {
         const of = list.filter(e => e.date === day);
         return (

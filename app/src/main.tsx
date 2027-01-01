@@ -15,10 +15,13 @@ followTextSize();
 // Keep the app sized to the visible area when the iPhone keyboard opens, and stop
 // Safari from scrolling the whole page (which pushed sheets out of view).
 const vv = window.visualViewport;
+let full = 0;
 const syncViewport = () => {
   const h = vv ? vv.height : window.innerHeight;
   document.documentElement.style.setProperty('--app-h', `${Math.round(h)}px`);
-  document.documentElement.classList.toggle('kb', !!vv && window.innerHeight - vv.height > 120);
+  // In the iPhone app the whole page shrinks with the keyboard, not just its visible part: compare with the tallest it has been.
+  full = document.documentElement.hasAttribute('data-native') ? Math.max(full, window.innerHeight) : window.innerHeight;
+  document.documentElement.classList.toggle('kb', !!vv && full - vv.height > 120);
   if (window.scrollY) window.scrollTo(0, 0);
   showField();
 };

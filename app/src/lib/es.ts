@@ -78,6 +78,48 @@ No, it's all mine|No, es todo mío
 How do you split it?|¿Cómo se reparte?
 Half each|Mitad y mitad
 What did you pay with?|¿Con qué pagaste?
+Choose|Elegir
+Looking at your money…|Mirando tu plata…
+Going through your transactions…|Revisando tus movimientos…
+Comparing your months…|Comparando tus meses…
+Previous period|Período anterior
+Next period|Período siguiente
+Like usual|Como siempre
+Nothing spent.|No gastaste nada.
+Against the week before|Contra la semana anterior
+The week before|La semana anterior
+Pockets that week|Bolsillos esa semana
+No income written down that month.|Ese mes no anotaste ingresos.
+More went out than came in that month.|Ese mes salió más de lo que entró.
+Arrows: against an earlier week.|Flechas: contra una semana anterior.
+Arrows: against an earlier month.|Flechas: contra un mes anterior.
+Looking at what’s scheduled…|Mirando lo programado…
+Doing the sums…|Haciendo las cuentas…
+Thinking it through…|Pensándolo bien…
+Working it out month by month…|Calculando mes a mes…
+Working out the loan…|Calculando el préstamo…
+Drawing it…|Dibujándolo…
+Writing it down…|Anotándolo…
+Save it as a goal|Guardarlo como meta
+In how long|En cuánto tiempo
+Saved in your goals|Guardada en tus metas
+Corrected below.|Corregido abajo.
+Reading the whole chat…|Leyendo todo el chat…
+Why?|¿Por qué?
+You've used this month's Claude. Until next month, your iPhone answers.|Ya usaste el Claude de este mes. Hasta el otro mes, responde tu iPhone.
+I couldn't reach Claude. Your iPhone is answering with what it knows.|No pude comunicarme con Claude. Responde tu iPhone con lo que sabe.
+Can Claude help me answer?|¿Claude me puede ayudar a responder?
+To think it through, your question and the numbers it needs are sent to Claude, by Anthropic. Your friends' names stay here.|Para pensarlo bien, tu pregunta y los números que necesita se envían a Claude, de Anthropic. Los nombres de tus amigos se quedan aquí.
+Yes, go ahead|Sí, adelante
+No, only my iPhone|No, solo mi iPhone
+Could I move out on my own next year?|¿Podría irme a vivir solo el próximo año?
+Think with Claude|Pensar con Claude
+Your question and the numbers it needs are sent to Anthropic. Your voice and your friends' names never leave.|Tu pregunta y los números que necesita se envían a Anthropic. Tu voz y los nombres de tus amigos nunca salen.
+See month by month|Ver mes a mes
+Hide the months|Ocultar los meses
+I can't draw that one yet. I can draw your own money, or work out an investment, savings or a loan if you give me the amount, the interest and the time.|Esa todavía no la sé dibujar. Puedo dibujar tu propia plata, o calcular una inversión, un ahorro o un préstamo si me das el monto, el interés y el tiempo.
+Draw what I spend each month|Dibuja lo que gasto cada mes
+If I invest 10 million at 10% for a year|Si invierto 10 millones al 10% en un año
 What day was it?|¿Qué día fue?
 Another day|Otro día
 Does it have a tag?|¿Lleva etiqueta?
@@ -702,6 +744,9 @@ Nothing here.|Nada aquí.
 Nothing free until money comes in|Nada libre hasta que entre plata
 Untick a line to leave it out and see another scenario.|Desmarca un renglón para sacarlo de la cuenta y ver otro escenario.
 What you have|Lo que tienes
+What's coming in|Lo que va a entrar
+You said not this month, so there is nothing to answer.|Dijiste que este mes no, así que no hay nada que responder.
+Investments and more|Inversiones y más
 What still goes out|Lo que aún tiene que salir
 Bills still to pay|Gastos fijos por pagar
 Compared with before|Comparado con antes
@@ -1675,7 +1720,7 @@ Tap a pocket. If money is left, move it to another pocket or a goal. If it’s i
 Three gestures|Tres gestos
 Swipe a transaction to the left to edit or delete it. Swipe from the left edge of the screen to go back. The eye hides your amounts.|Desliza un movimiento a la izquierda para editarlo o borrarlo. Desliza desde el borde izquierdo de la pantalla para volver. El ojo oculta tus montos.
 Click a transaction to edit or delete it. Esc closes what’s open. The eye on top hides your amounts.|Haz clic en un movimiento para editarlo o borrarlo. Esc cierra lo que está abierto. El ojo de arriba oculta tus montos.
-Each tab explains itself the first time you open it. Replay this tour anytime from Profile.|Cada pestaña se explica sola la primera vez que la abres. Repite este recorrido cuando quieras desde Perfil.
+Each tab explains itself the first time you open it. Replay this tour anytime from Settings.|Cada pestaña se explica sola la primera vez que la abres. Repite este recorrido cuando quieras desde Ajustes.
 What’s this for?|¿Para qué sirve esto?
 Got it|Entendido
 Tap a day to see what you spent and received that day.|Toca un día para ver lo que gastaste y recibiste ese día.
@@ -1908,7 +1953,7 @@ Settings|Ajustes
 What Pockets keeps and where|Qué guarda Pockets y dónde
 Add it to your home screen like an app|Agrégala a tu pantalla de inicio como una app
 An extra copy of everything, saved as a file in iCloud Drive or Files.|Una copia extra de todo, guardada como archivo en iCloud Drive o Archivos.
-To log out, go to Profile.|Para cerrar sesión, ve a Perfil.
+To log out, go to Settings › Profile.|Para cerrar sesión, ve a Ajustes › Perfil.
 Delete account|Eliminar cuenta
 This deletes your account, your cloud copy and your friends list, and clears this phone. It can't be undone. Your email can then be used for a new account. Trips, shared debts and messages stay with your friends.|Esto elimina tu cuenta, tu copia en la nube y tu lista de amigos, y borra este celular. No se puede deshacer. Después puedes usar tu correo para una cuenta nueva. Los viajes, las deudas compartidas y los mensajes se quedan con tus amigos.
 To be sure it's you, Google will ask you to sign in once more.|Para confirmar que eres tú, Google te pedirá iniciar sesión una vez más.
@@ -2077,7 +2122,7 @@ On the day|El mismo día
 When it arrives|Cuando llega
 When it's charged|Cuando se cobra
 When it's due|Cuando vence
-Lock-screen notifications (turn them on in Profile). They arrive within a few minutes of the time you pick.|Notificaciones en la pantalla bloqueada (actívalas en Perfil). Llegan pocos minutos después de la hora que elijas.
+Lock-screen notifications (turn them on in Settings). They arrive within a few minutes of the time you pick.|Notificaciones en la pantalla bloqueada (actívalas en Ajustes). Llegan pocos minutos después de la hora que elijas.
 Schedule|Programar
 . Past transactions stay in your history.|. Los movimientos pasados quedan en tu historial.
 Back up now|Hacer copia ahora
@@ -2176,7 +2221,7 @@ The cloud copy was saved|La copia en la nube se guardó el
 . Which one do you want to keep? The other one is replaced.|. ¿Cuál quieres conservar? La otra se reemplaza.
 Keep this phone's|Conservar la de este celular
 Use the cloud's|Usar la de la nube
-Not sure? Make a backup file first in Profile.|¿No estás seguro? Primero haz un archivo de copia en Perfil.
+Not sure? Make a backup file first in Settings.|¿No estás seguro? Primero haz un archivo de copia en Ajustes.
 Sign in and Pockets keeps a copy of your data in the cloud, updated after every change. If you lose or change your phone, sign in again and everything comes back. Only you can see your data.|Inicia sesión y Pockets guarda una copia de tus datos en la nube, actualizada con cada cambio. Si pierdes o cambias de celular, inicia sesión otra vez y todo vuelve. Solo tú puedes ver tus datos.
 Signed in · syncing your data|Sesión iniciada · sincronizando tus datos
 Sync now|Sincronizar ahora
@@ -2414,6 +2459,8 @@ No shared trips yet. Create one for a trip, a dinner or a shared apartment, and 
 This trip was deleted or you are no longer in it.|Este viaje fue eliminado o ya no estás en él.
 people ·|personas ·
 spent|gastado
+left to spend|te quedan
+over the limit|de más
 · you paid|· pagaste
 Settle up|Saldar cuentas
 Mark paid|Marcar pagado
@@ -2595,14 +2642,18 @@ New bill|Nuevo gasto fijo
 New subscription|Nueva suscripción
 New card payment|Nuevo pago de tarjeta
 Asks me on the day|Me pregunta ese día
-Ask me if I paid|Preguntarme si lo pagué
-Ask me if it arrived|Preguntarme si llegó
+When the day comes|Cuando llegue el día
+Remind me|Avísame
+Asks if it arrived, and again every day until you say yes.|Pregunta si ya llegó, y otra vez cada día hasta que digas que sí.
+Asks if you paid it, and again every day until you say yes.|Pregunta si ya lo pagaste, y otra vez cada día hasta que digas que sí.
+Okay, I'll ask again tomorrow|Listo, te pregunto mañana
+Okay, it doesn't count this month|Listo, este mes no cuenta
+Waiting for your answer|Esperando tu respuesta
 Amount paid|Monto pagado
 Amount received|Monto recibido
 Different this month? Change it here. Next month goes back to the usual amount.|¿Este mes fue distinto? Cámbialo aquí. El próximo mes vuelve al monto de siempre.
 Yes, I paid it|Sí, lo pagué
 Yes, it arrived|Sí, llegó
-Okay, it stays pending|Listo, queda pendiente
 Already marked as paid this month.|Ya está marcado como pagado este mes.
 Already marked as received this month.|Ya está marcado como recibido este mes.
 This month was skipped.|Este mes se saltó.
@@ -3203,7 +3254,7 @@ Everything adds up|Todo cuadra
 Almost there|Ya casi
 Your accounts, your pockets and your bills say the same thing.|Tus cuentas, tus bolsillos y tus gastos fijos dicen lo mismo.
 A few things were left to look at. You can come back to them any time.|Quedaron algunas cosas por revisar. Puedes volver a ellas cuando quieras.
-Come back whenever something feels off: Profile › Account check-up. You don't need to do it every month.|Vuelve cuando sientas que algo no cuadra: Perfil › Cuadre de cuentas. No hace falta hacerlo cada mes.
+Come back whenever something feels off: Settings › Account check-up. You don't need to do it every month.|Vuelve cuando sientas que algo no cuadra: Ajustes › Cuadre de cuentas. No hace falta hacerlo cada mes.
 A bill|Un gasto fijo
 Skip for now|Saltar por ahora
 Hi|Hola
@@ -3428,6 +3479,16 @@ The same as the month before|Igual que el mes anterior
 The whole folder|Toda la carpeta
 New…|Nueva…
 How you use POCKETS|Cómo usas POCKETS
+Profile and account|Perfil y cuenta
+Only on this phone|Solo en este celular
+They’re on|Activadas
+They’re off|Desactivadas
+It’s on|Activado
+It’s off|Desactivado
+Help and privacy|Ayuda y privacidad
+Only what you spend and what it went on.|Solo lo que gastas y en qué se fue.
+Accounts, pockets, bills, goals and more.|Cuentas, bolsillos, pagos fijos, metas y más.
+Switch whenever you want. Nothing you have is erased.|Cambia cuando quieras. No se borra nada de lo que tienes.
 Simple|Sencillo
 Detailed|Detallado
 You only write down what you spend. Detailed adds accounts, pockets, bills and more.|Solo anotas lo que gastas. El detallado suma cuentas, bolsillos, pagos fijos y más.
@@ -3525,9 +3586,263 @@ Add one|Agregar uno
 1 active deposit|1 depósito activo
 First day|Primer día
 Last day|Último día
+Ask me|Pregúntame
+How much do I have left?|¿Cuánto me queda?
+Left for today|Te queda para hoy
+Left for this week|Te queda esta semana
+Left for this month|Te queda este mes
+Open the pocket|Abrir el bolsillo
+You already went over what this pocket had.|Ya te pasaste de lo que tenía este bolsillo.
+With a limit for the month I can tell you what is left.|Con un límite para el mes te puedo decir cuánto te queda.
+Set a limit|Poner un límite
+You went over. Tomorrow starts with a bit less.|Te pasaste. Mañana arrancas con un poco menos.
+Where is my money going?|¿En qué se me va la plata?
+What's left to pay?|¿Qué me falta por pagar?
+How much do I have left today?|¿Cuánto me queda hoy?
+How was my week?|¿Cómo fue mi semana?
+How can I save more?|¿Cómo ahorro más?
+You haven't written anything there.|Ahí no has anotado nada.
+It was a single purchase.|Fue una sola compra.
+And last month?|¿Y el mes pasado?
+What takes the most|En lo que más se te va
+You haven't written any expenses yet.|Todavía no has anotado gastos.
+See it in Insights|Verlo en Análisis
+Last month has nothing written down to compare with.|El mes pasado no tiene nada anotado para comparar.
+More than last month|Más que el mes pasado
+Less than last month|Menos que el mes pasado
+Counting up to the same day of the month.|Contando hasta el mismo día del mes.
+How much does it cost?|¿Cuánto cuesta?
+Not this month|Este mes no
+Yes, it fits|Sí te alcanza
+Yes, but it gets tight|Sí, pero quedas justo
+That's how much you'd be short this month.|Eso es lo que te faltaría este mes.
+Left this month|Te queda este mes
+What it costs|Lo que cuesta
+Still to pay this month|Falta por pagar este mes
+Nothing left to pay this month.|Este mes no te falta nada por pagar.
+See the calendar|Ver el calendario
+Left to pay this month|Te falta por pagar este mes
+It is only one payment.|Es un solo pago.
+You don't have goals yet. Tell me what you want and I'll make the plan.|Aún no tienes metas. Dime qué quieres y te armo el plan.
+I want to save for a trip|Quiero ahorrar para un viaje
+You made it. All of it is saved.|Lo lograste. Ya lo tienes todo ahorrado.
+To go|Falta
+Open the goal|Abrir la meta
+What you owe|Lo que debes
+See your accounts|Ver tus cuentas
+You are even with everyone.|Estás a paz y salvo con todos.
+See your friends|Ver tus amigos
+They owe you, in total|Te deben en total
+You owe, in total|Debes en total
+It is with one person.|Es con una persona.
+Above what is normal for you|Por encima de lo normal para ti
+Write down your expenses for a few weeks and I will tell you where to cut.|Anota tus gastos unas semanas y te digo dónde recortar.
+10% less of your top three|10% menos en tus tres más grandes
+You're spending as usual, so the easy cut is a little from each.|Estás gastando como siempre, así que lo más fácil es bajarle un poco a cada una.
+I didn't get that one. I can tell you what's left, where your money goes, or write down an expense.|Esa no la entendí. Puedo decirte cuánto te queda, en qué se te va la plata o anotarte un gasto.
+Your week|Tu semana
+You haven't written anything this week.|Esta semana no has anotado nada.
+It is your first week with something to compare from now on.|Es la primera semana que anotas; desde la próxima te la comparo.
+About the same as last week by this day.|Casi igual que la semana pasada a esta altura.
+My plan|Mi plan
+How much money do you need to have ready? A rough number works.|¿Cuánta plata necesitas tener lista? Un número aproximado sirve.
+And by when?|¿Y para cuándo?
+In 3 months|En 3 meses
+In 6 months|En 6 meses
+In 1 year|En 1 año
+In 2 years|En 2 años
+What to set aside each month|Lo que apartarías cada mes
+With a couple of months written down I can tell you if it fits.|Con un par de meses anotados te puedo decir si te alcanza.
+Saved by then|Llevarías ahorrado
+Create the goal|Crear la meta
+With twice the time|Con el doble de tiempo
+Turn on the microphone for POCKETS in your iPhone Settings|Activa el micrófono para POCKETS en los Ajustes de tu iPhone
+This iPhone can't take dictation in your language yet. Type it instead.|Este iPhone todavía no puede escuchar en tu idioma. Escríbelo.
+POCKETS assistant|Asistente de POCKETS
+Open POCKETS Plus|Abrir POCKETS Plus
+Make the chat smaller|Achicar el chat
+Make the chat bigger|Agrandar el chat
+Write or say it|Escríbelo o dilo
+I’m listening…|Te escucho…
+Talk|Hablar
+Done talking|Terminé de hablar
+Tell me what you spent, or ask about your money|Cuéntame qué gastaste o pregúntame por tu plata
+“30 thousand on lunch with Mateo, half each, and 12 thousand on a taxi”|“30 mil de almuerzo con Mateo, mitad y mitad, y 12 mil de taxi”
+Thinking|Pensando
+Hide the purchases|Ocultar las compras
+Choose a category|Elige una categoría
+Only mine|Solo mío
+They owe it all|Me debe todo
+I owe it all|Le debo todo
+Don't save this one|No guardar este
+Written down|Anotado
+Earned and spent|Lo que ganas y gastas
+Left over each month|Lo que te sobra cada mes
+Spending, estimated|Gastos, estimado
+Estimated spending|Gastos estimados
+Income, estimated|Ingresos, estimado
+Earned and spent, estimated|Lo que ganas y gastas, estimado
+Left over each month, estimated|Lo que te sobraría cada mes
+by day|por día
+by week|por semana
+Everything else|Todo lo demás
+Left in your pockets|Lo que queda en tus bolsillos
+What each pocket can still spend.|Lo que todavía puede gastar cada bolsillo.
+Money in your accounts|La plata de tus cuentas
+What each account has today.|Lo que tiene hoy cada cuenta.
+From what takes the most to what takes the least.|De lo que más se lleva a lo que menos.
+An estimate: what you usually spend in a month.|Un estimado: lo que sueles gastar en un mes.
+An estimate, from what you usually spend and the fixed bills of each month.|Un estimado, con lo que sueles gastar y los gastos fijos de cada mes.
+Some of those months have no income written down, so they count with your monthly income.|Algunos de esos meses no tienen ingresos anotados, así que cuentan con tu ingreso mensual.
+That's what was left over in those months.|Eso fue lo que te sobró en esos meses.
+That's how much you spent over what came in.|Eso fue lo que gastaste por encima de lo que te entró.
+Only one month is written down so far.|Por ahora solo hay un mes anotado.
+You don't have a goal to draw yet.|Todavía no tienes una meta para dibujar.
+There is nothing written down to draw there yet.|Ahí todavía no hay nada anotado para dibujar.
+Write down a whole month first, and I can estimate the next ones.|Anota primero un mes completo y te puedo estimar los que vienen.
+Your chats|Tus chats
+Back to the chat|Volver al chat
+New chat|Chat nuevo
+Delete this chat|Borrar este chat
+Chat deleted|Chat borrado
+Your chats stay on this phone only.|Tus chats se quedan solo en este celular.
+Your chats will be here.|Aquí van a estar tus chats.
+Your statement|Tu extracto
+Your receipt|Tu factura
+Can Claude read it?|¿Claude puede leerlo?
+The photo or the statement is sent to Claude, by Anthropic, only to read it. From a PDF or a CSV, long numbers and emails are hidden first. A photo goes as it is.|La foto o el extracto se envía a Claude, de Anthropic, solo para leerlo. En un PDF o CSV se ocultan antes los números largos y los correos. Una foto va tal cual.
+Yes, read it|Sí, léelo
+Reading it…|Leyéndolo…
+This PDF has a password. Banks usually use your ID number.|Este PDF tiene contraseña. Los bancos suelen usar tu número de cédula.
+That's not the password. Try again.|Esa no es la contraseña. Intenta otra vez.
+PDF password|Contraseña del PDF
+Open it|Abrirlo
+It opens on your iPhone. The password isn't sent or kept.|Se abre en tu iPhone. La contraseña no se envía ni se guarda.
+Read another one|Leer otra
+Try another one|Probar con otra
+Choose it|Elegir
+A receipt, a screenshot of your bank or a statement in PDF or CSV.|Una factura, un pantallazo de tu banco o un extracto en PDF o CSV.
+I can't read that kind of file. Use a photo, a PDF or a CSV.|No puedo leer ese tipo de archivo. Usa una foto, un PDF o un CSV.
+That’s too much at once. Up to 4 photos, or a statement of 20 pages.|Es mucho de una vez. Máximo 4 fotos, o un extracto de 20 páginas.
+That file is too big. Try a lighter one.|Ese archivo pesa mucho. Prueba con uno más liviano.
+I couldn't find purchases in it. Try a photo with more light, flat and with the whole receipt.|No encontré compras ahí. Prueba con una foto con más luz, derecha y con toda la factura.
+You've used this month's Claude. It starts again next month.|Ya usaste el Claude de este mes. El próximo mes empieza de nuevo.
+I couldn't read it right now. Check your internet and try again.|No pude leerlo en este momento. Revisa tu internet e intenta otra vez.
+By category|Por categoría
+One expense|Un solo gasto
+Which account is it from?|¿De qué cuenta es?
+Everything in it was already written down.|Todo lo que trae ya estaba anotado.
+Check this amount|Revisa este valor
+Money in|Entró plata
+In another currency|En otra moneda
+Between your accounts|Entre tus cuentas
+From an earlier purchase|De una compra anterior
+These movements were missing|Faltaban estos movimientos
+The balance was already right|El saldo ya estaba bien
+How much do you owe, says the bank?|¿Cuánto debes, según el banco?
+How much is there, says the bank?|¿Cuánto hay, según el banco?
+The numbers are not the same|Los números no están iguales
+The numbers are the same|Los números están iguales
+The bank|El banco
+Total of the statement|Total del extracto
+The app, that day|La app, ese día
+With that total I can check that the app and the bank are the same.|Con ese total reviso si la app y el banco están iguales.
+Adds the movement that was missing|Agrega el movimiento que faltaba
+Corrects 1 that was different|Corrige 1 que estaba diferente
+You will owe|Vas a deber
+You will have|Vas a tener
+And how much do you owe today?|¿Y hoy cuánto debes?
+And how much do you have today?|¿Y hoy cuánto tienes?
+The statement and what came after|El extracto y lo que vino después
+Nothing is missing|No falta nada
+It will be taken out|Se va a quitar
+Close to the cutoff|Cerca del corte
+Not in the statement|No está en el extracto
+Mark the repeated ones and they are taken out.|Marca los repetidos y se quitan.
+Make it match|Dejarla igual
+It matches your statement|Quedó igual a tu extracto
+Choose the account|Elige la cuenta
+Saved 1 movement|Se guardó 1 movimiento
+Read receipts and statements|Leer facturas y extractos
+The photo or the file is sent to Anthropic only to read it, and POCKETS doesn't keep it.|La foto o el archivo se envía a Anthropic solo para leerlo, y POCKETS no lo guarda.
+Photo or statement|Foto o extracto
+Looking at how it’s done…|Mirando cómo se hace…
+Say it|Dilo
+Say your expense|Di tu gasto
+I’m listening. For example: “lunch 25 thousand with Mateo, half each”|Te escucho. Por ejemplo: «almuerzo 25 mil con Mateo, mitad y mitad»
+Tell me what you bought and how much it was.|Cuéntame qué compraste y cuánto fue.
+How much was it?|¿Cuánto fue?
+Say another one|Decir otro
+Or type it|O escríbelo
+All written down|Todo anotado
+Say it and it's written down|Dilo y ya quedó
+Tell it what you bought, in your own words. It sorts everything and you only check it.|Cuéntale qué compraste, con tus palabras. Lo organiza todo y tú solo revisas.
+Talk to POCKETS|Hablar con POCKETS
+Ask about your money|Pregunta por tu plata
+What's left, where it goes, what you can afford|Cuánto queda, en qué se va, para qué te alcanza
+1 thing needs a look|1 cosa por revisar
+Nothing odd in your accounts|Nada raro en tus cuentas
+Double charges, late bills, an extra zero|Cobros dobles, pagos atrasados, un cero de más
+I check for double charges, late bills and extra zeros|Reviso cobros dobles, pagos atrasados y ceros de más
+Stop|Parar
+Plans, step by step|Planes, paso a paso
+Move to my own place|Irme a vivir aparte
+What it takes each month and by when|Cuánto apartar al mes y para cuándo
+I want to move to my own place|Quiero irme a vivir aparte
+Save for a trip|Ahorrar para un viaje
+A date, an amount and the steps|Una fecha, un monto y los pasos
+Buy something big|Comprar algo grande
+See if it fits before you pay|Mira si te alcanza antes de pagar
+I want to buy something big|Quiero comprar algo grande
+Good to know|Para que sepas
+It stays on your iPhone|Todo se queda en tu iPhone
+Your questions and your voice are never sent anywhere.|Tus preguntas y tu voz no se envían a ninguna parte.
+Turn on Apple Intelligence|Activa Apple Intelligence
+The AI is still downloading|La IA todavía se está descargando
+It works with less here|Aquí funciona con menos
+In your iPhone Settings. Without it I still answer the basics.|En los Ajustes de tu iPhone. Sin eso te respondo lo básico.
+Meanwhile I answer the basics.|Mientras tanto te respondo lo básico.
+This device doesn't have Apple's AI, so I only answer the basics.|Este aparato no tiene la IA de Apple, así que solo respondo lo básico.
+Being tried|En prueba
+Nothing is charged for now.|Por ahora no se cobra nada.
+Ask me button|Botón Pregúntame
+The blue bubble over the tabs|La burbuja azul sobre las pestañas
+Say what you spent, ask, make plans|Di qué gastaste, pregunta, haz planes
+Spent yesterday|Gastado ayer
 `;
 
 export const ES_PATTERNS = `
+Reading part {0} of {1}…|Leyendo la parte {0} de {1}…
+You may already have it: {0}, {1}. If it's the same one, don't save it.|Puede que ya la tengas: {0}, {1}. Si es la misma, no la guardes.
+This receipt is in {0}. Write the amount in your currency.|Esta factura está en {0}. Escribe el valor en tu moneda.
+I may have missed some: {0} more lines look like movements. Compare the total with your statement.|Puede que me falten algunos: hay {0} líneas más que parecen movimientos. Compara el total con tu extracto.
+You already had them ({0})|Ya los tenías ({0})
+Statement, {0}|Extracto, {0}
+Adds the {0} movements that were missing|Agrega los {0} movimientos que faltaban
+Corrects {0} that were different|Corrige {0} que estaban diferentes
+They replace {0} of balance adjustments|Reemplazan {0} en ajustes de saldo
+{0} has no movement behind it: only the balance is corrected|{0} sin un movimiento que lo explique: solo se corrige el saldo
+The statement plus {0} after {1}|El extracto más {0} después del {1}
+The statement less {0} after {1}|El extracto menos {0} después del {1}
+What I read adds up to {0}, not to the final balance. Something may be missing or misread.|Lo que leí suma {0}, no el saldo final. Puede faltar algo o estar mal leído.
+Missing in the app ({0})|Faltan en la app ({0})
+With another amount ({0})|Con otro valor ({0})
+They were in another account ({0})|Estaban en otra cuenta ({0})
+You had it in {0}|La tenías en {0}
+In the app, not in the statement ({0})|En la app, no en el extracto ({0})
+For the next statement ({0})|Para el próximo extracto ({0})
+Save {0} and make it match|Guardar {0} y dejarla igual
+Left out ({0})|No se cuentan ({0})
+It’s {0}, {1}|Es {0}, {1}
+New ({0})|Nuevos ({0})
+Save {0} · {1} spent|Guardar {0} · {1} en gastos
+Saved {0} movements|Se guardaron {0} movimientos
+That's what to save each month to finish it in {0}.|Eso tendrías que guardar cada mes para completarla en {0}.
+The highest day was {0}: {1}.|El día más alto fue {0}: {1}.
+The highest week started on {0}: {1}.|La semana más alta empezó el {0}: {1}.
+The highest month was {0}: {1}.|El mes más alto fue {0}: {1}.
+{0} more than in {1}.|{0} más que en {1}.
+{0} less than in {1}.|{0} menos que en {1}.
 You can spend this much in {0}|Es lo que puedes gastar en {0}
 Stop asking: {0}|Dejar de preguntar: {0}
 Ask again: {0}|Volver a preguntar: {0}
@@ -3566,6 +3881,24 @@ Like {0} by this day|Como en {0} a esta fecha
 {0} of the total|{0} del total
 See the {0} purchases|Ver las {0} compras
 Arrows: against {0} up to this same day.|Flechas: contra {0} hasta este mismo día.
+Arrows: against the average of {0} earlier weeks.|Flechas: contra el promedio de {0} semanas anteriores.
+Arrows: against the average of {0} earlier months.|Flechas: contra el promedio de {0} meses anteriores.
+Arrows: against {0}.|Flechas: contra {0}.
+Like {0}|Como en {0}
+{0} more than usual|{0} más de lo normal
+{0} less than usual|{0} menos de lo normal
+{0} less than the week before.|{0} menos que la semana anterior.
+{0} more than the week before.|{0} más que la semana anterior.
+{0} more than {1}|{0} más que en {1}
+{0} less than {1}|{0} menos que en {1}
+{0} under plan|{0} por debajo del plan
+{0} over plan|{0} por encima del plan
+{0} more than planned|{0} más de lo planeado
+{0} less than planned|{0} menos de lo planeado
+You spent {0}; the plan was {1}.|Gastaste {0}; el plan era {1}.
+{0} came in; the plan was {1}.|Entraron {0}; el plan era {1}.
+Pockets in {0}|Bolsillos en {0}
+6 months up to {0}|6 meses hasta {0}
 Arrows: against the average of {0} earlier weeks up to this same day.|Flechas: contra el promedio de {0} semanas anteriores hasta este mismo día.
 Arrows: against the average of {0} earlier months up to this same day.|Flechas: contra el promedio de {0} meses anteriores hasta este mismo día.
 {0} of 3|{0} de 3
@@ -3654,8 +3987,6 @@ Did you pay {0}?|¿Pagaste {0}?
 Did {0} arrive?|¿Llegó {0}?
 {0}. Tap to answer. You can change the amount.|{0}. Toca para responder. Puedes cambiar el monto.
 {0}. Tap to mark it paid or not.|{0}. Toca para marcarlo pagado o no.
-On the day, a notification asks. Say yes and it comes out of {0}; you can change the amount.|Ese día te llega un aviso que pregunta. Si dices que sí, sale de {0}; puedes cambiar el monto.
-On the day, a notification asks. Say yes and it's added to {0}; you can change the amount.|Ese día te llega un aviso que pregunta. Si dices que sí, se suma a {0}; puedes cambiar el monto.
 {0} · Comes out of {1}|{0} · Sale de {1}
 {0} · Goes into {1}|{0} · Entra a {1}
 {0} paid · −{1} from {2}|{0} pagado · −{1} de {2}
@@ -3748,6 +4079,7 @@ Available until {0}|Disponible hasta el {0}
 {0} more than comes in|{0} más de lo que entra
 {0} left over|Te quedan {0}
 Fixed costs in {0}|Lo fijo de {0}
+You have {0} · {1} coming in · you owe {2}|Tienes {0} · van a entrar {1} · debes {2}
 You have {0} · you owe {1}|Tienes {0} · debes {1}
 The rest of {0}|El resto de {0}
 {0} this month|{0} este mes
@@ -4500,6 +4832,13 @@ Move {0}|Mover {0}
 {0} created|{0} creado
 : about {0} each|: unos {0} cada uno
 {0} year{1}|{0} año{1}
+You'd have to cut {0} a month|Tendrías que recortar {0} al mes
+It fits: {0} a month still free|Te cabe: te quedan {0} libres al mes
+Over by {0}|Te pasaste {0}
+You put in {0}|Pones {0}
+Interest {0}|Intereses {0}
+in 1 year, at {0}%|en 1 año, al {0}%
+in {0} years, at {1}%|en {0} años, al {1}%
 {0} months|{0} meses
 {0} month|{0} mes
 {0} days|{0} días
@@ -4682,4 +5021,37 @@ You've spent {0} of {1}|Llevas {0} de {1}
 {0} less than the month before|{0} menos que el mes anterior
 {0} more than the month before|{0} más que el mes anterior
 {0}, like every month.|{0}, como cada mes.
+You've spent {0} of {1}.|Llevas {0} de {1}.
+What did I spend in {0}?|¿Cuánto gasté en {0}?
+That's about {0} a day until the month ends.|Son como {0} al día hasta que se acabe el mes.
+And {0} for the rest of the month.|Y {0} para lo que queda del mes.
+{0}, today|{0}, hoy
+{0}, yesterday|{0}, ayer
+{0}, this week|{0}, esta semana
+{0}, this year|{0}, este año
+{0}, in {1}|{0}, en {1}
+{0} purchases. The biggest was {1}: {2}.|{0} compras. La más grande fue {1}: {2}.
+It's {0}% of what you've spent: {1} of {2}.|Es el {0}% de lo que has gastado: {1} de {2}.
+That's what you'd have left this month: about {0} a day.|Eso te quedaría este mes: como {0} al día.
+I want to save {0}|Quiero ahorrar {0}
+They are {0} payments. First comes {1}.|Son {0} pagos. El primero es {1}.
+You have {0} of {1}. {2} to go.|Tienes {0} de {1}. Te faltan {2}.
+You have {0} and you owe {1}.|Tienes {0} y debes {1}.
+It is with {0} people.|Es con {0} personas.
+It's all in {0}. Going back to normal there is enough.|Todo está en {0}. Con volver a lo normal ahí basta.
+Start with {0}: it's where you went up the most.|Empieza por {0}: es donde más subiste.
+{0} more than last week by this day.|{0} más que la semana pasada a esta altura.
+{0} less than last week by this day.|{0} menos que la semana pasada a esta altura.
+Most of it went to {0}: {1}.|Lo que más pesó fue {0}: {1}.
+It fits: in a normal month you have about {0} left over.|Te alcanza: en un mes normal te sobran como {0}.
+In a normal month you have about {0} left over, so you're {1} short each month.|En un mes normal te sobran como {0}, así que te faltarían {1} cada mes.
+Go back to normal in {0}|Volver a lo normal en {0}
+{0} paid. You owe {1}|{0} pagó. Le debes {1}
+You went over today by {0}|Hoy te pasaste por {0}
+{0} left for today|Te quedan {0} para hoy
+{0} left this month|Te quedan {0} este mes
+Save the {0} · {1} is yours|Guardar los {0} · {1} tuyos
+{0} is now one of your goals|{0} ya es una de tus metas
+{0} things need a look|{0} cosas por revisar
+Spent in {0}|Gastado en {0}
 `;

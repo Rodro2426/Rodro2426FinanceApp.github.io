@@ -12,7 +12,7 @@ import { quickAddOff } from './quickaddSync';
 
 /** Clears everything Pockets keeps on this device and starts the app again. */
 async function clearDevice(search = '') {
-  await delMany(['pockets-data-v1', 'pockets-sync-v1']).catch(() => del('pockets-data-v1').catch(() => {}));
+  await delMany(['pockets-data-v1', 'pockets-sync-v1', 'pockets-chats-v1']).catch(() => del('pockets-data-v1').catch(() => {}));
   try {
     // Everything Pockets keeps on this device (read markers, sync state, theme, background…), except "install guide skipped".
     Object.keys(localStorage).filter(k => k.startsWith('pockets-') && k !== 'pockets-install-skipped').forEach(k => localStorage.removeItem(k));

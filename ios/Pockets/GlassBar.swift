@@ -20,6 +20,12 @@ struct Glass: View {
                     .glassEffect(.regular.tint(.cobalt).interactive(), in: .circle)
                     .accessibilityLabel(bar.add)
                     .offset(x: bar.w - bar.h)
+                    // The page's own bubble shows in the gap, but the glass container takes the touches there: pass them on.
+                    if bar.ask == true {
+                        Button { page.click(".ask button") } label: { Color.clear.contentShape(.capsule) }
+                            .buttonStyle(.plain).accessibilityHidden(true)
+                            .frame(width: bar.w - 2 * (bar.h + 10 * bar.k), height: bar.h).offset(x: bar.h + 10 * bar.k)
+                    }
                     if let notice = bar.notice {
                         NoticeStrip(page: page, bar: bar, notice: notice).id(notice.title + notice.body)
                             .transition(still ? .opacity : .offset(y: 40).combined(with: .opacity))

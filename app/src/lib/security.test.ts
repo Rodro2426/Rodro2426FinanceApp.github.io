@@ -1,13 +1,52 @@
 // Security checks: what the notification server accepts, what the app shows from other people, encrypted backups.
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JS module of the Cloudflare Worker
-import { LINK, buildNotice, cleanSub, parseThread } from '../../../cloudflare/pockets-push.js';
+import { LINK, askClaude, buildNotice, cleanSub, parseThread } from '../../../cloudflare/pockets-push.js';
 import { cleanTrip, safeImg } from './social';
 import { lockJson, unlockJson } from './backup';
 import { newDebtDoc, planDebtSync } from './debtShare';
 import type { Debt } from './types';
 
 const A = 'aaaaaaaaaaaaaaaaaaaa', B = 'bbbbbbbbbbbbbbbbbbbb';
+
+describe('Claude, for POCKETS Plus', () => {
+  const kv = (at: Record<string, string>) => ({ at, get: async (k: string) => at[k] ?? null, put: async (k: string, v: string) => { at[k] = v; } });
+  const sse = (...l: object[]) => new Response(l.map(x => `data: ${JSON.stringify(x)}\n\n`).join('')), ask = { system: 's', messages: [{ role: 'user', content: 'hola' }], tools: [] };
+  const answer = async () => sse({ type: 'message_start', message: { usage: { input_tokens: 1000, output_tokens: 1 } } }, { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Hola' } }, { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 100 } }, { type: 'message_stop' });
+  const env = (at: Record<string, string>, more = {}) => ({ ANTHROPIC_API_KEY: 'test', AI_CAP_USD: '0.05', SCHED: kv(at), ...more });
+  const never = async () => { throw new Error('should not ask'); }, now = (p: Promise<unknown>) => p;
+  it('is off without a key, and only for people with Plus', async () => {
+    expect(await askClaude(env({ [`plus:${A}`]: '1' }, { ANTHROPIC_API_KEY: '' }), A, ask, now, never)).toMatchObject({ status: 404 });
+    expect(await askClaude(env({}), A, ask, now, never)).toMatchObject({ status: 403 });
+  });
+  it('answers, counts what it cost and stops at the month limit', async () => {
+    const at: Record<string, string> = { [`plus:${A}`]: '1' }, e = env(at); let counted: Promise<unknown> = Promise.resolve();
+    const got = await askClaude(e, A, ask, (p: Promise<unknown>) => { counted = p; }, answer);
+    expect(await new Response(got.stream).text()).toContain('Hola'); await counted;
+    const k = Object.keys(at).find(x => x.startsWith('ai:'))!; expect(+at[k]).toBeCloseTo(0.003);
+    at[k] = '0.04'; expect(await askClaude(e, A, ask, now, never)).toMatchObject({ status: 402 });
+  });
+  it('sends the easy ones to the small model, at its price, and nothing but `quick: true` does', async () => {
+    const sent: { model: string; fallbacks?: string; system: { cache_control?: object }[] }[] = [], spy = async (_: string, o: { body: string }) => { sent.push(JSON.parse(o.body)); return answer(); };
+    const at: Record<string, string> = { [`plus:${A}`]: '1' }; let counted: Promise<unknown> = Promise.resolve();
+    await askClaude(env(at), A, { ...ask, quick: true, about: 'x' }, (p: Promise<unknown>) => { counted = p; }, spy as never); await counted;
+    expect(+at[Object.keys(at).find(x => x.startsWith('ai:'))!]).toBeLessThan(0.0005);
+    await askClaude(env({ [`plus:${A}`]: '1' }), A, { ...ask, quick: 'yes' }, now, spy as never);
+    expect(sent.map(x => [x.model.split('-')[1], x.fallbacks])).toEqual([['haiku', undefined], ['sonnet', 'default']]); expect(sent[0].system.map(x => !!x.cache_control)).toEqual([true, false]);
+  });
+  it('takes up to four photos, sets aside their cost, and nothing heavier or from a link', async () => {
+    const pic = (data = 'x', type = 'base64') => ({ type: 'image', source: { type, media_type: 'image/jpeg', data } }), go = (at: Record<string, string>, content: unknown[]) => askClaude(env(at, { AI_CAP_USD: '1' }), A, { ...ask, messages: [{ role: 'user', content }] }, now, answer), at: Record<string, string> = { [`plus:${A}`]: '1' };
+    expect((await go(at, [pic('x'.repeat(2e6)), pic()])).stream).toBeTruthy();
+    for (const bad of [Array(5).fill(pic()), [pic('x'.repeat(3.1e6))], [pic('http://x', 'url')]]) expect(await go({ [`plus:${A}`]: '1' }, bad)).toMatchObject({ status: 413 });
+  });
+  it('keeps what it set aside when the answer is cut, and takes only the app\'s own kind of tools', async () => {
+    const at: Record<string, string> = { [`plus:${A}`]: '1' }; let counted: Promise<unknown> = Promise.resolve();
+    await askClaude(env(at), A, ask, (p: Promise<unknown>) => { counted = p; }, async () => sse({ type: 'message_start', message: {} })); await counted;
+    expect(+at[Object.keys(at).find(x => x.startsWith('ai:'))!]).toBeGreaterThan(0.039);
+    expect(await askClaude(env({ [`plus:${A}`]: '1' }), A, { ...ask, tools: [{ type: 'web_search_20260318', name: 'web_search' }] }, now, never)).toMatchObject({ status: 400 });
+    expect(await askClaude(env({ [`plus:${A}`]: '1' }), A, { ...ask, system: 'x'.repeat(300000) }, now, never)).toMatchObject({ status: 413 });
+  });
+});
 
 describe('notification server', () => {
   it('only accepts threads that name one of our documents', () => {

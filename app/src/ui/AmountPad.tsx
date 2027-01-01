@@ -30,14 +30,14 @@ export function quickAdd(draft: number, step: number, thousands: boolean) {
  * `unit` is for a number that isn't money (a rate, months): its quick steps, whether it has decimals, and its word.
  */
 export type PadUnit = { steps: number[]; decimals: boolean; suffix: string };
-export function AmountField({ value, onChange, title, sub, code, symbol, ariaLabel, style, autoOpen, unit, children }: {
-  value: string; onChange: (v: string) => void; title: string; sub?: string; code?: string; symbol: string; ariaLabel: string; style?: CSSProperties; autoOpen?: boolean; unit?: PadUnit; children: ReactNode;
+export function AmountField({ value, onChange, title, sub, code, symbol, ariaLabel, style, autoOpen, unit, lead, children }: {
+  value: string; onChange: (v: string) => void; title: string; sub?: string; code?: string; symbol: string; ariaLabel: string; style?: CSSProperties; autoOpen?: boolean; unit?: PadUnit; /** Another way to do it, on top of the keypad. */ lead?: ReactNode; children: ReactNode;
 }) {
   const [open, setOpen] = useState(!!autoOpen);
   return <>
     <button type="button" aria-label={ariaLabel} aria-haspopup="dialog" onClick={() => setOpen(true)}
       style={{ border: 0, background: 'transparent', padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer', textAlign: 'inherit', ...style }}>{children}</button>
-    {open && <AmountPad value={value} title={title} sub={sub} code={code} symbol={symbol} unit={unit} onClose={() => setOpen(false)} onDone={v => { onChange(v); setOpen(false); }} />}
+    {open && <AmountPad value={value} title={title} sub={sub} code={code} symbol={symbol} unit={unit} lead={lead} onClose={() => setOpen(false)} onDone={v => { onChange(v); setOpen(false); }} />}
   </>;
 }
 
@@ -67,7 +67,7 @@ export function PadKeys({ cents, thousands, unit, code, onKey, style }: { code?:
   );
 }
 
-function AmountPad({ value, title, sub, code, symbol, unit, onDone, onClose }: { value: string; title: string; sub?: string; code?: string; symbol: string; unit?: PadUnit; onDone: (v: string) => void; onClose: () => void }) {
+function AmountPad({ value, title, sub, code, symbol, unit, lead, onDone, onClose }: { lead?: ReactNode; value: string; title: string; sub?: string; code?: string; symbol: string; unit?: PadUnit; onDone: (v: string) => void; onClose: () => void }) {
   const cents = unit ? unit.decimals : lookOf(code).decimals > 0;
   // Pesos keep their thousands keys, with or without cents.
   const thousands = !unit && !infoOf(code ?? getData().settings.currency).decimals;
@@ -116,6 +116,7 @@ function AmountPad({ value, title, sub, code, symbol, unit, onDone, onClose }: {
           </span>
           <button onClick={done} style={{ minWidth: 72, height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Done</button>
         </div>
+        {lead}
         <div aria-live="polite" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 2, marginTop: 18, fontSize: text.length > 10 ? 40 : 52, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.1 }}>
           <span style={{ color: 'var(--color-neutral-400)' }}>{symbol}</span><span>{text}</span>{unit && <span style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-neutral-700)', marginLeft: 6, letterSpacing: 0 }}>{unit.suffix}</span>}
         </div>

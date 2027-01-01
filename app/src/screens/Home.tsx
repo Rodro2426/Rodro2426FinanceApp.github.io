@@ -10,7 +10,9 @@ import { addDays, daysBetween, daysInMonth } from '../lib/dates';
 import type { Bill, Expense, PocketView } from '../lib/types';
 import { fmtDay, monthName, shortDate, weekDays } from '../lib/dates';
 import { billRows } from '../lib/bills';
+import { AskDue } from '../ui/AskDue';
 import { BillBadge, Fill, ExpRow, ListCard, SectionHead, expView } from '../ui/bits';
+import { GoldRing, plusOn } from '../ui/AskBubble';
 import * as I from '../ui/icons';
 import { PocketHold } from '../ui/PocketHold';
 import { moneyHidden } from '../lib/privacy';
@@ -22,7 +24,7 @@ import { useDesk } from '../ui/Desk';
 import { DeskFriends, FriendsHomeCard } from './Debts';
 import { monthSummary } from '../lib/plan';
 import { uncategorized } from '../lib/folders';
-import { billAmount, cardPayAmount, isCardPay, liveNotifs } from '../lib/schedule';
+import { askNow, billAmount, cardPayAmount, isCardPay, liveNotifs } from '../lib/schedule';
 import { bandOf } from '../lib/band';
 import { freeMode, freeView, homeMode, nextMonthKey, overWithoutNext } from '../lib/free';
 import { byDay } from '../lib/homeBoxes';
@@ -72,7 +74,8 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
   const spent = monthExpenses(d, c).reduce((a, e) => a + e.amt, 0), income = monthSummary(d, c).income;
   // A card's minimum payment shows what the card owes from its last statement right now (not capped by the paying account).
   const upcomingAmount = (b: Bill) => { if (!isCardPay(b) || b.payMode === 'fixed') return billAmount(b); const n = cardPayAmount({ ...d, accounts: d.accounts.map(x => (x.id === b.acct ? { ...x, bal: Infinity } : x)) }, b); return n > 0 ? fmt(Math.round(n)) : billAmount(b); };
-  const upcoming = billRows(d, c, false, true).filter(b => !b.paid && !b.others).sort((a, b) => a.inDays - b.inDays).slice(0, 3);
+  const asking = new Set(askNow(d, c.today).filter(p => p.m === c.month).slice(0, 3).map(p => p.b.id)); // already on screen, in the question above
+  const upcoming = billRows(d, c, false, true).filter(b => !b.paid && !b.others && !asking.has(b.id)).sort((a, b) => a.inDays - b.inDays).slice(0, 3);
   // Latest money in and out together (daily account interest is left out: it updates every day).
   const [recentDays, setRecentDays] = useState(3);
   const recentDay = byDay([
@@ -227,6 +230,7 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
           </div>
         </section>
 
+        <AskDue />
         {!hidden.includes('pockets') && mode === 'pockets' && <section className="dh-sec">
           <SectionHead title={getLang() === 'es' ? 'Bolsillos' : 'Pockets'} right={view === 'day' ? 'Today' : view === 'week' ? `Week ${c.weekNo} (${weekDays(c.weekStart, c.weekEnd)})` : `All of ${monthName(c.month)}`} muted />
           {all.length > 0 ? <div className="dh-lines" data-tour="pocket">
@@ -309,8 +313,9 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
           <button data-tour="search" onClick={() => openSheet({ name: 'search' })} aria-label="Search transactions" style={{ width: 44, height: 44, borderRadius: 999, background: 'rgba(255,255,255,.16)', border: 0, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
             <I.Search size={19} />
           </button>
-          <button data-tour="profile" onClick={() => openSheet({ name: 'settings' })} aria-label="Profile and settings" style={{ width: 44, height: 44, borderRadius: 999, background: 'var(--color-accent-200)', color: 'var(--color-accent-800)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 17, border: 0, padding: 0, cursor: 'pointer', overflow: 'hidden' }}>
-            {photo ? <span style={{ position: 'relative', width: '100%', height: '100%', display: 'block' }}><Fill src={photo} /></span> : <span>{d.settings.name.trim().charAt(0).toUpperCase() || 'P'}</span>}
+          <button data-tour="profile" onClick={() => setUI({ page: 'settings' })} aria-label="Profile and settings" style={{ width: 44, height: 44, position: 'relative', isolation: 'isolate', borderRadius: 999, background: plusOn(d.settings.plusOff) ? 'none' : 'var(--color-accent-200)', color: 'var(--color-accent-800)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 17, border: 0, padding: 0, cursor: 'pointer' }}>
+            {plusOn(d.settings.plusOff) && <GoldRing />}
+            {photo ? <span style={{ position: 'relative', width: '100%', height: '100%', display: 'block', borderRadius: 999, overflow: 'hidden' }}><Fill src={photo} /></span> : <span>{d.settings.name.trim().charAt(0).toUpperCase() || 'P'}</span>}
           </button>
         </div>
       </div>
@@ -340,6 +345,7 @@ export default function Home({ live, only }: { live?: boolean; only?: string }) 
       </div></div>
 
       </div>
+      <AskDue />
 
       {uncat > 0 && <button onClick={() => openSheet({ name: 'sort' })} className="hv-n100" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 20, border: 0, background: 'var(--surface)', color: 'var(--color-text)', cursor: 'pointer', textAlign: 'left', font: 'inherit' }}>
         <span style={{ width: 36, height: 36, borderRadius: 12, background: 'var(--brand-tint)', color: 'var(--brand)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', fontSize: 16, fontWeight: 800 }}>?</span>

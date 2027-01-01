@@ -1,14 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-	<key>CADisableMinimumFrameDurationOnPhone</key><true/>
-	<key>UILaunchScreen</key><dict>
-		<key>UIColorName</key><string>Launch</string>
-		<key>UIImageName</key><string>Splash</string>
+<plist version="1.0">
+<dict>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>es</string>
+		<string>en</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Para tomar fotos de tus cuentas, recibos o tarjetas.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Para que solo tú puedas abrir POCKETS y ver tu plata.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Para que le cuentes tus gastos a POCKETS hablando.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Para guardar las imágenes que compartes.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Para escribir lo que dices, sin que tu voz salga del iPhone.</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>Launch</string>
+		<key>UIImageName</key>
+		<string>Splash</string>
 	</dict>
-	<key>UIStatusBarStyle</key><string>UIStatusBarStyleLightContent</string>
-	<key>UIViewControllerBasedStatusBarAppearance</key><false/>
-	<key>NSFaceIDUsageDescription</key><string>Para que solo tú puedas abrir POCKETS y ver tu plata.</string>
-	<key>NSCameraUsageDescription</key><string>Para tomar fotos de tus cuentas, recibos o tarjetas.</string>
-	<key>NSPhotoLibraryAddUsageDescription</key><string>Para guardar las imágenes que compartes.</string>
-</dict></plist>
+	<key>UIStatusBarStyle</key>
+	<string>UIStatusBarStyleLightContent</string>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<false/>
+</dict>
+</plist>

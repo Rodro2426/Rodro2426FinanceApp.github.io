@@ -3,7 +3,7 @@
 // Only what you make, pin or forget is saved (lib/autofill.ts); the rest comes from your expenses.
 import { PocketSquares, TagWords } from '../ui/PickSquares';
 import { useState } from 'react';
-import { useApp, setData, setUI, flash } from '../lib/store';
+import { useApp, setData, leavePage, flash } from '../lib/store';
 import { allStats, ctxOf, plural } from '../lib/derive';
 import { learnedNames, nameKey, saveOwn, setForgot, setPinned, type Fill, type Learned } from '../lib/autofill';
 import { TEXT, ink, tint } from '../lib/constants';
@@ -43,7 +43,7 @@ export default function AutofillPage() {
   );
 
   return (
-    <SubPage title="Autofill" back={() => setUI({ page: null, sheet: { name: 'appSettings' } })} backLabel="Back to settings">
+    <SubPage title="Autofill" back={leavePage} backLabel="Back to settings">
       <span style={{ margin: '-4px 4px 4px', fontSize: 14, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>
         Type a name when you add an expense and Pockets fills the pocket, category and account. It learns from your expenses, and you can make your own here.
       </span>

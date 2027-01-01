@@ -4,7 +4,7 @@ import { Blocks, type Block } from '../ui/Blocks';
 import { useApp, openSheet, setUI } from '../lib/store';
 import { HUES, LINE, RED, ink, mid, tint } from '../lib/constants';
 import { allStats, catOf, ctxOf, fmt, fmtRound, livePockets, monthExpenses, pctOf, plural, myExpenses } from '../lib/derive';
-import { monthLabel, fmtDay, inRange, monthName, prevMonthKey } from '../lib/dates';
+import { ctxAt, monthLabel, fmtDay, inRange, monthName, prevMonthKey } from '../lib/dates';
 import { cashflow } from '../lib/reports';
 import { goalRoom, spareSoFar } from '../lib/plan';
 import { catDeltas, pocketPace, topStores, weekdayAverages } from '../lib/insights';
@@ -18,7 +18,7 @@ import { TagIcon, openTag } from './Tags';
 import { CatFolders } from '../ui/CatFolders';
 import { BandSeg } from '../ui/BandTop';
 import { EyeToggle } from '../ui/EyeToggle';
-import { catPie } from '../lib/insights';
+import { catPie, periodStart, stepPeriod, weekName } from '../lib/insights';
 import { Percents } from '../ui/Percents';
 import { DaySummary } from '../ui/DaySummary';
 import { useDesk } from '../ui/Desk';
@@ -40,10 +40,14 @@ const GOOD = 'var(--safe-g-label)', BAD = RED;
 
 export default function Insights({ only }: { only?: string }) {
   const { data: d } = useApp();
-  const c = ctxOf(d);
+  const now = ctxOf(d);
+  /** The period the arrows went to, by its last day. Null = the current one. */
+  const [at, setAt] = useState<string | null>(null);
+  const past = !!at && at < now.today, c = past ? ctxAt(at) : now;
   const [mode, setModeRaw] = useState<Mode>(readMode);
   const desk = useDesk();
-  const setMode = (m: Mode) => { setModeRaw(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* private mode */ } };
+  // Week, month and year start on the current one.
+  const setMode = (m: Mode) => { setAt(null); setModeRaw(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* private mode */ } };
   const all = allStats(d, c);
   const monthExp = monthExpenses(d, c);
 
@@ -89,8 +93,8 @@ export default function Insights({ only }: { only?: string }) {
         {hubCard('Reports', 'Your money month by month', <ReportIcon icon="bars" tone="#30a46c" />, () => setUI({ page: 'reports' }), !!only)}
       </div>
     ) },
-    { id: 'percent', name: 'Your percentages', desc: 'Needs, wants and savings against the 50/30/20 guide', node: <Percents d={d} c={c} /> },
-    ...(best && goal0 ? [{ id: 'tip', name: 'Savings tip', desc: 'Move leftovers to a goal', node: (
+    { id: 'percent', name: 'Your percentages', desc: 'Needs, wants and savings against the 50/30/20 guide', node: <Percents key={c.month} d={d} c={now} at={c.month} /> },
+    ...(best && goal0 && !past ? [{ id: 'tip', name: 'Savings tip', desc: 'Move leftovers to a goal', node: (
       <div style={{ background: 'var(--tip-bg)', borderRadius: 24, padding: 18, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
         <div style={{ width: 38, height: 38, borderRadius: 999, background: 'var(--tip-icon-bg)', color: 'var(--tip-icon)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><I.Bulb size={18} /></div>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -99,14 +103,15 @@ export default function Insights({ only }: { only?: string }) {
         </div>
       </div>
     ) }] : []),
-    { id: 'flow', name: 'Money in and out', desc: 'What came in, went out and is left this month', node: <InOut d={d} c={c} /> },
+    { id: 'flow', name: 'Money in and out', desc: 'What came in, went out and is left this month', node: <InOut d={d} c={c} past={past} /> },
     // Only for other screens (block store): here the pie on the band says it already.
     { id: 'where', name: 'Where it went', desc: 'Categories against last month', node: <Where d={d} c={c} /> },
-    { id: 'notes', name: 'What we noticed', desc: 'Short notes with your own numbers', node: <Noticed d={d} c={c} /> },
-    ...(livePockets(d).length ? [{ id: 'month', name: 'Pockets this month', desc: 'Each pocket against the days gone', node: <PocketsMonth d={d} c={c} /> }] : []),
+    // The notes talk about now.
+    ...(past ? [] : [{ id: 'notes', name: 'What we noticed', desc: 'Short notes with your own numbers', node: <Noticed d={d} c={c} /> }]),
+    ...(livePockets(d).length ? [{ id: 'month', name: 'Pockets this month', desc: 'Each pocket against the days gone', node: <PocketsMonth d={d} c={c} past={past} /> }] : []),
     { id: 'stores', name: 'Where you spend most', desc: 'Top places this month', node: <Stores d={d} c={c} /> },
-    { id: 'months', name: 'Last 6 months', desc: 'In and out, month by month', node: <SixMonths d={d} c={c} /> },
-    ...(d.pockets.length ? [{ id: 'weekcheck', name: 'How this week is going', desc: 'Pick any day to see how its week went', node: <DaySummary /> }] : []),
+    { id: 'months', name: 'Last 6 months', desc: 'In and out, month by month', node: <SixMonths d={d} c={c} past={past} /> },
+    ...(d.pockets.length && !past ? [{ id: 'weekcheck', name: 'How this week is going', desc: 'Pick any day to see how its week went', node: <DaySummary /> }] : []),
     { id: 'tags', name: 'Spending by tag', desc: 'Totals for each tag', node: (
       <div style={{ ...card, padding: 20, gap: 6 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
@@ -132,14 +137,14 @@ export default function Insights({ only }: { only?: string }) {
     ) },
     { id: 'week', name: 'This week vs last week', desc: 'Weekly comparison', node: (
       <div style={{ ...card, padding: 20, gap: 12 }}>
-        <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>This week vs last week</span>
+        <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>{past ? 'Against the week before' : 'This week vs last week'}</span>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}><span style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>This week</span><span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(weekSpent)}</span></div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}><span style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{past ? weekName(c) : 'This week'}</span><span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(weekSpent)}</span></div>
           <Bar h={12} pct={pctOf(weekSpent, maxW)} track="var(--color-neutral-200)" fill="var(--color-accent)" />
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginTop: 6 }}><span style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Last week</span><span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(lastWeek)}</span></div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginTop: 6 }}><span style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{past ? 'The week before' : 'Last week'}</span><span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(lastWeek)}</span></div>
           <Bar h={12} pct={pctOf(lastWeek, maxW)} track="var(--color-neutral-200)" fill="var(--color-neutral-500)" />
         </div>
-        <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{weekSpent <= lastWeek ? `${fmt(lastWeek - weekSpent)} less than last week so far.` : `${fmt(weekSpent - lastWeek)} more than last week.`}</span>
+        <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{past ? (weekSpent <= lastWeek ? `${fmt(lastWeek - weekSpent)} less than the week before.` : `${fmt(weekSpent - lastWeek)} more than the week before.`) : weekSpent <= lastWeek ? `${fmt(lastWeek - weekSpent)} less than last week so far.` : `${fmt(weekSpent - lastWeek)} more than last week.`}</span>
       </div>
     ) },
   ];
@@ -147,39 +152,42 @@ export default function Insights({ only }: { only?: string }) {
   if (only) return <>{blocks.find(b => b.id === only)?.node}</>;
 
   const pie = catPie(d, c, mode);
+  // Back as far as there's something written down; forward up to the current one.
+  const first = [...d.expenses, ...d.incomes].reduce((m, t) => (t.date < m ? t.date : m), now.today);
+  const step = { back: first < periodStart(c, mode) ? () => setAt(stepPeriod(c, mode, -1)) : undefined, next: past ? () => setAt(stepPeriod(c, mode, 1)) : undefined };
   const pick = (id: string) => blocks.find(b => b.id === id)?.node;
   return (
     <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <ScreenBand tab="insights" pill={{ value: fmt(pie.total), word: mode === 'week' ? 'this week' : mode === 'year' ? c.today.slice(0, 4) : monthName(c.month) }} />
+      <ScreenBand tab="insights" pill={{ value: fmt(pie.total), word: mode === 'week' ? past ? weekName(c) : 'this week' : mode === 'year' ? c.today.slice(0, 4) : monthName(c.month) }} />
       <div style={{ padding: '4px 4px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-        <span className="band-title"><small>{mode === 'week' ? `${fmtDay(c.weekStart, { day: 'numeric', month: 'short' })} – ${fmtDay(c.weekEnd, { day: 'numeric', month: 'short' })}` : mode === 'year' ? c.today.slice(0, 4) : monthLabel(c.month)}</small>Insights</span>
+        <span className="band-title"><small>{mode === 'week' ? weekName(c) : mode === 'year' ? c.today.slice(0, 4) : monthLabel(c.month)}</small>Insights</span>
         {!desk && <EyeToggle size={44} />}
       </div>
-      <CatFolders key={mode} d={d} c={c} mode={mode} p={pie} nav={<BandSeg label="Insights period" value={mode} onChange={setMode} options={[['week', 'Week'], ['month', 'Month'], ['year', 'Year']]} />} />
+      <CatFolders key={mode} d={d} c={c} mode={mode} p={pie} past={past} step={step} nav={<BandSeg label="Insights period" value={mode} onChange={setMode} options={[['week', 'Week'], ['month', 'Month'], ['year', 'Year']]} />} />
       {mode === 'month' && <Blocks page="insights" title="Insights" blocks={blocks.filter(b => b.id !== 'where')} />}
       {mode === 'week' && <>
         {pick('hubs')}
-        {livePockets(d).length > 0 && <WeekPockets d={d} c={c} />}
+        {livePockets(d).length > 0 && <WeekPockets d={d} c={c} past={past} />}
         {pick('week')}
         {pick('weekcheck')}
       </>}
       {mode === 'year' && <>
         {pick('hubs')}
-        <YearVsPlan d={d} c={c} />
-        {desk ? <YearTable d={d} c={c} /> : <YearMonth d={d} c={c} />}
-        <ComingUp d={d} c={c} />
+        <YearVsPlan key={`p${c.month}`} d={d} c={c} past={past} />
+        {desk ? <YearTable d={d} c={c} /> : <YearMonth key={c.month} d={d} c={c} />}
+        {!past && <ComingUp d={d} c={c} />}
       </>}
     </div>
   );
 }
 
 /* ---------------- Year: the plan against what really happened ---------------- */
-function YearVsPlan({ d, c }: { d: Data; c: Ctx }) {
+function YearVsPlan({ d, c, past }: { d: Data; c: Ctx; past: boolean }) {
   const [kind, setKind] = useState<'out' | 'in'>('out');
-  const y = c.today.slice(0, 4), ms = yearMonths(d, y, c.today);
+  const y = c.today.slice(0, 4), ms = yearMonths(d, y, past ? `${Number(y) + 1}-01-01` : c.today);
   const day = Number(c.today.slice(8, 10)), dim0 = new Date(Number(y), Number(c.month.slice(5, 7)), 0).getDate();
   const r = planVsReal(ms, kind, day / dim0), out = kind === 'out';
-  const nowIdx = Math.max(0, ms.findIndex(m => m.now));
+  const nowIdx = past ? 11 : Math.max(0, ms.findIndex(m => m.now));
   const [sel, setSel] = useState(nowIdx);
   const [ref, W] = useWidth<HTMLDivElement>();
   const real = (m: typeof ms[number]) => (out ? m.outReal : m.inReal), plan = (m: typeof ms[number]) => (out ? m.outPlan : m.inPlan);
@@ -189,7 +197,7 @@ function YearVsPlan({ d, c }: { d: Data; c: Ctx }) {
   const ticks = niceTicks(0, Math.max(1, top)), hi = ticks[ticks.length - 1] || 1;
   const yv = (v: number) => padT + ih - (v / hi) * ih, sw = (iw - 16) / 11, xc = (j: number) => padL + 8 + sw * j;
   const good = out ? r.diff <= 0 : r.diff >= 0;
-  const headline = out ? (r.diff <= 0 ? `${fmt(-r.diff)} under plan so far` : `${fmt(r.diff)} over plan so far`) : (r.diff >= 0 ? `${fmt(r.diff)} more than planned so far` : `${fmt(-r.diff)} less than planned so far`);
+  const headline = past ? (out ? (r.diff <= 0 ? `${fmt(-r.diff)} under plan` : `${fmt(r.diff)} over plan`) : (r.diff >= 0 ? `${fmt(r.diff)} more than planned` : `${fmt(-r.diff)} less than planned`)) : out ? (r.diff <= 0 ? `${fmt(-r.diff)} under plan so far` : `${fmt(r.diff)} over plan so far`) : (r.diff >= 0 ? `${fmt(r.diff)} more than planned so far` : `${fmt(-r.diff)} less than planned so far`);
   const realCol = out ? VIZ.series[0] : VIZ.series[2];
   const m = ms[Math.min(sel, 11)], mFut = !m.past && !m.now;
   const done = ms.filter(x => x.past || x.now).length;
@@ -204,7 +212,7 @@ function YearVsPlan({ d, c }: { d: Data; c: Ctx }) {
     <div style={{ ...card, gap: 10 }}>
       {head('Plan vs real', <div role="group" aria-label="Spending or income" style={{ display: 'flex', gap: 2, background: 'var(--color-neutral-100)', borderRadius: 999, padding: 3 }}>{segBtn('out', 'Spending')}{segBtn('in', 'Money in')}</div>)}
       <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.2, color: good ? GOOD : BAD }}>{headline}</span>
-      {note(out ? `You've spent ${fmt(r.realToDate)}; the plan up to today was ${fmt(r.planToDate)}.` : `${fmt(r.realToDate)} came in; the plan up to today was ${fmt(r.planToDate)}.`)}
+      {note(past ? (out ? `You spent ${fmt(r.realToDate)}; the plan was ${fmt(r.planToDate)}.` : `${fmt(r.realToDate)} came in; the plan was ${fmt(r.planToDate)}.`) : out ? `You've spent ${fmt(r.realToDate)}; the plan up to today was ${fmt(r.planToDate)}.` : `${fmt(r.realToDate)} came in; the plan up to today was ${fmt(r.planToDate)}.`)}
       <div role="group" aria-label="How to see it" style={{ alignSelf: 'flex-start', display: 'flex', gap: 2, background: 'var(--color-neutral-100)', borderRadius: 999, padding: 3, marginTop: 4 }}>
         {([[false, 'Each month'], [true, 'Adding up']] as const).map(([v, l]) => <button key={l} onClick={() => setAcc(v)} aria-pressed={acc === v} style={{ height: 28, padding: '0 12px', borderRadius: 999, border: 0, background: acc === v ? 'var(--surface)' : 'transparent', boxShadow: acc === v ? 'var(--shadow-sm)' : 'none', color: 'var(--color-text)', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{l}</button>)}
       </div>
@@ -233,18 +241,18 @@ function YearVsPlan({ d, c }: { d: Data; c: Ctx }) {
         <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 16, height: 3, borderRadius: 2, background: realCol }} />Real</span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 16, borderTop: `2px dashed ${VIZ.ink2}` }} />Your plan</span>
         {out && <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 9, height: 9, borderRadius: 999, background: VIZ.neg }} />{acc ? 'Month over plan' : 'Over plan'}</span>}
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 9, height: 9, borderRadius: 999, border: `2px solid ${realCol}` }} />This month, so far</span>
+        {!past && <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 9, height: 9, borderRadius: 999, border: `2px solid ${realCol}` }} />This month, so far</span>}
       </div>
-      <div style={{ borderTop: `1px solid ${LINE}`, paddingTop: 10, display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13 }}>
+      {!past && <div style={{ borderTop: `1px solid ${LINE}`, paddingTop: 10, display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13 }}>
         <span style={{ color: 'var(--color-neutral-700)' }}>{out ? `The year, if the rest goes by plan` : `Income for the year, if the rest goes by plan`}</span>
         <span style={{ fontWeight: 800, textAlign: 'right', color: out && r.expected > r.yearPlan ? BAD : undefined }}>{`${fmt(r.expected)} of ${fmt(r.yearPlan)}`}</span>
-      </div>
+      </div>}
     </div>
   );
 }
 
 /* ---------------- Month blocks ---------------- */
-function InOut({ d, c }: { d: Data; c: Ctx }) {
+function InOut({ d, c, past }: { d: Data; c: Ctx; past: boolean }) {
   const f = cashflow(d, [c.month])[0], left = f.income - f.expenses;
   const parts = f.income > 0 ? [{ v: Math.min(f.expenses, f.income), color: VIZ.series[0] }, { v: Math.max(0, left), color: VIZ.series[2] }] : [];
   return (
@@ -261,7 +269,7 @@ function InOut({ d, c }: { d: Data; c: Ctx }) {
       {parts.length > 0 && <div style={{ display: 'flex', height: 14, borderRadius: 999, overflow: 'hidden', gap: 3, background: 'var(--color-neutral-200)' }}>
         {parts.filter(x => x.v > 0).map((x, i) => <div key={i} style={{ flex: x.v, background: x.color }} />)}
       </div>}
-      {note(f.income === 0 ? 'No income saved this month yet.' : left >= 0 ? `${Math.round(left / f.income * 100)}% of what came in is still yours.` : 'More went out than came in this month.')}
+      {note(f.income === 0 ? past ? 'No income written down that month.' : 'No income saved this month yet.' : left >= 0 ? `${Math.round(left / f.income * 100)}% of what came in is still yours.` : past ? 'More went out than came in that month.' : 'More went out than came in this month.')}
     </div>
   );
 }
@@ -340,23 +348,23 @@ function Noticed({ d, c }: { d: Data; c: Ctx }) {
 }
 const addDaysLocal = (iso: string, n: number) => { const [y, m, dd] = iso.split('-').map(Number); const t = new Date(y, m - 1, dd + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 
-function PocketsMonth({ d, c }: { d: Data; c: Ctx }) {
+function PocketsMonth({ d, c, past }: { d: Data; c: Ctx; past: boolean }) {
   const { time, rows } = pocketPace(d, c);
   const word = { fast: 'going fast', ok: 'on time', slow: 'room to spare' } as const;
   const col = { fast: BAD, ok: 'var(--color-neutral-700)', slow: GOOD } as const;
   return (
     <div style={{ ...card, gap: 14 }}>
-      {head('Pockets this month')}
-      {note(`The line is today: ${Math.round(time * 100)}% of the month has gone. A bar past it is spending faster than planned.`)}
+      {head(past ? `Pockets in ${monthName(c.month)}` : 'Pockets this month')}
+      {!past && note(`The line is today: ${Math.round(time * 100)}% of the month has gone. A bar past it is spending faster than planned.`)}
       {rows.map(r => (
         <div key={r.id} onClick={() => openSheet({ name: 'pocket', id: r.id })} style={{ display: 'flex', flexDirection: 'column', gap: 6, cursor: 'pointer' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 15 }}>
             <b style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</b>
-            <span style={{ color: col[r.state], fontWeight: r.state === 'ok' ? 500 : 700, whiteSpace: 'nowrap' }}>{`${Math.round(r.used * 100)}% · ${word[r.state]}`}</span>
+            <span style={{ color: col[r.state], fontWeight: r.state === 'ok' ? 500 : 700, whiteSpace: 'nowrap' }}>{past ? `${Math.round(r.used * 100)}%` : `${Math.round(r.used * 100)}% · ${word[r.state]}`}</span>
           </div>
           <div style={{ position: 'relative', height: 10, borderRadius: 99, background: 'var(--color-neutral-200)' }}>
             <div style={{ width: `${Math.min(100, r.used * 100)}%`, height: 10, borderRadius: 99, background: mid(r.hue) }} />
-            <div aria-hidden="true" style={{ position: 'absolute', left: `${time * 100}%`, top: -4, width: 2, height: 18, borderRadius: 2, background: 'var(--color-text)' }} />
+            {!past && <div aria-hidden="true" style={{ position: 'absolute', left: `${time * 100}%`, top: -4, width: 2, height: 18, borderRadius: 2, background: 'var(--color-text)' }} />}
           </div>
         </div>
       ))}
@@ -385,25 +393,25 @@ function Stores({ d, c }: { d: Data; c: Ctx }) {
 }
 
 function monthsBack(c: Ctx, n: number) { const out = [c.month]; while (out.length < n) out.unshift(prevMonthKey(out[0])); return out; }
-function SixMonths({ d, c }: { d: Data; c: Ctx }) {
+function SixMonths({ d, c, past }: { d: Data; c: Ctx; past: boolean }) {
   const months = monthsBack(c, 6), flow = cashflow(d, months);
   const saved = flow.slice(0, -1).filter(m => m.income > 0 && m.net > 0).length, done = flow.slice(0, -1).filter(m => m.income > 0 || m.expenses > 0).length;
   return (
     <div style={{ ...card, gap: 10 }}>
-      {head('Last 6 months')}
+      {head(past ? `6 months up to ${monthName(c.month)}` : 'Last 6 months')}
       <Columns labels={months.map(m => fmtDay(m + '-15', { month: 'short' }))} series={[{ name: 'Came in', values: flow.map(m => m.income), color: VIZ.series[2] }, { name: 'Went out', values: flow.map(m => m.expenses), color: VIZ.series[0] }]} fmt={fmt} />
-      {done > 0 && flow.some(m => m.income > 0) && note(`More came in than went out in ${saved} of the last ${plural(done, 'month')}.`)}
+      {done > 0 && !past && flow.some(m => m.income > 0) && note(`More came in than went out in ${saved} of the last ${plural(done, 'month')}.`)}
     </div>
   );
 }
 
 /* ---------------- Week and year ---------------- */
-function WeekPockets({ d, c }: { d: Data; c: Ctx }) {
+function WeekPockets({ d, c, past }: { d: Data; c: Ctx; past: boolean }) {
   const rows = livePockets(d).map(p => allStats(d, c).find(s => s.id === p.id)!).filter(s => s && s.budget > 0);
   const R = 19, C = 2 * Math.PI * R;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <span style={{ padding: '6px 4px 0', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>Pockets this week</span>
+      <span style={{ padding: '6px 4px 0', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>{past ? 'Pockets that week' : 'Pockets this week'}</span>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
         {rows.map(s => {
           const used = Math.max(0, Math.min(1, s.spent / s.budget));

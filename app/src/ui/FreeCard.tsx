@@ -1,4 +1,4 @@
-// How "free to spend" is worked out (lib/free.ts), read top to bottom like a sum: what you have, what still goes out,
+// How "free to spend" is worked out (lib/free.ts), read top to bottom like a sum: what you have (only your accounts), what's coming in, what still goes out,
 // a heavy rule, and the result. In "Just the month" both groups start folded (a big total with an arrow); open one to
 // see every account, person, card, bill and debt on its own line, and tap a line to leave it out and try a scenario.
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -156,7 +156,7 @@ const ResetButton = () => <button onClick={() => setData(resetFreeParts)} classN
 const changed = (ps: FreePart[]) => ps.some(p => p.on !== onByDefault(p.key));
 const CARD: React.CSSProperties = { background: 'var(--surface)', borderRadius: 24, padding: '2px 16px 16px', display: 'flex', flexDirection: 'column' };
 const outCounts = (of: (k: FreePart['kind']) => FreePart[]) => [...count(new Set(of('card').map(p => p.ref)).size, 'card', 'cards'), ...count(of('bill').length, 'bill to pay', 'bills to pay'), ...count(of('iowe').length, 'debt', 'debts'), ...count(of('goal').length, 'goal', 'goals')];
-const haveCounts = (of: (k: FreePart['kind']) => FreePart[]) => [...count(of('acct').length, 'account', 'accounts'), ...count(of('income').length, 'pay coming', 'pays coming'), ...count(of('owed').length, 'person owes you', 'people owe you')];
+const comingCounts = (of: (k: FreePart['kind']) => FreePart[]) => [...count(of('income').length, 'pay coming', 'pays coming'), ...count(of('owed').length, 'person owes you', 'people owe you')];
 
 export function FreeBreakdown({ v }: { v: FreeView }) {
   const today = todayISO();
@@ -175,11 +175,12 @@ export function FreeBreakdown({ v }: { v: FreeView }) {
     </div>;
   }
   const of = (k: FreePart['kind']) => v.parts.filter(p => p.kind === k);
-  const have = [...of('acct'), ...of('income'), ...of('next'), ...of('owed')], out = [...of('card'), ...of('bill'), ...of('iowe'), ...of('goal')];
+  const have = of('acct'), coming = [...of('income'), ...of('next'), ...of('owed')], out = [...of('card'), ...of('bill'), ...of('iowe'), ...of('goal')];
   const anyOff = changed(v.parts), month = v.from.slice(0, 7), over = overWithoutNext(v);
   return (
     <div style={card}>
-      <Group title="What you have" tone="var(--ok-ink)" parts={have} today={today} line counts={haveCounts(of)} />
+      <Group title="What you have" tone="var(--ok-ink)" parts={have} today={today} line counts={count(have.length, 'account', 'accounts')} />
+      {coming.length > 0 && <Group title="What's coming in" tone="var(--ok-ink)" parts={coming} today={today} line counts={comingCounts(of)} />}
       <Group title="What still goes out" tone={RED} parts={out} today={today} counts={outCounts(of)} />
       <Result label={over ? `Left for ${monthName(nextMonthKey(month))}` : `Free in ${monthName(month)}`} sub={freeSub(v)} amt={v.left} note={over ? `${fmt(-over)} in ${monthName(month)}` : undefined} />
       {anyOff && <div style={{ marginTop: 10 }}><ResetButton /></div>}
@@ -195,12 +196,13 @@ export function CoverBreakdown() {
   const { data: d } = useApp();
   const c = ctxOf(d), v = coverView(d, c), today = c.today, month = monthName(c.month);
   const of = (k: FreePart['kind']) => v.parts.filter(p => p.kind === k);
-  const have = [...of('acct'), ...of('income'), ...of('next'), ...of('owed')], out = [...of('card'), ...of('bill'), ...of('iowe'), ...of('goal')], pockets = of('pocket');
+  const have = of('acct'), coming = [...of('income'), ...of('next'), ...of('owed')], out = [...of('card'), ...of('bill'), ...of('iowe'), ...of('goal')], pockets = of('pocket');
   const anyOff = changed(v.parts), short = v.left < -0.004;
   const mm = findMismatches(d, c), issues = mm.orphan.length;
   return (
     <div style={CARD}>
-      <Group title="What you have" tone="var(--ok-ink)" parts={have} today={today} line counts={haveCounts(of)} />
+      <Group title="What you have" tone="var(--ok-ink)" parts={have} today={today} line counts={count(have.length, 'account', 'accounts')} />
+      {coming.length > 0 && <Group title="What's coming in" tone="var(--ok-ink)" parts={coming} today={today} line counts={comingCounts(of)} />}
       <Group title="What still goes out" tone={RED} parts={out} today={today} line counts={outCounts(of)} />
       <Group title="What your pockets still spend" parts={pockets} today={today} counts={[...count(pockets.length, 'pocket', 'pockets'), `until ${shortDate(v.to)}`]} />
       <Result label={short ? `Short in ${month}` : `Left over in ${month}`} amt={v.left} />

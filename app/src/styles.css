@@ -815,6 +815,11 @@ body:has(.guided) .banner { display: none !important; }
 .band-num .n { font-size: 52px; font-weight: 700; letter-spacing: -.04em; line-height: 1.05; white-space: nowrap; word-spacing: .12em; font-variant-numeric: tabular-nums; }
 .band-num .s { font-size: 13.5px; color: rgba(255,255,255,.82); }
 .band-num button { border: 0; background: transparent; padding: 0; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+.band-num .band-step { width: 100%; max-width: 360px; justify-content: space-between; gap: 8px; }
+.band-step button { width: 44px; height: 44px; margin: -8px 0; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 99px; background: rgba(255,255,255,.14); transition: opacity .2s, transform .12s; }
+.band-step button:first-child svg { transform: rotate(180deg); }
+.band-step button:active { transform: scale(.92); }
+.band-step button:disabled { opacity: .3; cursor: default; }
 .band-num .s button { display: inline-flex; align-items: center; gap: 4px; padding: 12px 14px; margin: -12px 0; }
 .band-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .band-tiles .band-glass { border: 0; font: inherit; text-align: left; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; }
@@ -1245,7 +1250,7 @@ input.word { outline: none; border-color: var(--brand); }
 .cat-tile:has(select:focus-visible) { outline: 3px solid var(--brand); outline-offset: 2px; }
 .cat-tile.more { background: var(--color-neutral-200); color: var(--color-text); }
 /* The questions of the iPhone's shortcut, as a chat (sheets/ShortcutSheet.tsx). */
-.chat { display: flex; flex-direction: column; gap: 10px; }
+.chat-log { display: flex; flex-direction: column; gap: 10px; }
 .chat-x { width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; display: flex; flex-direction: column; gap: 6px; animation: chat-in .24s cubic-bezier(.23, 1, .32, 1); }
 button.chat-x { cursor: pointer; }
 @keyframes chat-in { from { transform: translateY(8px); opacity: 0; } }
@@ -1327,3 +1332,19 @@ button.chat-x { cursor: pointer; }
 
 /* The year's table (Insights, computer): the names stay while the months slide. Here and not inline: an inline surface gets a card's rim. */
 .yt-name { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+
+/* Home: "Did Salary arrive?" (ui/AskDue.tsx) */
+.ask-due { background: var(--surface); border-radius: 24px; padding: 4px 16px; }
+.ask-row { padding: 14px 0; display: flex; flex-direction: column; gap: 12px; }
+.ask-row + .ask-row { border-top: 1px solid var(--color-neutral-200); }
+.ask-row button { border: 0; font: inherit; color: var(--color-text); cursor: pointer; }
+.ask-row .what { display: flex; align-items: center; gap: 12px; padding: 0; background: none; text-align: left; }
+.ask-row .what > span { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ask-row .what b { font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+.ask-row .what small { font-size: 13px; color: var(--color-neutral-700); }
+.ask-row .say { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ask-row .say button { min-height: 44px; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 700; line-height: 1.2; }
+.ask-row .say .yes { background: var(--action); color: var(--action-ink); }
+.ask-row .say .no { background: var(--color-neutral-100); }
+.ask-row .say button:active { transform: scale(.97); }
+@media (min-width: 700px) { .ask-row { flex-direction: row; align-items: center; } .ask-row .what { flex: 1; min-width: 0; } .ask-row .say { flex: none; width: 320px; } }

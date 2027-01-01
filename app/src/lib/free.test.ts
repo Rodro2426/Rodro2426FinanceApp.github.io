@@ -372,6 +372,9 @@ describe('monthRoom: what a new pocket has room for this month, counting debts',
     const r = monthRoom(d, c);
     expect(r.have).toBe(1000000);
     expect(r.owe).toBe(300000);
+    // Pay still to come counts as room, but it isn't money you have.
+    const pay = monthRoom({ ...d, bills: [{ id: 'pay', name: 'Pay', kind: 'Income', amt: 500, dueDay: 31, hue: 1, paidMonths: [] }] } as Data, c);
+    expect([pay.have, pay.coming, pay.available]).toEqual([1000000, 500, 700500]);
     expect(r.available).toBe(700000);
     expect(r.pockets.map(p => p.id).sort()).toEqual(['food', 'fun']);
     expect(r.pockets.find(p => p.id === 'food')!.left).toBe(-coverView(d, c).parts.find(p => p.key === 'pocket:food')!.amt);

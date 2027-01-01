@@ -9,10 +9,10 @@ import { fmt, fmtRound, pctOf, plural } from '../lib/derive';
 import { fmtDay, monthName, shortDate, type Ctx } from '../lib/dates';
 import { UNCAT } from '../lib/folders';
 import { tr } from '../lib/i18n';
-import { offUsual, spendBars, type CatPie, type PieMode, type SpendBar } from '../lib/insights';
+import { offUsual, spendBars, weekName, type CatPie, type PieMode, type SpendBar } from '../lib/insights';
 import type { Data } from '../lib/types';
 import { FolderIcon, catHue } from './CategoryPicker';
-import { BandTop } from './BandTop';
+import { BandTop, type Step } from './BandTop';
 import { RollingMoney } from './RollingMoney';
 import { Bar } from './bits';
 
@@ -46,7 +46,7 @@ export function FolderCard({ name, sum, n, top, corner, onClick }: { name: strin
 }
 
 /** Spending over time on the band: a column per day (per month in a year). Tapping one shows it on the big number. */
-function DayBars({ bars, mode, pick, onPick }: { bars: SpendBar[]; mode: PieMode; pick: string | null; onPick: (key: string | null) => void }) {
+function DayBars({ bars, mode, pick, onPick, past }: { /** A period that's over: no day stands for today. */ past: boolean; bars: SpendBar[]; mode: PieMode; pick: string | null; onPick: (key: string | null) => void }) {
   const top = Math.max(1, ...bars.map(b => b.sum));
   const mark = (b: SpendBar, i: number) => mode === 'month' ? (i % 7 === 0 ? String(i + 1) : '') : mode === 'week' ? fmtDay(b.key, { weekday: 'narrow' }) : fmtDay(b.key + '-15', { month: 'narrow' });
   // One wide button: with 31 columns each is too thin for a finger, so the nearest one to the tap is picked.
@@ -57,7 +57,7 @@ function DayBars({ bars, mode, pick, onPick }: { bars: SpendBar[]; mode: PieMode
   return (
     <button className="day-bars" aria-label={mode === 'year' ? 'Spending month by month' : 'Spending day by day'} onClick={e => tap(e.clientX, e.currentTarget)}>
       {bars.map((b, i) => (
-        <span key={b.key} className={(b.future ? 'f' : '') + ((pick ? b.key === pick : b.now) ? ' on' : '')} aria-hidden="true">
+        <span key={b.key} className={(b.future ? 'f' : '') + ((pick ? b.key === pick : b.now && !past) ? ' on' : '')} aria-hidden="true">
           <i style={{ height: `${b.sum / top * 100}%`, animationDelay: `${i * (mode === 'month' ? 10 : 30)}ms` }} />
           <small translate="no">{mark(b, i)}</small>
         </span>
@@ -69,24 +69,26 @@ function DayBars({ bars, mode, pick, onPick }: { bars: SpendBar[]; mode: PieMode
 /** Folders shown before "See all". */
 const SHOWN = 6;
 
-export function CatFolders({ d, c, mode, p, nav }: { d: Data; c: Ctx; mode: PieMode; p: CatPie; /** Goes on top, on the band. */ nav: ReactNode }) {
+export function CatFolders({ d, c, mode, p, nav, past = false, step }: { /** `c` is a period that's over. */ past?: boolean; step?: Step; d: Data; c: Ctx; mode: PieMode; p: CatPie; /** Goes on top, on the band. */ nav: ReactNode }) {
   const [all, setAll] = useState(false);
   const [day, setDay] = useState<string | null>(null);
   const bars = spendBars(d, c, mode), on = bars.find(b => b.key === day);
   const year = c.today.slice(0, 4);
   const off = offUsual({ sum: p.total, usual: p.usual });
-  const title = mode === 'week' ? 'Spent this week' : mode === 'month' ? `Spent in ${monthName(c.month)}` : `Spent in ${year}`;
-  const against = off == null
+  const title = mode === 'week' ? past ? weekName(c) : 'Spent this week' : mode === 'month' ? `Spent in ${monthName(c.month)}` : `Spent in ${year}`;
+  const before = Number(year) - 1, against = past ? (p.usual == null ? '' : off == null ? (mode === 'year' ? `Like ${before}` : 'Like usual') : mode === 'year' ? (off > 0 ? `${fmt(off)} more than ${before}` : `${fmt(-off)} less than ${before}`) : off > 0 ? `${fmt(off)} more than usual` : `${fmt(-off)} less than usual`)
+    : off == null
     ? (p.usual == null ? '' : mode === 'week' ? 'Like other weeks by now' : mode === 'month' ? 'Like other months by now' : `Like ${Number(year) - 1} by this day`)
     : mode === 'year' ? (off > 0 ? `${fmt(off)} more than ${Number(year) - 1} by this day` : `${fmt(-off)} less than ${Number(year) - 1} by this day`)
     : off > 0 ? `${fmt(off)} more than usual by now` : `${fmt(-off)} less than usual by now`;
-  const key = p.usual != null
+  const key = past && p.usual != null ? (mode === 'year' ? `Arrows: against ${before}.` : p.periods === 1 ? (mode === 'week' ? 'Arrows: against an earlier week.' : 'Arrows: against an earlier month.') : mode === 'week' ? `Arrows: against the average of ${p.periods} earlier weeks.` : `Arrows: against the average of ${p.periods} earlier months.`)
+    : p.usual != null
     ? (mode === 'year' ? `Arrows: against ${Number(year) - 1} up to this same day.` : p.periods === 1 ? (mode === 'week' ? 'Arrows: against an earlier week up to this same day.' : 'Arrows: against an earlier month up to this same day.')
       : mode === 'week' ? `Arrows: against the average of ${p.periods} earlier weeks up to this same day.` : `Arrows: against the average of ${p.periods} earlier months up to this same day.`)
     : mode === 'week' ? "Once you have a full week before this one, you'll see what changed." : mode === 'month' ? "Once you have a full month before this one, you'll see what changed." : "Once you have a full year before this one, you'll see what changed.";
   const band = (sub: string) => (
-    <BandTop nav={nav} label={!on ? title : mode === 'year' ? `Spent in ${monthName(on.key)}` : `Spent on ${shortDate(on.key)}`} amount={<RollingMoney value={on ? on.sum : p.total} chip={false} />} sub={on ? plural(on.n, 'expense') : sub}>
-      <DayBars bars={bars} mode={mode} pick={day} onPick={setDay} />
+    <BandTop nav={nav} step={step} label={!on ? title : mode === 'year' ? `Spent in ${monthName(on.key)}` : `Spent on ${shortDate(on.key)}`} amount={<RollingMoney value={on ? on.sum : p.total} chip={false} />} sub={on ? plural(on.n, 'expense') : sub}>
+      <DayBars past={past} bars={bars} mode={mode} pick={day} onPick={setDay} />
     </BandTop>
   );
   const heading = (
@@ -98,13 +100,13 @@ export function CatFolders({ d, c, mode, p, nav }: { d: Data; c: Ctx; mode: PieM
   // The folders with nothing yet go after the ones with spending.
   const rows = [...p.rows, ...d.cats.filter(k => !p.rows.some(r => r.name === k.name)).map(k => ({ name: k.name, sum: 0, n: 0, usual: null }))];
   return <>
-    {band(!p.rows.length ? 'Nothing spent yet.' : against || (mode === 'year' ? 'so far this year' : 'so far'))}
+    {band(!p.rows.length ? past ? 'Nothing spent.' : 'Nothing spent yet.' : against || (past ? plural(p.rows.reduce((t, r) => t + r.n, 0), 'expense') : mode === 'year' ? 'so far this year' : 'so far'))}
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {heading}
       <div className="cat-folders">
         {(all ? rows : rows.slice(0, SHOWN)).map(r => {
           const o = offUsual(r);
-          return <FolderCard key={r.name} name={r.name} sum={r.sum} n={r.n} top={rows[0].sum} onClick={() => setUI({ page: `folder:${mode}:${r.name}` })}
+          return <FolderCard key={r.name} name={r.name} sum={r.sum} n={r.n} top={rows[0].sum} onClick={() => setUI({ page: past ? `folder:${mode}@${c.today}:${r.name}` : `folder:${mode}:${r.name}` })}
             corner={!r.n ? undefined : p.usual == null ? pct(r.sum / p.total) : o == null ? '=' : o > 0 ? `↑ ${fmtRound(o)}` : `↓ ${fmtRound(-o)}`} />;
         })}
       </div>

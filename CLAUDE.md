@@ -12,7 +12,7 @@ More context lives in `docs/`:
 - `docs/decisions.md`: key choices and why.
 - `docs/gotchas.md`: bugs already hit, fragile areas, things that look wrong but aren't.
 - `docs/native-app.md`: what the iPhone doesn't let a web app do, and what to change when Pockets becomes a real App Store app. Add to it whenever a new limit shows up.
-- `docs/plus.md`: **POCKETS Plus, the paid version with AI: the next big thing, not started.** What the owner wants, which AI, the rules and the order of work. Read it before anything about AI.
+- `docs/plus.md`: **POCKETS Plus, the paid version with AI: built and being tried in the iPhone app, switched off on the web, nothing charged yet.** What the owner wants, which AI, the rules and the order of work. Read it before anything about AI.
 - `ios/`: the iPhone app, started 2026-12-28: the web app inside, with Apple's glass bar in Swift; how it works is in `docs/native-app.md`. `ios/HomeWidgets/`: twelve Home Screen widgets, compiled but not in the app yet (`docs/pc-todo.md` 3).
 - `docs/firestore.rules`: a copy of the Firestore security rules published in the Firebase console.
 - `docs/pc-todo.md`: what's waiting on the owner's computer (Cloudflare, Firebase console, Apple). When the owner asks what's left to do from their PC, read it back with the steps. Add to it whenever a change needs a console step.
@@ -83,7 +83,7 @@ cd app
 npm ci
 npm run dev -- --port 5199        # dev server
 npx tsc --noEmit -p .              # typecheck (also part of npm run build)
-npx vitest run                     # unit tests (lib/*.test.ts, ui/*.test.ts), currently 886
+npx vitest run                     # unit tests (lib/*.test.ts, ui/*.test.ts), currently 1074
 npm run build                      # what CI runs
 npm run native                     # packs the app into ios/web for the iPhone app; run before building or previewing it
 ```

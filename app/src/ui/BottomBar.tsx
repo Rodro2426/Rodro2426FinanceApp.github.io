@@ -2,9 +2,9 @@
 // the one you're on; scrolling up (or tapping it) brings them back. A notice is thrown away down or to a side.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { openSheet, setUI, useApp } from '../lib/store';
-import { todayISO } from '../lib/dates';
 import { nativeBar } from '../lib/native';
 import type { Notif, Tab } from '../lib/types';
+import { AskBubble } from './AskBubble';
 import { BackupNowButton, NOTIF_TONE, NotifIcon } from '../sheets/ScheduleSheets';
 
 type TabDef = [Tab, string, (p: { size?: number; sw?: number }) => ReactNode];
@@ -38,6 +38,7 @@ export function BottomBar({ tabs, notice, onOpen, onDrop }: { tabs: TabDef[]; no
 
   return <>
     {notice && <Notice key={notice.id} n={notice} mini={mini} onOpen={onOpen} onDrop={onDrop} />}
+    <AskBubble mini={mini} notice={!!notice} />
     <div className="tabbar" data-mini={mini || undefined}>
       <nav className="lg" data-mini={mini || undefined}>
         <span className="drop" aria-hidden="true" data-to={to.current} style={{ ['--l' as string]: mini ? 0 : at / tabs.length, ['--r' as string]: mini ? 0 : 1 - (at + 1) / tabs.length }} />
@@ -66,7 +67,7 @@ function Notice({ n, mini, onOpen, onDrop }: { n: Notif; mini: boolean; onOpen: 
   const g = useRef<{ x: number; y: number; t: number; axis: '' | 'x' | 'y'; d: number } | null>(null);
   const moved = useRef(false), gone = useRef(false);
   const bill = n.bill ? data.bills.find(b => b.id === n.bill) : undefined;
-  const toPay = !!bill && bill.kind !== 'Income' && !bill.paidMonths.includes(todayISO().slice(0, 7));
+  const toPay = !!bill;
   const put = (axis: 'x' | 'y', v: number, ms = 0) => {
     const el = box.current; if (!el) return;
     el.style.transition = ms ? `transform ${ms}ms var(--ease-out), opacity ${ms}ms ease-out` : 'none';
@@ -105,7 +106,7 @@ function Notice({ n, mini, onOpen, onDrop }: { n: Notif; mini: boolean; onOpen: 
         <span className="ic" style={{ background: NOTIF_TONE[n.kind].bg, color: NOTIF_TONE[n.kind].fg }}><NotifIcon kind={n.kind} /></span>
         <span className="t"><b>{n.title}</b><small>{n.body}</small></span>
       </button>
-      {n.kind === 'backup' ? <BackupNowButton id={n.id} /> : toPay && <button className="act" onClick={() => openSheet({ name: 'billAsk', id: n.bill! })}>I paid it</button>}
+      {n.kind === 'backup' ? <BackupNowButton id={n.id} /> : toPay && <button className="act" onClick={() => openSheet({ name: 'billAsk', id: n.bill! })}>{bill?.kind === 'Income' ? 'It arrived' : 'I paid it'}</button>}
       {/* For screen readers and keyboards, which can't throw it. */}
       <button className="bye" onClick={() => drop('y', 1)} aria-label="Dismiss notification" />
     </div>

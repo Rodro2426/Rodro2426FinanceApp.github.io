@@ -4,7 +4,7 @@ import { cardCycle } from './cards';
 import { tr } from './i18n';
 import type { Bill, Data } from './types';
 import { addDays, monthKey, todayISO } from './dates';
-import { askTitle, backupDue, billAmount, dueDate, handledIn, isAsk, isAuto, loose, isCardPay, isIncome, notMine } from './schedule';
+import { askTitle, backupDue, billAmount, dueDate, handledIn, isAsk, isAuto, loose, isCardPay, isIncome, notMine, pendingAsks } from './schedule';
 import { fmt } from './derive';
 import { customLockReminders } from './customReminders';
 
@@ -66,6 +66,16 @@ export function upcomingReminders(d: Data, today = todayISO(), days = 35): Remin
       const cy = cardCycle(d, a, day);
       if (cy.due !== day || cy.statement <= 0.004) continue;
       out.push({ at: eight, title: `${a.name} payment is due today`, body: `You owe ${fmt(cy.statement)}.`, url: '#accounts', tag: `card0:${a.id}:${day}` });
+    }
+  }
+  // One with no answer asks again every day, for a week ahead; opening the app keeps it going.
+  for (const { b, m, due } of [...pendingAsks(d, today), ...pendingAsks(d, addDays(today, days)).filter(p => p.due > today)]) {
+    const t = notifyTime(b, 'day'), from = due > today ? due : today;
+    if (t && !loose(b)) for (let k = 0; k <= 7; k++) {
+      const day = addDays(from, k), when = atTime(day, t);
+      // On its own day the loop above already asks; after "Not yet", not again today.
+      if (day === due || when < now || (b.askLater && day < b.askLater)) continue;
+      out.push({ at: when, title: askTitle(b, d), body: `${billAmount(b, m)}. Tap to mark it paid or not.`, url: `#bill:${b.id}`, tag: `day:${b.id}:${due}:${day}` });
     }
   }
   // Monthly backup reminder on the chosen day, at 9:00 (only when there's something to back up).

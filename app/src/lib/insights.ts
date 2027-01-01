@@ -1,7 +1,7 @@
 // Numbers for the Insights screen: the week, month or year by category against what's usual, categories against last
 // month at the same point, which weekdays cost most, top stores, and pockets against the month's time.
 import type { Data, Expense } from './types';
-import { addDays, daysInMonth, monthKey, prevMonthKey, type Ctx } from './dates';
+import { addDays, ctxAt, daysInMonth, fmtDay, monthKey, prevMonthKey, type Ctx } from './dates';
 import { catOf, livePockets, monthStats, myExpenses, weekdayOf } from './derive';
 import { ADJUST_NOTE } from './adjust';
 
@@ -61,6 +61,15 @@ export function pocketPace(d: Data, c: Ctx): { time: number; rows: PocketPace[] 
 }
 
 export type PieMode = 'week' | 'month' | 'year';
+/** The last day of the period next to the one `c` is in, for the arrows: a past one is seen whole, from its last day. */
+export function stepPeriod(c: Ctx, mode: PieMode, by: -1 | 1): string {
+  if (mode === 'week') { const d = addDays(by < 0 ? c.weekStart : c.weekEnd, by); return by < 0 ? d : ctxAt(d).weekEnd; }
+  if (mode === 'year') return `${Number(c.today.slice(0, 4)) + by}-12-31`;
+  const m = by < 0 ? prevMonthKey(c.month) : monthKey(addDays(`${c.month}-28`, 5)); return `${m}-${String(daysInMonth(m)).padStart(2, '0')}`;
+}
+/** Where a period starts, and how it's called when it isn't the current one: "Nov 23 – 29", "November", "2025". */
+export const periodStart = (c: Ctx, mode: PieMode) => (mode === 'week' ? c.weekStart : mode === 'month' ? `${c.month}-01` : `${c.today.slice(0, 4)}-01-01`);
+export const weekName = (c: Ctx) => `${fmtDay(c.weekStart, { day: 'numeric', month: 'short' })} – ${fmtDay(c.weekEnd, { day: 'numeric', month: 'short' })}`;
 /** `usual` and `usualN`: money and purchases by this point in a normal period (null with nothing to compare). */
 export interface PieRow { name: string; sum: number; n: number; usual: number | null; usualN: number | null }
 export interface CatPie { from: string; to: string; rows: PieRow[]; /** The category you'd normally have spent the most on by now, with nothing yet. */ missing: PieRow | null; total: number; usual: number | null; /** How many earlier periods the usual comes from. */ periods: number }

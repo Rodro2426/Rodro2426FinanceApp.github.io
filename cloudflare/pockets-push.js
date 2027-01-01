@@ -12,6 +12,8 @@
 //   cron            Every few minutes: sends the reminders that are due.
 //   POST /status    What the server has saved for this phone (to check reminders from the app).
 //   POST /test      Sends this phone (a device it saved with /subscribe) a test notification right away.
+//   POST /ai        POCKETS Plus: one step of the assistant, with Claude. Off until ANTHROPIC_API_KEY exists, and only for people with
+//                   Plus (KV plus:{uid}), up to AI_CAP_USD a month each (KV ai:{uid}:{month}). Nothing asked is kept.
 //   /q/<key>/...    Quick add from an iPhone Shortcut (no sign-in: the long random key is the lock). The Shortcut reads
 //                   the pocket list (GET menu) and drops an expense in the inbox (POST add); the app uploads the list
 //                   (POST menu), collects the inbox when it opens (GET items, POST ack) and can turn it off (POST off).
@@ -21,12 +23,13 @@
 //   VAPID_JWK         secret: the private key (JSON) given during setup. Never put it in the app or on GitHub.
 //   VAPID_SUBJECT     mailto:you@example.com (push services contact this if something goes wrong)
 //   FIREBASE_PROJECT  pockets-rodar
+//   ANTHROPIC_API_KEY secret, optional: turns /ai on. Never in the app or on GitHub. AI_CAP_USD: a person's month, in dollars.
 //   ALLOWED_ORIGIN    https://rodro2426.github.io,capacitor://localhost   (ALLOW_LOCALHOST = 1 only while testing)
 // Bindings: KV namespace as SCHED (devices, reminders, quick add); optional Rate limiting as LIMIT.
 // Triggers: cron "*/5 * * * *" (reminders arrive within 5 minutes).
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const cors = corsHeaders(req, env);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     const url = new URL(req.url);
@@ -47,6 +50,7 @@ export default {
       if (url.pathname === '/schedule') return json(await schedule(env, uid, body), 200, cors);
       if (url.pathname === '/status') return json(await status(env, uid, body), 200, cors);
       if (url.pathname === '/test') return json(await testPush(env, uid, body), 200, cors);
+      if (url.pathname === '/ai') { const a = await askClaude(env, uid, body, p => ctx.waitUntil(p)); return a.stream ? new Response(a.stream, { headers: { ...cors, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' } }) : json({ error: a.error }, a.status, cors); }
       return json(await forget(env, uid), 200, cors);
     } catch {
       // Never echo internal error text to the caller.
@@ -59,9 +63,9 @@ export default {
 };
 
 /* ---------------- Limits ---------------- */
-const ROUTES = new Set(['/notify', '/subscribe', '/schedule', '/status', '/test', '/forget']);
+const ROUTES = new Set(['/notify', '/subscribe', '/schedule', '/status', '/test', '/forget', '/ai']);
 /** Calls allowed per minute for one person (rate-limiting binding LIMIT when it exists, else per Worker instance). */
-const PER_MIN = { '/notify': 20, '/subscribe': 6, '/schedule': 6, '/status': 12, '/test': 3, '/forget': 3 };
+const PER_MIN = { '/notify': 20, '/subscribe': 6, '/schedule': 6, '/status': 12, '/test': 3, '/forget': 3, '/ai': 40 };
 const hits = new Map();
 async function limited(env, uid, path) {
   // The LIMIT binding counts across every Worker instance; the per-route numbers below always apply on top.
@@ -100,6 +104,45 @@ export function cleanSub(sub) {
   if (u.protocol !== 'https:' || !PUSH_HOSTS.test(u.hostname)) return null;
   if (typeof k.p256dh !== 'string' || typeof k.auth !== 'string' || k.p256dh.length > 200 || k.auth.length > 100) return null;
   return { endpoint: sub.endpoint, keys: { p256dh: k.p256dh, auth: k.auth } };
+}
+
+/* ---------------- POCKETS Plus: Claude ---------------- */
+/** Two sizes: `quick` looks things up, `deep` is for what needs judgement. The app says which; the prices are per token, `read` is what its memory costs next to new text. */
+const DEEP = { model: 'claude-sonnet-5-6', effort: 'low', IN: 2 / 1e6, OUT: 10 / 1e6, read: 0.05 }, QUICK = { model: 'claude-haiku-5-5', effort: 'medium', IN: 0.1 / 1e6, OUT: 0.5 / 1e6, read: 0.1 }, /* an answer; a statement's page is longer */ MOST = 4000, LONGEST = 200000;
+/** What a call cost in dollars, from the API's own count. What's read from its memory costs much less; saving it there, a quarter more. */
+export const costOf = (u, m = DEEP) => ((u?.input_tokens || 0) + (u?.cache_creation_input_tokens || 0) * 1.25 + (u?.cache_read_input_tokens || 0) * m.read) * m.IN + (u?.output_tokens || 0) * m.OUT;
+/**
+ * One step of the assistant: the conversation and the app's tools go in, Claude's answer comes out as it's written. When it asks
+ * for a tool, the app runs it and calls again. Returns the stream, or why not. `later` keeps the Worker alive to count the cost.
+ */
+export async function askClaude(env, uid, body, later = p => p, call = fetch) {
+  if (!env.ANTHROPIC_API_KEY || !(+env.AI_CAP_USD > 0)) return { error: 'off', status: 404 };
+  if (!(await env.SCHED.get(`plus:${uid}`))) return { error: 'plus only', status: 403 };
+  const { system, about = '', messages, tools } = body, m = body.quick === true ? QUICK : DEEP;
+  // Photos of receipts: at most four, and counted apart from the text (a picture costs by its size on screen, at most about 5,000 tokens).
+  let pics = 0, heavy = false; const size = JSON.stringify([system, about, messages, tools], (_, v) => { if (v?.type !== 'image') return v; pics++; heavy ||= v.source?.type !== 'base64' || String(v.source.data).length > 3e6; return 0; }).length;
+  if (typeof system !== 'string' || !system || typeof about !== 'string' || !Array.isArray(messages) || !messages.length || !Array.isArray(tools) || tools.length > 20 || tools.some(t => !t || t.type || typeof t.name !== 'string')) return { error: 'empty', status: 400 };
+  if (size > LONGEST || pics > 4 || heavy) return { error: 'too long', status: 413 };
+  // The most it could cost is set aside before asking, and corrected after: a failed answer never lets someone pass the limit.
+  // shortcut: KV isn't a lock, so two questions at the same instant can both fit under the cap; move to a Durable Object when Plus is charged for.
+  const key = `ai:${uid}:${new Date().toISOString().slice(0, 7)}`, spent = +(await env.SCHED.get(key)) || 0, most = tools[0]?.name === 'found' ? 10000 : MOST, hold = (size / 2 + pics * 5000) * m.IN * 1.25 + most * m.OUT;
+  if (spent + hold > +env.AI_CAP_USD) return { error: 'month used up', status: 402 };
+  const save = v => env.SCHED.put(key, String(v), { expirationTtl: 70 * 86400 });
+  await save(spent + hold);
+  const r = await call('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2026-10-21', ...(m === DEEP ? { 'anthropic-beta': 'server-side-fallback-2026-07-01' } : {}) },
+    body: JSON.stringify({ model: m.model, max_tokens: most, stream: true, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }, ...(about ? [{ type: 'text', text: about }] : [])], messages, tools, cache_control: { type: 'ephemeral' }, thinking: { type: 'adaptive' }, ...(m === DEEP ? { fallbacks: 'default' } : {}), output_config: { effort: m.effort } })
+  });
+  if (!r.ok || !r.body) { await save(spent).catch(() => {}); return { error: 'ai', status: 502 }; }
+  // One copy for the phone, one to read what it cost. If the count never comes, what was set aside stays.
+  const [out, mine] = r.body.tee();
+  later(new Response(mine).text().then(t => {
+    const seen = t.split('\n').filter(l => l.startsWith('data:')).map(l => { try { return JSON.parse(l.slice(5)); } catch { return {}; } });
+    const u = { ...seen.find(e => e.type === 'message_start')?.message?.usage }, end = seen.filter(e => e.type === 'message_delta').pop()?.usage;
+    if (end) return save(spent + costOf({ ...u, ...end }, m));
+  }).catch(() => {}));
+  return { stream: out };
 }
 
 /* ---------------- Notify friends ---------------- */

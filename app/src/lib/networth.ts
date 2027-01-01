@@ -32,8 +32,9 @@ export interface NetWorth {
   owedToMe: number; includeOwed: boolean; iOwe: number;
   /** Homes with a loan (counted ones): what they're worth, and what's still owed on them. */
   homes: number; homeLoans: number;
-  /** What you have and what you owe, counting only what's included. */
-  assets: number; debts: number; total: number;
+  /** Everything that counts for and against net worth. "You have" on the screens is only `accounts`; `others` is the rest of
+   *  `assets`: investments, groups, homes and what people owe you. */
+  others: number; assets: number; debts: number; total: number;
 }
 export function netWorth(d: Data): NetWorth {
   const mine = d.accounts.filter(a => !a.notMine);
@@ -46,5 +47,5 @@ export function netWorth(d: Data): NetWorth {
   const { homes, owed: homeLoans } = mortgageTotals(d);
   const assets = accounts + (includeInvestments ? inv : 0) + counted.reduce((a, x) => a + groupAssets(x.g), 0) + (includeOwed ? owedToMe : 0) + homes;
   const debts = cards + counted.reduce((a, x) => a + groupDebts(x.g), 0) + iOwe + homeLoans;
-  return { accounts, cards, investments: inv, includeInvestments, groups, owedToMe, includeOwed, iOwe, homes, homeLoans, assets, debts, total: assets - debts };
+  return { accounts, cards, investments: inv, includeInvestments, groups, owedToMe, includeOwed, iOwe, homes, homeLoans, others: assets - accounts, assets, debts, total: assets - debts };
 }

@@ -75,6 +75,7 @@ Key choices, with the reason behind each one. Newest topics are near the end of 
 - **Lending and borrowing are not spending or income.** They only move account balances (`lib/debts.ts`), so categories, pockets and cashflow stay honest. The spending is recorded when the money is actually used.
 - **"Won't pay me back" turns what's left into your expense** (2027-01-01, `takeOnDebt` in `lib/debts.ts`). Deleting a debt undoes it as if it never happened; this closes it and counts it. The expense is on no account (`a: ''`), because the money already left when it was lent, and the debt gets a payment with `lost` = that expense's id. They go together: deleting the expense opens the debt again, lowering it leaves the rest owed, and deleting the debt takes the expense with it. The day is today (can be changed), so a past month's totals don't move by themselves. A friend with Pockets is told (the owner's choice, 2027-01-01): the shared copy gets a payment marked `off`, their debt closes as "Ana took it on", and they get a notification. It waits 7 seconds (`debtHold`), so Undo sends nothing. They never see which expense it became, and only the lender can mark it. Opening the debt again tells them too. If that friend pays after all, or lowers the amount, the expense shrinks by the same or goes away (`capLost`, `replaceDebts`), and it can never be more than what was owed.
 - **A person's page shows each open debt whole** (`ui/DebtCard.tsx`), with its buttons, and a history below (beside it on a computer). The debt sheet shows the same card; the pencil edits.
+- **"You have" is only the money in your own accounts** (2027-01-01, the owner's choice): never a card's limit or spending, investments, groups, a home, pay still to come or what people owe you. Net worth still counts what it counted (`NetWorth.others`), so it isn't always "have" less "owe"; What counts lists the rest. In the month's sum, pay to come and people who owe you are their own group, What's coming in.
 - **What you owe always lowers net worth; what you're owed is a switch** (`settings.owedInNetWorth`, off by default), because the owner wanted to choose whether lent money looks "lost".
 - **Pockets follow the owner's rule:** lent money only hurts the pockets if it comes back after you need it. "Need it" = the card's next due date (`parseShortDate(card.due)`) when lent with a card, else the end of this month. Borrowed money due this month (or with no date) isn't spendable. This enters `monthSummary().balance`, so the existing real shortfall and Cover the shortfall do the adjusting.
 
@@ -197,3 +198,22 @@ The owner found pockets, categories and subcategories confusing. We kept one ide
 - With any currency but COP, the app leaves out what only exists here: the 4% withheld from CDT interest, the popular CDT offers, UVR, the FRECH subsidy, housing leasing, cesantías, the tax note of the home loan and "E.A." (it says "a year"). CDTs are called term deposits, and the banks suggested are the country's.
 - Something saved before changing the currency keeps its settings (a CDT with withholding, a loan in UVR), so no amount changes by itself.
 - Percentages and short chart numbers follow the currency's separators (`plainNum`, `yearRate`). In Spanish a chart says 1.500M, not 1,5B, because "billón" is a million millions.
+
+## A statement sets the balance, it never adds to it (2027-01-01)
+The owner's words: the card must end with the same total as the statement, going by the amounts more than the names. `lib/statement.ts`, protected by `statement.test.ts` (400 random histories).
+- **The statement's total rules.** The balance on the cutoff day is set to it; today's is that plus what is dated later. Movements are added to the history, never on top of the balance.
+- **Matching goes by amount:** the same amount within 10 days on the same account; then the same place with up to 15% difference (its amount is corrected); then the same amount on another account (it is moved here). Each one is used once. Names only break ties.
+- **What was missing replaces the balance adjustments** of that period, as much as the numbers allow: an adjustment of 100 with 60 found becomes 40.
+- **If the balance was set by hand after the cutoff, today's stays** and that later adjustment shrinks instead. The person can choose the other way.
+- **A difference no movement explains is never written as spending or income.** It goes in `Account.fixes` (now also on bank accounts) with the cutoff's date, which also marks the account as right on that day.
+- Unmatched purchases from the last 3 days before the cutoff count as the next statement's. What is in the app and not in the statement is shown, and only goes if the person marks it.
+- A card payment missing in the app fixes the card's balance but isn't written down: the app can't know which account it came from.
+
+## What's scheduled waits for an answer (2027-01-01)
+
+- An item set to **Ask me** never moves money on its own. From its day on it stays pending (`pendingAsks`), month after month, until the person says yes or "Not this month". "Not yet" only hides it until tomorrow (`Bill.askLater`).
+- The yes is written down on the item's own day, or on today when they had said "Not yet": then it really came later. The sheet lets them change the day. The month it belongs to stays the original one (`ruleMonth`), and so does its amount.
+- **"Not this month" counts nowhere** (`saidNo` in `lib/schedule.ts`): not in what's free, the year plan, the calendar or the widgets. An automatic item that was undone is still owed.
+- Undoing a yes asks again, unlike an automatic item, which must not run twice. A card only asks about its latest payment, because that one covers everything owed, and a card that owes nothing is ticked off without asking.
+- Automatic items stay automatic: asking is each item's choice.
+- The phone's reminders repeat for a week ahead; opening the app renews them.

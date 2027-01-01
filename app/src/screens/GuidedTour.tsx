@@ -17,7 +17,7 @@ const STOPS: Stop[] = [
   { title: 'Add an expense', text: 'Spent or got paid? Tap + and log it: amount, category, pocket and account. The pocket goes down right away.', desk: 'Spent or got paid? Click Add and log it: amount, category, pocket and account. The pocket goes down right away.', target: '[data-tour="add"]', tab: 'home' },
   { title: 'Money left over, or too little', text: 'Tap a pocket. If money is left, move it to another pocket or a goal. If it’s in red, Cover it takes money from the pockets that still have some.', target: '[data-tour="pocket"]', tab: 'home' },
   { title: 'Three gestures', text: 'Swipe a transaction to the left to edit or delete it. Swipe from the left edge of the screen to go back. The eye hides your amounts.', desk: 'Click a transaction to edit or delete it. Esc closes what’s open. The eye on top hides your amounts.' },
-  { title: 'You’re ready', text: 'Each tab explains itself the first time you open it. Replay this tour anytime from Profile.' }
+  { title: 'You’re ready', text: 'Each tab explains itself the first time you open it. Replay this tour anytime from Settings.' }
 ];
 
 /** The same stops when every pocket is set up by the month. */

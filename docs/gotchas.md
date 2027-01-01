@@ -38,6 +38,11 @@ Bugs already hit, approaches that failed, and fragile areas. Read this before to
 - `makeCtx(weeks, day)` ignores `weeks`; it's kept so old calls and tests still work. Use `ctxAt(day)`.
 - Old pockets created mid-month have `start.until` on the Monday of the last week under the old rule; a 1-day week after it gets the full rate's share. Only affects past months.
 
+## Inside the iPhone app
+
+- **The keyboard shrinks the whole page there** (`innerHeight` too), not only the visible part as in Safari. `.kb` compares with the tallest the page has been (`main.tsx`).
+- **Apple's glass takes every touch over the bar's box, gaps included.** Anything the page draws there needs its touches passed on from Swift.
+
 ## Store / data
 
 - **Every DEV hook must be guarded** with `import.meta.env.DEV && typeof window !== 'undefined'`. Without the window check, vitest crashed with "window is not defined".
@@ -183,3 +188,4 @@ Changing `bal` alone made the difference look older than the cutoff, so a paid c
 ## Setup remembers its answers on the phone (`pockets-setup-kept`)
 Each setup step keeps what it had on screen, and which accounts, cards and salary bills it saved, in `localStorage` under `pockets-setup-kept` (`useKept` / `keep` in `screens/Setup.tsx`). Saving a step again updates those same items, removes the ones taken out and adds the new ones. It has to survive a reload: the app reloads itself after an update, and with the memory only in RAM, going back and picking the same banks again created them twice (2026-12-07). It is cleared when the setup opens at the welcome (a new setup), on Start over, and when the setup finishes.
 - **The viewport tag changes on iPhones with bigger text.** `lib/textSize.ts` rewrites it with a narrower `width` and a matching scale instead of changing font sizes. If something looks huge on one phone only, check its text size in Settings first.
+- **Every style sheet reaches the whole app, also the ones loaded later.** `plus.css` gave `.chat` a full-screen look and the shortcut's and Apple Pay's questions, also `.chat`, floated over their own sheet once it was loaded (2026-12-31). Theirs is `.chat-log` now, and `ui/styles.test.ts` fails when two sheets style the same class on its own. It doesn't see selectors like `.rows > div`.

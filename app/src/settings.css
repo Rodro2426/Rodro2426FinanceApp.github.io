@@ -1,0 +1,75 @@
+/* Settings (screens/Settings.tsx): you on the cobalt band, four blocks of colour, then short rows. */
+.st-you { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.st-face { position: relative; isolation: isolate; width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: var(--color-accent-200); color: var(--color-accent-800); font-size: 36px; font-weight: 700; }
+.st-face > .ph { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
+.st-you b { font-size: 27px; font-weight: 800; letter-spacing: -.035em; line-height: 1.1; overflow-wrap: anywhere; }
+.st-you small { margin-top: -6px; font-size: 14px; color: rgba(255,255,255,.86); overflow-wrap: anywhere; }
+.st-you .pb-btn { padding: 0 18px; }
+.st-theme { align-self: center; margin-top: 4px; }
+
+.st-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.st-tiles .pk-tile { padding-bottom: 15px; min-height: 128px; box-sizing: border-box; justify-content: space-between; gap: 12px; }
+.st-tiles .pk-dot { width: 42px; height: 42px; }
+.st-tiles .t { display: flex; flex-direction: column; line-height: 1.3; } .st-tiles b { font-size: 16px; letter-spacing: -.02em; } .st-tiles small { font-size: 13.5px; font-weight: 500; overflow-wrap: anywhere; }
+
+.st-h { margin: 12px 4px 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.st-list { background: var(--surface); border-radius: 24px; box-shadow: var(--rim); padding: 4px 14px; }
+.st-row { width: 100%; box-sizing: border-box; min-height: 62px; padding: 11px 0; display: flex; align-items: center; gap: 12px; border: 0; background: none; color: var(--color-text); font: inherit; text-align: left; text-decoration: none; }
+.st-row + .st-row { border-top: 1px solid var(--color-neutral-200); }
+button.st-row, a.st-row { cursor: pointer; }
+.st-row .ic { width: 38px; height: 38px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 19px; }
+.st-row .t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; font-size: 15.5px; font-weight: 700; overflow-wrap: anywhere; }
+.st-row .t small { font-size: 13px; font-weight: 500; color: var(--color-neutral-700); }
+.st-row .v { flex: none; max-width: 45%; font-size: 14px; font-weight: 500; color: var(--color-neutral-700); }
+.st-row > svg:last-child { color: var(--color-neutral-500); }
+.st-note { margin: 0 4px; font-size: 13px; line-height: 1.45; color: var(--color-neutral-700); }
+
+/* The band's switch, on a card. */
+.st-row .hero-seg { flex: none; background: var(--color-neutral-200); } .st-row .hero-seg button { color: var(--color-text); opacity: 1; } .st-row .hero-seg button.on { color: #fff; } .st-row .hero-seg > i { background: var(--band); }
+
+/* The top of each setting: its icon, big, and how it is right now. */
+.st-hero { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.st-orb { width: 92px; height: 92px; margin-bottom: 8px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+.st-hero b { font-size: 25px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; } .st-hero small { max-width: 34ch; font-size: 14px; line-height: 1.4; color: rgba(255,255,255,.88); }
+.st-hero .num { font-size: 36px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Simple or detailed */
+.st-pick { width: 100%; padding: 18px; border: 0; border-radius: 24px; background: var(--surface); box-shadow: var(--rim); color: var(--color-text); font: inherit; text-align: left; display: flex; align-items: center; gap: 14px; cursor: pointer; }
+.st-pick .t { flex: 1; line-height: 1.4; font-size: 14px; color: var(--color-neutral-700); } .st-pick b { display: block; font-size: 18px; letter-spacing: -.02em; color: var(--color-text); }
+.st-pick .st-ck { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 2px var(--color-neutral-400); color: transparent; }
+.st-pick[aria-checked="true"] { box-shadow: inset 0 0 0 2.5px var(--brand); } .st-pick[aria-checked="true"] .st-ck { background: var(--action); box-shadow: none; color: #fff; }
+
+/* Icons that act out their state (ui/LiveIcon.tsx) */
+.li { overflow: visible; flex: none; }
+.li path, .li g { transform-box: view-box; }
+.li-bell { transform-origin: 12px 4px; } .li-clap { transform-origin: 12px 4px; }
+.li-off { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .3s var(--ease-out); } [data-on] > .li-off { stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset .25s var(--ease-out), opacity 0s .25s; }
+[data-on][data-live] > .li-bell { animation: li-ring .9s var(--ease-out); } [data-on][data-live] > .li-clap { animation: li-ring .9s .05s var(--ease-out); }
+@keyframes li-ring { 15% { transform: rotate(16deg); } 35% { transform: rotate(-13deg); } 55% { transform: rotate(8deg); } 75% { transform: rotate(-4deg); } }
+.li-shackle { transform-origin: 16px 10px; transform: translateY(-2.5px) rotate(14deg); transition: transform .38s var(--ease-drawer); } [data-on] > .li-shackle { transform: none; }
+.li-tick { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset .4s var(--ease-out); } [data-on] > .li-tick { stroke-dashoffset: 0; opacity: 1; }
+.li-coin { transform-origin: 12px 12px; } [data-live] > .li-coin { animation: li-turn .6s var(--ease-out); }
+@keyframes li-turn { from { transform: scaleX(-1); } 50% { transform: scaleX(.1); } to { transform: none; } }
+
+/* The example amount, each time the currency or the cents change */
+.st-swap { display: inline-block; animation: st-swap .34s var(--ease-out); }
+@keyframes st-swap { from { opacity: 0; transform: translateY(12px); } }
+
+/* Opening Settings: the blocks arrive just behind the page. */
+.st-tiles > * { animation: st-rise .46s var(--ease-drawer) backwards; animation-delay: calc(90ms + var(--i) * 45ms); }
+@keyframes st-rise { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+
+/* You shrink a little as the band scrolls away. */
+@supports (animation-timeline: --page) {
+  @media (prefers-reduced-motion: no-preference) { .st-hub .st-face { animation: st-away linear both; animation-timeline: --page; animation-range: 0px 190px; transform-origin: 50% 100%; } }
+}
+@keyframes st-away { to { transform: scale(.62); opacity: .2; } }
+
+/* Light to dark: the new look opens out from the option you touched. */
+.st-reveal::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+.st-reveal::view-transition-new(root) { mix-blend-mode: normal; animation: st-reveal .56s var(--ease-drawer); }
+@keyframes st-reveal { from { clip-path: circle(0 at var(--vx) var(--vy)); } to { clip-path: circle(var(--vr) at var(--vx) var(--vy)); } }
+
+@media (prefers-reduced-motion: reduce) { .li *, .st-swap, .st-tiles > * { animation: none !important; transition: none !important; } }
+.desk .st-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 340px) { .st-tiles .pk-tile { padding: 12px 12px 13px; } .st-hero .num { font-size: 29px; } }

@@ -1,35 +1,21 @@
 import { Fit } from '../ui/Fit';
-import { ask, askText } from '../ui/Ask';
 import { useEffect, useRef, useState } from 'react';
-import { refreshUsdRate } from '../lib/invest';
-import { CURRENCIES, CURRENCY_LIST, codeOf, infoOf } from '../lib/currency';
-import { takeScrollBack } from '../lib/restart';
 import { glyph } from '../ui/PocketIcons';
 import { cardCycle, fixBalance, payDayOf } from '../lib/cards';
 import { linkCard } from '../lib/quickadd';
-import { getLang, setLang, type Lang } from '../lib/i18n';
-import { dateLocale } from '../lib/i18n';
-import { LockSetting } from '../ui/LockSetting';
-import { StartOverButton } from '../screens/Setup';
-import { isInstalled } from '../screens/InstallGuide';
-import { deleteAccountAndClear, logOutAndClear } from '../lib/session';
-import { googleOnly } from '../lib/cloud';
-import { PushToggle } from '../ui/PushToggle';
 import { CardFace } from '../ui/CardFace';
 import { requestCrop } from '../ui/Cropper';
 import { HuePicker } from '../ui/HuePicker';
-import { useApp, getData, setData, openSheet, closeSheet, flash, setUI } from '../lib/store';
-import { POLICY_URL, syncLabel, useSync } from './CloudSheet';
+import { useApp, setData, openSheet, closeSheet, flash, setUI } from '../lib/store';
 import { ACCT_KIND, ACCT_TYPE_LABEL, HUES, LINE, RED, TEXT, glassOn, ink, tint, vivid, lively } from '../lib/constants';
 import { acctTxns, editedBalance, fmt, initialOf, isCOP, num, pctOf, plural, roundAmt, uid, rateUnit, yearRate } from '../lib/derive';
 import { allMonths, downloadCSV, exportData } from '../lib/exportData';
 import { monthLabel, shortDate, todayISO } from '../lib/dates';
 import { pickPhoto } from '../lib/photo';
 import { findLogo, siteHost } from '../lib/logo';
-import { makeBackup, pickBackupFile, readBackup, restoreBackup } from '../lib/backup';
 import { dayGain, earnsInterest, perDay } from '../lib/interest';
 import { expenseDebts, owedLine } from '../lib/friendSplit';
-import type { Account, AcctType, Currency } from '../lib/types';
+import type { Account, AcctType } from '../lib/types';
 import type { CSSProperties, ReactNode } from 'react';
 import { addTransfer, isTransfer } from '../lib/transfer';
 import { AcctBadge, Fill, Bar, BigAmount, FieldLabel, GhostDanger, PrimaryBtn, Segmented, SmallAmount, Toggle, textInput } from '../ui/bits';
@@ -37,11 +23,9 @@ import { SheetFrame } from './Sheet';
 import { SwipeRow } from '../ui/SwipeRow';
 import { BoxActions, BoxesSection } from './BoxSheets';
 import { canHoldBoxes, canUndoMove, deleteAccount, heldIn, payable, undoMove } from '../lib/boxes';
-import { haptic } from '../ui/haptic';
 import * as I from '../ui/icons';
 import { CARD_ART, isCardArt } from '../ui/cardArt';
 import { MoneyInput } from '../ui/MoneyInput';
-import { phoneFacts } from '../lib/native';
 
 const TYPES = Object.entries(ACCT_TYPE_LABEL) as [AcctType, string][];
 const GREEN_TEXT = 'var(--money-in)';
@@ -472,208 +456,6 @@ export function PaySheet({ id }: { id: string }) {
         </div>
         <div style={{ margin: '14px 4px 0', fontSize: 13, color: bad && v > 0 ? RED : 'var(--color-neutral-700)' }}>{hint}</div>
         <PrimaryBtn haptic onClick={confirm} disabled={bad}>Pay {fmt(v)}</PrimaryBtn>
-      </div>
-    </SheetFrame>
-  );
-}
-
-/* ---------------- Profile and settings ---------------- */
-/** Log out of your account on this device, so another account can sign in. */
-function LogOutBlock({ email }: { email: string }) {
-  const [step, setStep] = useState<'idle' | 'ask' | 'busy' | 'unsynced'>('idle');
-  const go = async (anyway = false) => { setStep('busy'); const r = await logOutAndClear(anyway); if (r === 'unsynced') setStep('unsynced'); };
-  return (
-    <div style={{ marginTop: 22, display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {step === 'ask' && <span style={{ margin: '0 4px', fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Your data stays safe in your account and comes back when you sign in again. This {'ontouchstart' in window ? 'phone' : 'device'} will be cleared so you can sign in with another account.</span>}
-      {step === 'unsynced' && <span role="alert" style={{ margin: '0 4px', fontSize: 13, lineHeight: 1.45, color: 'var(--color-accent-700)' }}>Some changes on this device haven't been backed up yet (no internet, or a conflict to choose in Cloud backup). If you log out now, they'll be lost.</span>}
-      <button onClick={() => (step === 'idle' ? setStep('ask') : step === 'ask' ? go() : step === 'unsynced' ? go(true) : undefined)} disabled={step === 'busy'} className="hv-acc100"
-        style={{ height: 50, borderRadius: 999, border: 0, background: step === 'idle' ? 'var(--surface)' : 'var(--color-accent)', color: step === 'idle' ? 'var(--color-accent-700)' : '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
-        {step === 'busy' ? 'Logging out…' : step === 'ask' ? 'Tap again to log out' : step === 'unsynced' ? 'Log out anyway' : 'Log out'}
-      </button>
-      {step !== 'idle' && step !== 'busy' && <button onClick={() => setStep('idle')} style={{ height: 40, border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>Cancel</button>}
-      <span style={{ textAlign: 'center', fontSize: 12, color: 'var(--color-neutral-600)' }}>Signed in as {email}</span>
-    </div>
-  );
-}
-
-/** Delete the account for good. Asks for the password again (or Google), then the email is free for a new account. */
-function DeleteAccountBlock() {
-  const [open, setOpen] = useState(false);
-  const [pw, setPw] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const google = googleOnly();
-  const go = async () => { setBusy(true); setErr(null); const e = await deleteAccountAndClear(google ? null : pw); if (e) { setErr(e); setBusy(false); } };
-  if (!open) return <button onClick={() => setOpen(true)} className="hv-n200" style={{ marginTop: 12, height: 46, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-accent-700)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Delete account</button>;
-  return (
-    <div role="alertdialog" aria-label="Delete account" style={{ marginTop: 12, background: 'var(--color-accent-100)', borderRadius: 24, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <span style={{ fontSize: 15, lineHeight: 1.45, color: 'var(--color-accent-900)' }}>This deletes your account, your cloud copy, your friends list, your messages and photos, your shared debts and your notifications, and clears this phone. It can't be undone. Your email can then be used for a new account. In shared trips, your expenses stay as "Deleted user" so your friends' balances still add up.</span>
-      {google
-        ? <span style={{ fontSize: 13, lineHeight: 1.4, color: 'var(--color-accent-900)' }}>To be sure it's you, Google will ask you to sign in once more.</span>
-        : <input type="password" autoComplete="current-password" placeholder="Your Pockets password" aria-label="Your Pockets password" value={pw} onChange={e => setPw(e.target.value)} style={{ ...textInput, background: 'var(--surface)' }} />}
-      {err && <span role="alert" style={{ fontSize: 13, color: 'var(--color-accent-700)', fontWeight: 600 }}>{err}</span>}
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={go} disabled={busy || (!google && !pw)} style={{ flex: 1, height: 44, borderRadius: 999, border: 0, background: 'var(--color-accent-700)', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', opacity: busy || (!google && !pw) ? 0.5 : 1 }}>{busy ? 'Deleting…' : 'Delete for good'}</button>
-        <button onClick={() => { setOpen(false); setPw(''); setErr(null); }} disabled={busy} style={{ flex: 'none', padding: '0 18px', height: 44, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Cancel</button>
-      </div>
-    </div>
-  );
-}
-
-/** One tappable row in a settings list: icon, title, a short line under it, and an arrow. */
-function NavRow({ icon, title, sub, subColor, onClick }: { icon: ReactNode; title: string; sub?: string; subColor?: string; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className="hv-n200" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', borderRadius: 24, padding: '14px 16px', border: 0, cursor: 'pointer', textAlign: 'left', color: TEXT }}>
-      <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 14, background: 'var(--color-neutral-100)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{icon}</span>
-      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <span style={{ fontSize: 15, fontWeight: 700, overflowWrap: 'anywhere' }}>{title}</span>
-        {sub && <span style={{ fontSize: 12, color: subColor ?? 'var(--color-neutral-700)' }}>{sub}</span>}
-      </span>
-      <span aria-hidden="true" style={{ color: 'var(--color-neutral-500)', fontSize: 17 }}>›</span>
-    </button>
-  );
-}
-
-/** Profile: who you are and how the app looks. Everything else lives in Settings (the gear on top). */
-/** Simple ↔ detailed. The data is the same; someone who never told us their accounts and budget is asked for them on the way in. */
-function setMode(simple: boolean) {
-  const d = getData(), ask = !simple && !d.accounts.length && !d.pockets.length;
-  haptic();
-  setData(x => ({ settings: { ...x.settings, simple: simple || undefined, ...(ask ? { setupStep: 'account' } : {}) } }));
-  setUI({ sheet: null, page: null, tab: 'home', ...(ask ? { setup: true } : {}) });
-}
-
-export function SettingsSheet() {
-  const { data: d } = useApp();
-  const st = d.settings;
-  useEffect(() => {
-    const y = takeScrollBack();
-    // Set a few times while the sheet slides in and its content finishes laying out.
-    if (y) [0, 120, 300, 500].forEach(ms => setTimeout(() => { const p = document.querySelector('.sheet-panel'); if (p) p.scrollTop = y; }, ms));
-  }, []);
-  const sync = useSync();
-  const setS = (patch: Partial<typeof st>) => setData(x => ({ settings: { ...x.settings, ...patch } }));
-  const gear = (
-    <button onClick={() => openSheet({ name: 'appSettings' })} aria-label="Settings" title="Settings" className="hit hv-n300" style={{ width: 34, height: 34, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 0, background: 'var(--color-neutral-200)', color: 'var(--color-text)', cursor: 'pointer', padding: 0, flex: 'none' }}>
-      <I.Gear size={18} />
-    </button>
-  );
-  return (
-    <SheetFrame title="Profile" tool={gear}>
-      <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, background: 'var(--surface)', borderRadius: 24, padding: 14 }}>
-          <AcctBadge photo={st.profilePhoto} initial={initialOf(st.name)} size={64} radius={999} bg="var(--color-accent-200)" color="var(--color-accent-800)" fs={24} />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
-            <button onClick={() => pickPhoto().then(p => p && setS({ profilePhoto: p }))} style={{ height: 34, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>{st.profilePhoto ? 'Change photo' : 'Add photo'}</button>
-            {st.profilePhoto && <button onClick={() => setS({ profilePhoto: null })} style={{ padding: '0 4px', border: 0, background: 'transparent', color: 'var(--color-accent-700)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Remove photo</button>}
-          </div>
-        </div>
-        <FieldLabel m="14px 4px 6px">Your name</FieldLabel>
-        <input aria-label="Your name" value={st.name} onChange={e => setS({ name: e.target.value })} style={textInput} />
-        <FieldLabel m="18px 4px 0">How you use POCKETS</FieldLabel>
-        <Segmented items={[['simple', 'Simple'], ['detailed', 'Detailed']]} value={st.simple ? 'simple' : 'detailed'} onPick={v => { if ((v === 'simple') !== !!st.simple) setMode(v === 'simple'); }} mt={8} />
-        <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{st.simple ? 'You only write down what you spend. Detailed adds accounts, pockets, bills and more.' : 'Simple leaves only what you spend and what it went on. Nothing you have is erased.'}</span>
-        <FieldLabel m="18px 4px 0">Appearance</FieldLabel>
-        <Segmented items={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} value={st.theme ?? 'system'} onPick={v => setS({ theme: v as 'system' | 'light' | 'dark' })} mt={8} />
-        <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>System follows your iPhone's light or dark mode.</span>
-        <a href={POLICY_URL} target="_blank" rel="noreferrer" style={{ marginTop: 4, padding: '12px 0', textAlign: 'center', fontSize: 13, fontWeight: 700, color: 'var(--color-neutral-700)' }}>Privacy policy</a>
-        {!st.simple && <button onClick={() => setUI({ sheet: null, guide: true })} className="hv-n200" style={{ marginTop: 22, height: 46, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>App tutorial</button>}
-        {sync.uid && <LogOutBlock email={sync.email ?? ''} />}
-      </div>
-    </SheetFrame>
-  );
-}
-
-/** Settings: money, language, notifications, privacy, backups. Opened from the gear in Profile. */
-export function AppSettingsSheet() {
-  const { data: d } = useApp();
-  const st = d.settings;
-  const [restore, setRestore] = useState<Awaited<ReturnType<typeof readBackup>> | null>(null);
-  const [lockBk, setLockBk] = useState(false), [bkPass, setBkPass] = useState('');
-  const sync = useSync();
-  const setS = (patch: Partial<typeof st>) => setData(x => ({ settings: { ...x.settings, ...patch } }));
-  return (
-    <SheetFrame title="Settings">
-      <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <FieldLabel m="6px 4px 0">Currency</FieldLabel>
-        <select aria-label="Currency" value={codeOf(st.currency)} onChange={async e => { const c = e.target.value as Currency; if (c === codeOf(st.currency)) return; if ((d.accounts.length || d.expenses.length) && !await ask('Change the currency?', 'Change', { calm: true, detail: 'Your saved amounts keep their numbers, they are not converted. For example, 1.000.000 stays 1.000.000 in the new currency.' })) return; setS({ currency: c }); refreshUsdRate(); }}
-          style={{ marginTop: 6, height: 50, borderRadius: 14, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 17, fontWeight: 600, padding: '0 14px' }}>
-          {CURRENCY_LIST.map(k => <option key={k} value={k}>{`${CURRENCIES[k].flag} ${k} · ${CURRENCIES[k].country}`}</option>)}
-        </select>
-        <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Changing it changes how amounts look, not the numbers you saved.</span>
-        {!infoOf(st.currency).decimals && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 14, background: 'var(--surface)', borderRadius: 18, padding: '12px 14px' }}>
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontWeight: 600 }}>Show cents</span>
-              <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{st.cents ? 'Amounts show 2 decimals and you can type them.' : 'Amounts are rounded to whole numbers. Nothing you saved changes.'}</span>
-            </div>
-            <Toggle on={!!st.cents} onChange={v => setS({ cents: v })} label="Show cents" />
-          </div>
-        )}
-        <FieldLabel m="18px 4px 0">Language</FieldLabel>
-        <Segmented items={[['en', 'English'], ['es', 'Español']]} value={getLang()} onPick={v => { if (v !== getLang()) setLang(v as Lang); }} mt={8} />
-        <PushToggle />
-        <FieldLabel m="18px 4px 8px">Adding expenses</FieldLabel>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {!st.simple && <><NavRow icon={<I.Sparkle size={18} />} title="Autofill" sub="Names you've used fill in the rest" onClick={() => setUI({ sheet: null, page: 'autofill' })} />
-        <NavRow icon={<I.Check size={18} />} title="Account check-up" sub="If your pockets don't add up, find and fix it" onClick={() => setUI({ sheet: null, page: 'checkup' })} /></>}
-        {phoneFacts && <NavRow icon={<I.Plus size={19} />} title="Shortcut to add expenses" sub="Write them down without opening the app" onClick={() => openSheet({ name: 'shortcut' })} />}
-        <NavRow icon={<I.Card size={19} />} title="Apple Pay purchases" sub={st.quickAdd?.key ? 'On · added when you pay with your iPhone' : 'Add them on their own when you pay'} onClick={() => openSheet({ name: phoneFacts ? 'wallet' : 'quickAdd' })} />
-        </div>
-        <FieldLabel m="18px 4px 0">Privacy</FieldLabel>
-        <LockSetting />
-        <div style={{ marginTop: 8 }}><NavRow icon={<I.Shield size={18} />} title="Your privacy" sub="What Pockets keeps and where" onClick={() => openSheet({ name: 'privacy' })} /></div>
-        <FieldLabel m="18px 4px 8px">Cloud backup</FieldLabel>
-        <NavRow icon={<span style={{ fontSize: 20, color: 'var(--brand)', display: 'inline-flex' }}>{glyph('pk:cloud')}</span>} title={sync.uid ? sync.email ?? '' : 'Turn on cloud backup'}
-          sub={sync.uid ? syncLabel(sync) : 'Sign in so your data is never lost'} subColor={sync.uid ? undefined : 'var(--color-accent-700)'} onClick={() => openSheet({ name: 'cloud' })} />
-        <FieldLabel m="18px 4px 0">Backup file</FieldLabel>
-        <div style={{ marginTop: 6, background: 'var(--surface)', borderRadius: 24, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <span style={{ fontSize: 13, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>
-            {sync.uid ? 'An extra copy of everything, saved as a file in iCloud Drive or Files.' : 'Your data lives only on this phone. Save a backup file to iCloud Drive so you can get everything back if the app is deleted.'}
-            {st.lastBackup ? <> Last backup: <b style={{ color: TEXT }}>{shortDate(st.lastBackup)}</b>.</> : <> <b style={{ color: 'var(--color-accent-700)' }}>No backup yet.</b></>}
-          </span>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>
-            <button onClick={async () => { if (lockBk && bkPass.length < 6) { flash('Use at least 6 characters for the backup password.'); return; } const r = await makeBackup(lockBk ? bkPass : ''); if (r === 'shared') flash('Backup saved'); else if (r === 'downloaded') flash('Backup downloaded to Files'); }} className="hv-acc600" style={{ height: 48, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><I.Download size={16} />Back up</button>
-            <button onClick={async () => {
-              const f = await pickBackupFile(); if (!f) return;
-              try { const r = await readBackup(f, () => askText('This backup has a password. Type it to open it:', 'Open', 'password')); setRestore(r); } catch (e) { flash((e as Error).message); }
-            }} className="hv-n200" style={{ height: 48, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Restore</button>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>Protect with a password</span>
-            <Toggle on={lockBk} onChange={setLockBk} label="Protect with a password" />
-          </div>
-          {lockBk && <>
-            <input type="password" autoComplete="new-password" value={bkPass} onChange={e => setBkPass(e.target.value)} placeholder="Backup password" aria-label="Backup password" style={textInput} />
-            <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Anyone with the file and this password can see all your money data. Pockets can't recover a forgotten password.</span>
-          </>}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 10, borderTop: '1px solid var(--color-neutral-200)' }}>
-            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: 15, fontWeight: 600 }}>Monthly reminder</span>
-              <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>A one-tap "Back up now" on the day you pick</span>
-            </div>
-            {st.backupReminder !== false && (
-              <select aria-label="Reminder day" value={st.backupDay || 1} onChange={e => setS({ backupDay: Number(e.target.value) })}
-                style={{ height: 36, borderRadius: 14, border: 0, background: 'var(--color-neutral-100)', fontWeight: 700, padding: '0 8px', color: TEXT }}>
-                {Array.from({ length: 28 }, (_, i) => i + 1).map(n => <option key={n} value={n}>Day {n}</option>)}
-              </select>
-            )}
-            <Toggle on={st.backupReminder !== false} onChange={v => setS({ backupReminder: v })} label="Monthly backup reminder" />
-          </div>
-          {restore && (
-            <div style={{ background: 'var(--color-accent-100)', borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <span style={{ fontSize: 13, lineHeight: 1.4, color: 'var(--color-accent-900)' }}>
-                Backup{restore.summary.exportedAt ? ` from ${new Date(restore.summary.exportedAt).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric', year: 'numeric' })}` : ''} for {restore.summary.name}: {restore.summary.accounts} accounts, {restore.summary.expenses} expenses, {restore.summary.pockets} pockets, {restore.summary.scheduled} scheduled, {restore.summary.trades} trades. <b>Restoring replaces everything on this phone.</b>
-              </span>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => { restoreBackup(restore.data); setRestore(null); closeSheet(); flash('Backup restored'); }} style={{ flex: 1, height: 42, borderRadius: 999, border: 0, background: 'var(--color-accent)', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Restore it</button>
-                <button onClick={() => setRestore(null)} style={{ flex: 1, height: 42, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Cancel</button>
-              </div>
-            </div>
-          )}
-        </div>
-        {!isInstalled() && <div style={{ marginTop: 18 }}><NavRow icon={<I.Download size={18} />} title="How to install Pockets on iPhone" sub="Add it to your home screen like an app" onClick={() => setUI({ sheet: null, install: 'profile' })} /></div>}
-        {sync.uid ? <DeleteAccountBlock /> : <StartOverButton />}
       </div>
     </SheetFrame>
   );

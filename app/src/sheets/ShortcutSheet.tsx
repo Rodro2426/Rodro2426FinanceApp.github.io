@@ -56,13 +56,13 @@ export function ShortcutSheet() {
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <span style={{ margin: '0 4px', fontSize: 14, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>It asks you this, one by one, without opening POCKETS. Tap a question to take it out.</span>
         <FieldLabel>What it asks</FieldLabel>
-        <div className="chat">
+        <div className="chat-log">
           {on.map(s => <Exchange key={s.id} d={d} step={s} on toggle={flip(s)} hint={s.id === 'name' ? "If you've bought it before, it fills in the rest and only asks what you paid with." : undefined} />)}
           <span className="chat-q"><img src="./icon-180.png" alt="" /><b>Expense saved</b></span>
         </div>
         {off.length > 0 && <>
           <FieldLabel>Taken out · tap to put it back</FieldLabel>
-          <div className="chat">{off.map(s => <Exchange key={s.id} d={d} step={s} on={false} toggle={flip(s)} />)}</div>
+          <div className="chat-log">{off.map(s => <Exchange key={s.id} d={d} step={s} on={false} toggle={flip(s)} />)}</div>
         </>}
         {phoneFacts && <>
           <PrimaryBtn onClick={() => { sendShortcut(); haptic('success'); openSheet({ name: 'shortcutAdd' }); }} fs={17}>Update the shortcut</PrimaryBtn>

@@ -5,7 +5,7 @@
 import type { Bill, Data, Expense, Income } from './types';
 import { ctxAt, monthKey } from './dates';
 import { catOf, livePockets, monthPlanOf, myExpenses } from './derive';
-import { approxLocal, dueDate, notMine, offIn } from './schedule';
+import { approxLocal, dueDate, notMine, offIn, saidNo } from './schedule';
 import { baseIncome } from './salary';
 import { isAdjustment } from './plan';
 import { yearAmt } from './schedule';
@@ -14,7 +14,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export const monthsOf = (year: string) => Array.from({ length: 12 }, (_, i) => `${year}-${pad(i + 1)}`);
 const spends = (b: Bill) => b.kind === 'Bill' || b.kind === 'Subscription';
 /** A bill or subscription of yours that falls in month `m` (and had started by then). */
-const fallsIn = (b: Bill, m: string) => spends(b) && !notMine(b) && !offIn(b, m) && (!b.start || dueDate(b, m) >= b.start || b.paidMonths.includes(m));
+const fallsIn = (b: Bill, m: string) => spends(b) && !notMine(b) && !saidNo(b, m) && !offIn(b, m) && (!b.start || dueDate(b, m) >= b.start || b.paidMonths.includes(m));
 const isAdjustExp = (e: Expense) => e.sub === 'Balance adjustment';
 const realOut = (d: Data, m: string) => myExpenses(d).filter(e => !isAdjustExp(e) && monthKey(e.date) === m);
 const realIn = (d: Data, m: string) => d.incomes.filter(t => !isAdjustment(t) && monthKey(t.date) === m);
@@ -27,7 +27,7 @@ export function planOut(d: Data, m: string) {
 }
 /** What the plan expects to come in during month `m`. */
 export function planIn(d: Data, m: string) {
-  return baseIncome(d, m) + d.bills.filter(b => b.kind === 'Income' && !b.salary && !offIn(b, m) && !d.accounts.some(a => a.id === b.acct && a.notMine)).reduce((a, b) => a + approxLocal(d, b, m), 0);
+  return baseIncome(d, m) + d.bills.filter(b => b.kind === 'Income' && !b.salary && !saidNo(b, m) && !offIn(b, m) && !d.accounts.some(a => a.id === b.acct && a.notMine)).reduce((a, b) => a + approxLocal(d, b, m), 0);
 }
 
 export interface YearMonth { month: string; past: boolean; now: boolean; inReal: number; outReal: number; inPlan: number; outPlan: number }
@@ -65,7 +65,7 @@ export function yearTable(d: Data, year: string, today: string): Group[] {
   const salaryIds = new Set(d.bills.filter(b => b.salary).map(b => b.id));
   const sumIn = (m: string, f: (t: Income) => boolean) => incs.filter(t => monthKey(t.date) === m && f(t)).reduce((a, t) => a + t.amt, 0);
   const incomeRows: Row[] = [row('Monthly income', m => sumIn(m, t => !!t.ruleId && salaryIds.has(t.ruleId)), m => baseIncome(d, m))];
-  for (const b of d.bills.filter(x => x.kind === 'Income' && !x.salary)) incomeRows.push(row(b.name, m => sumIn(m, t => t.ruleId === b.id), m => (offIn(b, m) ? 0 : approxLocal(d, b, m))));
+  for (const b of d.bills.filter(x => x.kind === 'Income' && !x.salary)) incomeRows.push(row(b.name, m => sumIn(m, t => t.ruleId === b.id), m => (offIn(b, m) || saidNo(b, m) ? 0 : approxLocal(d, b, m))));
   const other = row('Other income', m => sumIn(m, t => !incName(t)), () => 0);
   if (other.total > 0) incomeRows.push(other);
   const inRows = incomeRows.filter(r => r.total > 0);

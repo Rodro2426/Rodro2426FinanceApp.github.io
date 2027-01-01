@@ -29,10 +29,11 @@ export function backupDue(d: Data, day: string): boolean {
   return first !== '9999' && addDays(first, 7) <= day;
 }
 
-export function localAmount(d: Data, b: Bill, date: string): { amt: number; orig?: FxOrig } | null {
+/** `m`: the month it belongs to, when it's paid in another one. */
+export function localAmount(d: Data, b: Bill, date: string, m = monthKey(date)): { amt: number; orig?: FxOrig } | null {
   if (isCardPay(b)) return { amt: roundAmt(cardPayAmount(d, b, date)) };
-  if (b.salary) return { amt: salaryShare(d, b, monthKey(date)) };
-  const own = amtOf(b, monthKey(date));
+  if (b.salary) return { amt: salaryShare(d, b, m) };
+  const own = amtOf(b, m);
   if (!isUsd(b)) return { amt: own };
   if (!usesTrm()) { const rate = latestRate(d); return { amt: roundAmt(own * rate), orig: { amt: own, cur: 'USD', rate, official: false } }; }
   const trm = trmFor(d, date);
@@ -50,6 +51,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const monthNo = (m: string) => Number(m.slice(5, 7));
 /** The item doesn't happen in month `m`: it only falls in some months, or its amount that month is 0. */
 export const offIn = (b: Bill, m: string) => (!!b.months?.length && !b.months.includes(monthNo(m))) || (!!b.amts && !(b.amts[monthNo(m) - 1] > 0));
+/** One that asks and was answered "Not this month" for `m`: it isn't owed or expected. (An automatic one undone is also in skipMonths, but still owed.) */
+export const saidNo = (b: Bill, m: string) => !b.auto && !!b.ask && !!b.skipMonths?.includes(m) && !b.paidMonths.includes(m);
 /** Paid, undone or not happening in month `m`: nothing to run, remind or count. */
 export const handledIn = (b: Bill, m: string) => b.paidMonths.includes(m) || (b.skipMonths || []).includes(m) || offIn(b, m);
 /** The amount in month `m` (in the item's own currency): the month's own amount when it changes every month. */
@@ -93,6 +96,31 @@ function move(accts: Account[], id: string, amt: number, incoming: boolean) {
   return accts.map(a => (a.id !== id ? a : { ...a, bal: a.type === 'card' ? a.bal + (incoming ? -amt : amt) : a.bal + (incoming ? amt : -amt) }));
 }
 
+export interface PendingAsk { b: Bill; m: string; due: string }
+/** What already had its day and still has no answer, oldest first. It stays here, month after month, until the person says
+ *  it arrived (or was paid), or that it won't happen that month. A card's payment covers all it owes, so only its latest counts. */
+export function pendingAsks(d: Data, today = todayISO()): PendingAsk[] {
+  const out: PendingAsk[] = [];
+  for (const b of d.bills) {
+    if (!isAsk(b, d)) continue;
+    const start = b.start || `${monthKey(today)}-01`, mine: PendingAsk[] = [];
+    for (let m = monthKey(start); m <= monthKey(today); m = nextMonth(m)) {
+      const due = dueDate(b, m);
+      if (due >= start && due <= today && !offIn(b, m)) mine.push({ b, m, due });
+    }
+    out.push(...(isCardPay(b) ? mine.slice(-1) : mine).filter(p => !handledIn(b, p.m)));
+  }
+  return out.sort((x, y) => x.due.localeCompare(y.due));
+}
+/** The ones to ask about today: not the ones answered "Not yet" today. */
+export const askNow = (d: Data, today = todayISO()) => pendingAsks(d, today).filter(p => !(p.b.askLater && p.b.askLater > today));
+/** "Not yet": it stays pending and asks again tomorrow. */
+export const askTomorrow = (d: Data, id: string, today = todayISO()): Partial<Data> => ({ bills: d.bills.map(b => (b.id === id ? { ...b, askLater: addDays(today, 1) } : b)) });
+/** It won't happen this month: nothing moves and it stops asking about it. */
+export const skipMonth = (d: Data, id: string, m: string): Partial<Data> => ({ bills: d.bills.map(b => (b.id === id ? { ...b, skipMonths: [...(b.skipMonths || []).filter(x => x !== m), m] } : b)) });
+/** The day to write it down on: its own day, or today when you had said "Not yet" (it really came later). */
+export const askDay = (p: PendingAsk, today = todayISO()) => (p.b.askLater && p.b.askLater > p.due ? today : p.due);
+
 /** Applies one occurrence of `b` for month `m`, dated `date`. Returns the data patch. */
 /** `amt`: what was actually paid this time, when it was different (an item that asks lets you change it). */
 export function applyOccurrence(d: Data, b: Bill, m: string, date: string, amtNow?: number): Partial<Data> {
@@ -119,7 +147,7 @@ function occur(d: Data, b: Bill, m: string, date: string, amtNow?: number): Part
   if (notMine(b)) return {};
   if (!isAuto(b, d) && !isAsk(b, d)) return { bills: d.bills.map(markPaid) };
   const ts = Date.now();
-  const local = localAmount(d, b, date) ?? { amt: isUsd(b) ? roundAmt(b.amt * latestRate(d)) : b.amt };
+  const local = localAmount(d, b, date, m) ?? { amt: isUsd(b) ? roundAmt(b.amt * latestRate(d)) : b.amt };
   // A typed card payment never pays more than the card owes (the automatic one is capped the same way).
   const owed = isCardPay(b) ? Math.max(0, d.accounts.find(a => a.id === b.toCard)?.bal ?? 0) : Infinity;
   const { amt, orig } = amtNow !== undefined && Math.abs(amtNow - local.amt) > 0.004 ? { amt: Math.min(owed, roundAmt(Math.max(0, amtNow))), orig: undefined } : local;
@@ -145,7 +173,7 @@ export function undoOccurrence(d: Data, b: Bill, m: string): Partial<Data> {
   return { ...p, ...r.patch, goals: r.patch.goals!.map(x => (x.id !== g.id ? x : { ...x, saved: x.saved + back - r.amt, used })) };
 }
 function unoccur(d: Data, b: Bill, m: string): Partial<Data> {
-  const bills = d.bills.map(x => (x.id !== b.id ? x : { ...x, paidMonths: x.paidMonths.filter(y => y !== m), skipMonths: [...(x.skipMonths || []).filter(y => y !== m), m], ...(x.goalPaid ? { goalPaid: Object.fromEntries(Object.entries(x.goalPaid).filter(([y]) => y !== m)) } : {}) }));
+  const bills = d.bills.map(x => (x.id !== b.id ? x : { ...x, paidMonths: x.paidMonths.filter(y => y !== m), skipMonths: [...(x.skipMonths || []).filter(y => y !== m), ...(isAsk(x, d) ? [] : [m])], ...(x.goalPaid ? { goalPaid: Object.fromEntries(Object.entries(x.goalPaid).filter(([y]) => y !== m)) } : {}) }));
   const pay = d.payments.find(t => t.ruleId === b.id && t.ruleMonth === m);
   if (pay) return { bills, payments: d.payments.filter(t => t !== pay), accounts: d.accounts.map(a => (a.id === pay.from || a.id === pay.to ? { ...a, bal: a.bal + pay.amt } : a)) };
   const inc = d.incomes.find(t => t.ruleId === b.id && t.ruleMonth === m);
@@ -173,8 +201,9 @@ export function parseShortDate(s: string | undefined, today: string): string | n
 /** The notifications to show: not dismissed, and not a "due tomorrow" or "due today" for something already paid. Undoing the payment brings it back. */
 export const liveNotifs = (d: Data) => d.notifications.filter(n => !n.dismissed && !alreadyPaid(d, n.id));
 function alreadyPaid(d: Data, notif: string): boolean {
-  const [, kind, id, due] = /^(soon|today|ask|card0?):(.+):(\d{4}-\d\d-\d\d)$/.exec(notif) ?? [];
+  const [, kind, id, due] = /^(soon|today|ask|card0?):(.+?):(\d{4}-\d\d-\d\d)(?::\d{4}-\d\d-\d\d)?$/.exec(notif) ?? [];
   if (!kind) return false;
+  if (kind === 'ask') { const b = d.bills.find(x => x.id === id); return !!b && handledIn(b, monthKey(due)); }
   if (!kind.startsWith('card')) return !!d.bills.find(b => b.id === id)?.paidMonths.includes(monthKey(due));
   const a = d.accounts.find(x => x.id === id);
   return !!a && cardCycle(d, a, due).statement <= 0.004;
@@ -214,6 +243,20 @@ export function runSchedule(d0: Data, today = todayISO()): Partial<Data> | null 
     }
   }
 
+  // Items that ask: one with no start date begins this month (so it isn't forgotten when the month ends), and a card
+  // that owes nothing has nothing to ask about.
+  for (const b of d.bills) if (isAsk(b, d) && !b.start) apply({ bills: d.bills.map(x => (x.id === b.id ? { ...x, start: `${monthKey(today)}-01` } : x)) });
+  for (const p of pendingAsks(d, today)) {
+    if (isCardPay(p.b) && !(cardPayAmount({ ...d, accounts: d.accounts.map(a => (a.id === p.b.acct ? { ...a, bal: Infinity } : a)) }, p.b, today) > 0.004)) apply({ bills: d.bills.map(x => (x.id === p.b.id ? { ...x, paidMonths: [...x.paidMonths, p.m] } : x)) });
+  }
+  // It asks on its day and again every day until there's an answer; yesterday's question makes room for today's.
+  const old = new Set<string>();
+  for (const { b, m, due } of askNow(d, today)) {
+    const id = `ask:${b.id}:${due}${due === today ? '' : `:${today}`}`;
+    for (const n of d.notifications) if (n.id !== id && n.id.startsWith(`ask:${b.id}:${due}`)) old.add(n.id);
+    notify(id, today, isIncome(b) ? 'income' : isCardPay(b) ? 'card' : 'bill', askTitle(b, d), `${billAmount(b, m)}. Tap to answer. You can change the amount.`);
+  }
+
   // 2. Reminders for tomorrow and for manual bills due today.
   const tomorrow = addDays(today, 1);
   for (const b of d.bills) {
@@ -227,8 +270,7 @@ export function runSchedule(d0: Data, today = todayISO()): Partial<Data> | null 
       else notify(`soon:${b.id}:${tomorrow}`, today, 'bill', `${b.name} is due tomorrow`, `${billAmount(b, tm)}${isUsd(b) ? (usesTrm() ? ' (converted with that day\'s TRM)' : ' (converted at that day\'s rate)') : ''}${auto ? ` will be paid automatically from ${acctName(b.acct)}` : '. Remember to pay it'}.`);
     }
     const m = monthKey(today);
-    if (isAsk(b, d) && dueDate(b, m) === today && !handled(m) && (!b.start || today >= b.start)) { notify(`ask:${b.id}:${today}`, today, isIncome(b) ? 'income' : isCardPay(b) ? 'card' : 'bill', askTitle(b, d), `${billAmount(b, m)}. Tap to answer. You can change the amount.`); continue; }
-    if (!isAuto(b, d) && !isIncome(b) && dueDate(b, m) === today && !handled(m)) notify(`today:${b.id}:${today}`, today, 'bill', `${b.name} is due today`, notMine(b) ? `${billAmount(b, tm)}, paid by someone else. Nothing is taken from your accounts.` : `${billAmount(b, tm)}. Tick it off in Insights once it's paid.`);
+    if (!isAuto(b, d) && !isAsk(b, d) && !isIncome(b) && dueDate(b, m) === today && !handled(m)) notify(`today:${b.id}:${today}`, today, 'bill', `${b.name} is due today`, notMine(b) ? `${billAmount(b, tm)}, paid by someone else. Nothing is taken from your accounts.` : `${billAmount(b, tm)}. Tick it off in Insights once it's paid.`);
   }
 
   // 3. Credit card payment dates.
@@ -263,8 +305,8 @@ export function runSchedule(d0: Data, today = todayISO()): Partial<Data> | null 
 
   // Keep the last ~2 months of notifications.
   const cutoff = prevMonthKey(prevMonthKey(monthKey(today))) + '-01';
-  const kept = [...fresh, ...d.notifications].filter(n => n.date >= cutoff);
-  if (kept.length !== d.notifications.length) changed = true;
+  const kept = [...fresh, ...d.notifications].filter(n => n.date >= cutoff && !old.has(n.id));
+  if (fresh.length || kept.length !== d.notifications.length) changed = true;
   if (!changed) return null;
   return { incomes: d.incomes, expenses: d.expenses, payments: d.payments, accounts: d.accounts, bills: d.bills, goals: d.goals, notifications: kept.sort((x, y) => (y.date > x.date ? 1 : y.date < x.date ? -1 : y.ts - x.ts)) };
 }
@@ -272,7 +314,7 @@ export function runSchedule(d0: Data, today = todayISO()): Partial<Data> | null 
 /** What happens on a given day of a month, for the calendar. */
 export function eventsOn(d: Data, date: string) {
   const m = monthKey(date);
-  return d.bills.filter(b => dueDate(b, m) === date && (!offIn(b, m) || b.paidMonths.includes(m)) && (!b.start || date >= b.start || b.paidMonths.includes(m))).map(b => {
+  return d.bills.filter(b => dueDate(b, m) === date && !saidNo(b, m) && (!offIn(b, m) || b.paidMonths.includes(m)) && (!b.start || date >= b.start || b.paidMonths.includes(m))).map(b => {
     const paid = b.paidMonths.includes(m);
     return { b, paid, auto: isAuto(b, d), past: date < todayISO() };
   });

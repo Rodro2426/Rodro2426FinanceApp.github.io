@@ -52,10 +52,13 @@ async function openApp({ url = 'http://localhost:5199/', size = 'phone', theme =
  *   page:investments | page:social | page:<any ui.page value>
  *   sheet:<name>  e.g. sheet:add, sheet:settings, sheet:editPocket (id null), sheet:schedule (id null)
  *   sheet:<name>:<id>  e.g. sheet:pocket:groc, sheet:acct:<accountId>
+ *   ask:<question>  the POCKETS Plus chat, with that question asked (nothing: just open)
  *   setup:<step>  the first-time setup at name | mode | currency | account | income | card | bills | pockets | limit | done, and its extras split | cats | touches
  */
 async function go(page, where, wait = 700) {
   const [kind, name, id] = where.split(':');
+  await page.evaluate(() => window.__setUI({ ask: undefined }));
+  if (kind === 'ask') { await page.waitForTimeout(60); await page.evaluate(a => window.__setUI({ tab: 'home', page: null, sheet: null, ask: a }), name); return page.waitForTimeout(wait + 900); }
   if (kind === 'tab') await page.evaluate(n => window.__setUI({ tab: n, page: null, sheet: null }), name);
   else if (kind === 'page') await page.evaluate(n => window.__setUI({ page: n, sheet: null }), where.slice(5));
   else if (kind === 'sheet') await page.evaluate(([n, i]) => window.__setUI({ sheet: { name: n, id: i ?? null } }), [name, id]);

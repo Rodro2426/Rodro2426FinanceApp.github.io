@@ -1,9 +1,21 @@
 # Progress
 
-Last updated: 2026-12-31. Next: POCKETS Plus, with AI (`docs/plus.md`). Everything in "Done" is deployed to GitHub Pages.
+Last updated: 2027-01-01. Next: POCKETS Plus, with AI (`docs/plus.md`). Everything in "Done" is deployed to GitHub Pages.
+
+## Only in the iPhone app, not on the web
+
+The code is on GitHub, switched off on the web (`hasAssistant` in `lib/brain.ts`). Claude answers only in the owner's test build.
+
+- **The assistant counts everything scheduled (2027-01-01, `lib/ahead.ts`).** See `docs/plus.md`.
+- **Receipts and statements, and a chat that stays on money (2027-01-01).** Photos, PDF and CSV become expenses to look over, without repeating the ones already there; the chat answers only about their money and the app. See `docs/plus.md`.
+- **POCKETS Plus with Apple's AI (2026-12-31).** Bubble, chat, voice, plans and its page, in the iPhone app only. See `docs/plus.md`. Chat look chosen: glass.
 
 ## Done
 
+- **"You have" is only your accounts (2027-01-01).** Bank, savings and cash, on Accounts, Home and its widget; investments, other things and what people owe you are still in net worth. In the month's sum, pay to come and people who owe you have their own group, What's coming in. See `docs/decisions.md`.
+- **Arrows on Insights (2027-01-01).** Week, Month and Year have an arrow on each side to go back period by period, as far as there is something written down. A past one is seen whole, its folders open on the same dates, and what only makes sense today (notes, savings tip, coming up) is hidden. `stepPeriod` in `lib/insights.ts`.
+- **"Did it arrive?", every day until you say yes (2027-01-01, `ui/AskDue.tsx`, `pendingAsks` in `lib/schedule.ts`).** A scheduled income or payment set to Ask me shows a card on Home with Yes and Not yet. Not yet asks again tomorrow, also in the next month. The schedule form has one choice: Ask me, Automatic or Remind me.
+- **Settings, one page (2026-12-31, `screens/Settings.tsx`, `settings.css`).** Profile and the gear's long sheet are now one page: you on the band, the light/dark switch, four blocks with how things are (notifications, lock, backup, currency) and short rows. Each setting is a page on top (`settings:<name>`); going back lands on Settings (`leavePage` in `lib/store.ts`). The icons act out changes (`ui/LiveIcon.tsx`) and the theme opens out from the option touched.
 - **A person's page, and "Won't pay me back" (2027-01-01).** The page of someone you have debts with shows each debt in full (what for, when, when it comes back, what it does to your pockets) with its buttons, and everything that happened between you two. "Won't pay me back" closes the debt and saves what's left as your expense, with its category and pocket; no account moves again. It can be undone. If that person is a friend with Pockets, their debt closes and they get a notification.
 - **Simple or detailed, a new start, the iPhone shortcut and Apple Pay (2026-12-31).** The first-time setup is new, in glass, and asks how you want to use POCKETS: Simple (`screens/Simple.tsx`, `lib/simple.ts`) only writes down expenses, with an optional monthly limit; Detailed is the whole app, and you can switch in Settings without losing anything. Categories are picked in squares (`ui/PickSquares.tsx`). When splitting with friends you can say who paid. In the iPhone app: a shortcut that asks for the expense like a chat (`ios/Pockets/AddExpense.swift`, `sheets/ShortcutSheet.tsx`), Apple Pay purchases (`AddPurchase.swift`, `sheets/WalletSheet.tsx`), and two Home Screen widgets (`ios/Widget/`). The friends chat, the GIFs and the built-in Finnhub key are gone.
 

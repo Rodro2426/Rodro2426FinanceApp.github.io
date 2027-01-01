@@ -52,6 +52,8 @@ export function setUI(p: Patch<UI>) {
   state = { ...state, ui: { ...state.ui, ...patch } };
   emit();
 }
+/** Back from a full page: to Settings if it was opened there, otherwise to the tab. */
+export const leavePage = () => setUI(u => ({ page: u.page?.startsWith('settings:') ? 'settings' : null }));
 export function replaceData(d: Data) { state = { ...state, data: normalize(d) }; persist(); emit(); }
 
 export function useApp(): State {

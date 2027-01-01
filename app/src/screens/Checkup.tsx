@@ -1,7 +1,7 @@
 // Account check-up (cuadre): optional, for when you feel your pockets and your money don't add up.
 // 1. Your accounts against the bank. 2. Automatic checks. 3. Back to the plan if the pockets promise too much. 4. Done.
 import { useState } from 'react';
-import { useApp, openSheet, setData, setUI, flash, getData } from '../lib/store';
+import { useApp, leavePage, openSheet, setData, setUI, flash, getData } from '../lib/store';
 import { LINE, RED, TEXT, ink, tint, vivid } from '../lib/constants';
 import { ctxOf, fmt, livePockets, num } from '../lib/derive';
 import { fixBalance } from '../lib/cards';
@@ -23,7 +23,7 @@ export default function CheckupPage() {
   const [step, setStep] = useState(1);
   const [log, setLog] = useState<string[]>([]);
   const did = (s: string) => setLog(l => [...l, s]);
-  const back = () => (step > 1 && step < 4 ? setStep(step - 1) : setUI({ page: null }));
+  const back = () => (step > 1 && step < 4 ? setStep(step - 1) : leavePage());
   return (
     <SubPage title="Account check-up" back={back} step={step > 1 && step < 4} backLabel={step > 1 && step < 4 ? 'Back' : 'Close'} top={step < 4 && <div style={{ display: 'flex', gap: 6 }}>{[1, 2, 3].map(k => <div key={k} style={{ flex: 1, height: 6, borderRadius: 99, background: k <= step ? '#fff' : 'rgba(255,255,255,.25)' }} />)}</div>}>
       {step === 1 && <Accounts did={did} next={() => setStep(2)} />}
@@ -215,7 +215,7 @@ function Done({ log }: { log: string[] }) {
       {log.length > 0 && <div style={box}>
         {log.map((s, i) => <div key={i} style={{ padding: '10px 0', borderTop: i ? `1px solid ${LINE}` : 0, fontSize: 14 }}>{s}</div>)}
       </div>}
-      <span style={{ margin: '0 4px', fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Come back whenever something feels off: Profile › Account check-up. You don't need to do it every month.</span>
+      <span style={{ margin: '0 4px', fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Come back whenever something feels off: Settings › Account check-up. You don't need to do it every month.</span>
       <button onClick={() => setUI({ page: null })} style={bigBtn}>Done</button>
     </div>
   );

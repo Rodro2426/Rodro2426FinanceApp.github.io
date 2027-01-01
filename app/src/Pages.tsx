@@ -11,7 +11,8 @@ import CheckupPage from './screens/Checkup';
 import { TrophiesPage } from './ui/Streak';
 import { PersonPage, TripPage } from './screens/Social';
 import { TripStatsPage } from './screens/TripExtras';
-import AutofillPage from './screens/AutofillPage';
+import SettingsPages from './screens/Settings';
+import PlusPage from './screens/Plus';
 import BlockStore from './screens/BlockStore';
 import { type Screen } from './ui/blockCatalog';
 
@@ -19,15 +20,16 @@ export default function Pages({ page }: { page: NonNullable<UI['page']> }) {
   const tripUnder = page.match(/^(?:trip|tripstats):(.+)$/)?.[1] ?? null;
   return (
     <>
+      {page.startsWith('settings') && <SettingsPages page={page} />}
       {page === 'investments' && <Investments />}
       {/* The list stays drawn under the report you open, so going back slides onto it. */}
       {(page === 'reports' || page.startsWith('report:')) && <ReportsIndex />}
       {page === 'categories' && <CategoriesPage />}
       {page.startsWith('folder:') && <FolderRoute key={page} id={page.slice(7)} />}
+      {page === 'plus' && <PlusPage />}
       {page === 'tags' && <TagsPage />}
       {page === 'checkup' && <CheckupPage />}
       {page === 'fixed' && <FixedPage />}
-      {page === 'autofill' && <AutofillPage />}
       {page.startsWith('blocks:') && <BlockStore key={page} page={page.split(':')[1] as Screen} open={page.split(':').slice(2).join(':') || undefined} />}
       {page === 'trophies' && <TrophiesPage />}
       {page.startsWith('pockets:') && <PocketManager id={page.slice(8)} />}

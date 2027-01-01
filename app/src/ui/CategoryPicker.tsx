@@ -31,14 +31,15 @@ export function recentCats(expenses: { ts: number; cat: string; sub: string; p: 
 }
 
 /** `needSub`: a folder alone can't be picked (adding an expense): only what's inside one, or a new name inside one. */
-export function CategoryPicker({ value, onChange, compact, needSub, without }: { value: CatPick; onChange: (v: CatPick) => void; compact?: boolean; needSub?: boolean; /** A folder, or one of its subcategories, that isn't offered (the one being deleted). */ without?: [string, string?] }) {
+export function CategoryPicker({ value, onChange, compact, start, needSub, without }: { value: CatPick; onChange: (v: CatPick) => void; compact?: boolean; /** Opens with the list showing, when the line that opened it already says what was chosen. */ start?: boolean; needSub?: boolean; /** A folder, or one of its subcategories, that isn't offered (the one being deleted). */ without?: [string, string?] }) {
   const { data: all } = useApp();
   const d = without ? { ...all, cats: without[1] === undefined ? all.cats.filter(k => k.name !== without[0]) : all.cats.map(k => (k.name === without[0] ? { ...k, subs: k.subs.filter(s => s !== without[1]) } : k)) } : all;
   const [cat, sub] = value;
   const half = !!needSub && !!cat && !sub;
-  const [editing, setEditing] = useState(!cat || half);
+  const [editing, setEditing] = useState(!cat || half || !!start);
   // A value set from outside (autofill, undo) shows as chosen, or reopens the list when cleared (or left in a folder only).
-  useEffect(() => { setEditing(!cat || half); if (half) { setOpenF(cat); setBrowse(true); } }, [cat, sub]); // eslint-disable-line react-hooks/exhaustive-deps
+  const had = useRef(`${cat}|${sub}`);
+  useEffect(() => { if (had.current === `${cat}|${sub}`) return; had.current = `${cat}|${sub}`; setEditing(!cat || half); if (half) { setOpenF(cat); setBrowse(true); } }, [cat, sub]); // eslint-disable-line react-hooks/exhaustive-deps
   const [q, setQ] = useState('');
   const [making, setMaking] = useState(false);
   // The folder opened in the list (its subcategories show under it).
@@ -47,7 +48,7 @@ export function CategoryPicker({ value, onChange, compact, needSub, without }: {
   // "New" was chosen: its box takes the keyboard.
   const [adding, setAdding] = useState(false);
   // In a small picker (a part of a split purchase) the folders wait behind one button.
-  const [browse, setBrowse] = useState(!compact || half);
+  const [browse, setBrowse] = useState(!compact || half || !!start);
   const valid = (v: CatPick) => (!needSub || !!v[1]) && d.cats.some(k => k.name === v[0] && (!v[1] || k.subs.includes(v[1])));
   const recent = useMemo(() => recentCats(d.expenses, 4).filter(valid), [d.expenses, d.cats]); // eslint-disable-line react-hooks/exhaustive-deps
   const qs = q.trim().toLowerCase();
@@ -92,9 +93,9 @@ export function CategoryPicker({ value, onChange, compact, needSub, without }: {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--color-neutral-100)', borderRadius: 14, padding: '0 12px' }}>
         <I.Search size={16} color="var(--color-neutral-600)" />
         <input value={q} onChange={e => { setQ(e.target.value); setMaking(false); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (exact) pick(exact); else if (matches.length) pick(matches[0]); else if (qs) setMaking(true); } }}
-          placeholder="Search or create a category" aria-label="Search categories" autoFocus={!!cat}
+          placeholder="Search or create a category" aria-label="Search categories" autoFocus={!!cat && !start}
           style={{ flex: 1, minWidth: 0, height: 42, border: 0, background: 'transparent', color: TEXT, fontSize: 17, outline: 'none' }} />
-        {cat && <button onClick={() => { setEditing(false); setQ(''); setMaking(false); }} style={{ border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 4 }}>Cancel</button>}
+        {cat && !start && <button onClick={() => { setEditing(false); setQ(''); setMaking(false); }} style={{ border: 0, background: 'transparent', color: 'var(--color-neutral-700)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 4 }}>Cancel</button>}
       </div>
       {!qs ? <>
         {recent.length > 0 && <>{head('Recent')}<div className="words" style={{ padding: '0 8px' }}>{recent.map(v => chip(v, 'r' + v.join('/')))}</div></>}

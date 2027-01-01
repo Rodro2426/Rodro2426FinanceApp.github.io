@@ -92,7 +92,7 @@ export default function Accounts({ only }: { only?: string }) {
           <div style={{ height: 10, borderRadius: 999, width: pctOf(assets, assets + debt), background: pos }} />
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginTop: 4, gap: 8 }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 999, background: pos }} />You have {fmt(assets)}</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 999, background: pos }} />You have {fmt(nw.accounts)}</span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 999, background: neg }} />You owe {fmt(debt)}</span>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
@@ -207,7 +207,7 @@ export default function Accounts({ only }: { only?: string }) {
         nav={<BandSeg label="What to show" value={v} onChange={setView} options={[['all', 'All'], ['cash', 'Accounts'], ['cards', 'Cards'], ['owe', 'Debts']]} />}
         sub={v === 'all' ? <button onClick={() => setNwOpen(o => !o)} aria-expanded={nwOpen}>What counts<I.Chevron size={12} style={{ transform: nwOpen ? 'rotate(90deg)' : undefined, transition: 'transform .25s var(--ease-out)' }} /></button>
           : v === 'cash' ? `in ${plural(mine, 'account')}` : v === 'cards' ? `on ${plural(myCards, 'card')}` : owing.length === 1 ? `to ${owing[0].name}` : `in ${plural(owing.length, 'debt')}`}
-        tiles={[{ label: 'You have', value: fmt(assets), onClick: () => setView('cash') }, { label: 'You owe', value: fmt(debt), onClick: () => setView(nw.cards >= owe ? 'cards' : 'owe') }]} />}
+        tiles={[{ label: 'You have', value: fmt(nw.accounts), onClick: () => setView('cash') }, { label: 'You owe', value: fmt(debt), onClick: () => setView(nw.cards >= owe ? 'cards' : 'owe') }]} />}
       {!desk && v === 'all' && nwOpen && <div className="nw-counts"><div>{chips}</div>{opts}</div>}
       {v !== 'all' ? <>
         {v === 'owe' ? owing.length ? <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '4px 16px', display: 'flex', flexDirection: 'column' }}>{owing.map((x, i) => <DebtRow key={x.id} x={x} d={d} last={i === owing.length - 1} today={todayISO()} />)}</div> : <ListCard><div style={{ padding: '14px 0', fontSize: 15, color: 'var(--color-neutral-700)' }}>You don't owe anyone. Debts you add in Friends show up here.</div></ListCard>

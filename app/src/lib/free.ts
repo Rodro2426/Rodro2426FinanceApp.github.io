@@ -3,7 +3,7 @@ import { daysBetween, lastOfMonth, weekPart, type Ctx } from './dates';
 
 export const nextMonthKey = (m: string) => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`; };
 import { livePockets, myAccounts, myExpenses, roundAmt } from './derive';
-import { approxLocal, dueDate, handledIn, notMine, offIn } from './schedule';
+import { approxLocal, dueDate, handledIn, notMine, offIn, saidNo } from './schedule';
 import { debtsOf, isOpen, leftOf } from './debts';
 import { pocketToSpend } from './plan';
 import { cardCycle, payAfter, payDayOf } from './cards';
@@ -120,7 +120,7 @@ export function monthBills(d: Data, c: Ctx) {
   for (const b of d.bills) {
     if (b.kind === 'Income' || b.kind === 'CardPayment' || notMine(b)) continue;
     const due = dueDate(b, c.month), paid = b.paidMonths.includes(c.month);
-    if ((b.start && due < b.start && !paid) || (offIn(b, c.month) && !paid)) continue;
+    if (saidNo(b, c.month) || (b.start && due < b.start && !paid) || (offIn(b, c.month) && !paid)) continue;
     // A paid bill counts what was really charged (a dollar bill's TRM may differ from today's).
     const charged = myExpenses(d).filter(e => e.ruleId === b.id && e.ruleMonth === c.month);
     const amt = paid && charged.length ? charged.reduce((a, e) => a + e.amt, 0) : approxLocal(d, b, c.month);
@@ -194,9 +194,9 @@ function cardParts(d: Data, a: Data['accounts'][number], today: string): Omit<Fr
  */
 export function monthRoom(d: Data, c: Ctx, except?: string | null) {
   const parts = coverView(d, c).parts.filter(p => p.on), money = parts.filter(p => p.kind !== 'pocket');
-  const have = money.reduce((a, p) => a + Math.max(0, p.amt), 0), owe = money.reduce((a, p) => a + Math.max(0, -p.amt), 0);
+  const have = money.filter(p => p.kind === 'acct').reduce((a, p) => a + Math.max(0, p.amt), 0), coming = money.filter(p => p.kind !== 'acct').reduce((a, p) => a + Math.max(0, p.amt), 0), owe = money.reduce((a, p) => a + Math.max(0, -p.amt), 0);
   const pockets = parts.filter(p => p.kind === 'pocket' && p.ref !== except).map(p => ({ id: p.ref, left: -p.amt }));
-  return { have, owe, available: have - owe, pockets };
+  return { have, coming, owe, available: have + coming - owe, pockets };
 }
 export function coverView(d: Data, c: Ctx) {
   const parts = moneyParts(d, c, true);

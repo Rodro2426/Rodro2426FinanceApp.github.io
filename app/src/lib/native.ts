@@ -2,14 +2,14 @@
 // the number that stays on top are Apple's own glass, over the page. The page tells it what they say and where they go;
 // taps come back as clicks on our own hidden ones, so both do exactly the same.
 interface Port { postMessage(m: unknown): void }
-interface Facts { bio: string; google: boolean; /** It has Home Screen widgets (ios/HomeWidgets). */ widgets?: boolean; firebase?: { apiKey: string; appId: string } }
+interface Facts { bio: string; google: boolean; /** Apple's AI on this phone: ready, turned off, still downloading, or it can't. */ ai?: 'ready' | 'off' | 'wait' | 'no'; /** It has Home Screen widgets (ios/HomeWidgets). */ widgets?: boolean; firebase?: { apiKey: string; appId: string } }
 const w = typeof window === 'undefined' ? undefined : window as unknown as { pocketsPhone?: Facts; webkit?: { messageHandlers?: { pockets?: Port; phone?: { postMessage(m: unknown): Promise<unknown> } } } };
 const port = w?.webkit?.messageHandlers?.pockets;
 
 /** What the iPhone app told the page when it opened (ios/Pockets/Phone.swift). Undefined on the web. */
 export const phoneFacts = w?.pocketsPhone;
 /** Asks the iPhone for something only it can do, and waits for the answer. */
-export const phone = <T>(ask: 'canLock' | 'unlock' | 'allow' | 'remind' | 'waiting' | 'test' | 'google' | 'inbox' | 'inboxDone' | 'shortcuts' | 'shortcut' | 'widgets' | 'widgetsLeft' | 'widgetsTook', more: object = {}) => w!.webkit!.messageHandlers!.phone!.postMessage({ ask, ...more }) as Promise<T>;
+export const phone = <T>(ask: 'canLock' | 'unlock' | 'allow' | 'remind' | 'waiting' | 'test' | 'google' | 'inbox' | 'inboxDone' | 'shortcuts' | 'shortcut' | 'widgets' | 'widgetsLeft' | 'widgetsTook' | 'ai' | 'aiState' | 'aiWarm' | 'listen' | 'listenEnd' | 'pdf', more: object = {}) => w!.webkit!.messageHandlers!.phone!.postMessage({ ask, ...more }) as Promise<T>;
 /** With the lock on, the app hides your money while you switch apps. */
 export const nativeLock = (on: boolean) => port?.postMessage({ lock: on });
 
@@ -43,7 +43,7 @@ export const rgb = (color: string) => {
   return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v / 255);
 };
 /** What covers the whole bar, unless it's already leaving. */
-const COVER = '[data-sheet]:not([data-going]), .page:not([style*="pointer-events: none"]), .su:not([inert]), .shell[data-welcome]';
+const COVER = '[data-sheet]:not([data-going]), .page:not([style*="pointer-events: none"]), .su:not([inert]), .shell[data-welcome], .chat:not([data-going])';
 
 /** Keeps Apple's glass in step with ours. When a dialog or the guided tour dims the screen, ours comes back under it. */
 export function nativeBar(): (() => void) | undefined {
@@ -70,7 +70,7 @@ export function nativeBar(): (() => void) | undefined {
     // VoiceOver reads Apple's, not both.
     for (const el of [bar, pill, n]) el?.setAttribute('aria-hidden', String(show));
     const ic = n?.querySelector('.ic'), look = ic && getComputedStyle(ic);
-    const m = { show, away, at, k, mini: nav.hasAttribute('data-mini'), dark: document.documentElement.dataset.theme === 'dark', x: r.left * k, y: r.top * k, w: r.width * k, h: r.height * k,
+    const m = { show, away, at, k, mini: nav.hasAttribute('data-mini'), ask: !!document.querySelector('.ask[data-at="bar"]'), dark: document.documentElement.dataset.theme === 'dark', x: r.left * k, y: r.top * k, w: r.width * k, h: r.height * k,
       add: bar.querySelector('.add-flower')!.getAttribute('aria-label'), tabs: await Promise.all(tabs.map(async b => ({ label: b.dataset.tour, name: b.getAttribute('aria-label'), icon: await icon(b) }))),
       pill: pill && { value: pill.querySelector('b')!.textContent, word: pill.querySelector('span')!.textContent, name: pill.getAttribute('aria-label'), y: pill.offsetTop * k },
       notice: n && ic && look && getComputedStyle(n).visibility !== 'hidden' ? { title: n.querySelector('b')!.textContent, body: n.querySelector('small')!.textContent, act: n.querySelector('button:not(.open, .bye)')?.textContent?.trim() ?? null,
@@ -79,7 +79,7 @@ export function nativeBar(): (() => void) | undefined {
   };
   const soon = sync = () => { if (!wait) wait = requestAnimationFrame(send); };
   const seen = new MutationObserver(soon);
-  seen.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-current', 'data-mini', 'aria-label', 'data-past', 'data-going', 'inert', 'data-welcome'] });
+  seen.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-current', 'data-mini', 'data-at', 'aria-label', 'data-past', 'data-going', 'inert', 'data-welcome'] });
   seen.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
   window.addEventListener('resize', soon);
   // What closes with an animation is gone a moment after the last change.

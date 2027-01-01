@@ -93,9 +93,9 @@ export function GhostDanger({ children, onClick }: { children: ReactNode; onClic
 
 /** The big "$ 0" amount field used by add, move, pay and goal sheets. */
 // Tapping it opens the amount keypad (ui/AmountPad.tsx): the old number stays struck through until Done.
-export function BigAmount({ value, onChange, autoFocus, mt = 12, title = 'Amount', sub, code, symbol = curSymbol() }: { value: string; onChange: (v: string) => void; autoFocus?: boolean; mt?: number; title?: string; sub?: string; code?: string; symbol?: string }) {
+export function BigAmount({ value, onChange, autoFocus, mt = 12, title = 'Amount', sub, code, lead, symbol = curSymbol() }: { lead?: ReactNode; value: string; onChange: (v: string) => void; autoFocus?: boolean; mt?: number; title?: string; sub?: string; code?: string; symbol?: string }) {
   return (
-    <AmountField value={value} onChange={onChange} title={title} sub={sub} code={code} symbol={symbol} ariaLabel={title} autoOpen={autoFocus}
+    <AmountField value={value} onChange={onChange} title={title} sub={sub} code={code} symbol={symbol} lead={lead} ariaLabel={title} autoOpen={autoFocus}
       style={{ width: '100%', display: 'flex', alignItems: 'baseline', gap: 4, marginTop: mt, background: 'var(--surface)', borderRadius: 24, padding: '16px 20px', textAlign: 'left' }}>
       <span style={{ fontSize: 44, fontWeight: 700, color: 'var(--color-neutral-400)' }}>{symbol}</span>
       <span style={{ flex: 1, minWidth: 0, fontSize: 44, fontWeight: 700, letterSpacing: '-0.03em', color: value ? TEXT : 'var(--color-neutral-400)' }}><Fit t={padText(value, code)} /></span>
@@ -144,7 +144,7 @@ export function Segmented<K extends string>({ items, value, onPick, h = 38, mt =
   return (
     <div style={{ display: 'flex', gap: 2, marginTop: mt, background: 'var(--color-neutral-200)', borderRadius: 999, padding: 4 }}>
       {items.map(([k, label]) => (
-        <button key={k} onClick={() => onPick(k)} style={{ flex: 1, minWidth: 'min-content', padding: '0 6px', height: h, borderRadius: 999, border: 0, background: value === k ? 'var(--surface)' : 'transparent', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', boxShadow: value === k ? 'var(--shadow-sm)' : 'none', transition: 'background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease' }}>{label}</button>
+        <button key={k} onClick={() => onPick(k)} style={{ flex: 1, minWidth: 'min-content', padding: '0 6px', height: h, borderRadius: 999, border: 0, background: value === k ? 'var(--surface)' : 'transparent', color: TEXT, fontSize: 'clamp(12px, 3.4vw, 13px)', fontWeight: 700, cursor: 'pointer', boxShadow: value === k ? 'var(--shadow-sm)' : 'none', transition: 'background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease' }}>{label}</button>
       ))}
     </div>
   );

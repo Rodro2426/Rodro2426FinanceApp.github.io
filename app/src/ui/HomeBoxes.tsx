@@ -214,7 +214,7 @@ function NetWorthBox() {
         {values.length > 1 && <Change v={change}>{change >= 0 ? `${fmt(change)} up this month` : `${fmt(-change)} down this month`}</Change>}
       </div>
       {values.length > 1 && <AreaLine values={values} labels={months.map(m => fmtDay(m + '-15', { month: 'short' }).replace('.', ''))} />}
-      <Figures items={[['You have', fmt(now.assets)], ['You owe', fmt(now.debts), now.debts > 0 ? RED : undefined]]} />
+      <Figures items={[['You have', fmt(now.accounts)], ...(now.others > 0.004 ? [['Investments and more', fmt(now.others)] as [string, ReactNode]] : []), ['You owe', fmt(now.debts), now.debts > 0 ? RED : undefined]]} />
     </Card>
   </>;
 }

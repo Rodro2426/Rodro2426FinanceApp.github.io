@@ -28,11 +28,13 @@ import { EditCatSheet } from './sheets/EditCatSheet';
 import { SplitBuySheet } from './sheets/SplitBuySheet';
 import { AddSheet, CoverSheet, RefillSheet, EditPocketSheet, MoveSheet, PocketSheet, SavedSheet, SearchSheet } from './sheets/PocketSheets';
 import { LimitSheet, SimpleExpenseSheet } from './sheets/SimpleSheets';
+import { SaySheet } from './sheets/SaySheet';
+import { ScanSheet } from './sheets/ScanSheet';
 import { getData } from './lib/store';
 import { TagsSheet } from './sheets/TagsSheet';
 import { AdjustSheet } from './sheets/AdjustSheet';
 import { VacationSheet } from './sheets/VacationSheet';
-import { AcctActionsSheet, AcctSheet, AddAcctSheet, EditAcctSheet, ExportSheet, NewGoalSheet, PaySheet, SettingsSheet, AppSettingsSheet, TransferSheet } from './sheets/MoneySheets';
+import { AcctActionsSheet, AcctSheet, AddAcctSheet, EditAcctSheet, ExportSheet, NewGoalSheet, PaySheet, TransferSheet } from './sheets/MoneySheets';
 
 const simple = () => !!getData().settings.simple;
 
@@ -46,6 +48,8 @@ export default function SheetRouter({ sheet }: { sheet: Sheet }) {
     case 'billAsk': return <BillAskSheet id={sheet.id} month={sheet.month} />;
     case 'tags': return <TagsSheet />;
     case 'limit': return <LimitSheet />;
+    case 'say': return <SaySheet />;
+    case 'scan': return <ScanSheet />;
     case 'add': return simple() && sheet.mode !== 'income' ? <SimpleExpenseSheet date={sheet.date} start={sheet.start} /> : <AddSheet pocket={sheet.pocket} mode={sheet.mode} date={sheet.date} start={sheet.start} />;
     case 'pocket': return <PocketSheet id={sheet.id} view={sheet.view} />;
     case 'saved': return <SavedSheet id={sheet.id} />;
@@ -78,8 +82,6 @@ export default function SheetRouter({ sheet }: { sheet: Sheet }) {
     case 'needs': return <NeedsSheet />;
     case 'newGoal': return <NewGoalSheet />;
     case 'vacation': return <VacationSheet />;
-    case 'settings': return <SettingsSheet />;
-    case 'appSettings': return <AppSettingsSheet />;
     case 'reminder': return <ReminderSheet id={sheet.id} />;
     case 'quickAdd': return <QuickAddSheet />;
     case 'wallet': return <WalletSheet />;

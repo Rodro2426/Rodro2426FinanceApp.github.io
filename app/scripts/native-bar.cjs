@@ -3,7 +3,7 @@
 const assert = require('node:assert');
 const { openApp, go } = require('./lib.cjs');
 (async () => {
-  const { browser, page } = await openApp();
+  const { browser, page } = await openApp({ date: '2026-12-31' }); // not a payday: its window would cover the bar
   await page.addInitScript(() => { window.__bar = []; window.webkit = { messageHandlers: { pockets: { postMessage: m => window.__bar.push(m) } } }; });
   await page.reload(); await page.waitForTimeout(2500);
   const bar = () => page.evaluate(() => window.__bar.findLast(m => 'show' in m));
@@ -40,7 +40,7 @@ const { openApp, go } = require('./lib.cjs');
   await touch('touchEnd'); await page.waitForTimeout(900);
   b = await bar(); assert(b.at === 2, 'and stays on the new tab');
   // A sheet pulled down from its content, not only from the bar on top.
-  await go(page, 'sheet:settings', 900);
+  await go(page, 'sheet:cloud', 900);
   const box = await page.locator('.sheet-panel').boundingBox(), pull = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y == null ? [] : [{ x: 200, y }] });
   const y0 = box.y + 90; await pull('touchStart', y0); for (let d = 10; d < box.height * 0.5; d += 25) await pull('touchMove', y0 + d);
   await pull('touchEnd'); await page.waitForTimeout(700);

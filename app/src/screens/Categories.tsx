@@ -14,7 +14,8 @@ import { FolderCard } from '../ui/CatFolders';
 import { HuePicker } from '../ui/HuePicker';
 import { POCKET_ICONS, glyph, lastEmoji } from '../ui/PocketIcons';
 import { useDesk } from '../ui/Desk';
-import { inRange, monthKey, relDay, monthName, prevMonthKey, shortDate } from '../lib/dates';
+import { ctxAt, inRange, monthKey, relDay, monthName, prevMonthKey, shortDate } from '../lib/dates';
+import { weekName } from '../lib/insights';
 import { addCat, togglePin, expenseCatClash, incomeCatClash, moveExpenses, moveIncomes, renameExpenseCat, renameIncomeCat, renameSub, subClash } from '../lib/categories';
 import { allIncomeCats, incCatOf, incomeCatList, realIncomes } from '../lib/reports';
 import { Bar, ExpRow, Segmented, expView, textInput } from '../ui/bits';
@@ -196,20 +197,22 @@ let lastSpan: Span = 'all';
 let lastFolder: string | null = null;
 
 /** The expenses of a week, month or year (or all of them) and how to name that time. */
-function spanOf(d: Data, span: Span) {
-  const c = ctxOf(d), year = c.month.slice(0, 4);
+/** `at`: a day in the period to look at, when it isn't the current one (Insights' arrows). */
+function spanOf(d: Data, span: Span, at?: string) {
+  const c = at ? ctxAt(at) : ctxOf(d), year = c.month.slice(0, 4);
   const inSpan = (date: string) => span === 'all' || (span === 'week' ? inRange(date, c.weekStart, c.weekEnd) : span === 'month' ? monthKey(date) === c.month : date.startsWith(year));
   const exps = myExpenses(d).filter(e => inSpan(e.date) && catOf(e)[1] !== 'Balance adjustment');
-  return { exps, total: exps.reduce((a, e) => a + e.amt, 0), when: { week: THIS_WEEK, month: monthName(c.month), year, all: ALL_TIME }[span] };
+  return { exps, total: exps.reduce((a, e) => a + e.amt, 0), when: { week: at ? weekName(c) : THIS_WEEK, month: monthName(c.month), year, all: ALL_TIME }[span] };
 }
 
-/** One folder opened straight from Insights (`id` is span:name): the same page as in Categories, and going back returns to Insights. */
+/** One folder opened straight from Insights (`id` is span:name, or span@day:name for a past period): the same page as in Categories, and going back returns to Insights. */
 export function FolderRoute({ id }: { id: string }) {
   const { data: d } = useApp();
   const cut = id.indexOf(':');
-  const [span, setSpan] = useState(id.slice(0, cut) as Span);
+  const [first, at] = id.slice(0, cut).split('@');
+  const [span, setSpan] = useState(first as Span);
   const [name, setName] = useState(id.slice(cut + 1));
-  const { exps, total, when } = spanOf(d, span);
+  const { exps, total, when } = spanOf(d, span, at);
   const back = () => setUI({ page: null });
   // Deleted from its own page: there's nothing left to show.
   const gone = !d.cats.some(k => k.name === name) && !d.expenses.some(e => catOf(e)[0] === name);

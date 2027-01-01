@@ -113,7 +113,8 @@ export function RankedBars({ rows, fmt, onPick }: { rows: { label: string; value
 }
 
 /** Columns over time; 1–2 series side by side, negatives grow down from zero. Tap a month to read it. */
-export function Columns({ labels, series, fmt, initial }: { labels: string[]; series: Series[]; fmt: (n: number) => string; initial?: number }) {
+/** `guess`: from that one on it's an estimate, drawn lighter with a dashed edge. */
+export function Columns({ labels, series, fmt, initial, guess = Infinity }: { labels: string[]; series: Series[]; fmt: (n: number) => string; initial?: number; guess?: number }) {
   const [ref, W] = useWidth<HTMLDivElement>();
   const [sel, setSel] = useState<number>(initial ?? labels.length - 1);
   const H = 190, padL = 42, padB = 22, padT = 8, iw = W - padL - 4, ih = H - padB - padT;
@@ -142,9 +143,10 @@ export function Columns({ labels, series, fmt, initial }: { labels: string[]; se
                   const d = v >= 0
                     ? `M${x},${top + h} V${top + r} Q${x},${top} ${x + r},${top} H${x + bw - r} Q${x + bw},${top} ${x + bw},${top + r} V${top + h} Z`
                     : `M${x},${top} V${bot - r} Q${x},${bot} ${x + r},${bot} H${x + bw - r} Q${x + bw},${bot} ${x + bw},${bot - r} V${top} Z`;
-                  return <path key={s.name} d={d} fill={v < 0 && series.length === 1 ? VIZ.neg : s.color} />;
+                  const fill = v < 0 && series.length === 1 ? VIZ.neg : s.color;
+                  return <path key={s.name} className="viz-col" style={{ animationDelay: `${j * 45}ms`, transformOrigin: v < 0 ? '50% 0' : '50% 100%' }} d={d} fill={fill} {...(j >= guess ? { fillOpacity: 0.35, stroke: fill, strokeWidth: 1.5, strokeDasharray: '4 3' } : {})} />;
                 })}
-                {j % every === 0 && <text x={padL + j * band + band / 2} y={H - 6} textAnchor="middle" fontSize={12} fill={VIZ.muted}>{l}</text>}
+                {j % every === 0 && <text {...(j === labels.length - 1 && l.length > 3 ? { x: W - 4, textAnchor: 'end' } : { x: padL + j * band + band / 2, textAnchor: 'middle' })} y={H - 6} fontSize={12} fill={VIZ.muted}>{l}</text>}
               </g>
             );
           })}
@@ -156,7 +158,7 @@ export function Columns({ labels, series, fmt, initial }: { labels: string[]; se
 }
 
 /** Lines over time with a crosshair that snaps to the nearest month. One series gets a 10% area wash. */
-export function Lines({ labels, series, fmt }: { labels: string[]; series: Series[]; fmt: (n: number) => string }) {
+export function Lines({ labels, series, fmt, guess = Infinity }: { labels: string[]; series: Series[]; fmt: (n: number) => string; guess?: number }) {
   const [ref, W] = useWidth<HTMLDivElement>();
   const [sel, setSel] = useState(labels.length - 1);
   const H = 200, padL = 46, padR = 10, padB = 22, padT = 10, iw = W - padL - padR, ih = H - padB - padT;
@@ -174,9 +176,10 @@ export function Lines({ labels, series, fmt }: { labels: string[]; series: Serie
         <svg width={W} height={H} role="img" aria-label={series.map(s => tr(s.name)).join(', ')} style={{ display: 'block', touchAction: 'pan-y' }}
           onPointerDown={e => pick(e.clientX, e.currentTarget)} onPointerMove={e => pick(e.clientX, e.currentTarget)}>
           {ticks.map(t => <g key={t}><line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke={t === 0 ? VIZ.axis : VIZ.grid} strokeWidth={1} /><text x={padL - 6} y={y(t) + 4} textAnchor="end" fontSize={12} fill={VIZ.muted} style={{ fontVariantNumeric: 'tabular-nums' }}>{compactNum(t)}</text></g>)}
-          {labels.map((l, j) => j % every === 0 && <text key={l + j} x={x(j)} y={H - 6} textAnchor={j === 0 ? 'start' : 'middle'} fontSize={12} fill={VIZ.muted}>{l}</text>)}
+          {labels.map((l, j) => j % every === 0 && <text key={l + j} x={x(j)} y={H - 6} textAnchor={j === 0 ? 'start' : j === labels.length - 1 ? 'end' : 'middle'} fontSize={12} fill={VIZ.muted}>{l}</text>)}
           {series.length === 1 && labels.length > 1 && <path d={`M${x(0)},${y(0)} ${series[0].values.map((v, j) => `L${x(j)},${y(v)}`).join(' ')} L${x(labels.length - 1)},${y(0)} Z`} fill={series[0].color} opacity={0.1} />}
-          {series.map(s => <path key={s.name} d={s.values.map((v, j) => `${j ? 'L' : 'M'}${x(j)},${y(v)}`).join(' ')} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />)}
+          {series.map(s => { const at = (from: number, to: number) => s.values.slice(from, to).map((v, j) => `${j ? 'L' : 'M'}${x(j + from)},${y(v)}`).join(' '), line = { fill: 'none', stroke: s.color, strokeWidth: 2, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
+            return <g key={s.name}><path d={at(0, guess)} {...line} />{guess < labels.length && <path d={at(Math.max(0, guess - 1), labels.length)} {...line} strokeDasharray="5 5" />}</g>; })}
           <line x1={x(i)} x2={x(i)} y1={padT} y2={padT + ih} stroke={VIZ.axis} strokeWidth={1} />
           {series.map(s => <circle key={s.name} cx={x(i)} cy={y(s.values[i] ?? 0)} r={4.5} fill={s.color} stroke={VIZ.surface} strokeWidth={2} />)}
         </svg>

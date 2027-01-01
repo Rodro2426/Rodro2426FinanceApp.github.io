@@ -14,7 +14,7 @@ import { catHue } from './catHue';
 import { freeView, homeMode } from './free';
 import { expenseCats, monthsIn, netWorthAt, netWorthSeries } from './reports';
 import { groupValue, investmentsValue, netWorth } from './networth';
-import { applyOccurrence, approxLocal, cardPayAmount, dueDate, isAuto, isCardPay, offIn, runSchedule } from './schedule';
+import { applyOccurrence, approxLocal, cardPayAmount, dueDate, isAuto, isCardPay, offIn, saidNo, runSchedule } from './schedule';
 import { getLang, tr } from './i18n';
 import { iso } from './dates';
 import { hueOf } from './people';
@@ -119,7 +119,7 @@ export function buildSnap(d: Data, today: string, people: Owes[] = [], hide = mo
   const rows = [...open.map(b => billS(b, b.due)), ...rowsNext.map(b => billS(b, b.due))].slice(0, 6);
   const toPay = add(open, b => amtOf(b, b.due)), done = add(rowsNow.filter(b => b.paid), paidAmt);
   const incomes = d.bills.filter(b => b.kind === 'Income');
-  const marks = [...rowsNow.map(b => ({ day: Number(b.due.slice(8)), hue: b.hue, paid: b.paid, pay: false })), ...incomes.filter(b => !offIn(b, c.month) && (!b.start || dueDate(b, c.month) >= b.start)).map(b => ({ day: Number(dueDate(b, c.month).slice(8)), hue: b.hue, paid: false, pay: true }))]
+  const marks = [...rowsNow.map(b => ({ day: Number(b.due.slice(8)), hue: b.hue, paid: b.paid, pay: false })), ...incomes.filter(b => !saidNo(b, c.month) && !offIn(b, c.month) && (!b.start || dueDate(b, c.month) >= b.start)).map(b => ({ day: Number(dueDate(b, c.month).slice(8)), hue: b.hue, paid: false, pay: true }))]
     // One mark a day: what's still to pay first, then a payday, then what's paid.
     .sort((a, b) => a.day - b.day || Number(a.paid) - Number(b.paid) || Number(a.pay) - Number(b.pay)).filter((x, i, xs) => !i || xs[i - 1].day !== x.day);
   const bills: Snap['bills'] = { left: m(toPay), paid: r4(toPay + done > 0 ? done / (toPay + done) : 0), paidCount: rowsNow.filter(b => b.paid).length, count: rowsNow.length, rows,
@@ -179,7 +179,7 @@ type T = (en: string, es: string) => string;
 /** From the last payday to the next one: what you can use until then, and how it has gone. */
 function payday(d: Data, c: Ctx, m: M, t: T, billS: (b: Bill, due: string) => BillS, ahead: { b: Bill; due: string }[]): Snap['pay'] {
   // Pay into an account that isn't yours never reaches you.
-  const today = c.today, dates = d.bills.filter(b => b.kind === 'Income' && !d.accounts.some(a => a.id === b.acct && a.notMine)).flatMap(b => [-1, 0, 1, 2].map(k => { const mo = addMonthsISO(c.month + '-01', k).slice(0, 7); return { b, mo, date: dueDate(b, mo) }; })).filter(x => !offIn(x.b, x.mo)).sort((a, b) => a.date.localeCompare(b.date));
+  const today = c.today, dates = d.bills.filter(b => b.kind === 'Income' && !d.accounts.some(a => a.id === b.acct && a.notMine)).flatMap(b => [-1, 0, 1, 2].map(k => { const mo = addMonthsISO(c.month + '-01', k).slice(0, 7); return { b, mo, date: dueDate(b, mo) }; })).filter(x => !saidNo(x.b, x.mo) && !offIn(x.b, x.mo)).sort((a, b) => a.date.localeCompare(b.date));
   // A salary that already came (paid early) isn't the next one.
   const next = dates.find(x => x.date > today && !x.b.paidMonths.includes(x.mo) && (!x.b.start || x.date >= x.b.start));
   const none: Snap['pay'] = { days: 0, total: 0, on: '', name: '', amt: m(0), perDay: m(0), left: m(0), real: [], even: [1, 0], tone: 'fine', note: '', before: m(0), from: '', marks: [], rows: [] };
@@ -242,7 +242,7 @@ function worth(d: Data, c: Ctx, m: M, t: T): Snap['worth'] {
     .sort((a, b) => b.v - a.v).slice(0, 5).map(x => x.r);
   return { total: m(w.total), change: Math.abs(change) < 0.5 ? '' : t(`${m(Math.abs(change))} this month`, `${m(Math.abs(change))} este mes`), up: change >= 0,
     line: at.map(v => r4(hi > lo ? (v - lo) / (hi - lo) : 0.5)), labels: used.map(x => fmtDay(x + '-15', { month: 'short' }).replace('.', '')),
-    have: m(w.assets), owe: m(w.debts), share: r4(w.assets + w.debts > 0 ? w.assets / (w.assets + w.debts) : 0), rows, parts: parts.map(([name, v, hue]) => ({ name, share: r4(v / whole), hue })) };
+    have: m(w.accounts), owe: m(w.debts), share: r4(w.assets + w.debts > 0 ? w.assets / (w.assets + w.debts) : 0), rows, parts: parts.map(([name, v, hue]) => ({ name, share: r4(v / whole), hue })) };
 }
 
 /** The month by folder, each against the same days of last month, and how heavy each day was. */

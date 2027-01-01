@@ -7,7 +7,7 @@ const { args, openApp, go, englishLeft } = require('./lib.cjs');
 
 const ALL = [
   'tab:home', 'tab:budget', 'tab:accounts', 'tab:calendar', 'tab:insights', 'page:investments', 'page:social',
-  'sheet:add', 'sheet:settings', 'sheet:search', 'sheet:notifications', 'sheet:schedule', 'sheet:editPocket', 'sheet:addAcct',
+  'sheet:add', 'page:settings', 'sheet:search', 'sheet:notifications', 'sheet:schedule', 'sheet:editPocket', 'sheet:addAcct',
   'sheet:newGoal', 'sheet:cloud', 'sheet:export', 'sheet:priceSettings', 'sheet:pocket:groc', 'sheet:move:groc', 'sheet:cover', 'sheet:reconcile'
 ];
 

@@ -87,12 +87,12 @@ export function ConflictChoice() {
         <button onClick={() => resolveConflict('phone')} style={{ flex: 1, height: 42, borderRadius: 999, border: 0, background: 'oklch(0.33 0.07 70)', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Keep this phone's</button>
         <button onClick={() => resolveConflict('cloud')} style={{ flex: 1, height: 42, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Use the cloud's</button>
       </div>
-      <span style={{ fontSize: 12, color: 'oklch(0.4 0.08 70)' }}>Not sure? Make a backup file first in Profile.</span>
+      <span style={{ fontSize: 12, color: 'oklch(0.4 0.08 70)' }}>Not sure? Make a backup file first in Settings.</span>
     </div>
   );
 }
 
-/** Profile → Cloud backup. */
+/** Settings → Backup → Cloud backup. */
 export function CloudSheet() {
   const s = useSync();
   const [busy, setBusy] = useState(false);
@@ -117,7 +117,7 @@ export function CloudSheet() {
           <ConflictChoice />
           <button onClick={async () => { setBusy(true); await syncNow(); setBusy(false); }} disabled={busy} style={{ height: 48, borderRadius: 999, border: 0, background: TEXT, color: 'var(--on-text)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>{busy ? 'Syncing…' : 'Sync now'}</button>
           <span style={{ margin: '0 4px', fontSize: 12, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>Your data stays on this phone too, so the app works without internet and uploads when you're back online. Backup files in Settings still work as an extra copy.</span>
-          <span style={{ margin: '0 4px', fontSize: 12, color: 'var(--color-neutral-700)' }}>To log out, go to Profile.</span>
+          <span style={{ margin: '0 4px', fontSize: 12, color: 'var(--color-neutral-700)' }}>To log out, go to Settings › Profile.</span>
         </div>
       )}
     </SheetFrame>

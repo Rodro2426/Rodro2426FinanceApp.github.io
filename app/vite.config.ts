@@ -19,7 +19,9 @@ const cspHashes = (): Plugin => ({
       // The dev server adds its own inline scripts (hot reload): no policy there.
       if (ctx.server) return html.replace(/\s*<meta http-equiv="Content-Security-Policy"[^>]*>/, '');
       const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
-      return html.replace('__INLINE__', hashes.join(' '));
+      // Only in a test build, which talks to the bridge on this Mac (scripts/claude-bridge.cjs).
+      const near = process.env.VITE_AGENT ? ` ${new URL(process.env.VITE_AGENT).origin}` : '';
+      return html.replace('__INLINE__', hashes.join(' ')).replace("connect-src 'self'", `connect-src 'self'${near}`);
     }
   }
 });

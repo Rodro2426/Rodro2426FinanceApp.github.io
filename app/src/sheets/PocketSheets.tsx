@@ -30,6 +30,7 @@ import { AmountField, padText } from '../ui/AmountPad';
 import { HuePicker } from '../ui/HuePicker';
 import { CategoryPicker, IncomeCategoryPicker, type CatPick } from '../ui/CategoryPicker';
 import { tr } from '../lib/i18n';
+import { SayButton } from './SaySheet';
 import { SheetFrame } from './Sheet';
 import { SwipeRow } from '../ui/SwipeRow';
 import * as I from '../ui/icons';
@@ -113,6 +114,7 @@ export function AddSheet({ pocket, mode: mode0, date, start }: { pocket?: string
   return (
     <SheetFrame title={mode === 'income' ? 'New income' : 'New expense'}>
       <Segmented items={[['expense', 'Expense'], ['income', 'Income']]} value={mode} onPick={setMode} mt={4} />
+      {mode === 'expense' && !start && <SayButton />}
       {mode === 'income' ? <IncomeForm day={date} /> : <ExpenseForm pocket={pocket} day={date} start={start} />}
     </SheetFrame>
   );
@@ -409,7 +411,7 @@ function ExpenseForm({ pocket, day, start }: { pocket?: string; day?: string; st
   return (
     <>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <BigAmount value={amt} onChange={setAmt} mt={10} autoFocus={!desk && !start} sub={amt ? undefined : 'Next: category, account and tags'} {...(usd ? { code: 'USD', symbol: 'US$', title: 'Amount in US dollars' } : { title: 'Expense' })} />
+        <BigAmount value={amt} onChange={setAmt} mt={10} lead={!start && !amt && <SayButton />} autoFocus={!desk && !start} sub={amt ? undefined : 'Next: category, account and tags'} {...(usd ? { code: 'USD', symbol: 'US$', title: 'Amount in US dollars' } : { title: 'Expense' })} />
         {canUsd && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '8px 4px 0' }}>
             <span style={{ flex: 1, fontSize: 12, color: 'var(--color-neutral-700)' }}>{usd && v > 0 ? `≈ ${fmt(v)} at ${fmt(rate)} per dollar` : usd ? `1 USD ≈ ${fmt(rate)}` : ''}</span>
@@ -1385,7 +1387,7 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
   const avail = <div style={{ ...card, marginTop: 10, display: 'flex', flexDirection: 'column', gap: 2 }}>
     <span style={note}>{`Available until ${shortDate(monthEnd)}`}</span>
     <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', color: room.available < 0 ? RED : TEXT }}><Fit t={fmt(room.available)} /></span>
-    <span style={note}>{`You have ${fmt(room.have)} · you owe ${fmt(room.owe)}`}</span>
+    <span style={note}>{room.coming > 0.004 ? `You have ${fmt(room.have)} · ${fmt(room.coming)} coming in · you owe ${fmt(room.owe)}` : `You have ${fmt(room.have)} · you owe ${fmt(room.owe)}`}</span>
   </div>;
   // A new pocket starting partway through the month (or quincena) gets the days that are left, the full amount, or
   // nothing until the next one.

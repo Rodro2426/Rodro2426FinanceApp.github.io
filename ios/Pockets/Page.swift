@@ -23,6 +23,8 @@ struct Bar: Decodable, Equatable {
     }
     /// `away`: a sheet or a full page covers it. `k`: how much larger the iPhone's text size makes everything.
     let show, away, mini, dark: Bool
+    /// The assistant's bubble is in the gap of the folded bar.
+    let ask: Bool?
     let at: Int
     let k, x, y, w, h: CGFloat
     let add: String

@@ -1,5 +1,4 @@
-// Profile > Face ID lock: on or off for this device, and how long Pockets can stay in the background before it locks.
-import { glyph } from './PocketIcons';
+// Settings > Face ID lock: on or off for this device, and how long Pockets can stay in the background before it locks.
 import { useEffect, useState } from 'react';
 import { flash } from '../lib/store';
 import { useSync } from '../sheets/CloudSheet';
@@ -7,7 +6,7 @@ import { bioName, biometricAvailable, disableLock, enableLock, lockConfig, setLo
 import { phoneFacts } from '../lib/native';
 import { Segmented, Toggle } from './bits';
 
-export function LockSetting() {
+export function LockSetting({ onFlip }: { onFlip: (on: boolean) => void }) {
   const sync = useSync();
   const [cfg, setCfg] = useState(lockConfig());
   const [avail, setAvail] = useState<boolean | null>(null);
@@ -24,12 +23,11 @@ export function LockSetting() {
     if (on) { const e = await enableLock(60); if (e) flash(e); else flash(`${name} lock on`); }
     // Turning it off also asks for Face ID, so someone holding your unlocked phone can't just switch it off.
     else if (await unlockWithBiometrics()) { disableLock(); flash(`${name} lock off`); }
-    setCfg(lockConfig()); setBusy(false);
+    setCfg(lockConfig()); onFlip(!!lockConfig()); setBusy(false);
   };
   return (
     <div style={{ marginTop: 8, background: 'var(--surface)', borderRadius: 24, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 14, background: 'var(--color-neutral-100)', alignItems: 'center', justifyContent: 'center', flex: 'none', fontSize: 20, color: 'var(--brand)', display: 'inline-flex' }}>{glyph('pk:lock')}</span>
         <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: 15, fontWeight: 700 }}>{`${name} lock`}</span>
           <span style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{busy ? 'One moment…' : sub}</span>
