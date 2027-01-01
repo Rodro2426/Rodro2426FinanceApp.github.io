@@ -9,7 +9,8 @@
 //   POST /forget    Account deleted: removes every device and reminder of this person.
 //   POST /schedule  A phone saves its upcoming reminders (bills due tomorrow, monthly backup) so they can arrive even
 //                   when Pockets is closed. Needs the KV binding SCHED.
-//   cron            Every few minutes: sends the reminders that are due.
+//   cron            Every few minutes: sends the reminders that are due, and the owner's message to everyone, if there is one: the KV
+//                   key `news`, written by hand in Cloudflare, { "id": "2027", "es": [title, text], "en": [title, text] }. Once per id.
 //   POST /status    What the server has saved for this phone (to check reminders from the app).
 //   POST /test      Sends this phone (a device it saved with /subscribe) a test notification right away.
 //   POST /ai        POCKETS Plus: one step of the assistant, with Claude. Off until ANTHROPIC_API_KEY exists, and only for people with
@@ -59,6 +60,7 @@ export default {
   },
   async scheduled(_event, env) {
     await sendDueReminders(env);
+    await sendNews(env);
   }
 };
 
@@ -363,6 +365,34 @@ async function sendDueReminders(env) {
     }
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
+}
+
+/* ---------------- The owner's message to everyone ---------------- */
+/** Sends `news` to every device with notifications on, a few people each time (a free Worker can't call out more than 50 times
+ *  a run). Where it got to is written down before sending: if something fails, somebody misses it, but nobody gets it twice. */
+export async function sendNews(env, push = sendPush, most = 30) {
+  if (!env.SCHED) return;
+  let n; try { n = JSON.parse((await env.SCHED.get('news')) || 'null'); } catch { return; }
+  const two = x => Array.isArray(x) && x.length === 2 && x.every(t => typeof t === 'string' && t.trim());
+  if (!n || typeof n.id !== 'string' || !n.id || !two(n.es) || !two(n.en)) return;
+  const at = JSON.parse((await env.SCHED.get('news:at')) || 'null'), from = at && at.id === n.id ? at.after : '';
+  if (from === null) return; // everyone has it
+  const people = []; let devices = 0, cursor, more = false;
+  do {
+    const page = await env.SCHED.list({ prefix: 'p:', cursor });
+    for (const k of page.keys) {
+      if (k.name <= from) continue;
+      const v = JSON.parse((await env.SCHED.get(k.name)) || 'null'), subs = Object.values((v && v.subs) || {});
+      if (people.length && devices + subs.length > most) { more = true; break; }
+      people.push({ name: k.name, lang: v && v.lang, subs }); devices += subs.length;
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor && !more);
+  await env.SCHED.put('news:at', JSON.stringify({ id: n.id, after: more ? people[people.length - 1].name : null }));
+  for (const p of people) {
+    const [title, body] = p.lang === 'en' ? n.en : n.es;
+    await Promise.all(p.subs.map(s => push(env, s, { title: clip(title, 80), body: clip(body, 200), url: '', tag: clip('news:' + n.id, 80) })));
+  }
 }
 
 /* ---------------- Firebase sign-in check ---------------- */

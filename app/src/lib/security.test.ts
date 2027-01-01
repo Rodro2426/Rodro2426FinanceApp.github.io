@@ -1,13 +1,31 @@
 // Security checks: what the notification server accepts, what the app shows from other people, encrypted backups.
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JS module of the Cloudflare Worker
-import { LINK, askClaude, buildNotice, cleanSub, parseThread } from '../../../cloudflare/pockets-push.js';
+import { LINK, askClaude, buildNotice, cleanSub, parseThread, sendNews } from '../../../cloudflare/pockets-push.js';
 import { cleanTrip, safeImg } from './social';
 import { lockJson, unlockJson } from './backup';
 import { newDebtDoc, planDebtSync } from './debtShare';
 import type { Debt } from './types';
 
 const A = 'aaaaaaaaaaaaaaaaaaaa', B = 'bbbbbbbbbbbbbbbbbbbb';
+
+describe('the message to everyone', () => {
+  const news = (id: string) => JSON.stringify({ id, es: ['Hola', 'texto'], en: ['Hi', 'text'] });
+  const world = (at: Record<string, string>) => ({ SCHED: { get: async (k: string) => at[k] ?? null, put: async (k: string, v: string) => { at[k] = v; }, list: async ({ prefix }: { prefix: string }) => ({ keys: Object.keys(at).filter(k => k.startsWith(prefix)).sort().map(name => ({ name })), list_complete: true }) } });
+  const person = (lang: string | undefined, n: number) => JSON.stringify({ lang, subs: Object.fromEntries(Array.from({ length: n }, (_, i) => ['d' + i, { endpoint: `${lang}${i}` }])) });
+  it('reaches every device once, in its language, a few people at a time', async () => {
+    const at: Record<string, string> = { news: news('a'), 'p:1': person('en', 2), 'p:2': person('es', 2), 'p:3': person(undefined, 1), 's:1:x': '{}' }, got: string[] = [];
+    const env = world(at), push = async (_: unknown, s: { endpoint: string }, m: { title: string }) => { got.push(`${s.endpoint} ${m.title}`); return { ok: true }; };
+    await sendNews(env, push, 3); expect(got).toEqual(['en0 Hi', 'en1 Hi']);
+    for (let i = 0; i < 4; i++) await sendNews(env, push, 3);
+    expect(got).toEqual(['en0 Hi', 'en1 Hi', 'es0 Hola', 'es1 Hola', 'undefined0 Hola']);
+    at.news = news('b'); await sendNews(env, push); expect(got).toHaveLength(10);
+  });
+  it('sends nothing without a message, or with one written wrong', async () => {
+    const push = async () => { throw new Error('should not send'); };
+    for (const n of [undefined, '{oops', '{"id":"x","es":["Hola"]}']) await sendNews(world({ ...(n ? { news: n } : {}), 'p:1': person('es', 1) }), push);
+  });
+});
 
 describe('Claude, for POCKETS Plus', () => {
   const kv = (at: Record<string, string>) => ({ at, get: async (k: string) => at[k] ?? null, put: async (k: string, v: string) => { at[k] = v; } });
