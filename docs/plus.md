@@ -12,7 +12,7 @@ https://claude.ai/artifact/6dU29EbKbALeX4GwtbwVvB (this repo is public: keep pri
 3. **Answer any budget question** simply, without wrong information.
 4. **Draw charts** from your own information.
 
-And to charge for the membership without paying for AI tokens, if possible.
+And to charge for the membership spending as little as possible on AI.
 
 ## How it works
 
@@ -25,7 +25,25 @@ And to charge for the membership without paying for AI tokens, if possible.
 
 ## Which AI
 
-**Plan: start with Apple's only**, and offer Plus only on iPhones that have it. The owner's iPhone 16 Pro does. Build it so the AI can be swapped without redoing the app.
+**Plan (changed 2027-01-01): start with a cheap paid AI, Claude Haiku 5.5 (`claude-haiku-5-5`),** because it works on every phone and on the website, and can be tried in today's app with no Mac. First run the same 30 or so Colombian receipts and questions through it and GPT-6 Luna (same price), and read what each company does with the data. Apple's AI comes later, to save money on the iPhones that have it (the owner's iPhone 16 Pro does). Build it so the AI can be swapped without redoing the app.
+
+- The key lives in a Worker, never in the app.
+- Spend little: the app does the math and sends only totals; easy questions ("how much is left today?") and plain phrases ("20 mil de taxi") are answered with no AI; the fixed instructions are cached; photos are made smaller; answers are short.
+
+### The limit: $1.500 COP of AI per person a month (owner's decision, 2027-01-01)
+
+- **It counts money, not questions.** The Worker adds up what each answer really cost (the tokens the AI reports, at its price, with the dollar at $4.000 until there's a real rate) and, before each request, checks that the most it could cost still fits. If not, it isn't sent.
+- **What the person sees, in simple amounts (proposed): 100 photos and 200 questions a month**, leaving room for about 150 dictated expenses, the weekly note and one bank statement. All of it together is about $1.480.
+- A notice at 80%. When it runs out: "Your assistant is back on {date}". The rest of the app keeps working.
+- Also: a limit per day, a lower one in the free month, and a total one for the whole app in the AI company's console.
+- The count must be exact with two requests at once: KV isn't, use a Durable Object or D1.
+- Costs per use are estimates, to be measured in the trial: a question $4, a receipt photo $3 (up to $10 if it's long), a dictated expense $2, a weekly note $7, a bank statement $32.
+
+### Voice
+
+The iPhone turns speech into text by itself, free and without Apple Intelligence; on the website, the keyboard's microphone does. The app reads the common phrases, and the AI only gets the text of the odd ones, never the audio. Suggested, not decided: dictating an expense free for everyone. Not confirmed: whether Apple's newest dictation has Colombian Spanish.
+
+### Apple's AI, for later
 
 | | On the iPhone | On Apple's servers (Private Cloud Compute) |
 |---|---|---|
@@ -36,7 +54,6 @@ And to charge for the membership without paying for AI tokens, if possible.
 
 - Both only work **inside the iPhone app** (Swift, `FoundationModels`), not on the website or the computer.
 - It takes pictures and has a tool to read small text (WWDC26 session 237). Receipts aren't mentioned: try real Colombian ones, creased and faded.
-- **Paying for another AI comes later,** if people without those iPhones want Plus or Apple's falls short. The key would live in a Worker, never in the app.
 - To try answers with no Mac: Cloudflare Workers AI gives 10,000 "neurons" a day free, and on the free plan it stops instead of charging. **Not Gemini's free plan** with real money data: Google uses what's sent to improve its products.
 
 ## Charging
@@ -48,10 +65,10 @@ And to charge for the membership without paying for AI tokens, if possible.
 ## Order of work
 
 1. **The part that calculates and draws, with no AI (can start now, no Mac needed).** One place with the questions the app can answer (how much on X in this period, against other months, can I afford it, what's next to pay, how a goal is going), each giving the number, one sentence, the expenses behind it and a chart if it helps. In English and Spanish, any currency, with tests that compare each answer with its screen. Proposed to the owner, who hasn't seen a design for it: show one before drawing it in the search.
-2. **Connect Apple's AI** in `ios/`, on the Mac with Xcode: it picks one of those questions and fills in the details. Try it in Colombian Spanish on the owner's iPhone, hidden from everyone else.
-3. **Photo of the receipt.** 4. **Patterns, warnings and the weekly note.** 5. **The subscription.**
+2. **Connect the AI** through a Worker with the limit above: it picks one of those questions and fills in the details. Hidden from everyone but the owner. Needs the owner to open an account with the AI company and paste the Worker in Cloudflare.
+3. **Photo of the receipt.** 4. **Patterns, warnings and the weekly note.** 5. **The subscription.** 6. **Apple's AI** in `ios/`, on the Mac, for the iPhones that have it.
 
 ## Still open
 
-- How well Apple's AI answers in Colombian Spanish and reads receipts from here.
+- How well the AI answers in Colombian Spanish and reads receipts from here, and what each one really costs.
 - Which functions are free for everyone and which are Plus.
