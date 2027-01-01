@@ -5,7 +5,7 @@ import { useApp, openSheet } from '../lib/store';
 import { LINE, RED, TEXT } from '../lib/constants';
 import { fmt } from '../lib/derive';
 import { daysBetween, shortDate } from '../lib/dates';
-import { debtTiming, isOpen, leftOf, lostOf, paidOf, settledOn } from '../lib/debts';
+import { debtTiming, isOpen, leftOf, paidOf, settledOn, tookOnText } from '../lib/debts';
 import type { Data, Debt } from '../lib/types';
 import { Bar } from './bits';
 import { Fit } from './Fit';
@@ -32,7 +32,7 @@ function dueIn(due: string, today: string) {
 /** `big`: the amount leads the card (the sheet). `only`: it isn't written here, the page's band already says it. */
 export function DebtCard({ x, today, onEdit, big, only }: { x: Debt; today: string; onEdit: () => void; big?: boolean; only?: boolean }) {
   const { data: d } = useApp();
-  const left = leftOf(x), paid = paidOf(x), lost = lostOf(x), owed = x.dir === 'owed', open = isOpen(x);
+  const left = leftOf(x), paid = paidOf(x), took = tookOnText(x), owed = x.dir === 'owed', open = isOpen(x);
   const acct = x.acct ? d.accounts.find(a => a.id === x.acct)?.name ?? 'a deleted account' : '';
   const t = debtTiming(d, x, today), share = shareLabel(x), late = !!x.due && open && x.due < today;
   const color = !open ? SOFT : owed ? GREEN : RED;
@@ -57,8 +57,8 @@ export function DebtCard({ x, today, onEdit, big, only }: { x: Debt; today: stri
         <button onClick={onEdit} aria-label="Edit debt" className="hit hv-n200" style={{ width: 34, height: 34, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none', padding: 0 }}><I.Pencil size={15} /></button>
       </div>
       {big && <span style={{ display: 'flex', flexDirection: 'column' }}>
-        <span style={{ fontSize: 13, color: SOFT }}>{open ? 'Still owed' : lost > 0.004 ? 'You took it on' : 'Paid back in full'}</span>
-        <span style={{ fontSize: 36, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15, color }}><Fit t={fmt(open ? left : x.amt)} /></span>
+        <span style={{ fontSize: 13, color: SOFT }}>{open ? 'Still owed' : took ?? 'Paid back in full'}</span>
+        <span style={{ fontSize: 36, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15, color }}><Fit t={fmt(open ? left : took ? x.pays.reduce((s, p) => s + (p.lost || p.off ? p.amt : 0), 0) : x.amt)} /></span>
       </span>}
       {open && paid > 0.004 && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <Bar pct={`${Math.min(100, (paid / x.amt) * 100)}%`} h={8} track="var(--color-neutral-100)" fill={GREEN} />
@@ -68,8 +68,9 @@ export function DebtCard({ x, today, onEdit, big, only }: { x: Debt; today: stri
         {fact(owed ? 'You lent it' : 'You got it', shortDate(x.date), acct ? (owed ? `With ${acct}` : `Into ${acct}`) : 'No account')}
         {!open ? fact('Closed on', shortDate(settledOn(x) ?? x.date)) : fact(owed ? 'Pays you back' : 'You pay it back', x.due ? shortDate(x.due) : 'No date', x.due ? dueIn(x.due, today) : undefined, late ? RED : SOFT)}
       </div>
-      {((open && t.text) || share) && <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      {((open && t.text) || share || (!open && took && !owed)) && <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         {open && t.text && line(t.tone === 'ok' ? GREEN : 'oklch(0.7 0.14 70)', t.text)}
+        {!open && took && !owed && line(GREEN, `You don't owe ${x.name} this anymore.`)}
         {share && line(share.color, share.text)}
       </div>}
       {open && <div style={{ display: 'grid', gridTemplateColumns: owed ? 'minmax(0,1fr) minmax(0,1fr)' : 'minmax(0,1fr)', gap: 8 }}>
@@ -87,7 +88,7 @@ export function debtEvents(d: Data, debts: Debt[]): Event[] {
   return debts.flatMap(x => {
     const owed = x.dir === 'owed', mk = (key: string, date: string, ts: number, text: string, acct: string, amt: number, kind: Event['kind']): Event => ({ key, debt: x.id, date, ts, text, sub: [x.note, acct].filter(Boolean).join(' · '), amt, kind });
     return [mk(x.id, x.date, x.ts, owed ? 'You lent' : 'You borrowed', name(x.acct), x.amt, owed ? 'out' : 'in'),
-      ...x.pays.map(p => mk(p.id, p.date, p.ts, p.lost ? 'You took it on' : owed ? 'Paid you back' : 'You paid back', name(p.acct), p.amt, p.lost ? 'lost' as const : owed ? 'in' as const : 'out' as const))];
+      ...x.pays.map(p => mk(p.id, p.date, p.ts, p.lost ? 'You took it on' : p.off ? `${x.name} took it on` : owed ? 'Paid you back' : 'You paid back', name(p.acct), p.amt, p.lost || p.off ? 'lost' as const : owed ? 'in' as const : 'out' as const))];
   }).sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
 }
 

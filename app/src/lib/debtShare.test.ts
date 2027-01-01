@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cleanDoc, debtFromDoc, newDebtDoc, planDebtSync, type DebtDoc } from './debtShare';
-import { replaceDebts } from './debts';
+import { cleanDoc, debtFromDoc, debtHold, debtNews, newDebtDoc, planDebtSync, type DebtDoc } from './debtShare';
+import { isOpen, replaceDebts } from './debts';
 import type { Data, Debt } from './types';
 
 const ana = 'uAna', beto = 'uBeto';
@@ -89,19 +89,45 @@ describe('shared debts', () => {
     expect(p.local[0].due).toBe('2026-12-15');
   });
 
-  it("what you took on stays on your phone: the friend isn't told they paid, and their changes don't erase it", () => {
-    const took = { ...lent, share: 'accepted' as const, sync: 300, pays: [{ id: 'p1', ts: 5, amt: lent.amt, date: '2026-11-12', lost: 'e1' }] };
-    const quiet = planDebtSync([took], [docOf(lent, 'accepted', 300)], ana, 'Ana', fBeto, 400);
-    expect([quiet.updates, quiet.local]).toEqual([[], []]);
-    const pulled = planDebtSync([took], [{ ...docOf(lent, 'accepted', 900), note: 'x' }], ana, 'Ana', fBeto, 1000).local[0];
+  const took = { ...lent, share: 'accepted' as const, sync: 300, pays: [{ id: 'p1', ts: 5, amt: lent.amt, date: '2026-11-12', lost: 'e1' }] };
+  it("taking it on tells the friend they don't owe it, without saying which expense it became", () => {
+    const doc = docOf(lent, 'accepted', 300), plan = planDebtSync([took], [doc], ana, 'Ana', fBeto, 60000);
+    expect(plan.updates[0].fields.pays).toEqual([{ id: 'p1', ts: 5, amt: lent.amt, date: '2026-11-12', off: true }]);
+    expect(debtNews(doc, plan.updates[0].fields)).toEqual([{ kind: 'off', amt: lent.amt }]);
+    // On Beto's phone it closes, and sending it back changes nothing.
+    const sent = { ...doc, ...plan.updates[0].fields, updatedAt: 60000 };
+    const his = planDebtSync([{ ...debtFromDoc(doc, beto, 300) }], [sent], beto, 'Beto', fAna, 61000).local[0];
+    expect([isOpen(his), his.pays[0].off]).toEqual([false, true]);
+    const again = planDebtSync([his], [sent], beto, 'Beto', fAna, 62000);
+    expect([again.updates, again.local]).toEqual([[], []]);
+    // And back on Ana's, her expense stays linked.
+    const quiet = planDebtSync([plan.local[0]], [sent], ana, 'Ana', fBeto, 63000);
+    expect([quiet.updates, quiet.local, plan.local[0].pays[0].lost]).toEqual([[], [], 'e1']);
+  });
+  it('waits while Undo is on screen, and undoing it later tells them they owe it again', () => {
+    const doc = docOf(lent, 'accepted', 300), fresh = { ...took, pays: [{ ...took.pays[0], ts: 50000 }] };
+    expect(planDebtSync([fresh], [doc], ana, 'Ana', fBeto, 52000).updates).toEqual([]);
+    expect(debtHold([fresh], 52000)).toBe(5000);
+    expect(planDebtSync([fresh], [doc], ana, 'Ana', fBeto, 58000).updates).toHaveLength(1);
+    expect(debtNews({ ...doc, pays: [{ id: 'p1', ts: 5, amt: lent.amt, date: '2026-11-12', off: true }] }, { amt: lent.amt, pays: [] })).toEqual([{ kind: 'back', amt: lent.amt }]);
+  });
+  it('their changes keep what you took on, and only the lender can take it on', () => {
+    const pulled = planDebtSync([took], [{ ...docOf(lent, 'accepted', 900), note: 'x' }], ana, 'Ana', fBeto, 10000).local[0];
     expect(pulled.pays).toEqual(took.pays);
+    const forged = { ...docOf(lent, 'accepted', 900), pays: [{ id: 'f', ts: 6, amt: lent.amt, date: '2026-11-12', off: true as const }] };
+    expect(planDebtSync([{ ...lent, share: 'accepted', sync: 300 }], [forged], ana, 'Ana', fBeto, 10000).local[0].pays).toEqual([]);
+  });
+  it('a request closed before you answered disappears', () => {
+    const doc = docOf(lent, 'pending', 300);
+    expect(planDebtSync([], [doc], beto, 'Beto', fAna, 400).requests).toHaveLength(1);
+    expect(planDebtSync([], [{ ...doc, pays: [{ id: 'p1', ts: 5, amt: lent.amt, date: '2026-11-12', off: true }] }], beto, 'Beto', fAna, 400).requests).toEqual([]);
   });
 });
 
 describe('shared debts you took on', () => {
   // Ana lent 50.000, Beto won't pay, she took it on. Later the shared copy changes.
   const mine: Debt = { ...lent, share: 'accepted', sync: 100, pays: [{ id: 'l', ts: 5, amt: 50000, date: '2026-11-15', lost: 'e1' }] };
-  const pulled = (p: Partial<DebtDoc>) => planDebtSync([mine], [{ ...docOf(lent), ...p }], ana, 'Ana P.', fBeto, 400).local[0];
+  const pulled = (p: Partial<DebtDoc>) => planDebtSync([mine], [{ ...docOf(lent), ...p }], ana, 'Ana P.', fBeto, 40000).local[0];
   it('if they pay after all, the debt is not paid twice over', () => {
     const x = pulled({ pays: [{ id: 'b', ts: 6, amt: 50000, date: '2026-11-16' }] });
     expect(x.pays.reduce((s, p) => s + p.amt, 0)).toBeLessThanOrEqual(x.amt);

@@ -14,6 +14,8 @@ export const debtsOf = (d: Data): Debt[] => d.debts ?? [];
 export const paidOf = (x: Debt) => sum(x.pays.map(p => p.amt));
 /** The part you took on because they won't pay it (it's an expense of yours). */
 export const lostOf = (x: Debt) => sum(x.pays.filter(p => p.lost).map(p => p.amt));
+/** Who took the debt on instead of it being paid, in words ("You took it on", "Ana took it on"), or null. */
+export const tookOnText = (x: Debt) => (x.pays.some(p => p.lost) ? 'You took it on' : x.pays.some(p => p.off) ? `${x.name} took it on` : null);
 /** What is still owed (never below 0). */
 export const leftOf = (x: Debt) => Math.max(0, Math.round((x.amt - paidOf(x)) * 100) / 100);
 export const isOpen = (x: Debt) => leftOf(x) > EPS;

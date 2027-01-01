@@ -10,7 +10,7 @@ import { notifyThread, sendBlockList, type Legacy } from './push';
 import { getLang } from './i18n';
 import { getData, setData, flash } from './store';
 import { debtsOf, replaceDebts, saveDebt } from './debts';
-import { debtFromDoc, planDebtSync, type DebtDoc } from './debtShare';
+import { cleanDoc, debtFromDoc, debtNews, planDebtSync, type DebtDoc } from './debtShare';
 import { fmtPlain } from './derive';
 import { groupWideItems, relinkPerson, withMorePeople, type Member, type TripItem } from './settle';
 
@@ -379,16 +379,18 @@ const DEBT_SYNC_KEY = 'pockets-debt-sync';
  * Lock-screen news about a shared debt, for the other person: a new one, a payment, or that they accepted it.
  * Thread `debt:<id>`: the Worker reads debts/<id> as the sender and only pushes to its two people.
  */
-function debtPush(o: { id: string; owedBy: string; owedTo: string }, kind: 'new' | 'paid' | 'accepted', amt: number) {
+function debtPush(o: { id: string; owedBy: string; owedTo: string }, kind: 'new' | 'paid' | 'accepted' | 'off' | 'back', amt: number) {
   const u = me(); if (!u) return;
   const n = myName(), a = fmtPlain(amt), iOwe = o.owedBy === u.uid, es = getLang() === 'es';
   const body = kind === 'new'
     ? (es ? (iOwe ? `${n} dice que te debe ${a}. Toca para aceptar.` : `${n} dice que le debes ${a}. Toca para aceptar.`) : (iOwe ? `${n} says they owe you ${a}. Tap to accept.` : `${n} says you owe them ${a}. Tap to accept.`))
     : kind === 'paid'
       ? (es ? (iOwe ? `${n} te pagó ${a}.` : `${n} anotó que le pagaste ${a}.`) : (iOwe ? `${n} paid you ${a}.` : `${n} marked ${a} as paid to them.`))
+      : kind === 'off' ? (es ? `${n} asumió ${a} que le debías. Ya no se los debes.` : `${n} took on ${a} you owed them. You don't owe it anymore.`)
+      : kind === 'back' ? (es ? `${n} volvió a abrir una deuda: le debes ${a}.` : `${n} opened a debt again: you owe them ${a}.`)
       : (es ? `${n} aceptó la deuda de ${a}.` : `${n} accepted the debt of ${a}.`);
-  const title = kind === 'new' ? (es ? 'Nueva deuda' : 'New debt') : kind === 'paid' ? (es ? 'Pago de una deuda' : 'Debt payment') : (es ? 'Deuda aceptada' : 'Debt accepted');
-  notifyThread(`debt:${o.id}`, { title, body, url: '#friends', tag: `debt:${o.id}`, kind });
+  const title = kind === 'new' ? (es ? 'Nueva deuda' : 'New debt') : kind === 'paid' ? (es ? 'Pago de una deuda' : 'Debt payment') : kind === 'off' ? (es ? 'Deuda cerrada' : 'Debt closed') : kind === 'back' ? (es ? 'Deuda abierta otra vez' : 'Debt open again') : (es ? 'Deuda aceptada' : 'Debt accepted');
+  notifyThread(`debt:${o.id}`, { title, body, url: '#friends', tag: `debt:${o.id}`, ...(kind === 'off' ? { kind: 'paid', what: kind } : kind === 'back' ? { kind: 'new', what: kind } : { kind }) });
 }
 
 export async function syncDebts(opts: { maxAge?: number } = {}): Promise<void> {
@@ -412,10 +414,9 @@ export async function syncDebts(opts: { maxAge?: number } = {}): Promise<void> {
     for (const o of plan.creates) { const { id, ...body } = o; await run(id, () => setDoc(doc(db, 'debts', id), body)); if (!failed.has(id)) debtPush(o, 'new', o.amt); }
     for (const up of plan.updates) {
       await run(up.id, () => updateDoc(doc(db, 'debts', up.id), { ...up.fields, updatedAt: now }));
-      // A payment this phone added (not one that came from the friend) tells the friend.
-      const before = docs.find(x => x.id === up.id), had = new Set((before?.pays ?? []).map(p => p.id));
-      const paid = up.fields.pays.filter(p => !had.has(p.id)).reduce((s, p) => s + p.amt, 0);
-      if (!failed.has(up.id) && paid > 0 && before?.status === 'accepted') debtPush({ id: up.id, owedBy: up.fields.owedBy, owedTo: up.fields.owedTo }, 'paid', paid);
+      // A payment this phone added (not one that came from the friend) tells the friend, and so does taking the debt on.
+      const raw = docs.find(x => x.id === up.id), before = raw && cleanDoc(raw);
+      if (!failed.has(up.id) && before?.status === 'accepted') for (const n of debtNews(before, up.fields)) debtPush({ id: up.id, owedBy: up.fields.owedBy, owedTo: up.fields.owedTo }, n.kind, n.amt);
     }
     // Only mark as shared what Firestore really saved, so a failed send is tried again next time.
     const local = plan.local.filter(x => !failed.has(x.id));

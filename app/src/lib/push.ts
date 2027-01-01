@@ -132,7 +132,7 @@ async function post(path: string, body: unknown) {
 }
 
 /** Tells the other people in a trip or conversation (only those with notifications on get anything). */
-export function notifyThread(thread: string, n: { title: string; body: string; url: string; tag: string; kind?: 'new' | 'paid' | 'accepted' }) {
+export function notifyThread(thread: string, n: { title: string; body: string; url: string; tag: string; kind?: 'new' | 'paid' | 'accepted'; /** More exact than `kind`, for the Worker that knows it (the older one uses `kind`). */ what?: 'off' | 'back' }) {
   if (!PUSH_URL) return;
   post('/notify', { thread, ...n }).catch(() => { /* in-app notifications still cover it */ });
 }

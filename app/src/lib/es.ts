@@ -4094,7 +4094,10 @@ In {0} days|En {0} días
 With {0}|Con {0}
 Into {0}|Entró a {0}
 The debt closes. Your accounts don't change: the money already left {0}.|La deuda se cierra. Tus cuentas no cambian: esa plata ya salió de {0}.
-{0} isn't told, and still sees the debt in their Pockets.|A {0} no le avisamos, y sigue viendo la deuda en su Pockets.
+{0} gets a notice that you took it on, and doesn't owe you this anymore.|A {0} le avisamos que la asumiste tú, y ya no te debe esto.
+Does {0} owe you again? The expense you took on is deleted, and they get a notice.|¿{0} te debe otra vez? El gasto que asumiste se elimina, y le avisamos.
+{0} took it on|La asumió {0}
+You don't owe {0} this anymore.|Ya no le debes esto a {0}.
 Does {0} owe you again? The expense you took on is deleted.|¿{0} te debe otra vez? Se elimina el gasto que asumiste.
 Delete this debt with {0}? Any account changes it made are undone, and the expense you took on is deleted.|¿Eliminar esta deuda con {0}? Se deshacen los cambios que hizo en tus cuentas y se elimina el gasto que asumiste.
 {0} owed you this and you took it on. If you lower the amount, they owe you the rest again. Deleting this expense opens the debt again.|{0} te debía esto y lo asumiste tú. Si bajas el monto, te vuelve a deber el resto. Si eliminas este gasto, la deuda se abre otra vez.

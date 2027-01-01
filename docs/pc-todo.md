@@ -10,6 +10,7 @@ En este orden. Los pasos completos están más abajo, en la sección que dice ca
 
 - [ ] **Los doce widgets nuevos:** ponerlos en la app desde Xcode, en tu Mac (3).
 - [ ] **App del iPhone:** el ajuste de Cloudflare y el nombre en la ventana de Google (1e).
+- [ ] **Worker, dos títulos nuevos:** cambiar el código en Cloudflare (1f). No es urgente: el aviso ya llega.
 - [ ] **Política de privacidad:** en pausa (2026-12-28). Falta tu nombre completo, lo que diga el abogado y una frase por corregir (1d).
 
 ## 1. Security update: Worker, then rules, then console checks — added 2026-12-19
@@ -54,6 +55,14 @@ Still open:
 - Firebase → Project settings → General → Public-facing name: Google's window says "project-223677884702"; it should say POCKETS.
 - Cloudflare → Worker `pockets-push` → Settings → Variables: `ALLOWED_ORIGIN` = `https://rodro2426.github.io,capacitor://localhost,pockets://app`.
 - Before the App Store: limit the iPhone app's key to its bundle id in Google Cloud (the page must then send the `X-Ios-Bundle-Identifier` header).
+
+### 1f. Worker: the titles for a debt someone took on — added 2027-01-01
+"Won't pay me back" tells the friend. With the Worker that is published now, the notice arrives with the right text but
+the title "Debt payment" (or "New debt" when the debt is opened again). The new code says "Debt closed" and "Debt open again".
+1. Open https://dash.cloudflare.com → **Workers & Pages** → **pockets-push** → **Edit code**.
+2. Select everything in the editor, delete it, and paste the whole of `cloudflare/pockets-push.js` from this repo.
+3. **Deploy**. The secrets, `SCHED` and `LIMIT` stay as they are.
+4. In Pockets: Settings → Notifications → send the test. It should arrive.
 
 ## 2. App Store (needs a Mac)
 

@@ -11,6 +11,7 @@ import { phoneFacts } from './lib/native';
 import { LockGate } from './ui/LockScreen';
 import { openTripLink, pollTrips } from './lib/tripNotify';
 import { publishPhoto, pushLegacy, refreshSocial, syncDebts } from './lib/social';
+import { debtHold } from './lib/debtShare';
 import { haptic } from './ui/haptic';
 import { ConflictChoice, useSync } from './sheets/CloudSheet';
 import { liveNotifs, runSchedule, trmNeeded } from './lib/schedule';
@@ -275,7 +276,7 @@ export default function App() {
   useEffect(() => {
     if (!sync.uid) return;
     const first = debtFirst.current; debtFirst.current = false;
-    const t = setTimeout(() => { syncDebts(first ? { maxAge: DEBT_MAX_AGE } : {}).catch(() => {}); }, 1200);
+    const t = setTimeout(() => { syncDebts(first ? { maxAge: DEBT_MAX_AGE } : {}).catch(() => {}); }, Math.max(1200, debtHold(data.debts ?? [], Date.now()) + 300));
     return () => clearTimeout(t);
   }, [debtKey, sync.uid, sync.syncedAt > 0]);
   useEffect(() => {

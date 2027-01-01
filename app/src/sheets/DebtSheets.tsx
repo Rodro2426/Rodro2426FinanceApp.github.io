@@ -147,10 +147,10 @@ function DebtView({ x, onEdit }: { x: Debt; onEdit: () => void }) {
   const { data: d } = useApp();
   const owed = x.dir === 'owed', lost = x.pays.find(p => p.lost);
   const acctName = (id?: string) => d.accounts.find(a => a.id === id)?.name;
-  // A closed debt you took on says it in its card already.
-  const pays = x.pays.filter(p => !p.lost || isOpen(x)).sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
+  // A closed debt someone took on says it in its card already.
+  const pays = x.pays.filter(p => !(p.lost || p.off) || isOpen(x)).sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
   const undo = async (p: DebtPay) => {
-    if (!await ask(p.lost ? `Does ${x.name} owe you again? The expense you took on is deleted.` : 'Remove this payment? Its account change is undone.', p.lost ? 'Yes' : 'Remove')) return;
+    if (!await ask(p.lost ? (x.friend && x.share === 'accepted' ? `Does ${x.name} owe you again? The expense you took on is deleted, and they get a notice.` : `Does ${x.name} owe you again? The expense you took on is deleted.`) : 'Remove this payment? Its account change is undone.', p.lost ? 'Yes' : 'Remove')) return;
     setData(y => deleteDebtPay(y, x.id, p.id));
     if (p.lost) flash(`${x.name} owes you again`);
   };
@@ -163,11 +163,11 @@ function DebtView({ x, onEdit }: { x: Debt; onEdit: () => void }) {
             {pays.map((p, i) => (
               <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderTop: i ? `1px solid ${LINE}` : 0 }}>
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontSize: 15, fontWeight: 600 }}>{p.lost ? 'You took it on' : owed ? 'Paid you back' : 'You paid back'}</span>
+                  <span style={{ fontSize: 15, fontWeight: 600 }}>{p.lost ? 'You took it on' : p.off ? `${x.name} took it on` : owed ? 'Paid you back' : 'You paid back'}</span>
                   <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}><span>{shortDate(p.date)}</span>{p.acct ? <span translate="no">{` · ${acctName(p.acct) ?? ''}`}</span> : null}</span>
                 </span>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{fmt(p.amt)}</span>
-                {!p.lost && <button onClick={() => undo(p)} aria-label="Remove payment" className="hit" style={{ width: 30, height: 30, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-700)', cursor: 'pointer', fontSize: 15 }}>×</button>}
+                {!p.lost && !p.off && <button onClick={() => undo(p)} aria-label="Remove payment" className="hit" style={{ width: 30, height: 30, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-700)', cursor: 'pointer', fontSize: 15 }}>×</button>}
               </div>
             ))}
           </div>
@@ -209,7 +209,7 @@ export function DebtLostSheet({ id }: { id: string }) {
           <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>Becomes your expense</span>
           <span style={{ fontSize: 36, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15 }}><Fit t={fmt(left)} /></span>
           <span style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>{acct ? `The debt closes. Your accounts don't change: the money already left ${acct.name}.` : 'The debt closes. Your accounts don\'t change. If you already saved this as an expense before, delete the debt instead, so it isn\'t counted twice.'}</span>
-          {x.friend && (x.share === 'accepted' || x.share === 'pending') && <span style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>{`${x.name} isn't told, and still sees the debt in their Pockets.`}</span>}
+          {x.friend && x.share === 'accepted' && <span style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>{`${x.name} gets a notice that you took it on, and doesn't owe you this anymore.`}</span>}
         </div>
         <FieldLabel>Category</FieldLabel>
         <CategoryPicker needSub={!d.settings.simple} value={[cat, sub]} onChange={setCat} />

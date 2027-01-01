@@ -109,8 +109,8 @@ const nameIn = (f, uid) => clip(str(f.names && f.names.mapValue && f.names.mapVa
 
 /** The words of a notification, in the language of the person receiving it. The sender only gives the body. */
 const WORDS = {
-  es: { frNew: 'Nueva solicitud de amistad', frNewBody: n => `${n} quiere ser tu amigo en Pockets. Toca para aceptar.`, frOk: n => `${n} aceptó tu solicitud`, frOkBody: 'Ya son amigos: compartan viajes, deudas y mensajes.', debt: { new: 'Nueva deuda', paid: 'Pago de una deuda', accepted: 'Deuda aceptada' }, trip: 'Viaje', test: 'Las notificaciones funcionan ✓' },
-  en: { frNew: 'New friend request', frNewBody: n => `${n} wants to be your friend on Pockets. Tap to accept.`, frOk: n => `${n} accepted your request`, frOkBody: 'You are friends now: share trips, debts and messages.', debt: { new: 'New debt', paid: 'Debt payment', accepted: 'Debt accepted' }, trip: 'Trip', test: 'Notifications are working ✓' }
+  es: { frNew: 'Nueva solicitud de amistad', frNewBody: n => `${n} quiere ser tu amigo en Pockets. Toca para aceptar.`, frOk: n => `${n} aceptó tu solicitud`, frOkBody: 'Ya son amigos: compartan viajes, deudas y mensajes.', debt: { new: 'Nueva deuda', paid: 'Pago de una deuda', accepted: 'Deuda aceptada', off: 'Deuda cerrada', back: 'Deuda abierta otra vez' }, trip: 'Viaje', test: 'Las notificaciones funcionan ✓' },
+  en: { frNew: 'New friend request', frNewBody: n => `${n} wants to be your friend on Pockets. Tap to accept.`, frOk: n => `${n} accepted your request`, frOkBody: 'You are friends now: share trips, debts and messages.', debt: { new: 'New debt', paid: 'Debt payment', accepted: 'Debt accepted', off: 'Debt closed', back: 'Debt open again' }, trip: 'Trip', test: 'Notifications are working ✓' }
 };
 
 /**
@@ -124,7 +124,7 @@ export function buildNotice(t, doc, uid, body, lang) {
   if (t.kind === 'fr') {
     return str(f.status) === 'accepted' ? { title: w.frOk(me), body: w.frOkBody, url: '#friends', tag: `fr:${t.id}` } : { title: w.frNew, body: w.frNewBody(me), url: '#friends', tag: `fr:${t.id}` };
   }
-  if (t.kind === 'debt') return { title: w.debt[body.kind] || w.debt.new, body: text, url: '#friends', tag: `debt:${t.id}` };
+  if (t.kind === 'debt') return { title: w.debt[body.what] || w.debt[body.kind] || w.debt.new, body: text, url: '#friends', tag: `debt:${t.id}` };
   if (t.kind === 'dm') return { title: me, body: text, url: `#dm:${uid}`, tag: `dm:${t.id}` };
   const trip = `${clip(str(f.emoji), 16)} ${clip(str(f.name), 60)}`.trim() || w.trip;
   const url = LINK.test(String(body.url || '')) && String(body.url).endsWith(`:${t.id}`) ? String(body.url) : `#trip:${t.id}`;
