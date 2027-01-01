@@ -2892,6 +2892,27 @@ Paid back in full|Pagada por completo
 a deleted account|una cuenta eliminada
 Paid you back|Te pagó
 You paid back|Pagaste
+You took it on|La asumiste tú
+You lent them money|Le prestaste plata
+They lent you money|Te prestó plata
+You lent|Prestaste
+You borrowed|Te prestó
+You lent it|Prestada
+You got it|Recibida
+Pays you back|Te paga
+You pay it back|La pagas
+No date|Sin fecha
+Closed on|Cerrada el
+1 day late|1 día de atraso
+Won't pay me back|No me va a pagar
+Paid me back|Me pagó
+I paid it back|Ya la pagué
+See the expense|Ver el gasto
+They owe me again|Me la debe otra vez
+Unpaid debt|Deuda sin pagar
+Becomes your expense|Pasa a ser gasto tuyo
+The debt closes. Your accounts don't change. If you already saved this as an expense before, delete the debt instead, so it isn't counted twice.|La deuda se cierra. Tus cuentas no cambian. Si antes ya habías guardado esto como gasto, mejor elimina la deuda para que no cuente dos veces.
+Nobody owes you this anymore|Ya nadie te debe esto
 Remove payment|Quitar pago
 Remove this payment? Its account change is undone.|¿Quitar este pago? Se deshace el cambio en la cuenta.
 Pay back|Pagar
@@ -4064,6 +4085,19 @@ Saved: you owe {0} to {1}|Guardado: le debes {0} a {1}
 Remove {0} from your friends? Shared trips and debts stay.|¿Quitar a {0} de tus amigos? Los viajes compartidos y las deudas se quedan.
 Delete this debt with {0}? Any account changes it made are undone.|¿Eliminar esta deuda con {0}? Se deshacen los cambios que hizo en tus cuentas.
 {0} paid me back|{0} me pagó
+{0} won't pay me back|{0} no me va a pagar
+{0} owes you again|{0} te debe otra vez
+Debt with {0}|Deuda con {0}
+{0} is now your expense|{0} ahora es gasto tuyo
+In {0} days|En {0} días
+{0} days late|{0} días de atraso
+With {0}|Con {0}
+Into {0}|Entró a {0}
+The debt closes. Your accounts don't change: the money already left {0}.|La deuda se cierra. Tus cuentas no cambian: esa plata ya salió de {0}.
+{0} isn't told, and still sees the debt in their Pockets.|A {0} no le avisamos, y sigue viendo la deuda en su Pockets.
+Does {0} owe you again? The expense you took on is deleted.|¿{0} te debe otra vez? Se elimina el gasto que asumiste.
+Delete this debt with {0}? Any account changes it made are undone, and the expense you took on is deleted.|¿Eliminar esta deuda con {0}? Se deshacen los cambios que hizo en tus cuentas y se elimina el gasto que asumiste.
+{0} owed you this and you took it on. If you lower the amount, they owe you the rest again. Deleting this expense opens the debt again.|{0} te debía esto y lo asumiste tú. Si bajas el monto, te vuelve a deber el resto. Si eliminas este gasto, la deuda se abre otra vez.
 I paid {0} back|Le pagué a {0}
 {0} owes you {1}|{0} te debe {1}
 {0} owes you|{0} te debe
@@ -4096,6 +4130,7 @@ No pay-back date: your pockets cover it until {0} pays.|Sin fecha de pago: tus b
 {0} goes up {1}. It isn't counted as income.|{0} sube {1}. No cuenta como ingreso.
 {0} will owe {1} more. It isn't counted as spending.|{0} va a deber {1} más. No cuenta como gasto.
 {0} goes down {1}. It isn't counted as spending.|{0} baja {1}. No cuenta como gasto.
+It can't be more than the {0} they owed you.|No puede ser más que los {0} que te debía.
 It can't be less than the {0} already paid back.|No puede ser menos que los {0} ya pagados.
 That's more than the {0} still owed.|Es más que los {0} que faltan por pagar.
 {0} still owed|{0} por pagar

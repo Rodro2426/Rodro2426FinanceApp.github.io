@@ -4,16 +4,20 @@ import { payable } from '../lib/boxes';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useApp, setData, closeSheet, openSheet, flash } from '../lib/store';
 import { LINE, RED, TEXT, ink, lively, tint } from '../lib/constants';
-import { fmt, num, roundAmt, uid } from '../lib/derive';
-import { shortDate, todayISO } from '../lib/dates';
-import { addDebtPay, debtTiming, deleteDebt, deleteDebtPay, leftOf, paidOf, saveDebt } from '../lib/debts';
-import { shareLabel } from '../screens/Debts';
-import type { Account, Data, Debt } from '../lib/types';
-import { BigAmount, Bar, FieldLabel, GhostDanger, PrimaryBtn, Segmented, Toggle, textInput } from '../ui/bits';
+import { catOf, fmt, num, roundAmt, uid } from '../lib/derive';
+import { ctxAt, shortDate, todayISO } from '../lib/dates';
+import { tr } from '../lib/i18n';
+import { UNCAT } from '../lib/folders';
+import { addDebtPay, debtTiming, deleteDebt, deleteDebtPay, isOpen, leftOf, paidOf, saveDebt, takeOnDebt } from '../lib/debts';
+import { DebtCard } from '../ui/DebtCard';
+import { CategoryPicker } from '../ui/CategoryPicker';
+import { Fit } from '../ui/Fit';
+import type { Account, Data, Debt, DebtPay } from '../lib/types';
+import { BigAmount, FieldLabel, PrimaryBtn, Segmented, Toggle, textInput } from '../ui/bits';
 import { SheetFrame } from './Sheet';
 import { MoneyInput } from '../ui/MoneyInput';
 import { Avatar, hueOf, useSocial } from '../ui/Friend';
-import { FitText } from '../ui/PickSquares';
+import { FitText, PocketSquares } from '../ui/PickSquares';
 import { haptic } from '../ui/haptic';
 import { Check, Plus } from '../ui/icons';
 import { myUid, unshareDebt } from '../lib/social';
@@ -53,13 +57,13 @@ const dateInput = (value: string, onChange: (v: string) => void, label: string) 
 );
 
 /* ---------------- Add, edit or see a debt ---------------- */
-export function DebtSheet({ id, dir: dir0, friend, name }: { id: string | null; dir?: 'owed' | 'owe'; friend?: { uid: string; name: string }; name?: string }) {
+export function DebtSheet({ id, dir: dir0, friend, name, edit }: { edit?: boolean; id: string | null; dir?: 'owed' | 'owe'; friend?: { uid: string; name: string }; name?: string }) {
   const { data: d, ui } = useApp();
   const old = id ? (d.debts ?? []).find(x => x.id === id) : undefined;
-  const [editing, setEditing] = useState(!old);
+  const [editing, setEditing] = useState(!old || !!edit);
   if (id && !old) return <SheetFrame title="Debt"><span style={{ fontSize: 15 }}>This debt was deleted.</span></SheetFrame>;
   if (old && !editing) return <DebtView x={old} onEdit={() => setEditing(true)} />;
-  return <DebtForm old={old} dir0={dir0} friend={friend} name0={name} lastAcct={ui.lastAdd?.acct} onDone={x => { if (old) setEditing(false); else openSheet({ name: 'debt', id: x.id }); }} />;
+  return <DebtForm old={old} dir0={dir0} friend={friend} name0={name} lastAcct={ui.lastAdd?.acct} onDone={x => { if (edit) closeSheet(); else if (old) setEditing(false); else openSheet({ name: 'debt', id: x.id }); }} />;
 }
 
 function DebtForm({ old, dir0, friend, name0, lastAcct, onDone }: { old?: Debt; dir0?: 'owed' | 'owe'; friend?: { uid: string; name: string }; name0?: string; lastAcct?: string; onDone: (x: Debt) => void }) {
@@ -94,7 +98,7 @@ function DebtForm({ old, dir0, friend, name0, lastAcct, onDone }: { old?: Debt; 
     <SheetFrame title={old ? 'Edit debt' : owed ? 'Someone owes me' : 'I owe someone'} action={{ label: old ? 'Save' : 'Add', onClick: save, disabled: bad }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         {old?.share ? <span style={{ margin: '0 4px', fontSize: 13, color: 'var(--color-neutral-700)' }}>{`Shared with ${old.name}: who owes whom can't change. Delete it and make a new one if it's the other way around.`}</span>
-          : <Segmented items={[['owed', 'They owe me'], ['owe', 'I owe them']]} value={dir} onPick={setDir} mt={0} />}
+          : !old?.pays.some(p => p.lost) && <Segmented items={[['owed', 'They owe me'], ['owe', 'I owe them']]} value={dir} onPick={setDir} mt={0} />}
         <FieldLabel>{owed ? 'Who owes you' : 'Who you owe'}</FieldLabel>
         {friends.length > 0 && (
           <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px 8px', padding: '0 20px' }}>
@@ -123,58 +127,98 @@ function DebtForm({ old, dir0, friend, name0, lastAcct, onDone }: { old?: Debt; 
         </div>
         {!!due && due < draft.date && <span style={{ margin: '6px 4px 0', fontSize: 12, color: RED }}>The pay-back date is before the debt started.</span>}
         {name.trim() && v > 0 && <div style={{ marginTop: 12 }}><TimingNote d={d} x={draft} today={today} /></div>}
+        {old && <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column' }}><DeleteDebt x={old} /></div>}
       </div>
     </SheetFrame>
   );
 }
 
-function DebtView({ x, onEdit }: { x: Debt; onEdit: () => void }) {
-  const { data: d } = useApp();
-  const today = todayISO(), left = leftOf(x), paid = paidOf(x), owed = x.dir === 'owed';
-  const acctName = (id?: string) => d.accounts.find(a => a.id === id)?.name;
-  const color = left <= 0.004 ? GREEN : owed ? GREEN : RED;
-  const pays = [...x.pays].sort((a, b) => (a.date < b.date ? 1 : -1));
+/** Deletes the debt and everything it did, after asking. */
+function DeleteDebt({ x }: { x: Debt }) {
   const del = async () => {
-    if (!await ask(`Delete this debt with ${x.name}? Any account changes it made are undone.`, 'Delete')) return;
+    if (!await ask(x.pays.some(p => p.lost) ? `Delete this debt with ${x.name}? Any account changes it made are undone, and the expense you took on is deleted.` : `Delete this debt with ${x.name}? Any account changes it made are undone.`, 'Delete')) return;
     setData(y => deleteDebt(y, x.id)); closeSheet(); flash('Debt deleted');
     if (x.friend && x.share && x.share !== 'gone') unshareDebt(x.id);
   };
+  return <button onClick={del} className="hv-acc100" style={{ alignSelf: 'center', height: 44, padding: '0 18px', borderRadius: 999, border: 0, background: 'transparent', color: RED, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Delete debt</button>;
+}
+
+function DebtView({ x, onEdit }: { x: Debt; onEdit: () => void }) {
+  const { data: d } = useApp();
+  const owed = x.dir === 'owed', lost = x.pays.find(p => p.lost);
+  const acctName = (id?: string) => d.accounts.find(a => a.id === id)?.name;
+  // A closed debt you took on says it in its card already.
+  const pays = x.pays.filter(p => !p.lost || isOpen(x)).sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
+  const undo = async (p: DebtPay) => {
+    if (!await ask(p.lost ? `Does ${x.name} owe you again? The expense you took on is deleted.` : 'Remove this payment? Its account change is undone.', p.lost ? 'Yes' : 'Remove')) return;
+    setData(y => deleteDebtPay(y, x.id, p.id));
+    if (p.lost) flash(`${x.name} owes you again`);
+  };
   return (
-    <SheetFrame title={owed ? `${x.name} owes you` : `Your debt to ${x.name}`}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 18, display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Avatar name={x.name} uid={x.friend} size={40} />
-            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-              <span translate="no" style={{ fontSize: 17, fontWeight: 700 }}>{x.name}</span>
-              <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{x.note ? <span translate="no">{x.note} · </span> : null}{shortDate(x.date)}</span>
-            </span>
-          </div>
-          <span style={{ marginTop: 4, fontSize: 13, color: 'var(--color-neutral-700)' }}>{left > 0.004 ? 'Still owed' : 'Paid back in full'}</span>
-          <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em', color }}>{fmt(left > 0.004 ? left : x.amt)}</span>
-          <Bar pct={`${Math.min(100, (paid / x.amt) * 100)}%`} track="var(--color-neutral-100)" fill={GREEN} />
-          <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{`${fmt(paid)} of ${fmt(x.amt)} paid back`}{x.due && left > 0.004 ? ` · ${owed ? 'pays you back by' : 'you pay back by'} ${shortDate(x.due)}` : ''}</span>
-          {x.acct && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{owed ? `Paid with ${acctName(x.acct) ?? 'a deleted account'}` : `Went into ${acctName(x.acct) ?? 'a deleted account'}`}</span>}
-        </div>
-        {shareLabel(x) && <span style={{ margin: '0 4px', fontSize: 12, fontWeight: 600, color: shareLabel(x)!.color }}>{shareLabel(x)!.text}</span>}
-        <TimingNote d={d} x={x} today={today} />
-        {left > 0.004 && <PrimaryBtn mt={0} onClick={() => openSheet({ name: 'debtPay', id: x.id })}>{owed ? `${x.name} paid me back` : `I paid ${x.name} back`}</PrimaryBtn>}
-        <button onClick={onEdit} className="hv-n200" style={{ height: 46, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Edit</button>
+    <SheetFrame title={!isOpen(x) ? `Debt with ${x.name}` : owed ? `${x.name} owes you` : `Your debt to ${x.name}`}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <DebtCard x={x} today={todayISO()} onEdit={onEdit} big />
         {pays.length > 0 && (
           <div style={{ background: 'var(--surface)', borderRadius: 24, padding: '6px 16px' }}>
             {pays.map((p, i) => (
               <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderTop: i ? `1px solid ${LINE}` : 0 }}>
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontSize: 15, fontWeight: 600 }}>{owed ? 'Paid you back' : 'You paid back'}</span>
-                  <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{shortDate(p.date)}{p.acct ? ` · ${acctName(p.acct) ?? ''}` : ''}</span>
+                  <span style={{ fontSize: 15, fontWeight: 600 }}>{p.lost ? 'You took it on' : owed ? 'Paid you back' : 'You paid back'}</span>
+                  <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}><span>{shortDate(p.date)}</span>{p.acct ? <span translate="no">{` · ${acctName(p.acct) ?? ''}`}</span> : null}</span>
                 </span>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{fmt(p.amt)}</span>
-                <button onClick={async () => { if (await ask('Remove this payment? Its account change is undone.', 'Remove')) setData(y => deleteDebtPay(y, x.id, p.id)); }} aria-label="Remove payment" className="hit" style={{ width: 30, height: 30, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-700)', cursor: 'pointer', fontSize: 15 }}>×</button>
+                {!p.lost && <button onClick={() => undo(p)} aria-label="Remove payment" className="hit" style={{ width: 30, height: 30, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: 'var(--color-neutral-700)', cursor: 'pointer', fontSize: 15 }}>×</button>}
               </div>
             ))}
           </div>
         )}
-        <GhostDanger onClick={del}>Delete debt</GhostDanger>
+        {lost && <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 8 }}>
+          <button onClick={() => openSheet({ name: 'txn', kind: 'expense', id: lost.lost! })} className="hv-n200" style={{ minHeight: 48, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>See the expense</button>
+          <button onClick={() => undo(lost)} className="hv-n200" style={{ minHeight: 48, borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>They owe me again</button>
+        </div>}
+        <DeleteDebt x={x} />
+      </div>
+    </SheetFrame>
+  );
+}
+
+/* ---------------- They won't pay it ---------------- */
+/** What's left of a debt becomes your own expense, and the debt closes (lib/debts.ts takeOnDebt). */
+export function DebtLostSheet({ id }: { id: string }) {
+  const { data: d } = useApp();
+  const x = (d.debts ?? []).find(y => y.id === id);
+  // Split from a purchase: the same category and pocket it had.
+  const from = x?.exp ? d.expenses.find(e => e.id === x.exp) : undefined;
+  const [[cat, sub], setCat] = useState<[string, string]>(from && catOf(from)[0] !== UNCAT ? catOf(from) : ['', '']);
+  const [pocket, setPocket] = useState(from && d.pockets.some(p => p.id === from.p && !p.off) ? from.p : '');
+  const [date, setDate] = useState(todayISO());
+  if (!x) return <SheetFrame title="Debt"><span style={{ fontSize: 15 }}>This debt was deleted.</span></SheetFrame>;
+  const left = leftOf(x), acct = d.accounts.find(a => a.id === x.acct), pockets = !d.settings.simple && d.pockets.some(p => !p.off);
+  const save = () => {
+    const payId = uid('dp'), note = x.note ? `${x.note} · ${x.name}` : `${tr('Unpaid debt')} · ${x.name}`;
+    const e = { id: uid('e'), ts: Date.now(), p: pocket, note, date: date || todayISO(), tags: [], cat: cat && (sub || d.settings.simple) ? cat : UNCAT, sub };
+    if (!takeOnDebt(d, id, e, payId)) return;
+    setData(y => takeOnDebt(y, id, e, payId) ?? {});
+    closeSheet();
+    flash(`${fmt(left)} is now your expense`, () => setData(y => deleteDebtPay(y, id, payId)));
+  };
+  return (
+    <SheetFrame title={`${x.name} won't pay me back`} action={{ label: 'Save', onClick: save, disabled: !(left > 0.004) }}>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <div style={{ background: 'var(--surface)', borderRadius: 24, padding: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>Becomes your expense</span>
+          <span style={{ fontSize: 36, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15 }}><Fit t={fmt(left)} /></span>
+          <span style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>{acct ? `The debt closes. Your accounts don't change: the money already left ${acct.name}.` : 'The debt closes. Your accounts don\'t change. If you already saved this as an expense before, delete the debt instead, so it isn\'t counted twice.'}</span>
+          {x.friend && (x.share === 'accepted' || x.share === 'pending') && <span style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>{`${x.name} isn't told, and still sees the debt in their Pockets.`}</span>}
+        </div>
+        <FieldLabel>Category</FieldLabel>
+        <CategoryPicker needSub={!d.settings.simple} value={[cat, sub]} onChange={setCat} />
+        {pockets && <>
+          <FieldLabel>Comes out of</FieldLabel>
+          <PocketSquares d={d} at={ctxAt(date || todayISO())} value={pocket} onChange={setPocket} />
+        </>}
+        <FieldLabel>When</FieldLabel>
+        {dateInput(date, setDate, 'When')}
       </div>
     </SheetFrame>
   );

@@ -6,7 +6,7 @@ import { haptic } from '../ui/haptic';
 import { learnStoreName, renameStorePurchases, storeKey } from '../lib/quickadd';
 import { CategoryPicker, IncomeCategoryPicker } from '../ui/CategoryPicker';
 import { useApp, setData, setUI, flash, getState, openSheet } from '../lib/store';
-import { TEXT, ink, tint } from '../lib/constants';
+import { RED, TEXT, ink, tint } from '../lib/constants';
 import { ctxAt } from '../lib/dates';
 import { tr } from '../lib/i18n';
 import { fmtUsd } from '../lib/trm';
@@ -16,7 +16,7 @@ import { BigAmount, CashbackBox, FieldLabel, GhostDanger, textInput } from '../u
 import { SheetFrame } from './Sheet';
 import { deleteIncome, editIncomeAmount } from '../lib/plan';
 import { incCatOf } from '../lib/reports';
-import { deleteDebt } from '../lib/debts';
+import { deleteDebt, lostDebt, lostRoom, reopenLost } from '../lib/debts';
 import { expenseDebts, followPart, paidByFriend } from '../lib/friendSplit';
 import { unshareDebt } from '../lib/social';
 import { cashbackOn, cashbackPct } from '../lib/cards';
@@ -36,11 +36,13 @@ export function deleteTxn(kind: 'expense' | 'income', id: string): boolean {
   const splitTotal = inc ? incomeMoves(d.moves, inc).reduce((a, m) => a + m.amt, 0) : 0;
   // A purchase split with people takes its debts with it (and stops sharing them with friends).
   const lent = e ? expenseDebts(d, e.id) : [];
+  // The part of a debt you took on: without the expense, they owe it to you again.
+  const back = e && lostDebt(d, e.id);
   if (e) {
-    setData(x => lent.reduce((y, z) => ({ ...y, ...deleteDebt(y, z.id) }), { ...x, accounts: chargeAccount(x.accounts, e.a, -e.amt), expenses: x.expenses.filter(y => y.id !== e.id) }));
+    setData(x => { const y = lent.reduce((y, z) => ({ ...y, ...deleteDebt(y, z.id) }), { ...x, accounts: chargeAccount(x.accounts, e.a, -e.amt), expenses: x.expenses.filter(y => y.id !== e.id) }); return { ...y, ...reopenLost(y, e.id) }; });
     lent.forEach(z => { if (z.friend && z.share && z.share !== 'gone') unshareDebt(z.id); });
   } else if (inc) setData(x => deleteIncome(x, inc.id));
-  flash(splitTotal > 0 ? `${t.note} deleted · ${fmt(splitTotal)} taken back out of your pockets` : `${t.note} deleted`);
+  flash(back ? `${back.name} owes you again` : splitTotal > 0 ? `${t.note} deleted · ${fmt(splitTotal)} taken back out of your pockets` : `${t.note} deleted`);
   return true;
 }
 
@@ -92,8 +94,10 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
   // A purchase you paid all of for friends keeps $0 as your part, so it can still be saved at 0.
   // A friend paid it: it's on none of your accounts, and what you owe them follows your part.
   const payer = e && paidByFriend(d, e.id);
+  // A debt you took on: that money left when you lent it, so it's on no account either.
+  const tookOn = e && lostDebt(d, e.id), noAcct = !!payer || !!tookOn, most = tookOn ? lostRoom(tookOn, e.id) : Infinity;
   const lent = !!e && !payer && expenseDebts(d, e.id).length > 0;
-  const cant = !(v > 0 || (lent && v === 0 && amt.trim() !== '')) || !date || (!payer && !d.accounts.some(a => a.id === acct));
+  const cant = !(v > 0 || (lent && v === 0 && amt.trim() !== '')) || !date || (!noAcct && !d.accounts.some(a => a.id === acct)) || v > most + 0.004;
 
   const save = () => {
     if (cant) return;
@@ -124,6 +128,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
     <SheetFrame title={kind === 'income' ? 'Edit income' : 'Edit expense'} action={{ label: 'Save', onClick: save, disabled: cant }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <BigAmount value={amt} onChange={setAmt} mt={6} title={kind === 'income' ? 'Income' : 'Expense'} />
+        {v > most + 0.004 && <span style={{ margin: '6px 4px 0', fontSize: 12, color: RED }}>{`It can't be more than the ${fmt(most)} they owed you.`}</span>}
         {t.orig && <span style={{ margin: '6px 4px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>{`Converted from ${fmtUsd(t.orig.amt)} at ${fmt(t.orig.rate)}. Changing the amount drops the dollar note.`}</span>}
         <FieldLabel m="14px 4px 6px">Name of the transaction</FieldLabel>
         <input value={note} onChange={x => setNote(x.target.value)} aria-label="Name of the transaction" style={textInput} />
@@ -139,6 +144,7 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
           <CategoryPicker needSub value={[cat, sub]} onChange={setCat} />
           {halfCat && <span style={{ margin: '6px 4px 0', fontSize: 12.5, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`Choose what it was inside ${tr(cat)}, or it goes to Uncategorized.`}</span>}
           {payer && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`${payer.name} paid it: the amount here is your part, and what you owe them in Debts changes with it. Deleting this expense deletes that debt too.`}</span>}
+          {tookOn && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`${tookOn.name} owed you this and you took it on. If you lower the amount, they owe you the rest again. Deleting this expense opens the debt again.`}</span>}
           {lent && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>{`Split with ${expenseDebts(d, e.id).map(x => x.name).join(', ')}: the amount here is your part. What they owe you is in Debts. Deleting this expense deletes those debts too.`}</span>}
           {e.split && <span style={{ margin: '6px 4px 0', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-700)' }}>Part of a purchase split across {d.expenses.filter(x => x.split === e.split).length} categories. Changes here only affect this part.</span>}
           {e.split && <button onClick={() => openSheet({ name: 'splitBuy', id: e.split! })} style={{ alignSelf: 'flex-start', margin: '6px 4px 0', padding: 0, border: 0, background: 'transparent', color: 'var(--brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>See the whole purchase</button>}
@@ -149,8 +155,8 @@ export function EditTxnSheet({ kind, id, back }: { kind: 'expense' | 'income'; i
           <PocketSquares d={d} at={ctxAt(e.date)} value={pocket} onChange={setPocket} />
         </>}
 
-        {!payer && <FieldLabel>{kind === 'income' ? 'Went into' : 'Paid with'}</FieldLabel>}
-        {!payer && <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
+        {!noAcct && <FieldLabel>{kind === 'income' ? 'Went into' : 'Paid with'}</FieldLabel>}
+        {!noAcct && <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
           {accounts.map(a => (
             <button key={a.id} onClick={() => setAcct(a.id)} style={acctBtn(a.id === acct, a.hue)}>
               <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{a.name}</span>

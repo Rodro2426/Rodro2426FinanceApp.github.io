@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cleanDoc, debtFromDoc, newDebtDoc, planDebtSync, type DebtDoc } from './debtShare';
-import type { Debt } from './types';
+import { replaceDebts } from './debts';
+import type { Data, Debt } from './types';
 
 const ana = 'uAna', beto = 'uBeto';
 const fAna = [{ uid: ana, name: 'Ana P.' }], fBeto = [{ uid: beto, name: 'Beto R.' }];
@@ -86,5 +87,35 @@ describe('shared debts', () => {
     const p = planDebtSync([edited], [docOf(lent, 'accepted', 300)], ana, 'Ana', fBeto, 400);
     expect(p.updates[0]?.fields.due).toBe('2026-12-15');
     expect(p.local[0].due).toBe('2026-12-15');
+  });
+
+  it("what you took on stays on your phone: the friend isn't told they paid, and their changes don't erase it", () => {
+    const took = { ...lent, share: 'accepted' as const, sync: 300, pays: [{ id: 'p1', ts: 5, amt: lent.amt, date: '2026-11-12', lost: 'e1' }] };
+    const quiet = planDebtSync([took], [docOf(lent, 'accepted', 300)], ana, 'Ana', fBeto, 400);
+    expect([quiet.updates, quiet.local]).toEqual([[], []]);
+    const pulled = planDebtSync([took], [{ ...docOf(lent, 'accepted', 900), note: 'x' }], ana, 'Ana', fBeto, 1000).local[0];
+    expect(pulled.pays).toEqual(took.pays);
+  });
+});
+
+describe('shared debts you took on', () => {
+  // Ana lent 50.000, Beto won't pay, she took it on. Later the shared copy changes.
+  const mine: Debt = { ...lent, share: 'accepted', sync: 100, pays: [{ id: 'l', ts: 5, amt: 50000, date: '2026-11-15', lost: 'e1' }] };
+  const pulled = (p: Partial<DebtDoc>) => planDebtSync([mine], [{ ...docOf(lent), ...p }], ana, 'Ana P.', fBeto, 400).local[0];
+  it('if they pay after all, the debt is not paid twice over', () => {
+    const x = pulled({ pays: [{ id: 'b', ts: 6, amt: 50000, date: '2026-11-16' }] });
+    expect(x.pays.reduce((s, p) => s + p.amt, 0)).toBeLessThanOrEqual(x.amt);
+  });
+  it('if they lower the amount, what you took on is not more than the debt', () => {
+    const x = pulled({ amt: 30000 });
+    expect(x.pays.reduce((s, p) => s + p.amt, 0)).toBeLessThanOrEqual(30000);
+  });
+  it('and the expense follows: it goes away if they pay it all, and shrinks if they pay a part', () => {
+    const e = (p: object) => ({ id: 'e1', amt: 50000, a: '', ...p }), d = { debts: [mine], expenses: [e({}), e({ id: 'other', amt: 9 })], accounts: [] } as unknown as Data;
+    const all = replaceDebts(d, [pulled({ pays: [{ id: 'b', ts: 6, amt: 50000, date: '2026-11-16' }] })]);
+    expect(all.expenses!.map(x => x.id)).toEqual(['other']);
+    const part = replaceDebts(d, [pulled({ pays: [{ id: 'b', ts: 6, amt: 20000, date: '2026-11-16' }] })]);
+    expect([part.expenses![0].amt, part.debts![0].pays.map(p => p.amt)]).toEqual([30000, [30000, 20000]]);
+    expect(replaceDebts(d, [mine]).expenses).toBeUndefined();
   });
 });

@@ -2,7 +2,7 @@
 // Lending and borrowing move account balances, but they are never spending or income: they don't touch your
 // categories, pockets or month income. They change two things: net worth (with the "count what people owe me"
 // switch) and the pockets' real shortfall, depending on whether the money comes back before you need it.
-import type { Account, Data, Debt, DebtPay } from './types';
+import type { Account, Data, Debt, DebtPay, Expense } from './types';
 import { daysInMonth, shortDate } from './dates';
 import { cardDueFor } from './cards';
 
@@ -10,7 +10,10 @@ const sum = (xs: number[]) => xs.reduce((a, x) => a + x, 0);
 const EPS = 0.004;
 
 export const debtsOf = (d: Data): Debt[] => d.debts ?? [];
+/** What no longer has to be paid: paid back, or taken on by you. */
 export const paidOf = (x: Debt) => sum(x.pays.map(p => p.amt));
+/** The part you took on because they won't pay it (it's an expense of yours). */
+export const lostOf = (x: Debt) => sum(x.pays.filter(p => p.lost).map(p => p.amt));
 /** What is still owed (never below 0). */
 export const leftOf = (x: Debt) => Math.max(0, Math.round((x.amt - paidOf(x)) * 100) / 100);
 export const isOpen = (x: Debt) => leftOf(x) > EPS;
@@ -42,17 +45,50 @@ function applyDebt(accts: Account[], x: Debt, k: 1 | -1) {
   return out;
 }
 
-/** Saves a new or edited debt, moving the account balances to match. */
-export function saveDebt(d: Data, x: Debt): Partial<Data> {
-  const old = debtsOf(d).find(y => y.id === x.id);
-  const accounts = applyDebt(old ? applyDebt(d.accounts, old, -1) : d.accounts, x, 1);
-  return { accounts, debts: old ? debtsOf(d).map(y => (y.id === x.id ? x : y)) : [x, ...debtsOf(d)] };
+/** The most the part you took on can be: the debt minus what was really paid. */
+export const lostRoom = (x: Debt, expId: string) => Math.max(0, Math.round((x.amt - sum(x.pays.filter(p => p.lost !== expId).map(p => p.amt))) * 100) / 100);
+/** The part you took on never goes past what wasn't paid: if they pay after all, or the debt gets smaller, it shrinks or goes away. */
+export function capLost(x: Debt): Debt {
+  if (!x.pays.some(p => p.lost)) return x;
+  const pays = x.pays.flatMap(p => {
+    if (!p.lost) return [p];
+    const amt = x.dir === 'owed' ? Math.min(p.amt, lostRoom(x, p.lost)) : 0;
+    return amt > EPS ? [amt === p.amt ? p : { ...p, amt }] : [];
+  });
+  return { ...x, pays };
 }
-/** Deletes a debt and undoes what it did to your accounts. */
+/** The expenses after a debt changed: the one you took on is never more than its part of the debt, and goes away with it. */
+function matchLost(expenses: Expense[], old: Debt | undefined, x: Debt): Expense[] {
+  const now = new Map(x.pays.filter(p => p.lost).map(p => [p.lost!, p.amt])), gone = new Set((old?.pays ?? []).map(p => p.lost).filter(id => id && !now.has(id)));
+  if (!expenses.some(e => gone.has(e.id) || e.amt > (now.get(e.id) ?? Infinity) + EPS)) return expenses;
+  return expenses.filter(e => !gone.has(e.id)).map(e => (e.amt > (now.get(e.id) ?? Infinity) + EPS ? { ...e, amt: now.get(e.id)! } : e));
+}
+/** Takes the friends' versions of shared debts as they are: no account moves, and the expenses you took on follow. */
+export function replaceDebts(d: Data, list: Debt[]): Partial<Data> {
+  const by = new Map(list.map(y => [y.id, y]));
+  const expenses = debtsOf(d).reduce((l, y) => (by.has(y.id) ? matchLost(l, y, by.get(y.id)!) : l), d.expenses);
+  return { debts: debtsOf(d).map(y => by.get(y.id) ?? y), ...(expenses === d.expenses ? {} : { expenses }) };
+}
+
+/** Saves a new or edited debt, moving the account balances to match. */
+export function saveDebt(d: Data, x0: Debt): Partial<Data> {
+  const old = debtsOf(d).find(y => y.id === x0.id), x = capLost(x0), expenses = matchLost(d.expenses, old, x);
+  const accounts = applyDebt(old ? applyDebt(d.accounts, old, -1) : d.accounts, x, 1);
+  return { accounts, debts: old ? debtsOf(d).map(y => (y.id === x.id ? x : y)) : [x, ...debtsOf(d)], ...(expenses === d.expenses ? {} : { expenses }) };
+}
+/** Takes out the expenses that were the part of a debt you took on. */
+function dropLostExpenses(d: Data, pays: DebtPay[]): Data {
+  const ids = new Set(pays.map(p => p.lost).filter(Boolean));
+  if (!ids.size) return d;
+  const gone = d.expenses.filter(e => ids.has(e.id));
+  return { ...d, expenses: d.expenses.filter(e => !ids.has(e.id)), accounts: gone.reduce((a, e) => moneyIn(a, e.a, e.amt), d.accounts) };
+}
+/** Deletes a debt and undoes what it did: your accounts, and the expense if you had taken it on. */
 export function deleteDebt(d: Data, id: string): Partial<Data> {
   const old = debtsOf(d).find(y => y.id === id);
   if (!old) return {};
-  return { accounts: applyDebt(d.accounts, old, -1), debts: debtsOf(d).filter(y => y.id !== id) };
+  const x = dropLostExpenses(d, old.pays);
+  return { expenses: x.expenses, accounts: applyDebt(x.accounts, old, -1), debts: debtsOf(d).filter(y => y.id !== id) };
 }
 /** Records a payment back (never more than what's left). */
 export function addDebtPay(d: Data, id: string, p: DebtPay): Partial<Data> | null {
@@ -62,7 +98,34 @@ export function addDebtPay(d: Data, id: string, p: DebtPay): Partial<Data> | nul
 }
 export function deleteDebtPay(d: Data, id: string, payId: string): Partial<Data> {
   const old = debtsOf(d).find(y => y.id === id);
-  return old ? saveDebt(d, { ...old, pays: old.pays.filter(p => p.id !== payId) }) : {};
+  if (!old) return {};
+  const x = dropLostExpenses(d, old.pays.filter(p => p.id === payId));
+  return { expenses: x.expenses, ...saveDebt(x, { ...old, pays: old.pays.filter(p => p.id !== payId) }) };
+}
+
+/* ---------------- They won't pay it ---------------- */
+/**
+ * They won't pay you back, so what's left becomes your own expense and the debt closes. The expense is on no account:
+ * that money already left when you lent it, and taking it out again would count it twice.
+ */
+export function takeOnDebt(d: Data, id: string, e: Omit<Expense, 'a' | 'amt'>, payId: string): Partial<Data> | null {
+  const x = debtsOf(d).find(y => y.id === id);
+  if (!x || x.dir !== 'owed' || !isOpen(x)) return null;
+  const amt = leftOf(x);
+  return { expenses: [{ ...e, a: '', amt }, ...d.expenses], ...saveDebt(d, { ...x, pays: [...x.pays, { id: payId, ts: e.ts, amt, date: e.date, lost: e.id }] }) };
+}
+/** The debt an expense came from, when it's one you took on. */
+export const lostDebt = (d: Pick<Data, 'debts'>, expId: string) => (d.debts ?? []).find(x => x.pays.some(p => p.lost === expId));
+/** That expense was deleted: the debt is open again. */
+export function reopenLost(d: Data, expId: string): Partial<Data> {
+  const x = lostDebt(d, expId);
+  return x ? saveDebt(d, { ...x, pays: x.pays.filter(p => p.lost !== expId) }) : {};
+}
+/** That expense changed: the debt follows its day and amount (a smaller one leaves the rest still owed, a bigger one stops at the debt). */
+export function followLost(d: Data, expId: string): Data {
+  const x = lostDebt(d, expId), e = d.expenses.find(y => y.id === expId);
+  if (!x || !e) return d;
+  return { ...d, ...saveDebt(d, { ...x, pays: x.pays.map(p => (p.lost === expId ? { ...p, amt: e.amt, date: e.date } : p)) }) };
 }
 
 /** Lines for an account's history: the loan and each payment back, with their effect on the balance. */

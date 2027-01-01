@@ -150,7 +150,7 @@ input::placeholder { color: var(--color-neutral-500); }
   .hv-n100:hover { background: var(--color-neutral-100) !important; }
   .hv-n200:hover { background: var(--color-neutral-200) !important; }
   .hv-n300:hover { background: var(--color-neutral-300) !important; }
-  .hv-white:hover { background: var(--surface) !important; }
+  .hv-white:hover { background: var(--surface); }
   .hv-w75:hover { background: var(--glass) !important; }
   .hv-acc600:hover { background: var(--action-press) !important; }
   .hv-acc100:hover { background: var(--color-accent-100) !important; }
@@ -1320,3 +1320,10 @@ button.chat-x { cursor: pointer; }
 .mode-card .does { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500; line-height: 1.35; }
 .mode-card .does > span { display: flex; align-items: flex-start; gap: 9px; }
 .mode-card .does svg { flex: none; margin-top: 2px; color: #8ea6ff; }
+
+/* A person's page: their debts and, beside them when there's room, the history. */
+.person-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 12px; align-items: start; }
+.person-cols > div { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+/* The year's table (Insights, computer): the names stay while the months slide. Here and not inline: an inline surface gets a card's rim. */
+.yt-name { position: sticky; left: 0; z-index: 1; background: var(--surface); }

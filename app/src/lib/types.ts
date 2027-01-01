@@ -142,7 +142,7 @@ export interface Mortgage {
 export interface Investments { /** Left out of the Investments donut (swiped away with the eye): tickers, `cdt:<id>`, `fund:<id>`, `acct:<id>`. */ hidden?: string[]; /** Colours picked for the Investments donut: by ticker, or `_cdt`, `_fund`, `_acct` for those groups. */ colors?: Record<string, string>; funds?: Fund[]; cdts?: Cdt[]; /** Home loans (lib/mortgage.ts). */ mortgages?: Mortgage[]; trades: Trade[]; quotes: Record<string, Quote>; usdRate: number; usdRateAt: number; /** Units of each currency per US dollar (euros, Mexican pesos…), for apps not in pesos or dollars. */ fxPerUsd?: Record<string, number>; usdManual?: boolean; sim?: { amt: string; rate: string; months: string; deposit: string; /** Time typed and shown in years (`months` is still kept in months). */ years?: boolean; /** What the amount was ticked from (`a:` account, `s:` stock, `c:` CDT, `f:` fund ids). */ from?: string[] } }
 
 /** A payment back on a debt: money into your account (they paid you) or out of it (you paid them). */
-export interface DebtPay { id: string; ts: number; amt: number; date: string; acct?: string }
+export interface DebtPay { id: string; ts: number; amt: number; date: string; acct?: string; /** Nobody paid this: you took it on, as this expense of yours (its id). Only on your phone, never in the shared copy. */ lost?: string }
 /**
  * Money between you and one person. `owed`: they owe you (you lent it, or paid for them). `owe`: you owe them.
  * `acct` is the account the money left (owed) or arrived in (owe); none = no account changes.
@@ -226,10 +226,12 @@ export type Sheet =
   | { name: 'editAcct'; id: string }
   | { name: 'addAcct'; name0?: string; type0?: AcctType; linkCard?: string }
   | { name: 'cardLink'; card: string }
-  | { name: 'debt'; id: string | null; dir?: 'owed' | 'owe'; friend?: { uid: string; name: string }; person?: string }
+  | { name: 'debt'; id: string | null; /** Straight to changing it; saving closes. */ edit?: boolean; dir?: 'owed' | 'owe'; friend?: { uid: string; name: string }; person?: string }
   | { name: 'friendNew' }
   | { name: 'friendAdd' }
   | { name: 'debtPay'; id: string }
+  /** "Won't pay me back": what's left becomes your expense. */
+  | { name: 'debtLost'; id: string }
   | { name: 'pay'; id: string }
   | { name: 'transfer'; from?: string; to?: string; id?: string }
   | { name: 'newBox'; acct: string }

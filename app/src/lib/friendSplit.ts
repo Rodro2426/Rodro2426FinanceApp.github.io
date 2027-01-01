@@ -3,7 +3,7 @@
 // around: the expense is your part, on no account (yours didn't move), and you owe it to whoever paid.
 import type { Data, Debt, Expense } from './types';
 import { chargeAccount, fmt, roundAmt, uid } from './derive';
-import { leftOf, paidOf, saveDebt } from './debts';
+import { followLost, leftOf, lostOf, paidOf, saveDebt } from './debts';
 
 const EPS = 0.004;
 /**
@@ -65,8 +65,9 @@ export function addYouPaid(d: Data, e: Expense, who: { name: string; friend?: st
   who.forEach((q, i) => { y = { ...y, ...saveDebt(y, { id: uid('debt'), ts: e.ts + i, dir: 'owed', name: q.name, friend: q.friend, amt: owed[i], date: e.date, acct: e.a, note: e.note, pays: [], exp: e.id }) }; });
   return y;
 }
-/** After editing your part or the day of an expense a friend paid, what you owe them follows (never below what you already paid back). */
-export function followPart(d: Data, before: Expense): Data {
+/** After editing your part or the day of an expense a friend paid, what you owe them follows (never below what you already paid back). So does a debt you took on. */
+export function followPart(d0: Data, before: Expense): Data {
+  const d = followLost(d0, before.id);
   const x = paidByFriend(d, before.id), e = d.expenses.find(y => y.id === before.id);
   if (!x || !e || (e.amt === before.amt && e.date === before.date)) return d;
   return { ...d, ...saveDebt(d, { ...x, amt: e.amt === before.amt ? x.amt : Math.max(e.amt, paidOf(x)), date: e.date === before.date ? x.date : e.date }) };
@@ -84,7 +85,7 @@ export function owedLine(ds: Debt[]): string | null {
   const many = names.length > 1, last = names[names.length - 1];
   // Two or more names, or one long one, make the row too long: just count them. Opening the expense names everyone.
   const who = many ? `${names.length} friends` : last.length > 14 ? '1 friend' : last;
-  if (!open.length) return `${who} paid you back`;
+  if (!open.length) return ds.some(x => lostOf(x) > EPS) ? 'Nobody owes you this anymore' : `${who} paid you back`;
   const left = open.reduce((s, x) => s + leftOf(x), 0);
   return many ? `${who} owe you ${fmt(left)}` : `${who} owes you ${fmt(left)}`;
 }

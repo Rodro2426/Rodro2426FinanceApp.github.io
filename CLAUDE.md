@@ -83,7 +83,7 @@ cd app
 npm ci
 npm run dev -- --port 5199        # dev server
 npx tsc --noEmit -p .              # typecheck (also part of npm run build)
-npx vitest run                     # unit tests (lib/*.test.ts, ui/*.test.ts), currently 866
+npx vitest run                     # unit tests (lib/*.test.ts, ui/*.test.ts), currently 883
 npm run build                      # what CI runs
 npm run native                     # packs the app into ios/web for the iPhone app; run before building or previewing it
 ```

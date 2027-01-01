@@ -490,9 +490,10 @@ function YearTable({ d, c }: { d: Data; c: Ctx }) {
     const mx = Math.max(1, ...cells.map(x => x.v));
     return <svg width="64" height="20" aria-hidden="true"><polyline points={cells.map((x, i) => `${i * 5.6},${18 - x.v / mx * 16}`).join(' ')} fill="none" stroke="var(--brand)" strokeWidth="1.5" strokeLinejoin="round" /></svg>;
   };
+  // Twelve months of real amounts don't fit beside the names: the table slides sideways and the names stay.
   const line = (r: Group['rows'][number], key: string, bold?: boolean, green?: boolean) => (
     <tr key={key} style={{ fontWeight: bold ? 800 : 500, background: bold ? 'var(--color-neutral-100)' : undefined }}>
-      <td style={{ ...td(-1), textAlign: 'left', paddingLeft: 18, color: green ? GOOD : undefined }}>{r.name}</td>
+      <td className="yt-name" style={{ ...td(-1), textAlign: 'left', paddingLeft: 18, color: green ? GOOD : undefined, ...(bold ? { background: 'var(--color-neutral-100)' } : {}) }}>{r.name}</td>
       {r.cells.map((x, i) => <td key={i} style={td(i, { color: x.over ? BAD : x.future ? 'var(--color-neutral-600)' : undefined })}>{n(x.v)}</td>)}
       <td style={td(-1, { fontWeight: 800 })}>{n(r.total)}</td>
       <td style={td(-1, { paddingRight: 18 })}>{!bold && spark(r.cells)}</td>
@@ -502,19 +503,19 @@ function YearTable({ d, c }: { d: Data; c: Ctx }) {
     <div style={{ ...card, padding: '8px 0 12px', overflowX: 'auto' }}>
       <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 12.5, fontVariantNumeric: 'tabular-nums' }}>
         <thead><tr>
-          <th style={{ textAlign: 'left', paddingLeft: 18, width: 200 }} />
+          <th className="yt-name" style={{ width: 170 }} />
           {months.map((m, i) => <th key={i} style={{ ...td(i, { borderTop: 0 }), fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', color: 'var(--color-neutral-700)' }}>{m}</th>)}
           <th style={{ ...td(-1, { borderTop: 0 }), fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', color: 'var(--color-neutral-700)' }}>{y}</th><th />
         </tr></thead>
         <tbody>
           {groups.map(g => [
-            <tr key={g.id}><td colSpan={15} style={{ padding: '16px 18px 6px', fontWeight: 800, fontSize: 13 }}><span aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 99, background: mid(g.hue), marginRight: 8 }} />{g.name}</td></tr>,
+            <tr key={g.id}><td colSpan={15} style={{ padding: '16px 18px 6px', fontWeight: 800, fontSize: 13 }}><span style={{ position: 'sticky', left: 18 }}><span aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 99, background: mid(g.hue), marginRight: 8 }} />{g.name}</span></td></tr>,
             ...g.rows.map((r, k) => line(r, g.id + k, false, r.setAside)),
             ...(g.total && g.rows.length > 1 ? [line(g.total, g.id + 't', true)] : [])
           ])}
         </tbody>
       </table>
-      <div style={{ display: 'flex', gap: 18, padding: '12px 18px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>
+      <div style={{ position: 'sticky', left: 0, width: 'fit-content', display: 'flex', gap: 18, padding: '12px 18px 0', fontSize: 12, color: 'var(--color-neutral-700)' }}>
         <span>Past months: what happened</span><span style={{ color: BAD }}>Red: more than planned</span><span style={{ color: 'var(--color-neutral-600)' }}>Grey: the plan, not here yet</span>
       </div>
     </div>

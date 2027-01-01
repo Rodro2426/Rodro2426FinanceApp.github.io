@@ -162,7 +162,7 @@ const isAdjust = (e: Expense) => e.sub === 'Balance adjustment';
  * Each comes as its latest purchase (that amount, that account), which is what one touch repeats.
  */
 export function usual(d: Data, today: string): Expense[] {
-  const shared = new Set(debtsOf(d).map(x => x.exp));
+  const shared = new Set(debtsOf(d).flatMap(x => [x.exp, ...x.pays.map(p => p.lost)]));
   const from = addDays(today, -60), bills = new Set(d.bills.map(b => b.id)), seen = new Map<string, { e: Expense; n: number }>();
   for (const e of [...myExpenses(d)].sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts)) {
     // A purchase shared with friends can't be repeated by one touch: it would save your part and nobody's debt.

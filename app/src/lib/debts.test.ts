@@ -2,7 +2,12 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import type { Data, Debt } from './types';
 import { emptyData, sampleData } from './seed';
-import { addDebtPay, debtOutlook, debtTotals, deleteDebt, leftOf, saveDebt } from './debts';
+import { addDebtPay, debtOutlook, debtTotals, deleteDebt, deleteDebtPay, isOpen, leftOf, reopenLost, saveDebt, takeOnDebt } from './debts';
+import { addYouPaid, followPart } from './friendSplit';
+import { editSimple } from './simple';
+import { undoOccurrence } from './schedule';
+import { freeView } from './free';
+import { cashflow } from './reports';
 import { acctTxns } from './derive';
 import { netWorth } from './networth';
 import { monthSummary } from './plan';
@@ -147,5 +152,107 @@ describe('debts: edge cases', () => {
   it('money owed to me that is overdue and still open is not "back in time"', () => {
     const d = apply(data(), saveDebt(data(), juan({ acct: 'bank', due: '2026-11-05' })));
     expect(debtOutlook(d, TODAY).late).toBe(78000);
+  });
+});
+
+describe("they won't pay: what's left becomes your expense", () => {
+  const e = { id: 'e1', ts: 9, p: '', note: 'Tickets · Juan', date: TODAY, tags: [], cat: 'Entertainment', sub: 'Events' };
+  const lent = (p: Partial<Debt> = {}, on = false) => apply(data(on), saveDebt(data(on), juan(p)));
+  const took = (d: Data) => apply(d, takeOnDebt(d, 'j', e, 'p1'));
+
+  it('closes the debt, counts as spending once, and no account moves again', () => {
+    const was = lent(), d = took(was);
+    expect(isOpen(d.debts![0])).toBe(false);
+    expect(d.expenses).toMatchObject([{ id: 'e1', amt: 78000, a: '' }]);
+    expect(d.accounts).toEqual(was.accounts);
+    expect(cashflow(d, ['2026-11'])[0].expenses).toBe(78000);
+    expect(acctTxns(d, 'visa').list).toHaveLength(1);
+  });
+  it('only the part still owed, after what they did pay', () => {
+    const was = lent(), paid = apply(was, addDebtPay(was, 'j', { id: 'a', ts: 2, amt: 50000, date: TODAY, acct: 'bank' })), d = took(paid);
+    expect(d.expenses[0].amt).toBe(28000);
+    expect(bal(d, 'bank')).toBe(1050000);
+  });
+  it('net worth loses it only when what people owe you was counted', () => {
+    expect(netWorth(took(lent())).total).toBe(netWorth(lent()).total);
+    expect(netWorth(took(lent({}, true))).total).toBe(netWorth(lent({}, true)).total - 78000);
+    expect(netWorthAt(took(lent({}, true)), TODAY)).toBe(1000000 - 78000);
+    expect(netWorthAt(took(lent({}, true)), '2026-11-10')).toBe(1000000);
+  });
+  it("the free number loses what they won't pay, and the month's budget stays", () => {
+    const c = makeCtx(4, TODAY), a = freeView(lent(), c), b = freeView(took(lent()), c);
+    expect(b.left).toBe(a.left - 78000);
+    expect(b.budget).toBe(a.budget);
+  });
+  it('undoing, deleting the expense or deleting the debt leaves no trace', () => {
+    const was = lent(), d = took(was);
+    const undone = apply(d, deleteDebtPay(d, 'j', 'p1'));
+    expect([undone.expenses, leftOf(undone.debts![0]), undone.accounts]).toEqual([[], 78000, was.accounts]);
+    const x = { ...d, expenses: [] };
+    expect(leftOf(apply(x, reopenLost(x, 'e1')).debts![0])).toBe(78000);
+    const gone = apply(d, deleteDebt(d, 'j'));
+    expect([gone.expenses, gone.debts, gone.accounts]).toEqual([[], [], data().accounts]);
+  });
+  it('lowering the expense leaves the rest owed; raising it never goes past the debt', () => {
+    const d = took(lent()), edit = (amt: number) => followPart({ ...d, expenses: [{ ...d.expenses[0], amt }] }, d.expenses[0]);
+    expect(leftOf(edit(50000).debts![0])).toBe(28000);
+    expect(edit(90000).debts![0].pays[0].amt).toBe(78000);
+  });
+  it('only what people owe you, and only while it is open', () => {
+    const owe = lent({ dir: 'owe' });
+    expect(takeOnDebt(owe, 'j', e, 'p1')).toBeNull();
+    const d = took(lent());
+    expect(takeOnDebt(d, 'j', { ...e, id: 'e2' }, 'p2')).toBeNull();
+  });
+});
+
+describe("they won't pay: edge cases", () => {
+  const e = { id: 'e1', ts: 9, p: '', note: 'Tickets · Juan', date: TODAY, tags: [], cat: 'Entertainment', sub: 'Events' };
+  const took = (x: Partial<Debt> = {}, on = false) => {
+    const a = apply(data(on), saveDebt(data(on), juan(x)));
+    return apply(a, takeOnDebt(a, 'j', e, 'p1'));
+  };
+  const edit = (d: Data, p: Partial<Data['expenses'][number]>) => followPart({ ...d, expenses: [{ ...d.expenses[0], ...p }] }, d.expenses[0]);
+
+  it('after a partial payment, undoing or deleting the debt keeps the accounts right', () => {
+    const a = apply(data(), saveDebt(data(), juan()));
+    const paid = apply(a, addDebtPay(a, 'j', { id: 'a', ts: 2, amt: 50000, date: TODAY, acct: 'bank' }));
+    const d = apply(paid, takeOnDebt(paid, 'j', e, 'p1'));
+    const undone = apply(d, deleteDebtPay(d, 'j', 'p1'));
+    expect([undone.expenses.length, leftOf(undone.debts![0]), bal(undone, 'bank'), bal(undone, 'visa')]).toEqual([0, 28000, 1050000, 78000]);
+    const gone = apply(d, deleteDebt(d, 'j'));
+    expect([gone.expenses.length, bal(gone, 'bank'), bal(gone, 'visa')]).toEqual([0, 1000000, 0]);
+  });
+  it('dated on the last day of the previous month: net worth drops from that day, once', () => {
+    const a = apply(data(true), saveDebt(data(true), juan({ date: '2026-10-15' })));
+    const d = apply(a, takeOnDebt(a, 'j', { ...e, date: '2026-10-31' }, 'p1'));
+    expect(cashflow(d, ['2026-10', '2026-11']).map(m => m.expenses)).toEqual([78000, 0]);
+    // 1.000.000 in the bank − 78.000 on the card + 78.000 owed, until the day it is taken on.
+    expect(netWorthAt(d, '2026-10-30')).toBe(1000000);
+    expect(netWorthAt(d, '2026-10-31')).toBe(1000000 - 78000);
+  });
+  it('a debt from a split purchase: your part plus theirs is the total, and deleting the purchase takes both', () => {
+    const base = data();
+    // 90.000 on the card: 45.000 mine, 45.000 Juan's.
+    const a = addYouPaid(base, { ...e, id: 'buy', a: 'visa', amt: 45000 }, [{ name: 'Juan' }], [45000]);
+    const d = apply(a, takeOnDebt(a, a.debts![0].id, { ...e, id: 'lost' }, 'p1'));
+    expect(cashflow(d, ['2026-11'])[0].expenses).toBe(90000);
+    expect(bal(d, 'visa')).toBe(90000);
+    const gone = apply(d, deleteDebt(d, d.debts![0].id));
+    expect([gone.expenses.map(x => x.id), bal(gone, 'visa')]).toEqual([['buy'], 45000]);
+  });
+  it('raising the expense never takes it past the debt', () => {
+    expect(edit(took(), { amt: 90000 }).expenses[0].amt).toBe(78000);
+  });
+  it('a debt you took on cannot turn into one you owe', () => {
+    const d = took({ acct: undefined });
+    const x = apply(d, saveDebt(d, { ...d.debts![0], dir: 'owe' }));
+    expect(x.debts![0].dir === 'owe' && x.expenses.length > 0).toBe(false);
+  });
+  it('skipping the month of a taken-on expense set to repeat (Simple mode) does not lose it from a closed debt', () => {
+    const d = took();
+    const r = apply(d, editSimple(d, 'e1', { amt: 78000, date: TODAY, note: 'Tickets · Juan', cat: 'Entertainment', acct: '', every: true, today: TODAY }));
+    const s = apply(r, undoOccurrence(r, r.bills[0], '2026-11'));
+    expect(s.expenses.length > 0 || isOpen(s.debts![0])).toBe(true);
   });
 });

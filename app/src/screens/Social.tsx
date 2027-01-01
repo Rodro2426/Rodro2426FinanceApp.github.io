@@ -20,8 +20,9 @@ import { Blocks, type Block } from '../ui/Blocks';
 import * as I from '../ui/icons';
 import { BandNumber, OnBand, PageBand } from '../ui/PageBand';
 import { debtTotals, isOpen } from '../lib/debts';
-import { DebtNotes, DebtRequests, DebtRow, MoneyBetween, tripTotals } from './Debts';
+import { DebtNotes, DebtRequests, MoneyBetween, tripTotals } from './Debts';
 import { SheetFrame } from '../sheets/Sheet';
+import { DebtCard, DebtHistory } from '../ui/DebtCard';
 import { Avatar, hueOf, myBalance, useSocial } from '../ui/Friend';
 import { isEven, peopleOf, type Person } from '../lib/people';
 import { todayISO } from '../lib/dates';
@@ -202,45 +203,38 @@ export function SafetyButtons({ uid, name, where, blockable = true }: { uid: str
 }
 
 export function PersonPage({ k }: { k: string }) {
-  const { data: d } = useApp();
   const people = usePeople();
   const p = people.find(x => x.key === k);
-  const [showDone, setShowDone] = useState(false);
+  const [all, setAll] = useState(false);
   const back = () => setUI({ tab: 'social', page: null });
   if (!p) return page(<div style={card}><span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>There's nothing with this person anymore.</span></div>, '', back);
   const today = todayISO();
-  const open = p.debts.filter(isOpen), done = p.debts.filter(x => !isOpen(x));
+  const open = p.debts.filter(isOpen);
   const friend = p.friend?.status === 'accepted' ? p.friend : undefined;
   const btn: React.CSSProperties = { height: 48, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 };
   const addDebt = () => openSheet(friend ? { name: 'debt', id: null, friend: { uid: friend.uid, name: friend.name } } : { name: 'debt', id: null, person: p.name, dir: p.net < 0 ? 'owe' : 'owed' });
   return page(<>
     <OnBand>{isEven(p.net) ? <BandNumber label="Between you two" value="Even" /> : <BandNumber label={p.net > 0 ? 'Owes you' : 'You owe'} value={fmt(Math.abs(p.net))} />}</OnBand>
-    <button onClick={addDebt} className="pr97" style={btn}><I.Plus size={17} sw={2.5} />Add a debt</button>
-
-    {(open.length > 0 || p.trips.length > 0) && <div style={{ ...card, gap: 0, padding: '4px 16px' }}>
-      {open.map((x, i) => <DebtRow key={x.id} x={x} d={d} today={today} last={i === open.length - 1 && !p.trips.length} />)}
-      {p.trips.map((x, i) => (
-        <button key={x.trip.id} onClick={() => setUI({ page: `trip:${x.trip.id}` })} className="hv-n100" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 6px', margin: '0 -6px', border: 0, borderTop: i || open.length ? `1px solid ${LINE}` : 0, borderRadius: 14, background: 'transparent', color: TEXT, cursor: 'pointer', textAlign: 'left' }}>
-          <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 10, background: tint(hueOf(x.trip.name)), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, flex: 'none' }}>{x.trip.emoji}</span>
-          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-            <span translate="no" style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.trip.name}</span>
-            <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{x.amount > 0 ? 'Trip · pays you to settle up' : 'Trip · you pay to settle up'}</span>
-          </span>
-          <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: x.amount > 0 ? GREEN : RED }}>{fmt(Math.abs(x.amount))}</span>
-        </button>
-      ))}
-    </div>}
-    {!open.length && !p.trips.length && <div style={card}><span style={{ fontSize: 15, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>{`Nothing open with ${p.name}. Add a debt when one of you pays for the other.`}</span></div>}
-
-    {done.length > 0 && (
-      <div style={card}>
-        <button onClick={() => setShowDone(s => !s)} aria-expanded={showDone} style={{ display: 'flex', alignItems: 'center', gap: 8, border: 0, background: 'transparent', color: TEXT, padding: 0, cursor: 'pointer', fontSize: 15, fontWeight: 700 }}>
-          <span style={{ flex: 1, textAlign: 'left' }}>{`Paid back · ${done.length}`}</span>
-          <span style={{ transform: showDone ? 'rotate(90deg)' : 'none', transition: 'transform .2s', display: 'flex' }}><I.Chevron size={16} color="var(--color-neutral-500)" /></span>
-        </button>
-        {showDone && <div style={{ display: 'flex', flexDirection: 'column' }}>{done.map((x, i) => <DebtRow key={x.id} x={x} d={d} today={today} last={i === done.length - 1} />)}</div>}
+    <div className="person-cols">
+      <div>
+        {open.map(x => <DebtCard key={x.id} x={x} today={today} only={open.length === 1 && !p.trips.length} onEdit={() => openSheet({ name: 'debt', id: x.id, edit: true })} />)}
+        {p.trips.length > 0 && <div style={{ ...card, gap: 0, padding: '4px 16px' }}>
+          {p.trips.map((x, i) => (
+            <button key={x.trip.id} onClick={() => setUI({ page: `trip:${x.trip.id}` })} className="hv-n100" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 6px', margin: '0 -6px', border: 0, borderTop: i ? `1px solid ${LINE}` : 0, borderRadius: 14, background: 'transparent', color: TEXT, cursor: 'pointer', textAlign: 'left' }}>
+              <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 10, background: tint(hueOf(x.trip.name)), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, flex: 'none' }}>{x.trip.emoji}</span>
+              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                <span translate="no" style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.trip.name}</span>
+                <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{x.amount > 0 ? 'Trip · pays you to settle up' : 'Trip · you pay to settle up'}</span>
+              </span>
+              <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: x.amount > 0 ? GREEN : RED }}>{fmt(Math.abs(x.amount))}</span>
+            </button>
+          ))}
+        </div>}
+        {!open.length && !p.trips.length && <div style={card}><span style={{ fontSize: 15, lineHeight: 1.45, color: 'var(--color-neutral-700)' }}>{`Nothing open with ${p.name}. Add a debt when one of you pays for the other.`}</span></div>}
+        <button onClick={addDebt} className="pr97" style={open.length ? { ...btn, background: 'var(--surface)', color: TEXT } : btn}><I.Plus size={17} sw={2.5} />Add a debt</button>
       </div>
-    )}
+      {p.debts.length > 0 && <div><DebtHistory debts={p.debts} all={all} onAll={() => setAll(true)} /></div>}
+    </div>
 
     {p.friend && <button onClick={async () => { const f = p.friend!; if (f.status === 'pending' || await ask(`Remove ${f.name} from your friends? Shared trips and debts stay.`, 'Remove')) { await removeFriend(f.id); if (!p.debts.length && !p.trips.length) back(); } }} style={{ border: 0, background: 'transparent', color: RED, fontSize: 15, fontWeight: 700, cursor: 'pointer', padding: 10 }}>{p.friend.status === 'pending' ? 'Cancel the friend request' : 'Remove friend'}</button>}
     {p.uid && <SafetyButtons uid={p.uid} name={p.name} where={`profiles/${p.uid}`} />}

@@ -10,6 +10,7 @@ import { freeMode } from './free';
 import { addDays, daysInMonth, monthKey, monthName, prevMonthKey, shortDate, todayISO } from './dates';
 import { fmtUsd, isUsd, latestRate, trmFor, usesTrm } from './trm';
 import { cardCycle } from './cards';
+import { reopenLost } from './debts';
 import { salaryShare } from './salary';
 import { getData } from './store';
 
@@ -150,7 +151,10 @@ function unoccur(d: Data, b: Bill, m: string): Partial<Data> {
   const inc = d.incomes.find(t => t.ruleId === b.id && t.ruleMonth === m);
   if (inc) return { bills, incomes: d.incomes.filter(t => t !== inc), accounts: move(d.accounts, inc.a, inc.amt, false) };
   const exp = d.expenses.find(t => t.ruleId === b.id && t.ruleMonth === m);
-  if (exp) return { bills, expenses: d.expenses.filter(t => t !== exp), accounts: move(d.accounts, exp.a, exp.amt, true) };
+  if (exp) {
+    const p = { expenses: d.expenses.filter(t => t !== exp), accounts: move(d.accounts, exp.a, exp.amt, true) };
+    return { bills, ...p, ...reopenLost({ ...d, ...p }, exp.id) };
+  }
   return { bills };
 }
 

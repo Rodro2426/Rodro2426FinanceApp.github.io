@@ -11,6 +11,7 @@
 // - Values from the cloud are checked before use (a broken or huge copy is ignored).
 // This file only decides what has to change; lib/social.ts reads and writes Firestore.
 import type { Debt, DebtPay } from './types';
+import { capLost } from './debts';
 
 export interface DebtDoc {
   id: string;
@@ -54,7 +55,8 @@ export function cleanDoc(raw: Partial<DebtDoc> & { id: string }): DebtDoc | null
 export const sharedFields = (x: Debt, me: string) => ({
   owedBy: x.dir === 'owe' ? me : x.friend!, owedTo: x.dir === 'owe' ? x.friend! : me,
   amt: x.amt, date: x.date, due: x.due ?? null, note: x.note ? x.note.slice(0, 300) : null,
-  pays: x.pays.slice(0, 200).map(p => ({ id: p.id, ts: p.ts, amt: p.amt, date: p.date }))
+  // What you took on stays on your phone: they didn't pay it, and it's yours to tell them.
+  pays: x.pays.filter(p => !p.lost).slice(0, 200).map(p => ({ id: p.id, ts: p.ts, amt: p.amt, date: p.date }))
 });
 const docFields = (o: DebtDoc) => ({ owedBy: o.owedBy, owedTo: o.owedTo, amt: o.amt, date: o.date, due: o.due ?? null, note: o.note ?? null, pays: o.pays.map(p => ({ id: p.id, ts: p.ts, amt: p.amt, date: p.date })) });
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -83,16 +85,17 @@ export function debtFromDoc(o: DebtDoc, me: string, now: number): Debt {
 
 /**
  * Takes the shared copy's newer values without moving your accounts:
- * - payments you recorded on one of your accounts keep your version;
+ * - payments you recorded on one of your accounts keep your version, and so does what you took on;
  * - their new payments arrive without an account;
+ * - if they pay after all or the debt gets smaller, what you took on shrinks to what's left (its expense follows: `replaceDebts`);
  * - if the amount changes on a debt linked to your account, the link is dropped (the money that moved stays moved).
  */
 function pull(x: Debt, o: DebtDoc): Debt {
-  const mineWithAcct = x.pays.filter(p => p.acct);
+  const mineWithAcct = x.pays.filter(p => p.acct || p.lost);
   const keep = new Set(mineWithAcct.map(p => p.id));
   const pays: DebtPay[] = [...mineWithAcct, ...o.pays.filter(p => !keep.has(p.id)).map(p => ({ ...p }))].sort((a, b) => a.ts - b.ts);
   const acct = x.acct && o.amt !== x.amt ? undefined : x.acct;
-  return { ...x, amt: o.amt, date: o.date, due: o.due ?? undefined, note: o.note ?? undefined, pays, acct, share: o.status, sync: o.updatedAt };
+  return capLost({ ...x, amt: o.amt, date: o.date, due: o.due ?? undefined, note: o.note ?? undefined, pays, acct, share: o.status, sync: o.updatedAt });
 }
 
 export interface DebtSyncPlan {

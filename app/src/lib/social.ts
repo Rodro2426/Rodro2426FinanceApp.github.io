@@ -9,7 +9,7 @@ import { auth, db, getSync } from './cloud';
 import { notifyThread, sendBlockList, type Legacy } from './push';
 import { getLang } from './i18n';
 import { getData, setData, flash } from './store';
-import { debtsOf, saveDebt } from './debts';
+import { debtsOf, replaceDebts, saveDebt } from './debts';
 import { debtFromDoc, planDebtSync, type DebtDoc } from './debtShare';
 import { fmtPlain } from './derive';
 import { groupWideItems, relinkPerson, withMorePeople, type Member, type TripItem } from './settle';
@@ -420,7 +420,7 @@ export async function syncDebts(opts: { maxAge?: number } = {}): Promise<void> {
     // Only mark as shared what Firestore really saved, so a failed send is tried again next time.
     const local = plan.local.filter(x => !failed.has(x.id));
     // Replaced as they are: a friend's change never moves your account balances (see lib/debtShare.ts).
-    if (local.length) setData(x => { const by = new Map(local.map(y => [y.id, y])); return { debts: debtsOf(x).map(y => by.get(y.id) ?? y) }; });
+    if (local.length) setData(x => replaceDebts(x, local));
     setS({ debtRequests: plan.requests });
     try { localStorage.setItem(DEBT_SYNC_KEY, String(Date.now())); } catch { /* not saved */ }
   } catch (e) { fail(e); } finally { debtSyncing = false; }

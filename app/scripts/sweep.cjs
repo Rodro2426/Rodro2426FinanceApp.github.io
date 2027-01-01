@@ -29,7 +29,7 @@ const SETUPS = {
 /** Allowed with another currency: the lists of currencies and stocks priced in Colombian pesos. */
 const PESOS_OK = /^\W*[A-Z]{3} · |^(Colombian pesos|Pesos colombianos|COP)$/;
 const TABS = ['home', 'accounts', 'budget', 'calendar', 'insights', 'social'].map(t => 'tab:' + t);
-const PAGES = ['investments', 'autofill', 'categories', 'folder:week:Groceries', 'folder:month:Groceries', 'tags', 'reports', 'report:cat-exp', 'report:cattime-exp', 'report:cashflow', 'report:networth', 'fixed', 'trophies', 'streak', 'checkup', 'blocks:home', 'blocks:accounts', 'blocks:budget', 'blocks:insights', 'blocks:home:insights:where', 'blocks:insights:accounts:cards'].map(t => 'page:' + t);
+const PAGES = ['investments', 'autofill', 'categories', 'folder:week:Groceries', 'folder:month:Groceries', 'tags', 'reports', 'report:cat-exp', 'report:cattime-exp', 'report:cashflow', 'report:networth', 'fixed', 'trophies', 'streak', 'checkup', 'blocks:home', 'blocks:accounts', 'blocks:budget', 'blocks:insights', 'blocks:home:insights:where', 'blocks:insights:accounts:cards', 'person:n:juan', 'person:n:mamá'].map(t => 'page:' + t);
 /** The first-time setup, on top of the data that is loaded. */
 const SETUP = ['name', 'mode', 'currency', 'account', 'income', 'pockets', 'done', 'card', 'bills', 'split', 'cats', 'touches'].map(t => 'setup:' + t);
 const PLAIN = ['search', 'tags', 'sort', 'add', 'cover', 'moneyCheck', 'fund', 'editPocket', 'addAcct', 'debt', 'friendNew', 'friendAdd', 'transfer', 'setAside', 'needs', 'newGoal', 'vacation', 'settings', 'appSettings', 'reminder', 'quickAdd', 'shortcut', 'shortcutAdd', 'wallet', 'privacy', 'incomeMonth', 'schedule', 'notifications', 'trade', 'cdt', 'mortgage', 'reconcile', 'cloud', 'tripNew', 'group', 'priceSettings'];
@@ -43,7 +43,7 @@ const placesOf = d => {
   one(d.accounts, a => `${a.type}${!!a.notMine}`).forEach(a => { add(['acct', 'editAcct', 'acctActions', 'adjust', 'pay'], a.id); out.push({ name: 'export', acct: a.id }, { name: 'newBox', acct: a.id }, { name: 'cardLink', card: a.name }); });
   (d.cats ?? []).slice(0, 1).forEach(k => out.push({ name: 'editCat', folder: k.name }));
   one(d.goals, g => !!g.date).forEach(g => add(['goal', 'saved'], g.id));
-  one(d.debts, x => x.dir).forEach(x => add(['debt', 'debtPay'], x.id));
+  one(d.debts, x => x.dir).forEach(x => add(['debt', 'debtPay', ...(x.dir === 'owed' ? ['debtLost'] : [])], x.id));
   one(d.bills, r => r.kind).forEach(r => add(['schedule', 'billAsk'], r.id));
   one(d.expenses, e => `${!!e.split}${!!e.ruleId}`).forEach(e => { add(['txn'], e.id, { kind: 'expense' }); add(['splitBuy'], e.id); });
   one(d.incomes, i => !!i.ruleId).forEach(i => { add(['txn'], i.id, { kind: 'income' }); out.push({ name: 'setAside', income: i.id }); });
@@ -107,7 +107,7 @@ function look() {
     for (let p = el; p && p !== document.body; p = p.parentElement) {
       const s = getComputedStyle(p), q = p.getBoundingClientRect();
       if (p.closest('[aria-hidden=true]')) { scrolls = true; break; }
-      if (/auto|scroll/.test(s.overflowX) && p.scrollWidth > p.clientWidth + 1 && q.height < 260) { scrolls = true; break; }
+      if (/auto|scroll/.test(s.overflowX) && p.scrollWidth > p.clientWidth + 1 && (q.height < 260 || p.querySelector(':scope > table'))) { scrolls = true; break; }
       if (s.textOverflow === 'ellipsis' || (s.webkitLineClamp && s.webkitLineClamp !== 'none')) { cut = true; if (t.length < 24 && /\d[.,]\d{2,3}/.test(t) && p.scrollWidth > p.clientWidth + 1) out.push(`AMOUNT CUT SHORT WITH "…": ${t}`); break; }
       if (s.position === 'fixed' || q.width < 3) { scrolls = q.width < 3; break; }
       const edge = parseFloat(s.borderRadius) > 0 && (s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.backgroundImage !== 'none' || parseFloat(s.borderWidth) > 0);

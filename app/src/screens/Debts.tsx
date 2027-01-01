@@ -5,7 +5,7 @@ import { useApp, setUI, openSheet, flash } from '../lib/store';
 import { LINE, RED, TEXT } from '../lib/constants';
 import { ctxOf, fmt } from '../lib/derive';
 import { shortDate, todayISO } from '../lib/dates';
-import { debtOutlook, debtTiming, debtTotals, debtsOf, isOpen, leftOf, settledOn } from '../lib/debts';
+import { debtOutlook, debtTiming, debtTotals, debtsOf, isOpen, leftOf, lostOf, settledOn } from '../lib/debts';
 import { monthSummary } from '../lib/plan';
 import { acceptDebt, declineDebt, getSocial, myUid } from '../lib/social';
 import type { DebtDoc } from '../lib/debtShare';
@@ -14,6 +14,7 @@ import * as I from '../ui/icons';
 import { SectionHead } from '../ui/bits';
 import { Avatar, myBalance, useSocial } from '../ui/Friend';
 import { GREEN } from '../sheets/DebtSheets';
+import { shareLabel } from '../ui/DebtCard';
 
 const card = { background: 'var(--surface)', borderRadius: 24, padding: 16, display: 'flex', flexDirection: 'column' as const, gap: 10 };
 
@@ -51,15 +52,6 @@ export function MoneyBetween() {
 }
 
 /* ---------------- Debts tab ---------------- */
-/** How a debt with a friend is shared: waiting for them, accepted, declined, or no longer shared. */
-export function shareLabel(x: Debt): { text: string; color: string } | null {
-  if (!x.friend || !x.share) return null;
-  if (x.share === 'pending') return { text: `Waiting for ${x.name} to accept`, color: 'oklch(0.55 0.12 70)' };
-  if (x.share === 'accepted') return { text: `Shared with ${x.name}`, color: GREEN };
-  if (x.share === 'declined') return { text: `${x.name} declined it. Only you see it.`, color: RED };
-  return { text: `${x.name} removed it. Only you see it now.`, color: 'var(--color-neutral-600)' };
-}
-
 /** Debts friends sent you: accept to add it to your Debts (from your side), or decline. */
 export function DebtRequests() {
   const so = useSocial();
@@ -100,7 +92,7 @@ export function DebtRequests() {
 
 export function DebtRow({ x, last, d, today }: { x: Debt; last: boolean; d: Data; today: string }) {
   const left = leftOf(x), owed = x.dir === 'owed', t = debtTiming(d, x, today), done = !isOpen(x);
-  const sub = done ? `Paid back ${shortDate(settledOn(x) ?? x.date)}` : x.due ? `${owed ? 'Pays you back by' : 'Pay back by'} ${shortDate(x.due)}` : 'No pay-back date';
+  const sub = done ? (lostOf(x) > 0.004 ? 'You took it on' : `Paid back ${shortDate(settledOn(x) ?? x.date)}`) : x.due ? `${owed ? 'Pays you back by' : 'Pay back by'} ${shortDate(x.due)}` : 'No pay-back date';
   const share = shareLabel(x);
   return (
     <button onClick={() => openSheet({ name: 'debt', id: x.id })} className="hv-n100" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 6px', margin: '0 -6px', border: 0, borderBottom: `1px solid ${last ? 'transparent' : LINE}`, borderRadius: 14, background: 'transparent', color: TEXT, cursor: 'pointer', textAlign: 'left' }}>

@@ -1384,7 +1384,7 @@ export function EditPocketSheet({ id, seed }: { id: string | null; /** A new poc
   const nextStart = addDays(pe, 1);
   const avail = <div style={{ ...card, marginTop: 10, display: 'flex', flexDirection: 'column', gap: 2 }}>
     <span style={note}>{`Available until ${shortDate(monthEnd)}`}</span>
-    <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', color: room.available < 0 ? RED : TEXT }}>{fmt(room.available)}</span>
+    <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', color: room.available < 0 ? RED : TEXT }}><Fit t={fmt(room.available)} /></span>
     <span style={note}>{`You have ${fmt(room.have)} · you owe ${fmt(room.owe)}`}</span>
   </div>;
   // A new pocket starting partway through the month (or quincena) gets the days that are left, the full amount, or

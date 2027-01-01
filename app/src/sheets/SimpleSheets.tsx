@@ -5,6 +5,7 @@ import { catOf, ctxOf, curSymbol, fmt, roundAmt } from '../lib/derive';
 import { addDays, fmtDay } from '../lib/dates';
 import { addSimple, dropSimple, editSimple, limitIdeas, putBack, ruleOf, shortCat, simpleCats } from '../lib/simple';
 import { expenseDebts, followPart, paidByFriend } from '../lib/friendSplit';
+import { lostDebt, lostRoom } from '../lib/debts';
 import { isInnerBox } from '../lib/boxes';
 import { tr } from '../lib/i18n';
 import type { Sheet } from '../lib/types';
@@ -64,13 +65,14 @@ export function SimpleExpenseSheet({ id, back, date: day0, start }: { id?: strin
   const [all, setAll] = useState(!!cat && more.includes(cat));
   const [shake, setShake] = useState(0);
   const saved = useRef(false);
-  const amt = n(pad.amt);
+  const amt = n(pad.amt), took = old && lostDebt(d, old.id);
 
   if (id && !old) return <SheetFrame title="Expense"><span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>This transaction no longer exists.</span></SheetFrame>;
 
   const save = (to: string) => {
     if (saved.current) return;
     if (!(amt > 0)) { haptic(); setShake(x => x + 1); return; }
+    if (took && amt > lostRoom(took, old!.id) + 0.004) { haptic(); setShake(x => x + 1); flash(`It can't be more than the ${fmt(lostRoom(took, old!.id))} they owed you.`); return; }
     saved.current = true;
     const x = { amt, date: date > today ? today : date, note: note.trim(), cat: to, acct, every, today };
     haptic('success');
@@ -85,7 +87,7 @@ export function SimpleExpenseSheet({ id, back, date: day0, start }: { id?: strin
     if (!old || saved.current) return;
     saved.current = true;
     // Money friends owe you for it goes with it, which only the full delete knows how to do.
-    if (expenseDebts(getData(), old.id).length) { deleteTxn('expense', old.id); close(back); return; }
+    if (expenseDebts(getData(), old.id).length || lostDebt(getData(), old.id)) { deleteTxn('expense', old.id); close(back); return; }
     haptic();
     const r = dropSimple(getData(), old.id), was = getData().expenses.find(e => e.id === old.id);
     setData(r.patch); close(back);
@@ -106,8 +108,8 @@ export function SimpleExpenseSheet({ id, back, date: day0, start }: { id?: strin
           <label style={chip()}><I.Calendar size={16} /><span>{when}</span>
             <input type="date" aria-label="Date" value={date} max={today} onChange={e => setDate(e.target.value || today)} onClick={e => { try { e.currentTarget.showPicker(); } catch { /* opens on its own */ } }} style={over} /></label>
           <button onClick={() => setWriting(true)} style={chip()}>{note.trim() ? <span translate="no" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{note.trim()}</span> : <span>Note</span>}</button>
-          <button onClick={() => { haptic(); setEvery(!every); }} aria-pressed={every} style={chip(every)}><I.Repeat size={15} /><span>Every month</span></button>
-          {accts.length > 0 && !(old && paidByFriend(d, old.id)) && <label style={chip()}><I.Wallet size={16} /><span translate="no" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 110 }}>{accts.find(a => a.id === acct)?.name ?? tr('Account')}</span>
+          {!took && <button onClick={() => { haptic(); setEvery(!every); }} aria-pressed={every} style={chip(every)}><I.Repeat size={15} /><span>Every month</span></button>}
+          {accts.length > 0 && !(old && (paidByFriend(d, old.id) || took)) && <label style={chip()}><I.Wallet size={16} /><span translate="no" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 110 }}>{accts.find(a => a.id === acct)?.name ?? tr('Account')}</span>
             <select aria-label="Account" value={acct} onChange={e => setAcct(e.target.value)} style={over}>{!accts.some(a => a.id === acct) && <option value={acct}>{tr('No account')}</option>}{accts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
         </>}
       </div>
