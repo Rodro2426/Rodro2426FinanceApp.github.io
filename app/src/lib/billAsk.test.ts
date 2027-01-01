@@ -5,7 +5,7 @@ import { emptyData, sampleData } from './seed';
 import { applyOccurrence, askDay, askNow, askTomorrow, isAsk, liveNotifs, pendingAsks, eventsOn, runSchedule, skipMonth, undoOccurrence } from './schedule';
 import { upcomingReminders } from './reminders';
 import { addDays, ctxAt, monthKey, todayISO } from './dates';
-import { monthBills, monthRoom } from './free';
+import { coverView, freeView, monthBills, monthRoom, toggleFreePart } from './free';
 import { planIn, planOut } from './yearPlan';
 
 const bill = (extra: Partial<Bill> = {}): Bill => ({ id: 'net', name: 'Netflix', kind: 'Subscription', amt: 44900, dueDay: 8, hue: 1, paidMonths: [], acct: 'bank', ...extra });
@@ -176,6 +176,35 @@ describe('"Not this month"', () => {
     expect(planOut(s, '2027-01')).toBe(44900);
     expect(monthBills(world(bill({ auto: true, skipMonths: ['2026-12'] })), c).billsLeft).toBe(44900);
     const pay = world(bill({ kind: 'Income', ask: true })); expect([planIn(pay, '2026-12'), planIn({ ...pay, ...skipMonth(pay, 'net', '2026-12') }, '2026-12')]).toEqual([44900, 0]);
+  });
+});
+
+describe('earlier months with no answer', () => {
+  it('come out of what is free, one line each, until answered; paying one changes nothing', () => {
+    const c = ctxAt('2027-01-03'), d = world(bill({ ask: true, start: '2026-11-01' })), left = (x: Data) => [freeView(x, c).left, coverView(x, c).left];
+    expect(left(d)).toEqual([1000000 - 3 * 44900, 1000000 - 3 * 44900]);
+    expect(freeView(d, c).parts.filter(p => p.kind === 'bill').map(p => p.due)).toEqual(['2026-11-08', '2026-12-08', '2027-01-08']);
+    expect(left({ ...d, ...applyOccurrence(d, d.bills[0], '2026-11', '2026-11-08') })).toEqual(left(d));
+    expect(left({ ...d, ...skipMonth(d, 'net', '2026-11') })[0]).toBe(1000000 - 2 * 44900);
+    expect(left({ ...d, ...toggleFreePart(d, 'bill:net:2026-11') })[0]).toBe(1000000 - 2 * 44900);
+    expect(monthBills(d, c).billsLeft).toBe(44900); // this month's own number stays as it was
+  });
+  it('a goal saved for it covers the oldest first, once; income and ones that only remind are left out', () => {
+    const c = ctxAt('2027-01-03'), d = world(bill({ ask: true, start: '2026-12-01' }));
+    const g = { ...d, goals: [{ id: 'g', name: 'Net', target: 90000, saved: 50000, hue: 1, bill: 'net' } as Data['goals'][number]] };
+    expect(freeView(g, c).left).toBe(1000000 - 2 * 44900);
+    expect(freeView(world(bill({ start: '2026-11-01' })), c).left).toBe(1000000 - 44900);
+    expect(freeView(world(bill({ kind: 'Income', ask: true, start: '2026-11-01' })), c).left).toBe(1000000 + 44900);
+  });
+});
+
+describe('earlier month\'s bill tied to a pocket', () => {
+  it('is on top of what the pocket has; paid on its own day (Dec 29, before January) the total stays', () => {
+    const c = ctxAt('2027-01-03'), b = bill({ ask: true, dueDay: 29, start: '2026-12-01', pocket: 'fun' });
+    const d = { ...world(b), pockets: [{ id: 'fun', name: 'Fun', hue: 1, weeklyStr: '100000', budgetStr: '' } as Data['pockets'][number]] };
+    const without = coverView({ ...d, bills: [] }, c).left;
+    expect(coverView(d, c).left).toBeCloseTo(without - 44900);
+    expect(coverView({ ...d, ...applyOccurrence(d, b, '2026-12', '2026-12-29') }, c).left).toBeCloseTo(without - 44900);
   });
 });
 

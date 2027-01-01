@@ -3,7 +3,7 @@ import { daysBetween, lastOfMonth, weekPart, type Ctx } from './dates';
 
 export const nextMonthKey = (m: string) => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`; };
 import { livePockets, myAccounts, myExpenses, roundAmt } from './derive';
-import { approxLocal, dueDate, handledIn, notMine, offIn, saidNo } from './schedule';
+import { approxLocal, dueDate, handledIn, isCardPay, isIncome, notMine, offIn, pendingAsks, saidNo } from './schedule';
 import { debtsOf, isOpen, leftOf } from './debts';
 import { pocketToSpend } from './plan';
 import { cardCycle, payAfter, payDayOf } from './cards';
@@ -61,7 +61,7 @@ export interface FreeView {
 
 /**
  * What's free to spend. Month: what's in your accounts today − what your cards owe − this month's bills still to pay
- * − what you owe people + what people owe you; any of those lines can be switched off (settings.freeOff).
+ * and earlier ones with no answer − what you owe people + what people owe you; any of those lines can be switched off (settings.freeOff).
  * Spending is already in those balances (out of an account, or onto a card), so it isn't taken off again; `spent` is
  * shown, and `budget` (free + spent) is what you had for the month. Trip: the vacation budget − what you spent during it.
  * "Today" spreads what's left evenly over the days left, today included. "Week" does the same at the start of the week:
@@ -113,9 +113,22 @@ export const resetFreeParts = (d: Data): Partial<Data> => ({ settings: { ...d.se
 
 /** This month's unpaid bills tied to a pocket: the summary counts that pocket at least at this much. */
 export const tiedBills = (d: Data, c: Ctx, id: string) => monthBills(d, c).unpaid.filter(b => b.pocket === id).reduce((a, b) => a + b.amt, 0);
+/** What a goal saved for bill `id`. */
+const savedFor = (d: Data, id: string) => Math.max(0, d.goals.find(g => g.bill === id)?.saved ?? 0);
+/** Bills of earlier months that asked and have no answer yet, oldest first: still to pay until the person says otherwise.
+ *  A card's payment is the card's own line, and an income that never came isn't counted. */
+export function oldBills(d: Data, c: Ctx) {
+  const saved = new Map<string, number>();
+  return pendingAsks(d, c.today).filter(p => p.m < c.month && !isIncome(p.b) && !isCardPay(p.b)).map(({ b, m, due }) => {
+    const all = approxLocal(d, b, m), have = saved.get(b.id) ?? savedFor(d, b.id), use = Math.min(all, have);
+    saved.set(b.id, have - use);
+    return { b, m, due, all, amt: all - use, saved: use };
+  });
+}
 /** This month's bills and subscriptions (yours): all of them (paid at what was charged) and the ones still to pay. */
 export function monthBills(d: Data, c: Ctx) {
   let bills = 0, billsLeft = 0;
+  const old = oldBills(d, c);
   const unpaid: { id: string; name: string; amt: number; due: string; pocket?: string }[] = [];
   for (const b of d.bills) {
     if (b.kind === 'Income' || b.kind === 'CardPayment' || notMine(b)) continue;
@@ -126,7 +139,7 @@ export function monthBills(d: Data, c: Ctx) {
     const amt = paid && charged.length ? charged.reduce((a, e) => a + e.amt, 0) : approxLocal(d, b, c.month);
     bills += amt;
     // What a goal already saved for it ("Save for this") is set aside for this bill: only the rest is still to find.
-    const saved = paid ? 0 : Math.max(0, d.goals.find(g => g.bill === b.id)?.saved ?? 0);
+    const saved = paid ? 0 : savedFor(d, b.id) - old.filter(x => x.b.id === b.id).reduce((a, x) => a + x.saved, 0);
     if (!paid && amt - saved > 0.004) { billsLeft += amt - saved; unpaid.push({ id: b.id, name: b.name, amt: amt - saved, due, pocket: b.pocket }); }
   }
   return { bills, billsLeft, unpaid };
@@ -148,6 +161,8 @@ function moneyParts(d: Data, c: Ctx, pockets = false): FreePart[] {
     ...incomeParts(d, c),
     ...debt('owed'),
     ...accts.filter(a => a.type === 'card' && a.bal > 0.004).flatMap(a => cardParts(d, a, c.today)),
+    // An earlier month's bill is on top of what its pocket has for this month.
+    ...oldBills(d, c).filter(x => x.amt > 0.004).map(x => ({ key: `bill:${x.b.id}:${x.m}`, kind: 'bill' as const, ref: x.b.id, name: x.b.name, amt: -x.amt, due: x.due })),
     ...unpaid.filter(b => !(b.pocket && live.has(b.pocket))).sort((a, b) => (a.due < b.due ? -1 : 1)).map(b => ({ key: 'bill:' + b.id, kind: 'bill' as const, ref: b.id, name: b.name, amt: -b.amt, due: b.due })),
     ...debt('owe'),
     // Goal money in a box is already out of the lines above. The rest is still in your accounts, but it isn't free to spend.

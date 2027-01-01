@@ -11,7 +11,7 @@ import { freeBal } from './boxes';
 import { debtsOf } from './debts';
 import { quickAccount } from './quickadd';
 import { catHue } from './catHue';
-import { freeView, homeMode } from './free';
+import { oldBills, freeView, homeMode } from './free';
 import { expenseCats, monthsIn, netWorthAt, netWorthSeries } from './reports';
 import { groupValue, investmentsValue, netWorth } from './networth';
 import { applyOccurrence, approxLocal, cardPayAmount, dueDate, isAuto, isCardPay, offIn, saidNo, runSchedule } from './schedule';
@@ -134,7 +134,7 @@ export function buildSnap(d: Data, today: string, people: Owes[] = [], hide = mo
   return {
     date: today, lang, hidden: hide, safe: { ...safe, bars, line: r4(perDay / top), verdict }, pockets, bills,
     quick: { often, last, symbol: info.symbol, group: info.group, dec: info.dec, cents: info.decimals > 0 },
-    pay: payday(d, c, m, t, billS, [...open.map(b => ({ b: b as Bill, due: b.due })), ...rowsNext.map(b => ({ b: b as Bill, due: b.due }))]),
+    pay: payday(d, c, m, t, billS, [...oldBills(d, c), ...open.map(b => ({ b: b as Bill, due: b.due })), ...rowsNext.map(b => ({ b: b as Bill, due: b.due }))]),
     cards: cards(d, today, m, t, when),
     goals: [...d.goals].sort((a, b) => Number(a.saved >= a.target) - Number(b.saved >= b.target)).slice(0, 3).map(g => {
       const rem = Math.max(0, g.target - g.saved), n = Math.max(1, g.months), each = m(rem / n), done = rem <= 0;
@@ -192,7 +192,7 @@ function payday(d: Data, c: Ctx, m: M, t: T, billS: (b: Bill, due: string) => Bi
   // A scheduled card payment is the card's own line already.
   // Like the summary: what a goal saved for a bill is already set aside (the 'goal' lines), and a line switched off doesn't count.
   const goes = out.filter(x => x.b.kind !== 'CardPayment'), off = new Set(d.settings.freeOff ?? []), saved = new Map(d.goals.filter(g => g.bill).map(g => [g.bill!, Math.max(0, g.saved)]));
-  const bills = goes.filter(x => !off.has('bill:' + x.b.id)).reduce((a, x) => { const amt = Math.max(0, approxLocal(d, x.b, x.due.slice(0, 7))), use = Math.min(amt, saved.get(x.b.id) ?? 0); if (use) saved.set(x.b.id, saved.get(x.b.id)! - use); return a + amt - use; }, 0), left = have - bills;
+  const bills = goes.filter(x => !off.has('bill:' + x.b.id + (x.due.slice(0, 7) < c.month ? ':' + x.due.slice(0, 7) : ''))).reduce((a, x) => { const amt = Math.max(0, approxLocal(d, x.b, x.due.slice(0, 7))), use = Math.min(amt, saved.get(x.b.id) ?? 0); if (use) saved.set(x.b.id, saved.get(x.b.id)! - use); return a + amt - use; }, 0), left = have - bills;
   const ids = new Set(d.bills.map(b => b.id)), spent = myExpenses(d).filter(e => !(e.ruleId && ids.has(e.ruleId)) && e.date >= prev && e.date <= today);
   const start = Math.max(left, 0) + Math.max(0, spent.reduce((a, e) => a + e.amt, 0)), gone = daysBetween(prev, today);
   const real = Array.from({ length: gone + 1 }, (_, i) => { const day = addDays(prev, i); return r4(start > 0 ? (left + spent.filter(e => e.date > day).reduce((a, e) => a + e.amt, 0)) / start : 0); });

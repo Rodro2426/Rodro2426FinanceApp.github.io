@@ -213,6 +213,7 @@ The owner's words: the card must end with the same total as the statement, going
 
 - An item set to **Ask me** never moves money on its own. From its day on it stays pending (`pendingAsks`), month after month, until the person says yes or "Not this month". "Not yet" only hides it until tomorrow (`Bill.askLater`).
 - The yes is written down on the item's own day, or on today when they had said "Not yet": then it really came later. The sheet lets them change the day. The month it belongs to stays the original one (`ruleMonth`), and so does its amount.
+- **An earlier month's bill with no answer still comes out of what's free** (the owner's choice, 2027-01-01; `oldBills` in `lib/free.ts`), one line per month, on top of what its pocket has. An income with no answer from an earlier month is not added. Known: an old bill tied to a pocket, answered with today's date, is charged to this month's pocket, so Budget's "left over" goes up by that amount.
 - **"Not this month" counts nowhere** (`saidNo` in `lib/schedule.ts`): not in what's free, the year plan, the calendar or the widgets. An automatic item that was undone is still owed.
 - Undoing a yes asks again, unlike an automatic item, which must not run twice. A card only asks about its latest payment, because that one covers everything owed, and a card that owes nothing is ticked off without asking.
 - Automatic items stay automatic: asking is each item's choice.
