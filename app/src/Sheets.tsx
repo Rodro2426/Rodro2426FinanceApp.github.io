@@ -1,4 +1,5 @@
 // Which sheet each name opens (openSheet({ name, ... })). Loaded right after the first screen (ui/later.tsx).
+import { SetupHelpSheet } from './sheets/SetupHelp';
 import type { Sheet } from './lib/types';
 import { MoneyCheckSheet } from './sheets/MoneyCheckSheet';
 import { PrivacySheet } from './sheets/PrivacySheet';
@@ -73,6 +74,7 @@ export default function SheetRouter({ sheet }: { sheet: Sheet }) {
     case 'debtPay': return <DebtPaySheet id={sheet.id} />;
     case 'pay': return <PaySheet id={sheet.id} />;
     case 'transfer': return <TransferSheet from={sheet.from} to={sheet.to} id={sheet.id} />;
+    case 'setupHelp': return <SetupHelpSheet step={sheet.step} />;
     case 'newBox': return <NewBoxSheet acct={sheet.acct} />;
     case 'acctActions': return <AcctActionsSheet id={sheet.id} />;
     case 'adjust': return <AdjustSheet id={sheet.id} />;

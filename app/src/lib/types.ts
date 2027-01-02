@@ -237,6 +237,7 @@ export type Sheet =
   | { name: 'pay'; id: string }
   | { name: 'transfer'; from?: string; to?: string; id?: string }
   | { name: 'newBox'; acct: string }
+  | { name: 'setupHelp'; step: string }
   | { name: 'acctActions'; id: string }
   | { name: 'adjust'; id: string }
   | { name: 'goal'; id: string }

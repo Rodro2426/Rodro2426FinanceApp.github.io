@@ -587,6 +587,75 @@ Amounts show 2 decimals and you can type them.|Los valores salen con 2 decimales
 Amounts are rounded to whole numbers. Nothing you saved changes.|Los valores se redondean sin decimales. Lo que guardaste no cambia.
 Currency of this expense|Moneda de este gasto
 Currency of this account|Moneda de esta cuenta
+How does this work?|¿Cómo funciona?
+What is a pocket?|Qué es un bolsillo
+What it is|Qué es
+What we’re creating|Qué estamos creando
+Box name|Nombre de la cajita
+Remove box|Quitar cajita
++ Box|+ Cajita
+How much it has|Cuánto tiene
+Account + boxes|Cuenta + cajitas
+In the account, type only what’s outside its boxes.|En la cuenta escribe solo lo que está fuera de las cajitas.
+How POCKETS works|Cómo funciona POCKETS
+You spend|Gastas
+POCKETS tells you how much you can spend without worrying.|POCKETS te dice cuánto puedes gastar sin preocuparte.
+Your profile. Then we set up your money step by step.|Tu perfil. Después organizamos tu plata paso a paso.
+Everything can be changed later.|Todo se puede cambiar después.
+Simple or detailed|Simple o detallado
+You can switch|Puedes cambiar
+Simple only writes down expenses. Detailed manages all your money.|El simple solo anota gastos. El detallado maneja toda tu plata.
+What your app shows and what it asks you.|Lo que tu app muestra y lo que te pregunta.
+Switch any day in your profile. Nothing gets lost.|Cámbialo cualquier día en tu perfil. No se pierde nada.
+Your total|Tu total
+It’s the currency your totals add up in.|Es la moneda en la que se suman tus totales.
+How your amounts look and which banks you see next.|Cómo se ven tus montos y qué bancos te salen después.
+If an account is in another currency, you change it later in that account.|Si una cuenta está en otra moneda, la cambias después en esa cuenta.
+Accounts and boxes|Cuentas y cajitas
+An account is where your money is: a bank, a wallet or cash.|Una cuenta es donde está tu plata: un banco, una billetera o efectivo.
+A box is money set apart inside an account, like for a trip.|Una cajita es plata apartada dentro de una cuenta, por ejemplo para un viaje.
+Your accounts and boxes, with what each one has today.|Tus cuentas y cajitas, con lo que tiene hoy cada una.
+Your pay|Tu sueldo
+What reaches you each month, after deductions.|Lo que te llega cada mes, después de descuentos.
+A scheduled income that arrives on your payday.|Un ingreso programado que llega el día que te pagan.
+If a month is different, you change only that month.|Si un mes es diferente, cambias solo ese mes.
+You buy|Compras
+You pay|Pagas
+The card’s limit isn’t your money. What you spend is a debt.|El cupo no es tu plata. Lo que gastas es una deuda.
+On the cutoff day the statement closes. The pay-by day is the last day to pay it.|En la fecha de corte se cierra el extracto. La fecha límite es el último día para pagarlo.
+Your card, with what you owe and its dates.|Tu tarjeta, con lo que debes y sus fechas.
+Paying the card isn’t a new expense: each purchase already counted.|Pagar la tarjeta no es un gasto nuevo: cada compra ya contó.
+Your calendar|Tu calendario
+What you pay every month, like rent or internet.|Lo que pagas cada mes, como el arriendo o el internet.
+Your payment calendar, with reminders.|Tu calendario de pagos, con recordatorios.
+They come off your income first, so you know what’s really free.|Se restan primero de tu ingreso, para saber qué te queda libre de verdad.
+A pocket is how much you can spend on one thing, like groceries.|Un bolsillo es cuánto puedes gastar en algo, como el mercado.
+Your pockets, each with its amount.|Tus bolsillos, cada uno con su monto.
+Your money doesn’t move: it stays in your bank.|Tu plata no se mueve: sigue en tu banco.
+Your limit|Tu límite
+The most you want to spend in a month.|Lo máximo que quieres gastar en un mes.
+A count of how much you have left.|Una cuenta de cuánto te queda.
+It only guides you. It never blocks a purchase.|Solo te guía. Nunca bloquea una compra.
+You write it down|Lo anotas
+You see it all|Lo ves todo
+Your POCKETS is ready to use.|Tu POCKETS está listo para usar.
+Nothing else. What you see here is optional.|Nada más. Lo que ves aquí es opcional.
+Write down your first expense with the + button.|Anota tu primer gasto con el botón +.
+To save|Para ahorrar
+How much of your income goes to each pocket.|Cuánto de tu ingreso va a cada bolsillo.
+Your plan for the month.|Tu plan del mes.
+What you don’t share out is left to save.|Lo que no repartes queda para ahorrar.
+A category is the folder an expense goes in, like Food.|Una categoría es la carpeta donde va un gasto, como Comida.
+A tag is a mark you choose, like #trip.|Una etiqueta es una marca que tú eliges, como #viaje.
+The folders and tags you’ll use.|Las carpetas y etiquetas que vas a usar.
+A pocket says how much. A category says on what.|El bolsillo dice cuánto. La categoría dice en qué.
+Reminders and lock|Recordatorios y bloqueo
+Reminds you|Te recuerda
+Locks|Bloquea
+More peace|Más calma
+Reminders of your payments, and a lock for your app.|Recordatorios de tus pagos y un bloqueo para tu app.
+Only what you turn on here.|Solo lo que actives aquí.
+You can turn them off any day in Settings.|Los puedes apagar cualquier día en Ajustes.
 Amount in US dollars|Monto en dólares
 On the day it runs, it uses that day's rate.|El día que se ejecuta, usa la tasa de ese día.
  (converted at that day's rate)| (convertido con la tasa de ese día)
@@ -3813,6 +3882,7 @@ Spent yesterday|Gastado ayer
 `;
 
 export const ES_PATTERNS = `
+Earns ({0})|Renta ({0})
 In your totals: ≈ {0} (1 {1} = {2}).|En tus totales: ≈ {0} (1 {1} = {2}).
 This account is in {0}. For now I can only compare statements of accounts in your currency. To match it, use Adjust balance.|Esta cuenta está en {0}. Por ahora solo puedo comparar extractos de cuentas en tu moneda. Para cuadrarla, usa Ajustar saldo.
 Reading part {0} of {1}…|Leyendo la parte {0} de {1}…

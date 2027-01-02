@@ -10,13 +10,14 @@ import { closeSheet, flash, getData, openSheet, replaceData, setData, setUI, use
 import { emptyData } from '../lib/seed';
 import { pickPhoto } from '../lib/photo';
 import { findLogo, siteHost } from '../lib/logo';
-import { allStats, ctxOf, curSymbol, fmt, num, periodsInMonth, sliderStep, weekShare } from '../lib/derive';
+import { allStats, ctxOf, curSymbol, fmt, num, rateUnit, roundAmt, periodsInMonth, sliderStep, weekShare } from '../lib/derive';
 import { daysInMonth, monthName } from '../lib/dates';
 import { lumpy } from '../lib/setAside';
 import { billAmount, whenText, yearAmt } from '../lib/schedule';
 import { payDayOf } from '../lib/cards';
 import type { Bill, Data } from '../lib/types';
 import { BILLS, TAG_IDEAS, bankLogo, banksFor, makeAccount, makeCard, makeIncome, suggestPockets, weeklyOf, type BillGroup, type PocketPick } from '../lib/setup';
+import { makeBox } from '../lib/boxes';
 import { addCat, unusedIdeas } from '../lib/categories';
 import { catHue, catMark } from '../ui/CategoryPicker';
 import { cleanTag, tagUses } from '../lib/tags';
@@ -59,6 +60,8 @@ const hueColor = (h: number) => `oklch(0.78 0.11 ${h})`;
 const BLUE = 2200;
 /** Where a step puts its buttons: outside of the part that slides and scrolls. */
 const Buttons = createContext<HTMLElement | null>(null);
+/** The step on screen, for its help. */
+const Now = createContext<Step>('name');
 
 export default function Setup() {
   const { data: d } = useApp();
@@ -106,7 +109,7 @@ export default function Setup() {
       <div ref={scroller} className="noscroll su-scroll">
         <div className="su-blue" aria-hidden="true" style={{ height: BLUE, top: -BLUE, transform: `translateY(${band}px)` }}></div>
         <div key={step} className={back0 ? 'su-step back' : 'su-step'}>
-          <Buttons.Provider value={dock}>
+          <Now.Provider value={step}><Buttons.Provider value={dock}>
             {step === 'name' && <NameStep onDone={next} />}
             {step === 'mode' && <ModeStep name={name} onDone={next} />}
             {step === 'limit' && <LimitStep onDone={next} />}
@@ -120,7 +123,7 @@ export default function Setup() {
             {step === 'split' && <SplitStep onDone={next} />}
             {step === 'touches' && <TouchesStep onDone={next} />}
             {step === 'done' && <Done name={name} onFinish={() => finish()} onTour={() => finish(true)} open={go} />}
-          </Buttons.Provider>
+          </Buttons.Provider></Now.Provider>
         </div>
       </div>
       <div className="su-bar">
@@ -151,9 +154,11 @@ function useKept<T>(key: string, init: T | (() => T)) {
 const iconBtn: CSSProperties = { width: 36, height: 36, borderRadius: 999, border: 0, background: 'var(--color-neutral-200)', color: INK, fontSize: 22, lineHeight: 1, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 };
 const field: CSSProperties = { width: '100%', boxSizing: 'border-box', border: 0, borderRadius: 16, background: BOX, color: INK, fontSize: 17, fontWeight: 600, padding: '14px 16px', outline: 'none' };
 /** The question, on the blue; under it its number or box, as Home shows its own. */
-const Head = ({ q, sub, children, tall }: { q: string; sub?: ReactNode; children?: ReactNode; tall?: boolean }) => (
-  <header className="su-head on-band" data-tall={tall || undefined}><h1>{q}</h1>{children}{sub && <p>{sub}</p>}</header>
-);
+const Head = ({ q, sub, children, tall }: { q: string; sub?: ReactNode; children?: ReactNode; tall?: boolean }) => {
+  const step = useContext(Now);
+  return <header className="su-head on-band" data-tall={tall || undefined}><h1>{q}</h1>{children}{sub && <p>{sub}</p>}
+    <button className="su-help pr97" onClick={() => openSheet({ name: 'setupHelp', step })}><span aria-hidden="true">?</span>How does this work?</button></header>;
+};
 /** The big number of the band, smaller when it's long. */
 const Num = ({ t, faint }: { t: string; faint?: boolean }) => <span className="su-num" style={{ ['--n' as string]: Math.max(8, t.length), opacity: faint ? 0.55 : 1 }}>{t}</span>;
 /** The same number, to type it. */
@@ -302,24 +307,28 @@ function AccountStep({ onDone }: { onDone: () => void }) {
   const country = countryFor(d.settings.country, d.settings.currency);
   const banks = banksFor(country.id);
   // A row per account. Several can be at the same bank (two savings accounts): \`bank\` is the tile, \`name\` the account.
-  type Row = { id: number; bank: string; name: string; bal: string; photo?: string | null };
+  // `boxes`: the savings boxes inside it; their ids share the count with the rows, so `made` holds both.
+  type BoxRow = { id: number; name: string; bal: string; rate: string };
+  type Row = { id: number; bank: string; name: string; bal: string; photo?: string | null; boxes?: BoxRow[] };
   const [rows, setRows] = useKept<Row[]>('acct:rows', []);
   // Which account each row saved, so saving again (after Back) updates them instead of adding them twice.
   const [made, setMade] = useKept<Record<number, string>>('acct:made', {});
-  const nextId = useRef(Math.max(0, ...rows.map(r => r.id)) + 1);
+  const nextId = useRef(Math.max(0, ...rows.flatMap(r => [r.id, ...(r.boxes ?? []).map(b => b.id)])) + 1);
+  const updBox = (r: Row, id: number, patch: Partial<BoxRow>) => upd(r.id, { boxes: r.boxes!.map(b => (b.id === id ? { ...b, ...patch } : b)) });
   const row = (bank: string, name = bank): Row => ({ id: nextId.current++, bank, name, bal: '' });
   const own = (n: string) => !banks.some(b => b.name === n);
   const upd = (id: number, patch: Partial<Row>) => setRows(x => x.map(y => (y.id === id ? { ...y, ...patch } : y)));
   const has = (n: string) => rows.some(r => r.bank === n);
   const toggle = (n: string) => setRows(r => (has(n) ? r.filter(x => x.bank !== n) : [...r, row(n)]));
   const another = (bank: string) => setRows(r => { const k = r.filter(x => x.bank === bank).length + 1, at = r.map(x => x.bank).lastIndexOf(bank); return [...r.slice(0, at + 1), row(bank, `${bank} ${k}`), ...r.slice(at + 1)]; });
+  const inRow = (r: Row) => num(r.bal) + (r.boxes ?? []).reduce((a, b) => a + num(b.bal), 0);
   // The box for its balance opens under the button at the bottom: bring it up.
   const added = useRef<HTMLDivElement>(null), newest = Math.max(0, ...rows.map(r => r.id)), shown = useRef(newest);
   useEffect(() => { if (newest > shown.current) added.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); shown.current = Math.max(newest, shown.current); }, [newest]);
   const logoOf = (bank: string) => (bank === 'Cash' ? null : own(bank) ? rows.find(r => r.bank === bank)?.photo ?? null : bankLogo(bank, country.id));
   const save = () => {
-    const ok = rows.filter(r => r.name.trim()), ids: Record<number, string> = {};
-    const gone = new Set(Object.entries(made).filter(([k]) => !ok.some(r => String(r.id) === k)).map(([, v]) => v));
+    const ok = rows.filter(r => r.name.trim()), filled = (r: Row) => (r.boxes ?? []).filter(b => b.name.trim() || num(b.bal) > 0), ids: Record<number, string> = {};
+    const gone = new Set(Object.entries(made).filter(([k]) => !ok.some(r => String(r.id) === k || filled(r).some(b => String(b.id) === k))).map(([, v]) => v));
     // One after another, so each new account gets the next colour. Every account at a bank gets that bank's logo.
     setData(x => ({ accounts: ok.reduce((acc, r) => {
       const was = made[r.id] && acc.find(a => a.id === made[r.id]);
@@ -327,11 +336,19 @@ function AccountStep({ onDone }: { onDone: () => void }) {
       if (was) { ids[r.id] = was.id; return acc.map(y => (y.id === was.id ? { ...y, name: a.name, bal: a.bal, photo: a.photo } : y)); }
       ids[r.id] = a.id; return [...acc, a];
     }, x.accounts.filter(a => !gone.has(a.id))) }));
+    setData(x => ({ accounts: ok.reduce((acc, r) => {
+      const parent = acc.find(a => a.id === ids[r.id])!;
+      return filled(r).reduce((l, b) => {
+        const was = l.find(a => a.id === made[b.id]), box = makeBox(parent, { name: b.name.trim() || tr('Box'), rate: num(b.rate), hue: was?.hue ?? HUES[l.length % HUES.length] }, roundAmt(num(b.bal)));
+        ids[b.id] = was?.id ?? box.id;
+        return was ? l.map(a => (a.id === was.id ? { ...box, id: was.id } : a)) : [...l, box];
+      }, acc);
+    }, x.accounts) }));
     setMade(ids); keep('acct:made', ids);
     onDone();
   };
   return <>
-    <Head q="Where do you keep your money?" sub="Tap your banks and type how much is in each one."><Num t={fmt(rows.reduce((a, r) => a + num(r.bal), 0))} faint={!rows.length} /></Head>
+    <Head q="Where do you keep your money?" sub="Tap your banks and type how much is in each one."><Num t={fmt(rows.reduce((a, r) => a + inRow(r), 0))} faint={!rows.length} /></Head>
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
       {[...banks.map(b => b.name), ...new Set(rows.filter(r => own(r.bank)).map(r => r.bank))].map(n => {
         const on = has(n);
@@ -344,6 +361,7 @@ function AccountStep({ onDone }: { onDone: () => void }) {
     </div>
     <OwnName placeholder="Another bank or wallet" label="Your own bank name" onAdd={n => !has(n) && setRows(r => [...r, row(n)])} />
     {rows.length > 0 && <Label>How much is in each one now?</Label>}
+    {rows.some(r => r.boxes?.length) && <span style={{ margin: '-4px 4px 4px', fontSize: 13.5, color: SOFT }}>In the account, type only what’s outside its boxes.</span>}
     {rows.map((r, i) => {
       const first = rows.findIndex(x => x.bank === r.bank) === i, last = rows.map(x => x.bank).lastIndexOf(r.bank) === i;
       return <div key={r.id} ref={r.id === newest ? added : undefined} style={{ marginTop: 8, scrollMarginBottom: 150 }}>
@@ -358,7 +376,17 @@ function AccountStep({ onDone }: { onDone: () => void }) {
         {/* Another account at the same bank: its name on one line, its balance under it. */}
         {!first && <div style={{ margin: '8px 0 0 46px' }}><Money value={r.bal} onChange={v => upd(r.id, { bal: v })} label={`Balance of ${r.name}`} /></div>}
         {first && own(r.bank) && <OwnLogo name={r.bank} photo={r.photo ?? null} onPhoto={p => setRows(x => x.map(y => (y.bank === r.bank ? { ...y, photo: p } : y)))} />}
-        {last && r.bank !== 'Cash' && <button onClick={() => another(r.bank)} style={{ marginTop: 6, marginLeft: 46, height: 32, padding: '0 12px', border: 0, borderRadius: 999, background: BOX, color: INK, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>{`+ Another account at ${r.bank}`}</button>}
+        {(r.boxes ?? []).map(b => <div key={b.id} className="su-box">
+          <div><input value={b.name} onChange={e => updBox(r, b.id, { name: e.target.value })} placeholder="e.g. Trip, Emergencies" aria-label="Box name" autoFocus={!b.name} enterKeyHint="next" style={{ ...field, flex: 1, minWidth: 0, padding: '10px 12px', fontSize: 15, background: 'var(--color-neutral-200)' }} />
+            <button onClick={() => upd(r.id, { boxes: r.boxes!.filter(y => y.id !== b.id) })} aria-label={b.name.trim() ? `Remove ${b.name}` : 'Remove box'} style={{ ...iconBtn, width: 32, height: 32, fontSize: 18, flex: 'none' }}>×</button></div>
+          <div><label><span>How much it has</span><MoneyInput value={b.bal} onChange={v => updBox(r, b.id, { bal: v })} ariaLabel="How much it has" style={{ ...field, padding: '10px 12px', fontSize: 15, background: 'var(--color-neutral-200)' }} /></label>
+            <label className="rt"><span>{`Earns (${rateUnit()})`}</span><input inputMode="decimal" value={b.rate} onChange={e => updBox(r, b.id, { rate: e.target.value.replace(/[^\d.,]/g, '') })} placeholder="0" aria-label="Annual return" style={{ ...field, padding: '10px 12px', fontSize: 15, background: 'var(--color-neutral-200)' }} /></label></div>
+        </div>)}
+        {(r.boxes?.length ?? 0) > 0 && <div className="su-sum"><span>Account + boxes</span><b>{fmt(inRow(r))}</b></div>}
+        {r.bank !== 'Cash' && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '6px 0 0 46px' }}>
+          <button onClick={() => upd(r.id, { boxes: [...(r.boxes ?? []), { id: nextId.current++, name: '', bal: '', rate: '' }] })} style={{ height: 34, padding: '0 12px', border: 0, borderRadius: 999, background: BOX, color: INK, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>+ Box</button>
+          {last && <button onClick={() => another(r.bank)} style={{ height: 34, padding: '0 12px', border: 0, borderRadius: 999, background: BOX, color: INK, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>{`+ Another account at ${r.bank}`}</button>}
+        </div>}
       </div>;
     })}
     <Dock><GlassBtn kind="main" onClick={save} disabled={!rows.length}>Continue</GlassBtn></Dock>
@@ -457,7 +485,7 @@ function CardStep({ onDone }: { onDone: () => void }) {
 
 function IncomeStep({ onDone }: { onDone: () => void }) {
   const { data: d } = useApp();
-  const own = d.accounts.filter(a => a.type !== 'card' && !a.notMine);
+  const own = d.accounts.filter(a => a.type !== 'card' && !a.notMine && !a.box);
   const [amt, setAmt] = useKept('inc:amt', num(d.incomeStr) ? d.incomeStr : '');
   const [pay, setPay] = useKept<'month' | 'half'>('inc:pay', 'month');
   const [day, setDay] = useKept('inc:day', '30');

@@ -12,6 +12,7 @@ The code is on GitHub, switched off on the web (`hasAssistant` in `lib/brain.ts`
 
 ## Done
 
+- **Boxes in the first-time setup, and help on every screen (2027-01-01).** Each bank in the accounts step has "+ Box" (name, how much it has, interest; `makeBox` in `lib/boxes.ts`). The bank's amount is what's outside its boxes. "How does this work?" on each screen opens `sheets/SetupHelp.tsx`: a picture, what it is, what's being created, one tip. A new setup step needs its entry there and in the sweep's `HELPS`.
 - **An account can have its own currency (2027-01-01, `lib/acctCur.ts`).** Picked in the account's form; it keeps its dollars when the rate moves, and the totals stay in the app's currency. Still missing: paying a card, goals, scheduled items and Excel in that currency, and comparing its statements. See `docs/decisions.md`.
 - **"You have" is only your accounts (2027-01-01).** Bank, savings and cash, on Accounts, Home and its widget; investments, other things and what people owe you are still in net worth. In the month's sum, pay to come and people who owe you have their own group, What's coming in. See `docs/decisions.md`.
 - **Arrows on Insights (2027-01-01).** Week, Month and Year have an arrow on each side to go back period by period, as far as there is something written down. A past one is seen whole, its folders open on the same dates, and what only makes sense today (notes, savings tip, coming up) is hidden. `stepPeriod` in `lib/insights.ts`.

@@ -14,11 +14,15 @@ export const boxesOf = (d: Data, id: string) => d.accounts.filter(a => a.box ===
 /** A box whose account is still there: it's shown inside it, not in lists. A box left behind by a deleted account shows on its own. */
 export const isInnerBox = (d: Data, a: Account) => !!a.box && d.accounts.some(x => x.id === a.box);
 
+/** A box for `parent` that already holds `bal` (setup: the money was there before POCKETS). */
+export function makeBox(parent: Account, f: { name: string; rate: number; hue: number }, bal = 0): Account {
+  const rate = f.rate > 0 ? f.rate : undefined;
+  return { id: uid('x'), name: f.name.trim(), kind: 'Box', type: 'savings', bal, hue: f.hue, photo: null, box: parent.id, notMine: parent.notMine,
+    ...(rate ? { rate, accruedTo: todayISO(), earned: 0 } : {}) };
+}
 /** A new box in `parent`, moving `amt` into it from the account now (0 moves nothing). */
 export function newBox(d: Data, parent: Account, f: { name: string; rate: number; amt: number; hue: number }): Partial<Data> {
-  const rate = f.rate > 0 ? f.rate : undefined;
-  const plain: Account = { id: uid('x'), name: f.name.trim(), kind: 'Box', type: 'savings', bal: 0, hue: f.hue, photo: null, box: parent.id, notMine: parent.notMine,
-    ...(rate ? { rate, accruedTo: todayISO(), earned: 0 } : {}) };
+  const plain = makeBox(parent, f);
   const box = parent.fx ? inCur(d, plain, parent.fx.cur, { bal: 0 }) : plain;
   const withBox = { ...d, accounts: [...d.accounts, box] };
   const amt = roundAmt(f.amt);
