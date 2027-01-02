@@ -369,7 +369,9 @@ async function sendDueReminders(env) {
 
 /* ---------------- The owner's message to everyone ---------------- */
 /** Sends `news` to every device with notifications on, a few people each time (a free Worker can't call out more than 50 times
- *  a run). Where it got to is written down before sending: if something fails, somebody misses it, but nobody gets it twice. */
+ *  a run). Where it got to is written down before sending: if something fails, somebody misses it, but nobody gets it twice.
+ *  First the registered people (p:), then the phones of anyone who hasn't opened the app since /subscribe exists: their
+ *  address is only in their reminders (s:). shortcut: those have no language saved and get Spanish, until they open the app. */
 export async function sendNews(env, push = sendPush, most = 30) {
   if (!env.SCHED) return;
   let n; try { n = JSON.parse((await env.SCHED.get('news')) || 'null'); } catch { return; }
@@ -378,16 +380,20 @@ export async function sendNews(env, push = sendPush, most = 30) {
   const at = JSON.parse((await env.SCHED.get('news:at')) || 'null'), from = at && at.id === n.id ? at.after : '';
   if (from === null) return; // everyone has it
   const people = []; let devices = 0, cursor, more = false;
-  do {
-    const page = await env.SCHED.list({ prefix: 'p:', cursor });
+  const read = async key => JSON.parse((await env.SCHED.get(key)) || 'null'), subsOf = v => Object.values((v && v.subs) || {});
+  for (const prefix of ['p:', 's:']) do {
+    if (more) break;
+    const page = await env.SCHED.list({ prefix, cursor });
     for (const k of page.keys) {
       if (k.name <= from) continue;
-      const v = JSON.parse((await env.SCHED.get(k.name)) || 'null'), subs = Object.values((v && v.subs) || {});
+      const old = prefix === 's:';
+      if (old && subsOf(await read(`p:${k.name.split(':')[1]}`)).length) continue; // already got it above
+      const v = await read(k.name), subs = old ? (v && v.sub ? [v.sub] : []) : subsOf(v);
       if (people.length && devices + subs.length > most) { more = true; break; }
       people.push({ name: k.name, lang: v && v.lang, subs }); devices += subs.length;
     }
     cursor = page.list_complete ? undefined : page.cursor;
-  } while (cursor && !more);
+  } while (cursor);
   await env.SCHED.put('news:at', JSON.stringify({ id: n.id, after: more ? people[people.length - 1].name : null }));
   for (const p of people) {
     const [title, body] = p.lang === 'en' ? n.en : n.es;

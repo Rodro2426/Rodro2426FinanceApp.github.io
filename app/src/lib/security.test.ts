@@ -21,6 +21,16 @@ describe('the message to everyone', () => {
     expect(got).toEqual(['en0 Hi', 'en1 Hi', 'es0 Hola', 'es1 Hola', 'undefined0 Hola']);
     at.news = news('b'); await sendNews(env, push); expect(got).toHaveLength(10);
   });
+  it('also reaches phones known only by their reminders, and can go on with just those', async () => {
+    const old = (endpoint: string) => JSON.stringify({ sub: { endpoint }, items: [] }), got: string[] = [];
+    const at: Record<string, string> = { news: news('a'), 'p:1': person('en', 1), 's:1:x': old('same person'), 's:2:x': old('old phone'), 's:2:y': old('old laptop'), 's:3:x': old('another') };
+    const env = world(at), push = async (_: unknown, s: { endpoint: string }, m: { title: string }) => { got.push(`${s.endpoint} ${m.title}`); return { ok: true }; };
+    for (let i = 0; i < 5; i++) await sendNews(env, push, 2);
+    expect(got).toEqual(['en0 Hi', 'old phone Hola', 'old laptop Hola', 'another Hola']);
+    at['news:at'] = JSON.stringify({ id: 'a', after: 'p:~' }); got.length = 0;
+    for (let i = 0; i < 3; i++) await sendNews(env, push);
+    expect(got).toEqual(['old phone Hola', 'old laptop Hola', 'another Hola']);
+  });
   it('sends nothing without a message, or with one written wrong', async () => {
     const push = async () => { throw new Error('should not send'); };
     for (const n of [undefined, '{oops', '{"id":"x","es":["Hola"]}']) await sendNews(world({ ...(n ? { news: n } : {}), 'p:1': person('es', 1) }), push);

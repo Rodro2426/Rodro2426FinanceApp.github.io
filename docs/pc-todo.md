@@ -69,7 +69,7 @@ The Worker can send one notification to everybody with notifications on, in thei
 1. Cloudflare → **Storage & Databases** → **KV** → the namespace bound as `SCHED` → **Add entry**.
 2. Key: `news`. Value, with a new `id` each time:
    `{"id":"2027","es":["Feliz año nuevo 🎉","Que este año tu plata te alcance para lo que sueñas. Gracias por usar POCKETS."],"en":["Happy New Year 🎉","May your money go as far as your dreams this year. Thank you for using POCKETS."]}`
-3. It goes out within 5 minutes, about 30 devices each time. Nobody gets the same `id` twice.
+3. It goes out within 5 minutes, about 30 devices each time. Nobody gets the same `id` twice. It also reaches phones that haven't opened the app since the registry changed (deployed 2027-01-01; the first version skipped them, 5 of 9 people).
 
 ## 2. App Store (needs a Mac)
 
