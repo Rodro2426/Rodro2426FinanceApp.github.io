@@ -190,18 +190,13 @@ export default function Accounts({ only }: { only?: string }) {
   return (
     <div className="has-band" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <ScreenBand tab="accounts" pill={{ value: fmt(top.a), word: top.w }} />
-      <div style={{ padding: '4px 4px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+      <div className="acc-head">
         <span className="band-title"><small>What you have and owe</small>Accounts</span>
-        <div style={{ display: 'flex', gap: 8 }}>
-        <EyeToggle size={38} />
-        <button data-tour="invest" onClick={() => setUI({ page: 'investments' })} aria-label="Investments" className="hv-n200" style={{ width: 38, height: 38, borderRadius: 999, border: 0, background: 'var(--surface)', color: GREEN_TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
-          <I.TrendUp size={17} />
-        </button>
-        <button data-tour="excel" onClick={() => openSheet({ name: 'export', acct: 'all' })} className="hv-n200" style={{ height: 38, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--color-text)', fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
-          {/* It sits on the cobalt band, so a light mint green (a darker green disappears on the blue). */}
-          <I.Download size={15} color="oklch(0.88 0.15 155)" />
-          Excel
-        </button>
+        {/* The same on both sides of Investments: a round button the height of it. */}
+        <div className="acc-go">
+          <EyeToggle size={46} />
+          <button data-tour="invest" onClick={() => setUI({ page: 'investments' })} className="inv-go"><i aria-hidden="true" />Investments</button>
+          <button data-tour="excel" onClick={() => openSheet({ name: 'export', acct: 'all' })} aria-label="Download Excel" title="Download Excel" className="hv-n200" style={{ width: 46, height: 46, flex: 'none', padding: 0, borderRadius: 999, border: 0, background: 'var(--surface)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><I.Download size={20} /></button>
         </div>
       </div>
       {!desk && <BandTop label={top.l} amount={<RollingMoney value={top.a} chip={false} />}

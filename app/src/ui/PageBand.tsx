@@ -28,6 +28,14 @@ export function OnBand({ children }: { children: ReactNode }) {
   return <><span ref={at} hidden />{slot && createPortal(children, slot)}</>;
 }
 
+/** Two small numbers on glass under the main one; with `go`, the block opens something. */
+export function BandStats({ items }: { items: [label: string, value: string, go?: () => void][] }) {
+  return <div className="band-tiles">{items.map(([l, v, go]) => {
+    const inside = <span className="t"><small>{l}</small><b><Fit t={v} /></b></span>;
+    return go ? <button key={l} onClick={go} className="band-glass">{inside}<I.Chevron size={15} /></button> : <div key={l} className="band-glass" style={{ cursor: 'default' }}>{inside}</div>;
+  })}</div>;
+}
+
 /** The page's main number, with its label and caption, and a bar in the colours of what it is made of. */
 export function BandNumber({ label, value, sub, parts }: { label: ReactNode; value: ReactNode; sub?: ReactNode; parts?: { key: string; v: number; color: string }[] }) {
   return (

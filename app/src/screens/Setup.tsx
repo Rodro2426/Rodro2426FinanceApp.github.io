@@ -41,15 +41,16 @@ import { Slide } from './MonthChange';
 import { holdTopBand } from '../lib/bg';
 import { AmountField } from '../ui/AmountPad';
 import { BandSeg } from '../ui/BandTop';
+import { InvestTiles, addInvestment, investBlocks } from '../ui/InvestTiles';
 import { GlassBtn, useAppleGlass } from '../ui/StartGlass';
 
 type Step = 'name' | 'mode' | 'currency' | 'account' | 'income' | 'card' | 'bills' | 'pockets' | 'limit' | 'done' | Extra;
 /** Optional, opened from the last screen. */
-type Extra = 'split' | 'cats' | 'touches';
+type Extra = 'split' | 'cats' | 'touches' | 'invest';
 const FULL_STEPS: Step[] = ['name', 'mode', 'currency', 'account', 'income', 'card', 'bills', 'pockets', 'done'];
 /** Simple mode only needs the currency and, if you want, a limit. */
 const SIMPLE_STEPS: Step[] = ['name', 'mode', 'currency', 'limit', 'done'];
-const EXTRAS: Extra[] = ['split', 'cats', 'touches'];
+const EXTRAS: Extra[] = ['split', 'cats', 'touches', 'invest'];
 const stepsNow = () => (getData().settings.simple ? SIMPLE_STEPS : FULL_STEPS);
 const nameOf = (n: string) => (n && n !== 'there' ? n : '');
 
@@ -122,6 +123,7 @@ export default function Setup() {
             {step === 'cats' && <CatsStep onDone={next} />}
             {step === 'split' && <SplitStep onDone={next} />}
             {step === 'touches' && <TouchesStep onDone={next} />}
+            {step === 'invest' && <InvestStep onDone={next} />}
             {step === 'done' && <Done name={name} onFinish={() => finish()} onTour={() => finish(true)} open={go} />}
           </Buttons.Provider></Now.Provider>
         </div>
@@ -348,7 +350,7 @@ function AccountStep({ onDone }: { onDone: () => void }) {
     onDone();
   };
   return <>
-    <Head q="Where do you keep your money?" sub="Tap your banks and type how much is in each one."><Num t={fmt(rows.reduce((a, r) => a + inRow(r), 0))} faint={!rows.length} /></Head>
+    <Head q="Where do you keep your money?" sub="Tap your banks and type how much is in each one. Credit cards come later."><Num t={fmt(rows.reduce((a, r) => a + inRow(r), 0))} faint={!rows.length} /></Head>
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
       {[...banks.map(b => b.name), ...new Set(rows.filter(r => own(r.bank)).map(r => r.bank))].map(n => {
         const on = has(n);
@@ -741,6 +743,17 @@ function SplitStep({ onDone }: { onDone: () => void }) {
 
 /** Last touches: two twin tiles. Reminders (on by default) asks the phone's permission on Continue; Face ID turns on
  *  when its tile is tapped, since the phone only asks for your face right after a tap. Approved mock: mocks/ultimos-toques-3. */
+/** What they already have invested, with the app's own forms: each block adds one, and shows what it holds. */
+function InvestStep({ onDone }: { onDone: () => void }) {
+  const { data: d } = useApp();
+  const blocks = investBlocks(d).filter(b => b.k !== 'earn' && b.k !== 'homes');
+  return <>
+    <Head q="Your investments" sub="Tap a block to add what you already have."><Num t={fmt(blocks.reduce((a, b) => a + b.value, 0))} faint={blocks.every(b => !b.n)} /></Head>
+    <InvestTiles onOpen={addInvestment} only={['stocks', 'cdts', 'funds', 'homes']} />
+    <Dock><GlassBtn kind="main" onClick={onDone}>Done</GlassBtn></Dock>
+  </>;
+}
+
 function TouchesStep({ onDone }: { onDone: () => void }) {
   const sync = useSync();
   const free = !!phoneFacts || !!sync.uid;
@@ -834,7 +847,7 @@ function Done({ name, onFinish, onTour, open }: { name: string; onFinish: () => 
   }, []);
   const more: [Extra, string, string, boolean][] = [
     ['split', 'pk:pocket', 'Adjust your pockets', false],
-    ['cats', 'pk:folder', 'Categories and tags', false], ['touches', 'pk:bell', 'Reminders and Face ID', pushOn() || lockOn()]
+    ['cats', 'pk:folder', 'Categories and tags', false], ['invest', 'pk:chart', 'Your investments', investBlocks(d).some(b => b.k !== 'earn' && b.n > 0)], ['touches', 'pk:bell', 'Reminders and Face ID', pushOn() || lockOn()]
   ];
   return <>
     <Head q={name ? `You're all set, ${name}` : "You're all set"} sub={total > 0 ? (simple ? `You can spend this much in ${monthName(c.month)}` : 'You can spend this much this week') : undefined}>{total > 0 && <Num t={fmt(shown)} />}</Head>

@@ -120,7 +120,9 @@ Key choices, with the reason behind each one. Newest topics are near the end of 
 - **Home loans live in Investments (2026-12-09).** `lib/mortgage.ts` rebuilds the loan from its terms the way Colombian banks run it: pesos or UVR (UVR grows with an inflation the person types, default 5%), cuota fija or abono constante a capital, monthly insurance (vida deudores, incendio y terremoto), FRECH / Mi Casa Ya rate points for the first 84 payments, extra payments (fewer months or smaller payment) and an optional statement balance that the loan follows from its date. Payments are assumed made on their date (the balance is time-based, not tied to bills). Net worth adds the home value and subtracts the balance for loans with `inNetWorth`. The tax note uses 1.200 UVT a year (UVT 2026 = $52.374).
 
 ## Home loans are a switch (2026-12-09)
-The Home loans section in Investments is off until the person turns it on (Settings.homeLoans), so people without a mortgage do not see it. Once a loan exists it stays visible.
+Home loans are one of the blocks in Investments (2027-01-01); with none yet it only says Add. The old on/off switch (Settings.homeLoans) is gone.
+
+A CDT added during the first-time setup doesn't take its money out of an account by default (`ui.setup` in `CdtSheets.tsx`): it's one they already had, and the balance they just typed doesn't include it.
 
 ## An account can have its own currency (2027-01-01)
 - Picked in the account's form (`Account.fx`, `lib/acctCur.ts`). `bal` and `limit` stay in the app's currency, so totals, pockets and reports needed no change; `fx.bal` is the real figure and `syncFx` keeps both together on every save.

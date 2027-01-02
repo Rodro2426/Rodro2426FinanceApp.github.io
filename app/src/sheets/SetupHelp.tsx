@@ -15,7 +15,7 @@ const HELP: Record<string, Help> = {
   currency: { title: 'Your currency', art: [['pk:bank', 'Accounts', 205], '+', ['pk:card', 'Cards', 20], '=', ['pk:chart', 'Your total', 150]],
     is: 'It’s the currency your totals add up in.', make: 'How your amounts look and which banks you see next.', tip: 'If an account is in another currency, you change it later in that account.' },
   account: { title: 'Accounts and boxes', art: [['pk:bank', 'Account', 205], '+', ['pk:beach', 'Box', 300], '=', ['pk:money', 'Your money', 150]],
-    is: 'An account is where your money is: a bank, a wallet or cash.', also: 'A box is money set apart inside an account, like for a trip.', make: 'Your accounts and boxes, with what each one has today.', tip: 'In the account, type only what’s outside its boxes.' },
+    is: 'An account is where your money is: a bank, a wallet or cash.', also: 'A box is money set apart inside an account, like for a trip.', make: 'Your accounts and boxes, with what each one has today. In the account, type only what’s outside its boxes.', tip: 'Credit cards don’t go here. You add them later, in their own step.' },
   income: { title: 'Your income', art: [['pk:calendar', 'Payday', 235], '→', ['pk:money', 'Your pay', 150], '→', ['pk:bank', 'Your account', 205]],
     is: 'What reaches you each month, after deductions.', make: 'A scheduled income that arrives on your payday.', tip: 'If a month is different, you change only that month.' },
   card: { title: 'Credit cards', art: [['pk:cart', 'You buy', 150], '→', ['pk:card', 'You owe', 20], '→', ['pk:calendar', 'You pay', 235]],
@@ -32,6 +32,8 @@ const HELP: Record<string, Help> = {
     is: 'How much of your income goes to each pocket.', make: 'Your plan for the month.', tip: 'What you don’t share out is left to save.' },
   cats: { title: 'Categories and tags', art: [['pk:cart', 'Expense', 150], '→', ['pk:folder', 'Category', 85], '+', ['pk:tag', 'Tag', 300]],
     is: 'A category is the folder an expense goes in, like Food.', also: 'A tag is a mark you choose, like #trip.', make: 'The folders and tags you’ll use.', tip: 'A pocket says how much. A category says on what.' },
+  invest: { title: 'Your investments', art: [['pk:chart', 'Stocks', 235], '+', ['pk:bank', 'Deposits', 300], '+', ['pk:bars', 'Funds', 150]],
+    is: 'Money you put to work so it grows.', also: 'A savings box that earns interest is already in your accounts. Don’t add it again.', make: 'Your investments page, with what each one is worth and what it has earned.', tip: 'Adding them here doesn’t take money out of your accounts.' },
   touches: { title: 'Reminders and lock', art: [['pk:bell', 'Reminds you', 85], '+', ['pk:lock', 'Locks', 235], '=', ['pk:sparkle', 'More peace', 300]],
     is: 'Reminders of your payments, and a lock for your app.', make: 'Only what you turn on here.', tip: 'You can turn them off any day in Settings.' }
 };

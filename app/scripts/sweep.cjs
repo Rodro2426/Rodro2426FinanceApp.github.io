@@ -28,22 +28,29 @@ const SETUPS = {
   'euros-es': { lang: 'es', cur: 'EUR', by: 1 / 4500, format: ['€', '.', ','] },
   'dollars-en': { cur: 'USD', by: 1 / 4000, format: ['$', ',', '.'], theme: 'dark' }
 };
+/** A made-up trip with friends, so its pages have something to show (`by` makes the amounts bigger or smaller). */
+const TRIP = by => {
+  const U = 'me'.repeat(10), A = 'ana'.repeat(7), J = 'juan'.repeat(5), among = [U, A, J];
+  const it = (id, desc, n, paidBy, date, more = { split: { mode: 'equal', among } }) => ({ id, kind: 'expense', desc, amount: Math.round(n * by), paidBy, date, createdBy: paidBy, createdAt: 1, ...more });
+  window.__social.set({ loadedAt: Date.now(), trips: [{ id: 't1', name: 'Cartagena', emoji: '🏖️', owner: U, members: among, guests: [{ id: 'g:1', name: 'Mateo' }], names: { [U]: 'Sofía', [A]: 'Ana', [J]: 'Juan' }, createdAt: 1, updatedAt: 1 }],
+    items: { t1: [it('a', 'Hotel', 1840000, U, '2026-10-29'), it('b', 'Cena', 412000, A, '2026-11-02'), it('c', '', 150000, J, '2026-11-03', { kind: 'payment', to: U }), it('d', '', 20000, J, '2026-11-03', { kind: 'payment', to: A })] } }, U);
+};
 /** Allowed with another currency: the lists of currencies and stocks priced in Colombian pesos. */
 const PESOS_OK = /^\W*[A-Z]{3} · |^(Colombian pesos|Pesos colombianos|COP)$/;
 const TABS = ['home', 'accounts', 'budget', 'calendar', 'insights', 'social'].map(t => 'tab:' + t);
 /** The assistant only exists in the iPhone app; here it runs with an AI that has nothing to say. */
 const ASK = ['ask:', 'ask:Si invierto 10 millones al 10% efectivo anual en un año', 'ask:Un préstamo de 20 millones al 24% a 36 cuotas', 'ask:30 mil de almuerzo con Ana, mitad y mitad, y 12 mil de taxi', 'ask:¿Cuánto me queda hoy?', 'ask:¿Cómo fue mi semana?', 'ask:¿Qué me falta por pagar?', 'ask:¿Cómo ahorro más?', 'ask:Quiero ahorrar 6 millones para un viaje en junio', 'ask:Gráfica de mis gastos por mes', 'ask:Gráfica de torta de mis gastos por categoría', 'ask:Dibuja mi patrimonio', 'ask:Gráfica de mis gastos los próximos 3 meses', 'ask:Gráfica de lo que gano y lo que gasto'];
-const PAGES = ['plus', 'settings', 'settings:me', 'settings:mode', 'settings:alerts', 'settings:lock', 'settings:backup', 'settings:money', 'settings:autofill', 'investments', 'categories', 'folder:week:Groceries', 'folder:month:Groceries', 'tags', 'reports', 'report:cat-exp', 'report:cattime-exp', 'report:cashflow', 'report:networth', 'fixed', 'trophies', 'streak', 'checkup', 'blocks:home', 'blocks:accounts', 'blocks:budget', 'blocks:insights', 'blocks:home:insights:where', 'blocks:insights:accounts:cards', 'person:n:juan', 'person:n:mamá'].map(t => 'page:' + t);
+const PAGES = ['plus', 'settings', 'settings:me', 'settings:mode', 'settings:alerts', 'settings:lock', 'settings:backup', 'settings:money', 'settings:autofill', 'investments', ...['stocks', 'cdts', 'funds', 'earn', 'homes'].map(k => 'investments:' + k), 'categories', 'folder:week:Groceries', 'folder:month:Groceries', 'tags', 'reports', 'report:cat-exp', 'report:cattime-exp', 'report:cashflow', 'report:networth', 'fixed', 'trophies', 'streak', 'checkup', 'blocks:home', 'blocks:accounts', 'blocks:budget', 'blocks:insights', 'blocks:home:insights:where', 'blocks:insights:accounts:cards', 'person:n:juan', 'person:n:mamá'].map(t => 'page:' + t);
 /** The first-time setup, on top of the data that is loaded. */
-const SETUP = ['name', 'mode', 'currency', 'account', 'income', 'pockets', 'done', 'card', 'bills', 'split', 'cats', 'touches'].map(t => 'setup:' + t);
+const SETUP = ['name', 'mode', 'currency', 'account', 'income', 'pockets', 'done', 'card', 'bills', 'split', 'cats', 'touches', 'invest'].map(t => 'setup:' + t);
 /** What the help of each setup screen says. */
-const HELPS = ['name', 'mode', 'currency', 'account', 'income', 'card', 'bills', 'pockets', 'limit', 'done', 'split', 'cats', 'touches'].map(step => ({ name: 'setupHelp', step }));
+const HELPS = ['name', 'mode', 'currency', 'account', 'income', 'card', 'bills', 'pockets', 'limit', 'done', 'split', 'cats', 'touches', 'invest'].map(step => ({ name: 'setupHelp', step }));
 const PLAIN = ['search', 'tags', 'sort', 'add', 'say', 'scan', 'cover', 'moneyCheck', 'fund', 'editPocket', 'addAcct', 'debt', 'friendNew', 'friendAdd', 'transfer', 'setAside', 'needs', 'newGoal', 'vacation', 'reminder', 'quickAdd', 'shortcut', 'shortcutAdd', 'wallet', 'privacy', 'incomeMonth', 'schedule', 'notifications', 'trade', 'cdt', 'mortgage', 'reconcile', 'cloud', 'tripNew', 'group', 'priceSettings'];
 
 /** Every place worth opening with the data that is loaded: each kind of account, pocket, bill, goal… gets its own sheets. */
 const placesOf = d => {
   const one = (list, key) => { const seen = new Set(); return (list ?? []).filter(x => { const k = key(x); if (seen.has(k)) return false; seen.add(k); return true; }); };
-  const out = [...TABS, ...ASK, ...PAGES, ...SETUP, ...PLAIN.map(n => ({ name: n, id: null })), ...HELPS];
+  const out = [...TABS, ...ASK, ...PAGES, ...SETUP, ...PLAIN.map(n => ({ name: n, id: null })), ...HELPS, 'page:trip:t1', 'page:tripstats:t1'];
   const add = (names, id, more = {}) => names.forEach(name => out.push({ name, id, ...more }));
   one(d.pockets, p => `${p.period}${p.kind ?? ''}${!!p.start}`).forEach(p => { add(['pocket', 'editPocket', 'move', 'refill'], p.id); out.push(`page:pockets:${p.id}`); });
   one(d.accounts, a => `${a.type}${!!a.notMine}`).forEach(a => { add(['acct', 'editAcct', 'acctActions', 'adjust', 'pay'], a.id); out.push({ name: 'export', acct: a.id }, { name: 'newBox', acct: a.id }, { name: 'cardLink', card: a.name }); });
@@ -222,6 +229,7 @@ function wrongMoney([sym, group, dec]) {
       // The small phone also gets slightly wider letters, as some systems draw them: a row that only just fits is a bug waiting.
       if (s.width) await page.addStyleTag({ content: 'body *{letter-spacing:0.3px!important}' });
       if (s.data) { await page.evaluate(`window.__setData(${DATA[s.data]})`); await page.waitForTimeout(400); }
+      await page.evaluate(TRIP, (s.data === 'big' ? 400 : 1) * (s.by ?? 1));
       if (s.cur) { await page.evaluate(inCurrency, [s.cur, s.by]); await page.waitForTimeout(400); }
       const d = await page.evaluate(() => { let y; window.__setData(x => { y = x; return {}; }); return JSON.parse(JSON.stringify(y)); });
       const places = (a.places ? a.places.split(',') : s.places ?? placesOf(d)).flatMap(p => (p !== 'txn' ? [p] : d.expenses.length ? [{ name: 'txn', kind: 'expense', id: d.expenses[0].id }] : []));

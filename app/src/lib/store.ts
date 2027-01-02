@@ -54,7 +54,7 @@ export function setUI(p: Patch<UI>) {
   emit();
 }
 /** Back from a full page: to Settings if it was opened there, otherwise to the tab. */
-export const leavePage = () => setUI(u => ({ page: u.page?.startsWith('settings:') ? 'settings' : null }));
+export const leavePage = () => setUI(u => ({ page: u.page?.startsWith('settings:') ? 'settings' : u.page?.startsWith('investments:') ? 'investments' : null }));
 export function replaceData(d: Data) { state = { ...state, data: normalize(d) }; persist(); emit(); }
 
 export function useApp(): State {

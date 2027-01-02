@@ -6,7 +6,7 @@ import { useApp, setData, closeSheet, openSheet, flash, getData } from '../lib/s
 import { LINE, RED, TEXT, ink, tint } from '../lib/constants';
 import { curInfo, curSymbol, fmt, isCOP, num, rateUnit, roundAmt, yearRate } from '../lib/derive';
 import { addDays, fmtDay, todayISO } from '../lib/dates';
-import { OFFERS, OFFERS_AS_OF, PAYOUT_LABEL, WITHHOLD, addCdt, cashOutCdt, cdtView, cdtsOf, deleteCdt, hueFor, newCdtId, payouts, renewCdt, updateCdt, type Term } from '../lib/cdt';
+import { OFFERS, OFFERS_AS_OF, PAYOUT_LABEL, WITHHOLD, addCdt, cashOutCdt, cdtView, cdtsOf, deleteCdt, hueFor, newCdtId, pastPayouts, payouts, renewCdt, updateCdt, type Term } from '../lib/cdt';
 import type { Cdt, CdtPayout } from '../lib/types';
 import { Bar, FieldLabel, GhostDanger, Segmented, Toggle, textInput } from '../ui/bits';
 import { MoneyInput } from '../ui/MoneyInput';
@@ -32,12 +32,12 @@ const row = (l: string, v: string, col = TEXT, last = false) => (
 
 /* ---------------- New or edit ---------------- */
 export function CdtSheet({ id }: { id: string | null }) {
-  const { data: d } = useApp();
+  const { data: d, ui } = useApp();
   const old = id ? cdtsOf(d).find(c => c.id === id) : undefined;
   const banks = payable(d).filter(a => a.type !== 'card');
   // The popular offers and the 4% the bank keeps are Colombia's.
   const co = isCOP(), bankNames = co ? OFFERS.map(o => o.bank) : banksFor(countryFor(d.settings.country, d.settings.currency).id).filter(b => !b.cash).map(b => b.name);
-  const [view, setView] = useState<'popular' | 'custom'>(old || !co ? 'custom' : 'popular');
+  const [view, setView] = useState<'popular' | 'custom'>(old || !co || ui.setup ? 'custom' : 'popular');
   const [bank, setBank] = useState(old?.bank ?? '');
   const [amt, setAmt] = useState(old ? String(roundAmt(old.amount)) : '');
   const [rate, setRate] = useState(old ? rateInput(String(old.rate)) : '');
@@ -47,7 +47,8 @@ export function CdtSheet({ id }: { id: string | null }) {
   const [payout, setPayout] = useState<CdtPayout>(old?.payout ?? 'end');
   const [withholding, setWithholding] = useState(old?.withholding ?? co);
   const [acct, setAcct] = useState(old ? old.acct ?? '' : banks.find(a => a.type === 'bank')?.id ?? banks[0]?.id ?? '');
-  const [fund, setFund] = useState(true);
+  // In the first-time setup it's one they already had: the balance they just typed doesn't include it.
+  const [fund, setFund] = useState(!ui.setup);
   const [picked, setPicked] = useState<string | null>(null);
 
   const r = num(rate.replace(',', '.')), a = num(amt), term = customDays ? Math.round(num(customDays)) : days;
@@ -65,6 +66,8 @@ export function CdtSheet({ id }: { id: string | null }) {
     if (cant) return;
     const c: Cdt = { ...draft, id: old?.id ?? newCdtId(), hue: old?.hue ?? hueFor(bank) };
     if (old) { setData(x => updateCdt(x, c)); flash(co ? 'CDT updated' : 'Deposit updated'); openSheet({ name: 'cdtInfo', id: c.id }); return; }
+    // Its past interest is in the balance they just typed too, so only what comes from now on is added.
+    if (ui.setup && !fund) c.paid = pastPayouts(c) || undefined;
     setData(x => addCdt(x, c, fund && !!acct));
     flash(fund && fundAcct ? `${co ? 'CDT' : 'Deposit'} opened · −${fmt(a)} from ${fundAcct.name}` : co ? 'CDT added' : 'Deposit added');
     openSheet({ name: 'cdtInfo', id: c.id });

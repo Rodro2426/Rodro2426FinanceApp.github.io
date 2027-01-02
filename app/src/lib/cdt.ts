@@ -167,6 +167,9 @@ export function renewCdt(d: Data, id: string, mode: 'all' | 'capital', rate: num
   return { patch, next };
 }
 
+/** How many interest payments are behind already: for a CDT added late, whose past interest is in the balance they typed. */
+export const pastPayouts = (c: Cdt, today = todayISO()) => payouts(c).filter(p => !p.final && p.date <= today).length;
+
 /**
  * Daily: pays periodic interest into the linked account, and reminds you when a CDT is about to mature or has matured.
  * Idempotent: each payment and notice has a stable id.

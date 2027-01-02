@@ -656,8 +656,6 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   .desk .hubs > button > span:last-child { order: 2; flex: 1; }
   .desk .hubs > * + * { border-top: 1px solid var(--color-neutral-200) !important; border-radius: 0 0 16px 16px !important; }
   /* Inversiones: figures on hairlines instead of tinted boxes; the buy/sell button at its own width. */
-  .desk .inv-stat { background: transparent !important; border-radius: 0 !important; padding: 4px 14px !important; }
-  .desk .inv-stat + .inv-stat { border-left: 1px solid var(--color-neutral-200); }
   .desk .inv-add { align-self: flex-start; width: auto !important; padding: 0 24px !important; height: 46px !important; }
 }
 
@@ -1366,3 +1364,78 @@ button.chat-x { cursor: pointer; }
 .ask-row .say .no { background: var(--color-neutral-100); }
 .ask-row .say button:active { transform: scale(.97); }
 @media (min-width: 700px) { .ask-row { flex-direction: row; align-items: center; } .ask-row .what { flex: 1; min-width: 0; } .ask-row .say { flex: none; width: 320px; } }
+
+/* ---------- Investments by kind (ui/InvestTiles.tsx): the page and the first-time setup ---------- */
+.inv-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; font-variant-numeric: tabular-nums; }
+.inv-tiles > button { min-width: 0; min-height: 136px; border: 0; border-radius: 24px; padding: 14px; font: inherit; color: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+/* An odd one out takes the whole row. */
+.inv-tiles > button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.inv-tiles .top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: auto; padding-bottom: 12px; }
+.inv-tiles .ic { width: 38px; height: 38px; border-radius: 13px; display: grid; place-items: center; font-size: 20px; color: #fff; }
+.inv-tiles .nm { font-size: 14px; font-weight: 600; line-height: 1.25; color: var(--color-neutral-700); }
+.inv-tiles b { font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
+.inv-tiles small { font-size: 12.5px; color: var(--color-neutral-700); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inv-tiles .add { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 700; color: var(--brand); padding-top: 4px; }
+/* Same on the last screen of the setup: the fifth block is a wide one. */
+.su-more button:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 64px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }
+/* The wheel and the curve of Investments (ui/InvestCharts.tsx). The disc sits half on the blue band. */
+.wheel-room { height: 150px; }
+.wheel { position: relative; margin-top: -182px; display: flex; flex-direction: column; align-items: center; }
+.wheel .stage { position: relative; width: min(100%, 340px); aspect-ratio: 1; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.wheel .halo { position: absolute; inset: 6%; border-radius: 50%; background: radial-gradient(closest-side, var(--c) 62%, transparent); opacity: .5; transform: translateY(7%) scale(1.22); }
+.wheel .disc { position: absolute; inset: 0; border-radius: 50%; background: var(--surface-solid); box-shadow: 0 18px 44px -18px rgba(15,23,60,.4), inset 0 0 0 1px rgba(255,255,255,.14); }
+.wheel .dial, .wheel .turn { position: absolute; inset: 0; cursor: grab; } .wheel .stage:active .turn { cursor: grabbing; }
+.wheel .dial { animation: wheel-in .7s cubic-bezier(.2,.9,.3,1) backwards; }
+.wheel .turn { will-change: transform; } .wheel .turn svg { display: block; width: 100%; height: 100%; }
+.wheel .turn path { stroke-linejoin: round; transform-origin: 160px 160px; transition: transform .38s cubic-bezier(.3,1.5,.5,1); }
+.wheel .stage:not([data-fast]) path.on { transform: scale(1.075); }
+@keyframes wheel-in { from { transform: scale(.7); opacity: 0; } }
+.wheel .pin { position: absolute; left: 50%; top: 24.4%; width: 16px; height: 11px; margin-left: -8px; background: var(--c); clip-path: polygon(50% 0, 100% 100%, 0 100%); pointer-events: none; }
+.wheel .mid { position: absolute; inset: 25% 23%; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-text); font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.wheel .mid .in { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; animation: wheel-say .26s cubic-bezier(.2,.8,.3,1); }
+@keyframes wheel-say { from { opacity: .35; transform: translateY(7px) scale(.96); } }
+.wheel .mid small { font-size: 14px; font-weight: 600; color: var(--color-neutral-700); }
+.wheel .mid b { width: 100%; text-align: center; font-size: 22px; font-weight: 700; letter-spacing: -.035em; line-height: 1.15; white-space: nowrap; }
+.wheel .mid em { font-style: normal; font-size: 13px; font-weight: 700; display: flex; gap: 8px; color: var(--color-neutral-700); }
+.wheel .see { display: flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; color: var(--brand); }
+.wheel .hint { margin-top: 12px; font-size: 13px; color: var(--color-neutral-700); transition: opacity .3s; } .wheel .hint[data-off] { opacity: 0; }
+.wheel .names { width: 100%; max-width: 460px; margin-top: 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 26px; }
+.wheel .names button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 2px; border: 0; background: transparent; color: var(--color-text); font: inherit; font-size: 14.5px; text-align: left; cursor: pointer; }
+.wheel .names i { flex: none; width: 10px; height: 10px; border-radius: 50%; transition: transform .3s cubic-bezier(.3,1.5,.5,1); }
+.wheel .names span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wheel .names b { font-weight: 600; color: var(--color-neutral-700); font-variant-numeric: tabular-nums; }
+.wheel .names [aria-pressed="true"] { font-weight: 700; } .wheel .names [aria-pressed="true"] i { transform: scale(1.5); } .wheel .names [aria-pressed="true"] b { color: var(--color-text); font-weight: 700; }
+.two-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 13px 16px; font-variant-numeric: tabular-nums; }
+.two-nums > span { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; } .two-nums > span + span { border-left: 1px solid var(--color-neutral-200); }
+.two-nums small { font-size: 12.5px; color: var(--color-neutral-700); } .two-nums b { font-size: 17px; font-weight: 700; letter-spacing: -.02em; width: 100%; text-align: center; white-space: nowrap; }
+.curve-key { display: flex; justify-content: center; gap: 22px; font-variant-numeric: tabular-nums; }
+.curve-key span { display: flex; flex-direction: column; align-items: center; }
+.curve-key i { display: inline-block; vertical-align: middle; margin-right: 6px; width: 14px; height: 3px; border-radius: 3px; background: #7df5c3; } .curve-key i.own { background: repeating-linear-gradient(90deg, #fff 0 4px, transparent 4px 6px); }
+.curve-key small { font-size: 12.5px; color: rgba(255,255,255,.92); } .curve-key b { font-size: min(15px, 4vw); font-weight: 700; letter-spacing: -.02em; }
+.curve { margin: 0 -18px; }
+.curve .plot { position: relative; height: clamp(210px, 32vh, 300px); margin: 0 18px; touch-action: pan-y; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.curve svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.curve polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.curve .own { stroke: #fff; stroke-width: 2; stroke-dasharray: 2 6; } .curve polyline.all { stroke: #7df5c3; stroke-width: 4; }
+.curve .lit .all { filter: drop-shadow(0 0 7px rgba(125,245,195,.75)); } .curve .faint { opacity: .4; }
+.curve .cross { position: absolute; top: 0; bottom: 0; width: 1.5px; margin-left: -.75px; background: linear-gradient(transparent, rgba(255,255,255,.8) 20%, rgba(255,255,255,.8) 80%, transparent); opacity: 0; transition: opacity .2s; } .curve[data-live] .cross { opacity: 1; }
+.curve .pt { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: #fff; }
+.curve .pt.all { width: 18px; height: 18px; margin: -9px; background: #7df5c3; box-shadow: 0 0 0 3px #fff, 0 0 22px 4px rgba(125,245,195,.7); transition: scale .25s cubic-bezier(.3,1.5,.5,1); } .curve[data-live] .pt.all { scale: 1.3; }
+.curve .pt.all::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #7df5c3; z-index: -1; animation: curve-beat 2.2s ease-out infinite; } .curve[data-live] .pt.all::after { animation: none; }
+@keyframes curve-beat { from { transform: scale(1); opacity: .7; } 70%, to { transform: scale(3.2); opacity: 0; } }
+.curve input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.curve .plot:has(input:focus-visible) { outline: 2px solid #fff; outline-offset: 6px; border-radius: 12px; }
+.curve .ends { display: flex; justify-content: space-between; margin: 8px 18px 0; font-size: 12.5px; color: rgba(255,255,255,.92); }
+.shell.desk .curve { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .wheel .dial, .wheel .mid .in, .curve .pt.all::after { animation: none; } .wheel *, .curve * { transition: none !important; } }
+/* Accounts' title and, under it, the eye, the way into Investments and Excel: the same on both sides. */
+.acc-head { padding: 4px 4px 0; display: flex; flex-direction: column; gap: 12px; }
+.acc-go { display: flex; align-items: center; gap: 10px; }
+.inv-go { flex: 1; min-width: 0; height: 46px; padding: 0 16px; border: 0; border-radius: 999px; font: inherit; font-size: 16px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 9px; cursor: pointer; transition: transform .18s var(--ease-out); }
+.shell .has-band > .acc-head .inv-go.inv-go { background: #7df5c3 !important; color: #10225e !important; box-shadow: 0 10px 26px -10px rgba(8,16,70,.55) !important; }
+.inv-go:active { transform: scale(.97); }
+/* The wheel in small, turning as it arrives. */
+.inv-go i { flex: none; width: 23px; height: 23px; border-radius: 50%; background: conic-gradient(currentColor 0 36%, transparent 0 41%, currentColor 0 66%, transparent 0 71%, currentColor 0 95%, transparent 0); -webkit-mask: radial-gradient(closest-side, transparent 52%, #000 55%); mask: radial-gradient(closest-side, transparent 52%, #000 55%); will-change: transform; animation: inv-go 1.8s cubic-bezier(.22,.7,.15,1) .2s both; }
+@keyframes inv-go { from { transform: rotate(-360deg); } }
+@media (prefers-reduced-motion: reduce) { .inv-go i { animation: none; } }
+.shell.desk .acc-head { flex-direction: row; align-items: center; justify-content: space-between; } .shell.desk .inv-go { flex: none; padding: 0 22px; }

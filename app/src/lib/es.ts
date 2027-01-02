@@ -1,6 +1,45 @@
 // Spanish for every English text in Pockets, one per line: English|Spanish.
 // Texts with changing parts ({0}, {1}…) are in ES_PATTERNS. Brand, bank and store names stay as they are.
 export const ES_WORDS = `
+See past ones|Ver anteriores
+What you have and owe|Lo tuyo y lo que debes
+Spin the wheel|Gira la rueda
+See|Ver
+6M|6M
+1Y|1A
+3Y|3A
+5Y|5A
+10Y|10A
+Paying a home? Add your mortgage to see what part of the home is already yours, where each payment goes and what an extra payment would save.|¿Estás pagando vivienda? Agrega tu crédito hipotecario para ver qué parte de la casa ya es tuya, a dónde va cada pago y cuánto ahorraría un abono extra.
+Accounts that earn|Cuentas que rentan
+Tap a block to add your first one|Toca un bloque para agregar la primera
+How it's split|Cómo está repartido
+investment|inversión
+investments|inversiones
+Tap a color|Toca un color
+Back to investments|Volver a inversiones
+Value today|Valor hoy
+No account earns interest yet.|Ninguna cuenta renta todavía.
+Your investments|Tus inversiones
+Tap a block to add what you already have.|Toca un bloque para agregar lo que ya tienes.
+Tap your banks and type how much is in each one. Credit cards come later.|Toca tus bancos y escribe cuánto hay en cada uno. Las tarjetas de crédito van después.
+Your accounts and boxes, with what each one has today. In the account, type only what’s outside its boxes.|Tus cuentas y cajitas, con lo que hay hoy en cada una. En la cuenta escribe solo lo que está por fuera de sus cajitas.
+Credit cards don’t go here. You add them later, in their own step.|Las tarjetas de crédito no van aquí. Las agregas después, en su propio paso.
+Deposits|Depósitos
+Money you put to work so it grows.|Plata que pones a trabajar para que crezca.
+A savings box that earns interest is already in your accounts. Don’t add it again.|Una cajita que renta ya está en tus cuentas. No la agregues otra vez.
+Your investments page, with what each one is worth and what it has earned.|Tu página de inversiones, con lo que vale cada una y lo que ha ganado.
+Adding them here doesn’t take money out of your accounts.|Agregarlas aquí no saca plata de tus cuentas.
+Your balance|Tu saldo
+You're owed|Te deben
+Group spending|Gasto del grupo
+Group|Grupo
+Guest|Invitado
+gets back|recibe
+owes|debe
+In your budget|En tu presupuesto
+You paid|Pagaste
+The whole trip|Todo el viaje
 Twice a month|Dos veces al mes
 Where do you keep your money?|¿Dónde tienes tu plata?
 Tap your banks and type how much is in each one.|Toca tus bancos y escribe cuánto hay en cada uno.
@@ -126,7 +165,6 @@ Does it have a tag?|¿Lleva etiqueta?
 No tags|Sin etiquetas
 Another tag?|¿Otra etiqueta?
 Saved. You'll see it when you open POCKETS.|Guardado. Lo ves al abrir POCKETS.
-What you have and owe|Lo tuyo y lo que debes
 Your money and your streak|Tu plata y tu racha
 Everyone pays their share|Cuentas claras
 Back to the top|Volver arriba
@@ -2678,8 +2716,6 @@ in interest|en intereses
 Per day|Por día
 Per month|Por mes
 Total interest|Intereses totales
-"Per day" and "Per month" are what the starting amount earns at first. Interest is compounded daily, which equals|"Por día" y "Por mes" es lo que gana el valor inicial al comienzo. Los intereses se capitalizan a diario, lo que equivale a
-% a month. No tax withholding is included.|% al mes. No incluye retención en la fuente.
 Balance by month|Saldo por mes
 Your money|Tu plata
 yours +|tuyos +
@@ -3882,6 +3918,16 @@ Spent yesterday|Gastado ayer
 `;
 
 export const ES_PATTERNS = `
+Cashed out {0}|Cobrado el {0}
+Year {0}, month {1}|Año {0}, mes {1}
+At first it earns {0} a day and {1} a month. No tax withholding is included.|Al comienzo gana {0} al día y {1} al mes. No incluye retención en la fuente.
+You paid {0}|Pagaste {0}
+Paid by {0}|Pagó {0}
+You'd have after {0}|Tendrías en {0}
+{0} yours + {1} in interest|{0} tuyos + {1} en intereses
+{0} paid {1} back|{0} le pagó a {1}
+yours {0}|tu parte {0}
+paid {0} · {1}%|pagó {0} · {1}%
 Earns ({0})|Renta ({0})
 In your totals: ≈ {0} (1 {1} = {2}).|En tus totales: ≈ {0} (1 {1} = {2}).
 This account is in {0}. For now I can only compare statements of accounts in your currency. To match it, use Adjust balance.|Esta cuenta está en {0}. Por ahora solo puedo comparar extractos de cuentas en tu moneda. Para cuadrarla, usa Ajustar saldo.

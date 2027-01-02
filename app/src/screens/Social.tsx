@@ -4,9 +4,8 @@ import { BandSeg, BandTop } from '../ui/BandTop';
 import { RollingMoney } from '../ui/RollingMoney';
 import { useDesk } from '../ui/Desk';
 import { useEffect, useState } from 'react';
-import { glyph } from '../ui/PocketIcons';
 import { useApp, setUI, openSheet, closeSheet, flash } from '../lib/store';
-import { LINE, RED, TEXT, ink, tint, vivid, lively } from '../lib/constants';
+import { LINE, RED, TEXT, ink, tint, vivid } from '../lib/constants';
 import { fmt, tripScale } from '../lib/derive';
 import { shortDate } from '../lib/dates';
 import { auth, checkVerified, resendVerification } from '../lib/cloud';
@@ -15,10 +14,11 @@ import {
   acceptFriend, addFriendByEmail, blockUser, deleteTrip, ensureProfile, isBlocked, leaveTrip, reportUser, unblockUser, myUid, refreshSocial, removeFriend, saveItem, tripMembers
 } from '../lib/social';
 import { balances, personTotals, settleUp, sharesOf } from '../lib/settle';
-import { Skeleton, Wait, textInput } from '../ui/bits';
+import { SectionHead, Skeleton, textInput } from '../ui/bits';
+import { Fit } from '../ui/Fit';
 import { Blocks, type Block } from '../ui/Blocks';
 import * as I from '../ui/icons';
-import { BandNumber, OnBand, PageBand } from '../ui/PageBand';
+import { BandNumber, BandStats, OnBand, PageBand } from '../ui/PageBand';
 import { debtTotals, isOpen } from '../lib/debts';
 import { DebtNotes, DebtRequests, MoneyBetween, tripTotals } from './Debts';
 import { SheetFrame } from '../sheets/Sheet';
@@ -74,7 +74,7 @@ export default function SocialPage({ only }: { only?: string }) {
     <ScreenBand tab="social" pill={{ value: fmt(top.a), word: top.w }} />
     <div style={{ padding: '4px 4px 0', display: 'flex', alignItems: 'center', gap: 8 }}>
       <span className="band-title" style={{ flex: 1 }}><small>Everyone pays their share</small>Friends & trips</span>
-      {sync.uid && <button onClick={() => refreshSocial()} className="hv-n200" style={{ height: 44, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: so.loading ? 0.5 : 1 }}>{so.loading ? <Wait>Loading…</Wait> : 'Refresh'}</button>}
+      {sync.uid && <button onClick={() => refreshSocial()} aria-label="Refresh" disabled={so.loading} className="hv-n200" style={{ width: 44, height: 44, padding: 0, flex: 'none', borderRadius: 999, border: 0, background: 'var(--surface)', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', opacity: so.loading ? 0.5 : 1 }}><I.Refresh size={18} /></button>}
       <button onClick={() => openSheet({ name: 'friendNew' })} aria-label="Add a debt, trip or friend" className="pr97" style={{ width: 44, height: 44, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flex: 'none' }}><I.Plus size={20} sw={2.5} /></button>
     </div>
     {!desk && <BandTop label={top.l} amount={<RollingMoney value={top.a} chip={false} />} sub={top.s}
@@ -105,23 +105,26 @@ function FriendRequests() {
 function TripRow() {
   const so = useSocial();
   const tile = (key: string, onClick: () => void, children: React.ReactNode, style: React.CSSProperties) => (
-    <button key={key} onClick={onClick} className={style.backgroundColor ? 'pr97 glow' : 'pr97'} style={{ flex: 'none', width: 158, minHeight: 132, borderRadius: 24, border: 0, padding: 13, display: 'flex', flexDirection: 'column', gap: 6, textAlign: 'left', cursor: 'pointer', ...style }}>{children}</button>
+    <button key={key} onClick={onClick} className={style.backgroundColor ? 'pr97 glow' : 'pr97'} style={{ flex: 'none', width: 168, minHeight: 140, borderRadius: 24, border: 0, padding: 13, display: 'flex', flexDirection: 'column', gap: 6, textAlign: 'left', cursor: 'pointer', ...style }}>{children}</button>
   );
   return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
     <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '0 4px' }}>
       <span style={{ fontSize: 15, fontWeight: 700 }}>Trips</span>
       {so.trips.length > 0 && <span style={{ fontSize: 12, color: 'var(--color-neutral-600)', fontWeight: 600 }}>{so.trips.length}</span>}
     </span>
-    <div className="noscroll" style={{ display: 'flex', gap: 10, overflowX: 'auto', margin: '0 -18px', padding: '0 18px 2px', scrollSnapType: 'x proximity' }}>
+    <div className="noscroll" style={{ display: 'flex', gap: 10, overflowX: 'auto', margin: '0 -18px', padding: '0 18px 2px', scrollPaddingLeft: 18, scrollSnapType: 'x proximity' }}>
       {so.trips.map(t => {
         const h = hueOf(t.name), mb = myBalance(t, so.items[t.id]), people = tripMembers(t);
         return tile(t.id, () => setUI({ page: `trip:${t.id}` }), <>
-          <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 10, background: 'color-mix(in oklab, var(--surface) 60%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17 }}>{t.emoji}</span>
+          <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'auto' }}>
+            <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 13, background: 'color-mix(in oklab, var(--surface) 60%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>{t.emoji}</span>
+            <span style={{ display: 'flex' }}>{people.slice(0, people.length > 3 ? 2 : 3).map((m, i) => <span key={m.id} style={{ marginLeft: i ? -8 : 0, borderRadius: 999, boxShadow: `0 0 0 2px ${vivid(h)}`, display: 'flex' }}><Avatar name={m.name} uid={m.id.startsWith('g:') ? undefined : m.id} size={26} /></span>)}{people.length > 3 && <span style={{ marginLeft: 4, fontSize: 12, fontWeight: 700, color: ink(h), alignSelf: 'center' }}>{`+${people.length - 2}`}</span>}</span>
           </span>
-          <span translate="no" style={{ fontSize: 15, fontWeight: 800, color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.name}</span>
-          <span style={{ fontSize: 12, fontWeight: 700, color: mb.value < -0.004 ? RED : ink(h) }}>{mb.text}</span>
-          <span style={{ display: 'flex', marginTop: 'auto' }}>{people.slice(0, 4).map((m, i) => <span key={m.id} style={{ marginLeft: i ? -8 : 0, borderRadius: 999, boxShadow: `0 0 0 2px ${vivid(h)}`, display: 'flex' }}><Avatar name={m.name} uid={m.id.startsWith('g:') ? undefined : m.id} size={24} /></span>)}{people.length > 4 && <span style={{ marginLeft: 4, fontSize: 12, fontWeight: 700, color: ink(h), alignSelf: 'center' }}>{`+${people.length - 4}`}</span>}</span>
+          <span translate="no" style={{ fontSize: 15, fontWeight: 700, color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.name}</span>
+          <span style={{ display: 'flex', flexDirection: 'column', width: '100%', color: mb.value < -0.004 ? RED : ink(h) }}>
+            <span style={{ fontSize: 12, fontWeight: 600 }}>{isEven(mb.value) ? 'Your balance' : mb.value > 0 ? "You're owed" : 'You owe'}</span>
+            <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-.02em' }}>{isEven(mb.value) ? 'Even' : <Fit t={fmt(Math.abs(mb.value))} />}</span>
+          </span>
         </>, { backgroundColor: vivid(h), color: ink(h), scrollSnapAlign: 'start' });
       })}
       {tile('new', () => openSheet({ name: 'tripNew' }), <>
@@ -139,11 +142,11 @@ function personLine(p: Person) {
   return { text: 'Nothing between you', user: false };
 }
 /** The money between you and someone, in two lines: the amount and who owes. */
-function NetAmount({ v }: { v: number }) {
+function NetAmount({ v, words = ['owes you', 'you owe'] }: { v: number; words?: [plus: string, minus: string] }) {
   if (isEven(v)) return <span style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--color-neutral-600)' }}>Even</span>;
   return <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
     <span style={{ fontSize: 15, fontWeight: 800, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: v > 0 ? GREEN : RED }}>{fmt(Math.abs(v))}</span>
-    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-600)' }}>{v > 0 ? 'owes you' : 'you owe'}</span>
+    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-neutral-600)' }}>{v > 0 ? words[0] : words[1]}</span>
   </span>;
 }
 
@@ -308,72 +311,84 @@ export function TripPage({ id }: { id: string }) {
   if (!t) return page(so.loading ? <Skeleton rows={4} /> : <div style={card}>This trip was deleted or you are no longer in it.</div>, 'Trip', () => setUI({ tab: 'social', page: null }));
   const items = so.items[t.id] ?? [], members = tripMembers(t), uid = myUid();
   const nameOf = (x: string) => (x === uid ? 'You' : members.find(m => m.id === x)?.name ?? 'Someone');
+  // For the round pictures: your own initial, not the one of "You".
+  const nameFor = (x: string) => members.find(m => m.id === x)?.name ?? '?';
   const bal = balances(members, items, tripScale()), plan = settleUp(bal, tripScale()), mb = myBalance(t, items);
   const mine = personTotals(uid, items, tripScale()), total = items.filter(i => i.kind === 'expense').reduce((a, i) => a + i.amount, 0);
   const logged = new Set(d.tripLogged ?? []);
+  const stats = () => setUI({ page: `tripstats:${t.id}` });
+  // What was added, one block per day, the newest first.
+  const days = [...new Set(items.map(x => x.date))].sort().reverse();
+  const dayName = (x: string) => (x === todayISO() ? 'Today' : shortDate(x));
+  const line: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, padding: '11px 0' };
+  const cut: React.CSSProperties = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
 
   return page(<>
-    <div className="glow" style={{ ...card, background: undefined, ...lively(hueOf(t.name)), gap: 4 }}>
-      <span style={{ fontSize: 13, color: ink(hueOf(t.name)) }}>{t.emoji} {members.length} people · {fmt(total)} spent</span>
-      <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', color: mb.value < -0.004 ? RED : ink(hueOf(t.name)) }}>{mb.text}</span>
-      <span style={{ fontSize: 13, color: ink(hueOf(t.name)) }}>Your share {fmt(mine.share)} · you paid {fmt(mine.paid)}</span>
-    </div>
+    <OnBand>
+      <BandNumber label={isEven(mb.value) ? 'Your balance' : mb.value > 0 ? "You're owed" : 'You owe'} value={isEven(mb.value) ? 'Even' : fmt(Math.abs(mb.value))} sub={`You paid ${fmt(mine.paid)}`} />
+      <BandStats items={[['Group spending', fmt(total), stats], ['Your share', fmt(mine.share), stats]]} />
+    </OnBand>
 
-    <div style={card}>
-      <span style={{ fontSize: 15, fontWeight: 700 }}>Settle up</span>
-      {plan.length ? plan.map((p, i) => (
-        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', borderTop: i ? `1px solid ${LINE}` : 0 }}>
-          <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{p.from === uid ? `You pay ${nameOf(p.to)}` : p.to === uid ? `${nameOf(p.from)} pays you` : `${nameOf(p.from)} pays ${nameOf(p.to)}`}</span>
-          <span style={{ fontSize: 15, fontWeight: 800 }}>{fmt(p.amount)}</span>
-          <button onClick={() => openSheet({ name: 'tripItem', trip: t.id, id: null, payment: p })} style={{ height: 32, padding: '0 11px', borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Mark paid</button>
-        </div>
-      )) : <span style={{ fontSize: 15, color: GREEN, fontWeight: 600 }}>Everyone is even 🎉</span>}
-      {plan.length > 0 && <span style={{ fontSize: 12, color: 'var(--color-neutral-600)' }}>The fewest payments that make everyone even.</span>}
-    </div>
+    <button onClick={() => openSheet({ name: 'tripItem', trip: t.id, id: null })} className="hv-acc600" style={{ height: 54, flex: 'none', borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 17, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><I.Plus size={18} sw={2.5} />Add an expense</button>
 
-    <div style={card}>
-      <span style={{ fontSize: 15, fontWeight: 700 }}>Balances</span>
-      {members.map(m => {
-        const v = bal[m.id] ?? 0;
-        return <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Avatar name={m.name} size={30} uid={m.id} />
-          <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{m.id === uid ? 'You' : m.name}{m.id.startsWith('g:') && <span style={{ fontWeight: 500, color: 'var(--color-neutral-600)' }}> · guest</span>}</span>
-          <span style={{ fontSize: 15, fontWeight: 700, color: v > 0.004 ? GREEN : v < -0.004 ? RED : 'var(--color-neutral-600)' }}>{v > 0.004 ? `gets ${fmt(v)}` : v < -0.004 ? `owes ${fmt(-v)}` : 'even'}</span>
-        </div>;
-      })}
-      <button onClick={() => openSheet({ name: 'tripPeople', trip: t.id })} className="hv-n200" style={{ marginTop: 4, height: 42, borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-        <I.Plus size={16} /> Add people{t.guests.length ? ' or link a guest' : ''}
-      </button>
-    </div>
-
-    <button onClick={() => setUI({ page: `tripstats:${t.id}` })} className="pr98" style={{ ...card, border: 0, cursor: 'pointer', color: TEXT, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 }}>
-        <span style={{ fontSize: 20, color: 'var(--brand)', display: 'inline-flex' }}>{glyph('pk:bars')}</span><span style={{ flex: 1, textAlign: 'left', fontSize: 15, fontWeight: 700 }}>Spending</span><I.Chevron size={16} color="var(--color-neutral-500)" />
-    </button>
-
-    <button onClick={() => openSheet({ name: 'tripItem', trip: t.id, id: null })} className="hv-acc600" style={{ height: 54, borderRadius: 999, border: 0, background: 'var(--action)', color: 'var(--action-ink)', fontSize: 17, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><I.Plus size={18} sw={2.5} />Add an expense</button>
-
-    <div style={card}>
-      <span style={{ fontSize: 15, fontWeight: 700 }}>Activity</span>
-      {items.map((it, i) => {
-        const share = sharesOf(it, tripScale())[uid] ?? 0, key = `${t.id}:${it.id}`;
-        return (
-          <div key={it.id} onClick={() => openSheet({ name: 'tripItem', trip: t.id, id: it.id })} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderTop: i ? `1px solid ${LINE}` : 0, cursor: 'pointer' }}>
-            <span style={{ width: 38, height: 38, borderRadius: 14, background: it.kind === 'payment' ? 'oklch(0.95 0.045 155)' : 'var(--color-neutral-100)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, flex: 'none', color: 'var(--brand)' }}>{glyph(it.kind === 'payment' ? 'pk:people' : 'pk:receipt')}</span>
-            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{it.kind === 'payment' ? `${nameOf(it.paidBy)} paid ${nameOf(it.to ?? '')}` : it.desc}</span>
-              <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>{it.kind === 'payment' ? shortDate(it.date) : `${nameOf(it.paidBy)} paid · ${shortDate(it.date)}`}{share > 0 ? ` · your share ${fmt(share)}` : ''}{share > 0 && logged.has(key) ? ' · in your budget' : ''}</span>
+    {items.length > 0 && <>
+      <SectionHead title="Settle up" />
+      <div style={{ ...card, gap: 0, padding: '4px 16px' }}>
+        {plan.length ? plan.map((p, i) => (
+          <div key={i} style={{ ...line, flexWrap: 'wrap', rowGap: 8, borderTop: i ? `1px solid ${LINE}` : 0 }}>
+            <span aria-hidden="true" style={{ display: 'flex', flex: 'none' }}><Avatar name={nameFor(p.from)} uid={p.from} size={36} /><span style={{ marginLeft: -10, borderRadius: 999, boxShadow: '0 0 0 2px var(--surface-solid)', display: 'flex' }}><Avatar name={nameFor(p.to)} uid={p.to} size={36} /></span></span>
+            <span style={{ flex: '1 1 108px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <span style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>{p.from === uid ? `You pay ${nameOf(p.to)}` : p.to === uid ? `${nameOf(p.from)} pays you` : `${nameOf(p.from)} pays ${nameOf(p.to)}`}</span>
+              <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-.01em', color: p.to === uid ? GREEN : p.from === uid ? RED : TEXT }}><Fit t={fmt(p.amount)} /></span>
             </span>
-            <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{fmt(it.amount)}</span>
+            <button onClick={() => openSheet({ name: 'tripItem', trip: t.id, id: null, payment: p })} className="hit" style={{ height: 36, padding: '0 14px', borderRadius: 999, border: 0, background: 'var(--color-neutral-100)', color: TEXT, fontSize: 13, fontWeight: 700, cursor: 'pointer', flex: 'none', marginLeft: 'auto' }}>Mark paid</button>
           </div>
-        );
-      })}
-      {!items.length && <span style={{ fontSize: 15, color: 'var(--color-neutral-700)' }}>Nothing yet. Add the first expense.</span>}
+        )) : <span style={{ padding: '14px 0', fontSize: 15, color: GREEN, fontWeight: 600 }}>Everyone is even 🎉</span>}
+      </div>
+    </>}
+
+    <SectionHead title="Group" right="Add people" onRight={() => openSheet({ name: 'tripPeople', trip: t.id })} />
+    <div style={{ ...card, gap: 0, padding: '4px 16px' }}>
+      {members.map((m, i) => (
+        <div key={m.id} style={{ ...line, borderTop: i ? `1px solid ${LINE}` : 0 }}>
+          <Avatar name={m.name} size={36} uid={m.id} />
+          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+            <span translate={m.id === uid ? undefined : 'no'} style={{ fontSize: 15, fontWeight: 700, ...cut }}>{m.id === uid ? 'You' : m.name}</span>
+            {m.id.startsWith('g:') && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)' }}>Guest</span>}
+          </span>
+          <NetAmount v={bal[m.id] ?? 0} words={['gets back', 'owes']} />
+        </div>
+      ))}
     </div>
-    <span style={{ margin: '0 4px', fontSize: 12, lineHeight: 1.4, color: 'var(--color-neutral-600)' }}>Tap Refresh to see what others added. Tap an expense to edit it or add your share to your budget.</span>
+
+    <SectionHead title="Expenses" />
+    {days.map(day => (
+      <div key={day} style={{ ...card, gap: 0, padding: '12px 16px 4px' }}>
+        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-neutral-700)' }}>{dayName(day)}</span>
+        {items.filter(x => x.date === day).map((it, i) => {
+          const share = sharesOf(it, tripScale())[uid] ?? 0, pay = it.kind === 'payment', to = it.to ?? '';
+          return (
+            <button key={it.id} onClick={() => openSheet({ name: 'tripItem', trip: t.id, id: it.id })} style={{ ...line, width: '100%', border: 0, borderTop: i ? `1px solid ${LINE}` : 0, background: 'transparent', color: TEXT, font: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
+              <Avatar name={nameFor(it.paidBy)} uid={it.paidBy} size={36} />
+              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <span translate={pay ? undefined : 'no'} style={{ fontSize: 15, fontWeight: 600, ...cut }}>{!pay ? it.desc : it.paidBy === uid ? `You paid ${nameOf(to)} back` : to === uid ? `${nameOf(it.paidBy)} paid you back` : `${nameOf(it.paidBy)} paid ${nameOf(to)} back`}</span>
+                {!pay && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', ...cut }}>{it.paidBy === uid ? 'You paid' : `Paid by ${nameOf(it.paidBy)}`}</span>}
+                {share > 0 && logged.has(`${t.id}:${it.id}`) && <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--brand)' }}>In your budget</span>}
+              </span>
+              <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1 }}>
+                <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: pay ? GREEN : TEXT }}>{fmt(it.amount)}</span>
+                {share > 0 && <span style={{ fontSize: 12, color: 'var(--color-neutral-700)', whiteSpace: 'nowrap' }}>{`yours ${fmt(share)}`}</span>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    ))}
+    {!items.length && <div style={{ ...card, fontSize: 15, color: 'var(--color-neutral-700)' }}>Nothing yet. Add the first expense.</div>}
     {t.owner === uid && <button onClick={async () => { if (!await ask(`Delete "${t.name}" for everyone? This can't be undone.`, 'Delete')) return; const e = await deleteTrip(t.id); flash(e ?? 'Trip deleted'); if (!e) setUI({ tab: 'social', page: null }); }} style={{ border: 0, background: 'transparent', color: RED, fontSize: 15, fontWeight: 700, cursor: 'pointer', padding: 10 }}>Delete trip</button>}
     {t.owner !== uid && <button onClick={async () => { if (!await ask(`Leave "${t.name}"? Your expenses stay so the balances stay right.`, 'Leave')) return; const e = await leaveTrip(t); if (!e) { flash('You left the trip'); setUI({ tab: 'social', page: null }); await refreshSocial(); } }} style={{ border: 0, background: 'transparent', color: RED, fontSize: 15, fontWeight: 700, cursor: 'pointer', padding: 10 }}>Leave trip</button>}
     {<SafetyButtons uid={t.owner} name={t.name} where={`trips/${t.id}`} blockable={false} />}
-  </>, t.name, () => setUI({ tab: 'social', page: null }), <button onClick={() => refreshSocial()} className="pb-btn" style={{ padding: '0 16px', opacity: so.loading ? 0.5 : 1 }}>{so.loading ? '…' : 'Refresh'}</button>);
+  </>, t.name, () => setUI({ tab: 'social', page: null }), <button onClick={() => refreshSocial()} aria-label="Refresh" disabled={so.loading} className="pb-btn" style={{ opacity: so.loading ? 0.5 : 1 }}><I.Refresh size={18} /></button>, <span aria-hidden="true" style={{ width: 40, height: 40, flex: 'none', borderRadius: 13, background: 'rgba(255,255,255,.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 21 }}>{t.emoji}</span>);
 }
 
 export { saveItem };
